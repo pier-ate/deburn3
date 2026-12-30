@@ -72,7 +72,7 @@ CAP = 24            # tokens per value
 FOCUS = [(0xFAD30, "CFeSpriteSetup::SetupPanelEx"), (0xFA780, "CFeSpriteSetup::SetupPanel"),
          (0xFB810, "CFeSpriteSetup::SetupBar"), (0xB52A0, "CFeBarSprite::Setup"), (0xB6ED0, "CFeTallySprite::Setup"),
          (0xD7610, "CFeFlashSprite::Init"), (0xD7E00, "FeSetPulseRect"), (0x1C18A0, "CFeSpriteDef::SetupRect"),
-         (0x1C32C0, "CFeSpriteDef::SetupAnchoredRect"), (0x1C5E70, "CFeSpriteDef::SetupScaledRect"),
+         (0x1C32C0, "CFeSpriteDef::SetupGrid"), (0x1C5E70, "CFeSpriteDef::SetupScaledRect"),
          (0x1C5F40, "SetupGradientRect"), (0x1C6850, "CFeTexDict::Alloc")]
 SLOT_BYTES = 8     # bytes of a local passed by address that describe it (a CVec2; more picks up its neighbours)
 

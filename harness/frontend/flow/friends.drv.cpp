@@ -45,9 +45,9 @@ bool CB3OnlineReadMailMenuPage::Activate()
     return true;
 }
 // 0x92B30: this=EAX.
-void CB3OnlineBuddiesMenuPage::PollNameEntry() { g_sink[2] = (int)this; g_clob(); }
+void CB3OnlineBuddiesMenuPage::OnKeyboardDone() { g_sink[2] = (int)this; g_clob(); }
 // 0x92E70: this=ESI.
-void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
+void CB3OnlineBuddiesMenuPage::OnKeyboardCancel()
 {
     g_clob();
     g_sink[3] = (int)this;
@@ -68,7 +68,7 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
     g_sink[14] = x - y;
 }
 // 0xAFBE0: this=ECX.
-void CB3OnlineReadMailMenuPage::CancelWait() { g_sink[7] <<= (int)this; g_clob(); }
+void CB3OnlineReadMailMenuPage::CloseKeyboard() { g_sink[7] <<= (int)this; g_clob(); }
 
 // 0xBC490: this=ECX, out on the stack, ret 4.
 bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
@@ -124,7 +124,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: all on the stack (ret 8).
-bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+bool __stdcall OpenPlayerStats(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);

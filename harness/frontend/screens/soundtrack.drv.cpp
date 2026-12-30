@@ -20,10 +20,10 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 int SongFlagsToChoice(unsigned flags);
-void ApplySongOptions();
+void RestoreSongOptions();
 void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int song);
 void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen);
-void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall SaveSongOptions(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);
 void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *screen);
@@ -35,8 +35,8 @@ extern const int g_soundtrackModeTextIds[];
 extern const int g_songChoiceTextIds[4];
 extern const int g_songChoiceTextIds[];
 extern UTF16 g_lineBreak[];
-void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_feFade.m_screen, &g_feFade.m_phase,
-                              &g_feFade.m_startFlag, &g_feFade.m_timer,
+void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_frontEndShared.m_screen, &g_frontEndShared.m_phase,
+                              &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer,
                               &g_textBank /* esc411: 0x84570 re-reads it after every inline string copy */ };
 
 // 0xB9D10 FadeTo: this=ESI, t on the stack, ret 4; an aligned (and esp,-16) frame.
@@ -60,7 +60,7 @@ static __declspec(noinline) void ActivateCaller() { g_activateScreen->Activate()
 void (*volatile g_activateCaller)() = ActivateCaller;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreenI12 *s = &g_screen;
+    CScreenPlain *s = &g_screen;
     g_screen.CB3MyBurnoutSettingsEATraxPage::Update();
     s->Release();
     g_drvSink = SongFlagsToChoice(g_drvSink);
@@ -69,8 +69,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     LayoutSongList(&g_screen);                    // second call site: keeps the single-caller layout out of line
     ALIGN_UNTRUSTED_CALL(NextSoundtrack(&g_screen));   // 0x84ba0: no direct callers
     FillSongRows(&g_screen);                              // 0x837F0: push esi
-    ApplySongOptions();
-    ApplySoundtrackFlags(&g_screen);
+    RestoreSongOptions();
+    SaveSongOptions(&g_screen);
     RestartSongPreview(&g_screen, g_screen.m_soundtrack);
     SelectSoundtrack(((CMusicPreset *)g_screen.m_preset)->index, &g_screen);
 }

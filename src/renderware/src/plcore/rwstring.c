@@ -8,6 +8,7 @@
 // GLOBAL: 0x0036CCD0
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/rwstring.c#1 $";
 
+/* without regard to upper and lower case, for the letters A to Z only; 0, "equal", also when one of the strings is NULL */
 // FUNCTION: 0x001E39A0
 static int StrICmp(const RwChar *string1, const RwChar *string2)
 {

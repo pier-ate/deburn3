@@ -2,7 +2,7 @@
 #include "camera/cartables.h"
 #include "camera/trackscene.h"
 
-// g_carIds, g_carClass, g_carRank, g_trafficIds: the real tables, defined in cartables.cpp (esc682, h8p).
+// g_carIds, g_carUnlockKind, g_carUnlockArg, g_trafficIds: the real tables, defined in cartables.cpp (esc682, h8p).
 CTrackScene *g_trackScene;              // 0x006137E0
 int   g_out[8];
 CgsID g_id;

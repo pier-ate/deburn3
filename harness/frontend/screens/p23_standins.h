@@ -103,17 +103,17 @@ bool CB3ReplaySymbolComponent::Prepare()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     int top = layer + 1;
     if (g_ssSink[21]) {
-        m_barA = g_feFade.m_texDict.Alloc(root, layer);
-        m_barB = g_feFade.m_texDict.Alloc(root, layer);
+        m_topBar = g_frontEndShared.m_spritePool.Alloc(root, layer);
+        m_bottomBar = g_frontEndShared.m_spritePool.Alloc(root, layer);
     }
-    m_iconA = g_feFade.m_texDict.Alloc(root, top);
+    m_circle = g_frontEndShared.m_spritePool.Alloc(root, top);
     CVec2 pos(30.0f, 22.0f);
     g_ssSink[18] = (int)&pos;
     g_ssClob();
-    m_iconB = (CFeSpriteDef *)g_ssSink[20];
+    m_letter = (CFeSpriteDef *)g_ssSink[20];
     g_ssClob();
     return true;
 #endif
@@ -148,12 +148,12 @@ bool CB3BackgroundComponent::Open(int mode)
 #ifdef P23_EF170
 #include "frontend/voptionsselect.h"
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     SS_NEED();
     g_ssSink[3] = (int)header;
-    g_ssSink[11] = header->numRows;
+    g_ssSink[11] = header->count;
     g_ssF[1] = centreX;
     XmmBusy1();
     g_ssF[2] = centreX;
@@ -179,7 +179,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 
 #ifdef P23_F141400
 // 0x141400 CSfxPlayer::PlayVertical: this=EAX; calls out.
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 #endif
 
 #endif

@@ -17,6 +17,7 @@ void RwaMixLevelsSet(RwaMixLevels *mix, RwInt32 index, RwReal level)
     mix->levels[index] = level;
 }
 
+/* The game gives the address of the levels, whose first word is the description: so *mix is the description, and both are freed. */
 // FUNCTION: 0x001F5A30
 void RwaMixLevelsDestroy(RwaMixLevels **mix)
 {

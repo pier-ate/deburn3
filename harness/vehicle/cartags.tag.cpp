@@ -21,9 +21,9 @@ static void (*volatile g_tagFp)() = TagClob;
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tagRangeA, g_tagRangeB
-void *volatile g_tagEscape[] = { &g_onlineStage, &g_graphicsManager.m_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.lightBlue, &g_hudManager.colourLo };
+void *volatile g_tagEscape[] = { &g_onlineStage, &g_graphicsManager.m_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.lightBlue, &g_hudManager.yellow };
 
-// esc676: Set2DTexelBias = the real batch2d.cpp body (r2d6 case file).
+// esc676: Set2DDepth = the real batch2d.cpp body (r2d6 case file).
 // esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 int g_flatColourShift;
 static volatile int g_tagStrip;
@@ -47,7 +47,7 @@ bool CRaceProgress::CheckIfNeedRevenge(CRaceProgress *other)
 }
 // esc416: the real body (noinline; game set eax,ecx, xmmclobber --gp MORE!: the game keeps EDX across it) scored
 // 0x18F060 1880 -> 1881, so the opaque stand-in stays.
-int CScoreCombo::CurrentEvent() const
+int CScoreCombo::ComboVictim() const
 {
     if (m_kind > 0)
         return (int)m_lastVictim;

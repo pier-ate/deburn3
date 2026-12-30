@@ -21,7 +21,7 @@ extern char g_widgetMgrStorage[0x7640];
 
 #include "../../common/xmmparam.h"
 static volatile float g_feF[4];
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention; pinned.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
@@ -34,7 +34,7 @@ void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 // 0x141400 (this=EAX)
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_feClob1(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_feClob1(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
@@ -79,15 +79,15 @@ bool CB3BackgroundComponent::Open(int mode)
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[8])  // 0x00559F8C
 extern char g_vibrationTextIds[];
-#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
+#define g_padOfPlayer1 IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     SS_NEED();
     g_ssSink[3] = (int)header;
-    g_ssSink[4] = header->numRows;
+    g_ssSink[4] = header->count;
     g_ssF[0] = centreX;
     XmmBusy1();
     g_ssF[1] = centreX;
@@ -98,11 +98,11 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
 }
 static CB3MyBurnoutSettingsControllerPage g_screen;
 static volatile bool g_inX;
-void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_vibrationTextIds, &g_onlineActivePlayer,
+void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_vibrationTextIds, &g_padOfPlayer1,
                                  &g_textBank };   // esc417: the game re-reads g_textBank in the body loop
 
 extern "C" __declspec(dllexport) void HarnessEntry_screens_022()
 {
     ALIGN_PROVIDER();               // the callers (0x674A0, 0x69460) have `and esp,-8` frames
-    g_screen.Prepare(g_inX);     // called from FlowOptionsResult (0x674A0) and 0x69460
+    g_screen.Prepare(g_inX);     // called from FlowPauseMenuResult (0x674A0) and 0x69460
 }

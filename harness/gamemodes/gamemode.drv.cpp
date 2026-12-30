@@ -8,8 +8,8 @@
 // objects are constructed here so the vtables exist. Stand-ins for the base status table.
 #include "common/conv.h"
 #include "gamemodes/savestate.h"
-#include "game/statustable.h"
-#include "game/locks.h"
+#include "game/memorymanager.h"
+#include "game/memoryblock.h"
 #include "core/maths.h"
 #include "../game/statustable_vstubs.h"
 
@@ -26,15 +26,15 @@ volatile int g_sink;
 extern "C" void __stdcall XPhysicalFree(void *address) { g_lib(address); }
 void *volatile harness_pin_free = (void *)&XPhysicalFree;
 
-// game/locks.cpp: CLock::TryAcquire (this=ECX, id=EDX) and the base virtuals.
-int CLock::TryAcquire(int id)
+// game/memorymanager.cpp: CMemoryBlock::TryAcquire (this=ECX, id=EDX) and the base virtuals.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 void CB3MemoryManager::Update() { if (m_modeHold > 0 && --m_modeHold == 0) mode = -1; }   // keeps ECX
 int  CB3MemoryManager::AcquireBlock(int type, int index) { g_fp(); return m_globalText.size + type + index; }
@@ -43,7 +43,7 @@ int  CB3MemoryManager::GetBlockSize(int type) { g_fp(); return m_globalText.size
 
 #include "gamemodes/saveflow.h"         // CB3MemCardMasterFSM
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/racestats.h"
 #include "game/savegame.h"
 #include "common/pin.h"
@@ -55,8 +55,8 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
     virtual int  AcquireBlock(int type, int index);
     virtual void ReleaseBlock(int type, int index);
     virtual int  GetBlockSize(int type);
-    int GetOwnerValue(int type, int index);
-    CLock m_locks[6];
+    int PeekBlock(int type, int index);
+    CMemoryBlock m_locks[6];
     void *m_buffers[3];
 };
 
@@ -64,7 +64,7 @@ CB3MemCardMasterFSM g_saveFlowObj;
 CB3MemoryManagerXBox g_status;                 // 0x003F9CC0
 
 typedef int (CB3MemoryManagerXBox::*PFN_Owner)(int, int);
-PFN_Owner volatile harness_pin_owner = &CB3MemoryManagerXBox::GetOwnerValue;
+PFN_Owner volatile harness_pin_owner = &CB3MemoryManagerXBox::PeekBlock;
 
 #pragma inline_depth(0)
 float ClampTop(float x, float y) { return MinF(y, x); }
@@ -80,7 +80,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3MemoryManager *t, int type,
     g_status.CB3MemoryManagerXBox::Construct();
     t->Update();
     t->ReleaseBlock(type, index);
-    return t->AcquireBlock(type, index) + t->GetBlockSize(type) + g_status.GetOwnerValue(type, index);
+    return t->AcquireBlock(type, index) + t->GetBlockSize(type) + g_status.PeekBlock(type, index);
 }
 
 // ---- the driver of gamemodes_003.cpp before the merge (tools/filemerge.py) ----
@@ -88,27 +88,27 @@ static int  g_det1, g_det2;
 float       g_sink3;
 
 // 0x12B280: this=ESI, car=EAX, three stack arguments, ret 0xC.
-void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
+void SCarPartFx::BendPart(CCarEntity *car, int part, float intensity, float duration)
 {
     CONV_STACK(part); CONV_STACK(intensity); CONV_STACK(duration);
-    m_car = car;
+    this->car = car;
     g_fp();
-    m_a = m_b;
-    m_c = m_a;
+    def = (SCarDefinition *)damage;
+    model = (SCarPartModel *)def;
     g_sink3 = intensity + duration;
 }
 
 // 0x12AD60: this=EBX, car=EAX, four stack arguments, ret 0x10.
 // (NOT yet reproduced: this lands in EDI/ESI here.)
-void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
+void SCarPartFx::DentBody(CCarEntity *car, CgsID id, float intensity, float duration)
 {
     CONV_STACK(id); CONV_STACK(intensity); CONV_STACK(duration);
-    m_b = car;
+    damage = (SCarDamage *)car;
     g_fp();
     __asm { xor esi, esi }              // uses ESI and EDI itself, so `this` is homed in EBX
     __asm { xor edi, edi }
-    m_a = m_b;
-    m_c = m_a;
+    def = (SCarDefinition *)damage;
+    model = (SCarPartModel *)def;
     g_sink3 = intensity + duration;
 }
 
@@ -151,7 +151,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_003(SDetachOwner *o
 void CRacerSlotObject::Update() {}
 void CRacerSlotObject::Release() {}
 void CRacerSlotObject::StartCrashing() {}
-void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
+void CRacerSlotObject::StopCrashing() { g_sink++; }
 CRacerSlotObject g_slotObject;
 
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *mode, CRacer *racer, CB3FinishedScore *q)
@@ -166,7 +166,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *
 
 // ---- the driver of gamemodes_005.cpp before the merge (tools/filemerge.py) ----
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
+#define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC
 SProfileRecord *g_profile;              // 0x44CFBC
 extern CRaceStats g_raceStats;
@@ -190,7 +190,7 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
         if (!flag)
             counts[1]++;
     }
-    if (event->progress.lastHit.m_byRacer && !flag)
+    if (event->progress.lastHit.m_hitWall && !flag)
         counts[5]++;
     if (g_statFlagA)
         counts[7]++;
@@ -241,7 +241,7 @@ class CModeCaller : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
-    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
+    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnIntroFinished() {}
     virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
     virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
     virtual bool IsCrashType();

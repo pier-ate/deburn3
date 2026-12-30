@@ -458,7 +458,7 @@ Per row: build/reports/q11x.txt. The row of a file comes from config/xcu/link_or
 5. **A constant can stand in front of the first header**: 2.23694 is the first of row 365, so its line is above `allmaths.h`.
 6. **A second `ownwrite.py --apply` maps names by index**: after a wrong first spec start again from the text before it. Own constants that equal optional HUD constants (40, 1.5, 0.1) can shift the count (row 517).
 7. **Split before naming.** A row without a file of its own takes its constants out of the neighbour's run. filesplit.py leaves helpers and `#undef` lines where they cannot work for the other half (0x1A4710: `TF`);
-   the harness of the new file copies the old one's, and `filemerge.py --move` between two big harnesses fails on the drivers. 0x109EA0 moved into vehicle/vtcar with a small driver scored 114: LengthSq 0x38BC0
+   the harness of the new file copies the old one's, and `filemerge.py --move` between two big harnesses fails on the drivers. 0x109EA0 moved into vehicle/collidingbody with a small driver scored 114: LengthSq 0x38BC0
    goes in line there, at every -inlT from 56 to 64.
 
 ## q14x: the last render files (2026-12-26)
@@ -524,7 +524,7 @@ Rows 1, 20, 21, 53-57, 274-278, 339-362 and 521-587; per file: report q16x. New 
    moves (g_2dScratch and g_2dTexture had to go back: some 40 drivers define them beside batch2d.cpp); (b) the initialiser is now read with the owner's type: `char m_cfg[0x40]` turned the floats of
    g_engineLayerCfg into bytes (400.0 -> 0) and every function still matched. `python tools/xcuvals.py --check FOLDER` for each folder that got something finds it (g_fxSparkDefs too).
 2. **A constant that other files read as `g_k<address>` is this file's own constant if the address lies in its run**: move the definition here with movedef.py, then `cN move g_k..` in the spec puts it in its place in
-   the block (0x3A69B8-0x3A69D0 pad.cpp, 0x3A7950 online/buddycompare, 0x3A7F38 audio/soundbanklist, 0x39A34C net/votecount). The name stays; the readers do not change. The definitions had been at the end of whatever file needed them first.
+   the block (0x3A69B8-0x3A69D0 pad.cpp, 0x3A7950 online/buddycompare, 0x3A7F38 audio/soundbanklist, 0x39A34C net/redteamcount). The name stays; the readers do not change. The definitions had been at the end of whatever file needed them first.
 3. **An array of `CVec2(1.0f, 2.0f)` calls with nothing but numbers is static data**, without a start-up function and without a change of the .bss order: g_meterUV0 / g_meterUV1 (0x409590) went home from vecdata.cpp that way.
    One named constant among the numbers makes start-up code of it (q13x, rule 5).
 4. **CTexRect** (include/render/texrect.h) has a constructor for each form of the start-up code: four numbers (0x2B4910), two corners divided by the texture's size (0x5727F8, 0x5727E0, 0x572838), a picture's place and
@@ -555,7 +555,7 @@ Rows 281-284 288-291 293 296 303 304 312 316 319 320 323 326 327 are complete (s
    name that a header has shows as "no fit".
 9. **Zero dwords between small tables are unused first entries.** g_comboRepeatMsg starts at 0x3A4AEC with 4 zero bytes (kinds 0 and 1), g_slamMsgOwn at 0x3A4B14 (slam kind 0); byte tables are aligned to 4 only.
 10. **More than 100 compile errors after `filemerge.py --move` can be one lost macro** (row 496: `RAWF`, moved as an empty #define / #undef pair). `--keep`, compile, read the first line.
-11. **After a split of a shared source, look at its include headers** (`render2d006_real.h` brings in batch2d.cpp, whose 0x1C58A0 and 0x1C5F40 are in fecamera.cpp now): two functions of C_vt_003AB4D0 and
+11. **After a split of a shared source, look at its include headers** (`render2d006_real.h` brings in batch2d.cpp, whose 0x1C58A0 and 0x1C5F40 are in moviesprite.cpp now): two functions of C_vt_003AB4D0 and
     one of widgets/recordlist differed until the harness had the second file.
 
 ## q18x: the files that were left (2026-12-26)
@@ -601,7 +601,7 @@ tools/hdrlink.py forces nothing in front of a file any more; it only passes `-DB
 1. **A split needs the game's link order in the harness.** The file cut off stands in front of the rest in the game, and LTCG's ties (which of two equal blocks comes first, which register) follow
    the object order. `// HARNESS-ORDER: link-first` in a harness file (`<old>.<new>_src.cpp`) links its object in front of the source under test (tools/harness.py `link_order`). Rows 370 and 519 were
    refused by `filesplit.py --try` (0x112E70, 0x1A9930) and hold with it.
-2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/raceobj.h or gamemodes/modec.h and differs without them,
+2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/b3game.h or gamemodes/onlinemodeglobals.h and differs without them,
    though contactimpulse.cpp uses nothing of either.
 3. **filesplit.py can leave an annotation behind its function** ("symbol not found" for 0x1ACE00) and a helper in the wrong half (EntityMgr_InitBuffers, called only through a header, 0x1A9930).
    Look at both before blaming the compiler.

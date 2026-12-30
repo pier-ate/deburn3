@@ -1,6 +1,6 @@
 // Stand-ins for 0xE1CA0 (p366_fron): FindCrashEventIndex (0x157720), FindTrackIndex (0x158640), GetEventMember (0x158050)
 // and the vehicle id table (const data in the game: raw storage keeps the loads).
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "camera/tracktables.h"
 #include "common/pin.h"

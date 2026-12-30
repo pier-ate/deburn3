@@ -1,4 +1,5 @@
-// The opening of the main menu.
+// The opening of the main menu (CB3MainMenuPage). What it does while it is up is in UpdateMenu (0x78160,
+// mainmenuupdate.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,21 +41,21 @@ inline float UnplacedConstants205(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x00077dc0
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
-// XBOX LIVE / DRIVER DETAILS): makes it the current screen, fills the five items (texts 0xD0, 0xD1,
-// 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8), lays out the menu, the title (text 0xC9), the
-// help bar and the scroll text, stops the front-end movie and puts the music back to mode 1.
+// XBOX LIVE / DRIVER DETAILS): makes it the current screen, fills the five items
+// and their help lines, opens the menu, the title, the movie behind them, the help bar and
+// the button prompts with the panel behind them, stops the movie's sound and puts the menu music back on.
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);        // ONLY-MATCHING
     CB3MainMenuPage *page = &mgr->m_mainMenu;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = mgr;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_phase = 2;
-    g_feFade.m_timer = 0.0f;
+    g_frontEndShared.m_screen = mgr;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    g_frontEndShared.m_timer = 0.0f;
     // Must stay written out item by item, each with these three locals.
 #define MAIN_MENU_ITEM(i, str) { \
     CMenuItem *it = &page->m_items[i]; \
@@ -63,32 +64,32 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
     it->text = text; \
     it->disabled = disabled; /* a set flag means that the entry can't be picked (UpdateMenu) */ \
     it->isNew = false; }
-    MAIN_MENU_ITEM(0, 0x340 / 4)
-    MAIN_MENU_ITEM(1, 0x344 / 4)
-    MAIN_MENU_ITEM(2, 0x348 / 4)
-    MAIN_MENU_ITEM(3, 0x240 / 4)
-    MAIN_MENU_ITEM(4, 0x34C / 4)
+    MAIN_MENU_ITEM(CB3MainMenuPage::ENTRY_WORLD_TOUR, TEXT_MAIN_MENU_WORLD_TOUR)
+    MAIN_MENU_ITEM(CB3MainMenuPage::ENTRY_SINGLE_EVENT, TEXT_MAIN_MENU_SINGLE_EVENT)
+    MAIN_MENU_ITEM(CB3MainMenuPage::ENTRY_MULTIPLAYER, TEXT_MAIN_MENU_MULTIPLAYER)
+    MAIN_MENU_ITEM(CB3MainMenuPage::ENTRY_XBOX_LIVE, TEXT_MAIN_MENU_XBOX_LIVE)
+    MAIN_MENU_ITEM(CB3MainMenuPage::ENTRY_DRIVER_DETAILS, TEXT_MAIN_MENU_DRIVER_DETAILS)
 #undef MAIN_MENU_ITEM
-    page->m_helpTexts[0] = g_textBank->strings[0x350 / 4];
-    page->m_helpTexts[1] = g_textBank->strings[0x354 / 4];
-    page->m_helpTexts[2] = g_textBank->strings[0x358 / 4];
-    page->m_helpTexts[3] = g_textBank->strings[0x35C / 4];
-    page->m_helpTexts[4] = g_textBank->strings[0x360 / 4];
+    page->m_helpTexts[0] = g_textBank->strings[TEXT_HELP_WORLD_TOUR];
+    page->m_helpTexts[1] = g_textBank->strings[TEXT_HELP_SINGLE_EVENT];
+    page->m_helpTexts[2] = g_textBank->strings[TEXT_HELP_MULTIPLAYER];
+    page->m_helpTexts[3] = g_textBank->strings[TEXT_HELP_ONLINE];
+    page->m_helpTexts[4] = g_textBank->strings[TEXT_HELP_DRIVER_DETAILS];
     CFeListPos *list = &page->m_list;
     list->pos = (unsigned short)page->m_entry;
     list->count = 5;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, page->m_items, false, 480.0f, false);
-    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[0x324 / 4]);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_heading.SetText(HEADING_WIDE_PICTURE, g_textBank->strings[TEXT_SELECT_OPTION]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)page->m_helpTexts, krPopupTop, &page->m_list, 0);
     // Both arms show the same prompts, but the game still reads the flag (0x77F6F): must stay.
     if (g_lobbyLoggedIn)
-        g_widgetMgr.m_prompts.Prepare(0x104, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     else
-        g_widgetMgr.m_prompts.Prepare(0x104, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    page->m_state = 1;
-    g_frontEnd.StopMovie();
-    g_musicPlayer.SetMode(1);
+    page->m_state = CB3MainMenuPage::STATE_MENU;
+    g_frontEnd.StopMovieSound();
+    g_musicPlayer.SetMode(MUSICMODE_MENU);
     return true;
 }

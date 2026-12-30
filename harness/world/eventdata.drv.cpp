@@ -1,6 +1,6 @@
 // Harness driver for src/world/eventdata.cpp.
 #include "world/eventdata.h"
-#include "game/statustable.h"
+#include "game/memorymanager.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7950 = 20.0f;
 

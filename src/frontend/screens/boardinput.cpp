@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include "core/conv.h"
 #include "frontend/fescreen.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "audio/soundmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/afterrace.h"
@@ -46,16 +46,16 @@
 extern const float krBoardTextScale = 1.4f;                        // 0x003925A4 InitBoardLayout (0x8A0E0, boardbase.cpp)
 const float krBoardTextHeight   = 25.0f;
 extern const unsigned short kEllipsisText[2] = { 0x2026, 0 };      // 0x003925AC DrawPromptText's cut mark
-const float krPromptScrollDelay = 115.0f;
+const float krBoardWaitSeconds = 115.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * krPromptScrollDelay + r * krPopupWidth; }
-// g_feBoardCells 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
+inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * krBoardWaitSeconds + r * krPopupWidth; }
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5]): frontend/online/boardinput.h
 extern char    g_feBoardWorkText[];                           // 0x00468678
 
 // ONLY-MATCHING: not used by anything; CB3OnlineCrashResultsPage::Open (0x89FE0) needs the address taken here. It leaves
 // nothing in the image.
-__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feFade.m_strings.m_next };
+__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_frontEndShared.m_strings.m_next };
 extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D850 the board's text record template
 
 
@@ -149,17 +149,18 @@ void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box)
 
 // FUNCTION: 0x0008a6b0
 // Whether no player is still racing. (CNetPlayer::m_race is the player's racer.)
-bool AllPlayersReady()
+bool NobodyRacing()
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-        CNetPlayer *p = g_netSession.m_players[i];
-        if (p && !p->m_dropped && ((CRacer *)p->m_race)->progress.state != 3)
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player && !player->m_dropped && ((CRacer *)player->m_race)->progress.state != RACESTATE_FINISHED)
             return false;
     }
     return true;
 }
 
 // FUNCTION: 0x0008a700
+// Writes text `textId` with the seconds left, rounded up, in place of its %1.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 {
     int number = (int)value + 1;
@@ -167,61 +168,63 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 }
 
 // FUNCTION: 0x0008a730
-// The boards' shared per-frame update. While the board is
-// up (g_onlineStage) it runs the screen's state and then the auto-leave time;
-// otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
+// The boards' shared per-frame update. In an online event (g_onlineStage) it runs the screen's state and then the auto-leave
+// time; otherwise the pad's back / confirm / the 115 s timeout leave the screen. That second half never runs in practice: the
+// two boards that are opened (lapboard.cpp, groupboard.cpp) come only after an online event.
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
+    // Online: by what the screen is waiting for.
     if (g_onlineStage) {
         switch (screen->m_state) {
         case CResultBoardPage::STATE_BOARD:
             screen->UpdateInput(player);
             break;
         case CResultBoardPage::STATE_ASK_QUIT:
-            screen->PollPrompts();
+            screen->PollQuitPrompt();
             break;
         case CResultBoardPage::STATE_ASK_LEAVE:
-            screen->PollPromptsReady();
+            screen->PollLeaveEarlyPrompt();
             break;
         case CResultBoardPage::STATE_COUNTDOWN:
             screen->PollCountdown();
             break;
         case CResultBoardPage::STATE_WAIT_OTHERS:
-            screen->ResetDetail(player);
+            screen->UpdateWaitOthers(player);
             break;
         }
         screen->UpdateAutoLeave();
         return;
     }
 
-    if (screen->m_canGoBack && player->m_back != 0) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+    // Offline: back, accept or the time.
+    if (screen->m_canGoBack && player->menu.rep[kMenuBack].pressed != 0) {
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
     }
-    if (screen->m_canAccept && player->m_accept != 0) {
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+    if (screen->m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
-    float t = screen->m_shownTime + g_timeStep;
-    screen->m_shownTime = t;
-    if (t > 115.0f) {                   // krPromptScrollDelay's value; must be a plain number
-        int player0 = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
-        g_feFade.m_pad = player0;
+    float shownTime = screen->m_shownTime + g_timeStep;
+    screen->m_shownTime = shownTime;
+    if (shownTime > 115.0f) {           // krBoardWaitSeconds's value; must be a plain number
+        int pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_pad = pad;
         PlayFeStartSound();
     }
 }
-void BoardShow2();
+void BoardLeave();
 
 // Closes a prompt and puts the board and its button prompts back. Only the low half of m_buttons is kept.
 static __forceinline void ShowBoardAgain(CB3OnlineCrashResultsPage *screen)
@@ -232,92 +235,91 @@ static __forceinline void ShowBoardAgain(CB3OnlineCrashResultsPage *screen)
     CVec2 *anchor = &screen->m_anchor;
     CVec2 *pivot = &screen->m_pivot;
     CVec2 *size = &screen->m_size;
-    g_widgetMgr.m_table.PrepareRowBackgrounds(anchor, size, 0, pivot, false, &g_feBoardGrid, g_feBoardBars);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(anchor, size, 0, pivot, false, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
     g_widgetMgr.m_table.FitToText();
     screen->SetMask(saved);
     screen->m_state = CResultBoardPage::STATE_BOARD;
 }
 
 // FUNCTION: 0x0008a940
-// "Are you sure you want to quit?": answer 5 shows the board again, answer 4 leaves the screen (phase 3, result 0x42).
-void CB3OnlineCrashResultsPage::PollPrompts()
+// "Are you sure you want to quit?": NO shows the board again, YES leaves the screen and the game.
+void CB3OnlineCrashResultsPage::PollQuitPrompt()
 {
     if (g_quitRequested)
-        BoardShow2();
+        BoardLeave();
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (answer == 5) {
+    if (answer == ANSWER_NO) {
         ShowBoardAgain(this);
         return;
     }
     answer = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (answer == 4) {
-        g_feFade.m_result = 0x42;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+    if (answer == ANSWER_YES) {
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_QUIT_GAME;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
-void BoardShow2();
+void BoardLeave();
 
 // FUNCTION: 0x0008aa40
-// Like PollPrompts, but answer 4 starts the countdown prompt (state 3, 20 seconds) and flags the
-// players.
-void CB3OnlineCrashResultsPage::PollPromptsReady()
+// "Are you sure you want to leave? Not all racers have finished": NO shows the board again, YES starts the
+// countdown (20 seconds) and tells the players.
+void CB3OnlineCrashResultsPage::PollLeaveEarlyPrompt()
 {
     if (g_quitRequested)
-        BoardShow2();
-    if (AllPlayersReady())
-        BoardShow2();
+        BoardLeave();
+    if (NobodyRacing())
+        BoardLeave();
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (answer == 5) {
+    if (answer == ANSWER_NO) {
         ShowBoardAgain(this);
         return;
     }
     answer = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (answer == 4) {
+    if (answer == ANSWER_YES) {
         m_state = STATE_COUNTDOWN;
         m_countdown = kTwenty;
         g_widgetMgr.m_messageBox.DoRelease();
         int number = (int)m_countdown + 1;
-        FormatInt(&number, m_countdownText, g_textBank->strings[0x126]);
-        g_widgetMgr.m_messageBox.SetPrompt(3, m_countdownText, 1, true);
-        MarkPlayersPending();
+        FormatInt(&number, m_countdownText, g_textBank->strings[TEXT_LEAVING_IN_SECONDS]);
+        g_widgetMgr.m_messageBox.SetPrompt(MSGBOX_CANCEL, m_countdownText, ANSWER_CANCEL, true);
+        SendLeaveCountdown();
     }
 }
-void BoardShow2();
+void BoardLeave();
 
 // FUNCTION: 0x0008ab50
-// The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
-// the screen is left when it expires or everyone is ready; otherwise the remaining time is
-// formatted into the prompt.
+// "Leaving in %1 seconds": CANCEL shows the board again and tells the players that nobody leaves; otherwise the
+// screen is left when the time is up or everyone has finished.
 void CB3OnlineCrashResultsPage::PollCountdown()
 {
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (answer == 1) {
+    if (answer == ANSWER_CANCEL) {
         ShowBoardAgain(this);
-        MarkPlayersPending4();
+        SendLeaveCancelled();
         return;
     }
     float left = m_countdown - g_timeStep;
     m_countdown = left;
-    if (left < 0.0f || AllPlayersReady()) {
-        BoardShow2();
+    if (left < 0.0f || NobodyRacing()) {
+        BoardLeave();
         return;
     }
-    FormatTextNumber(m_countdownText, 0x126, left);
+    FormatTextNumber(m_countdownText, TEXT_LEAVING_IN_SECONDS, left);
     if (!g_widgetMgr.m_messageBox.m_active) {
         g_widgetMgr.m_messageBox.DoRelease();
         g_widgetMgr.m_table.DoRelease();
         g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_messageBox.SetPrompt(3, m_countdownText, 1, true);
+        g_widgetMgr.m_messageBox.SetPrompt(MSGBOX_CANCEL, m_countdownText, ANSWER_CANCEL, true);
     } else {
         g_widgetMgr.m_messageBox.SetText(m_countdownText);
     }
 }
 
-// The two button names of a prompt (indexes above 9 mean "none") and the prompt box itself.
-static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int buttons, int style)
+// The two button names of a prompt (indexes above 9 mean "none") and the prompt box itself, the cursor on `firstAnswer`.
+static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int buttons, int firstAnswer)
 {
     const UTF16 *button1 = 0;
     const UTF16 *button2 = 0;
@@ -325,124 +327,126 @@ static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int bu
         button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].first]];
     if (g_promptButtons[buttons].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, style, true);
+    g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, firstAnswer, true);
 }
-void BoardShow2();
+void BoardLeave();
 
 // FUNCTION: 0x0008ac70 ?UpdateInput@CB3OnlineCrashResultsPage@@
 // The board's per-frame input in STATE_BOARD: back and accept. The button prompts that are up decide whether a
 // question comes first; "continue to lobby" asks the session owner, the others wait for the other players.
-void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
+void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
 {
     unsigned __int64 mask = m_buttons;
-    bool askStart = false;
-    bool askConfirm = false;
-    bool askBack = false;
+    // Which prompts are up.
+    bool quitToLobby = false;
+    bool continueToLobby = false;
+    bool quit = false;
     if ((mask & BUTTON_QUIT) == BUTTON_QUIT)
-        askBack = true;
+        quit = true;
     if ((mask & BUTTON_QUIT_TO_LOBBY) == BUTTON_QUIT_TO_LOBBY)
-        askStart = true;
+        quitToLobby = true;
     if ((mask & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY)
-        askConfirm = true;
-    if (m_canGoBack && player->m_back != 0) {
-        if (askBack) {
+        continueToLobby = true;
+    // Back.
+    if (m_canGoBack && player->menu.rep[kMenuBack].pressed != 0) {
+        if (quit) {
             m_state = STATE_ASK_QUIT;
             g_widgetMgr.m_table.DoRelease();
             g_widgetMgr.m_prompts.Release();
-            ShowButtonPrompt(7, g_textBank->strings[0x123], 7, 5);
-        } else if (askStart) {
-            if (AllPlayersReady()) {
-                BoardShow2();
+            ShowButtonPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_QUIT], MSGBOX_YES_NO, ANSWER_NO);
+        } else if (quitToLobby) {
+            if (NobodyRacing()) {
+                BoardLeave();
             } else {
                 m_state = STATE_ASK_LEAVE;
                 g_widgetMgr.m_table.DoRelease();
                 g_widgetMgr.m_prompts.Release();
-                ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
+                ShowButtonPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_NOT_ALL_FINISHED], MSGBOX_YES_NO, ANSWER_NO);
             }
         } else {
-            OnlineScreenBack(3);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         }
     }
     if (g_quitRequested)
-        BoardShow2();
-    if (m_canAccept && player->m_accept != 0) {
-        if (askConfirm) {
+        BoardLeave();
+    // Accept.
+    if (m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
+        if (continueToLobby) {
             if (g_netSession.IsGameOwner()) {
-                if (AllPlayersReady()) {
-                    BoardShow2();
+                if (NobodyRacing()) {
+                    BoardLeave();
                     return;
                 }
                 m_state = STATE_ASK_LEAVE;
                 g_widgetMgr.m_table.DoRelease();
                 g_widgetMgr.m_prompts.Release();
-                ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
+                ShowButtonPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_NOT_ALL_FINISHED], MSGBOX_YES_NO, ANSWER_NO);
                 return;
             }
             m_state = STATE_WAIT_OTHERS;
             g_widgetMgr.m_table.DoRelease();
             g_widgetMgr.m_prompts.Release();
-            ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
+            ShowButtonPrompt(MSGBOX_CANCEL, g_textBank->strings[TEXT_WAITING_FOR_PLAYERS_SPACED], MSGBOX_CANCEL, ANSWER_CANCEL);
             return;
         }
         int pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
-        g_feFade.m_pad = pad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_pad = pad;
         PlayFeStartSound();
     }
 }
 
 // FUNCTION: 0x0008aff0
-// Leaves the screen (phase 3, state 0x41): the session controller flags the players first, then
-// the confirm jingle plays once.
-void BoardShow2()
+// Leaves the screen for the lobby. The host's console also tells all others to leave now; there the message sets
+// g_quitRequested, for which each function here has a test.
+void BoardLeave()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
-        MarkPlayersPending2();
-    g_feFade.m_result = 0x41;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+        SendLeaveNow();
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_TO_LOBBY;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
 // FUNCTION: 0x0008b0b0
-// The countdown (115 s) ends the screen when every player is ready (state 0x41 via BoardShow2, or
-// the confirm state 1 with the pad of the active player).
+// Leaves the screen by itself 115 s after every player has finished (to the lobby, or on as with accept).
 void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 {
-    if (!AllPlayersReady())
+    if (!NobodyRacing())
         return;
     m_shownTime += g_timeStep;
     if (m_shownTime > 115.0f) {
         if ((m_buttons & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY) {
-            BoardShow2();
+            BoardLeave();
             return;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
 
 // FUNCTION: 0x0008b180
-// State 4, the prompt for a player who does not own the game: its button closes it and shows the table again.
-void CB3OnlineCrashResultsPage::ResetDetail(const COnlinePlayerInput *player)
+// STATE_WAIT_OTHERS, the prompt for a player who does not own the game: its button closes it and shows the table again.
+void CB3OnlineCrashResultsPage::UpdateWaitOthers(const CPad *player)
 {
     if (g_quitRequested)
-        BoardShow2();
-    if (player->m_accept != 0)
+        BoardLeave();
+    if (player->menu.rep[kMenuAccept].pressed != 0)
         ShowBoardAgain(this);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-char g_feBoardBars[16];                                    // 0x00467738
+CFeSpriteDef *g_feBoardBars[10];                           // 0x00467738
 CFeTextRecord g_feBoardRecords[9][5];                         // 0x0056C850
 SFeStyle g_feBoardStyleTemplate;                                    // 0x0056D660
 SBoardStyle g_feBoardStyles[5];                              // 0x0056D6B0

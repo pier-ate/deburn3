@@ -3,13 +3,13 @@
 #include "core/conv.h"
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static void (*volatile g_blurFp)();
 static volatile int g_blurSink;
 
 // 0x34E9A0 D3DDevice_SetPixelShaderConstant (count in EAX, register in ECX, data on the stack, ret 4);
-// same shape as harness/render/radialblur.psconst.cpp.
+// same shape as harness/render/carmeshdraw.psconst.cpp.
 void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count)
 {
     CONV_STACK(data);
@@ -36,7 +36,7 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
 }
 
 // 0x41270
-void SetPlainTexturedPassStates()
+void EndScreenBlurStates()
 {
     g_blurFp();
 }

@@ -24,10 +24,11 @@
 #include "core/consts/layout.h"
 #include <float.h>
 #include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"         // CB3RecordsSelectPage::KIND_
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640, inline)
 #include "track/texdict.h"
@@ -50,19 +51,18 @@ extern SVec2Init g_carArrowLeftUV1Data;  // 0x004073E0
 #define g_carArrowLeftUV1 ((CVec2 &)g_carArrowLeftUV1Data)
 
 // FUNCTION: 0x000cae70
-// Opens the choice with entry `index`. `mode` 0: the tracks of `region`, 1 and 2: its crash junctions. Called from 0x80790.
+// Opens the choice with entry `index`. `mode` 0: the tracks of `region`, 1 and 2: its crash junctions. Called by OpenDetail 0x80730.
 bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
-    m_active = true;
-    m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    CFeWidget::Prepare();
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_mode = mode;
     m_region = region;
     m_count = BuildList();
     m_index = index;
-    m_left = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_right = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_name = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    m_left = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+    m_right = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+    m_name = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     Refresh();
     return true;
 }
@@ -75,7 +75,7 @@ void CB3HSelectComponent::Release()
     CFeSprite **p = &m_left;
     for (int i = 0; i < 3; i++) {
         if (p[i]) {
-            g_feFade.m_texDict.FreeInline(p[i], m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(p[i], m_layer + 1);
             p[i] = 0;
         }
     }
@@ -94,20 +94,20 @@ CgsID CB3HSelectComponent::Next()
 // the id of the entry.
 CgsID CB3HSelectComponent::Refresh()
 {
-    CTexture *tex = g_feTextures->Find("CarArrow");
+    CGtTexture *tex = g_feTextures->Find("CarArrow");
     {
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(krArrowsLastX, krRightArrowMiddleY);
-        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowRightUV0,
+        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_frontEndShared.m_white, tex, &g_carArrowRightUV0,
                           &g_carArrowRightUV1, 0);
     }
 
     const unsigned short *text;     // text and id stay unset for a mode below 0 or above 2, as in the game (0xCB112)
     CgsID id;
-    if (m_mode != 0) {
-        if (m_mode > 0 && m_mode <= 2) {
-            text = g_textBank->strings[m_vehicleText[m_index]];
-            id = m_vehicles[m_index];
+    if (m_mode != CB3RecordsSelectPage::KIND_RACING) {
+        if (m_mode > CB3RecordsSelectPage::KIND_RACING && m_mode <= CB3RecordsSelectPage::KIND_TEAM_CRUSH) {
+            text = g_textBank->strings[m_crashEventText[m_index]];
+            id = m_crashEvents[m_index];
         }
     } else {
         text = g_textBank->strings[m_trackText[m_index]];
@@ -116,13 +116,13 @@ CgsID CB3HSelectComponent::Refresh()
     {
         CVec2 namePivot(1.0f, 0.5f);
         CVec2 namePos(krArrowsLastX - (g_carArrowSize.x + krNameGap), krRightArrowMiddleY);
-        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, krNameTextSize, 1.5f, text, 0x21, FLT_MAX);
+        m_name->SetText(&namePos, &namePivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krNameTextSize, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
     }
 
     {
         CVec2 leftPivot(1.0f, 0.5f);
         CVec2 leftPos(m_name->pos.x - krNameGap, krRightArrowMiddleY);
-        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowLeftUV0,
+        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_frontEndShared.m_white, tex, &g_carArrowLeftUV0,
                          &g_carArrowLeftUV1, 0);
     }
     return id;
@@ -150,13 +150,13 @@ static __forceinline int IdRegionInline(CgsID id)
 int CB3HSelectComponent::BuildList()
 {
     int n = 0;
-    if (m_mode != 0) {
-        if (m_mode > 0) {
-            if (m_mode > 0 && m_mode <= 2) {
+    if (m_mode != CB3RecordsSelectPage::KIND_RACING) {
+        if (m_mode > CB3RecordsSelectPage::KIND_RACING) {
+            if (m_mode > CB3RecordsSelectPage::KIND_RACING && m_mode <= CB3RecordsSelectPage::KIND_TEAM_CRUSH) {
                 for (int i = 0; i < kNumCrashEventIds; i++) {
                     if (IsInRegion(i, m_region)) {
-                        m_vehicles[n] = g_crashEventIds[i];
-                        m_vehicleText[n] = VehicleNameText(i);
+                        m_crashEvents[n] = g_crashEventIds[i];
+                        m_crashEventText[n] = CrashEventNameText(i);
                         n++;
                     }
                 }

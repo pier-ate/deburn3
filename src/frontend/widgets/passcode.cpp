@@ -1,5 +1,6 @@
-// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. Each
-// character entered is shown as a star.
+// The box for the pass code of Xbox Live, four characters, at the online sign-in (g_widgetMgr+0x7634): it shows a star for each
+// button pressed (ShowPasscode in online/signin.cpp opens it, the same file writes the stars). Also the last two functions
+// of the scrolling text box, CB3PageTextComponent (the others are in scrolltext.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,46 +32,47 @@
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000d06b0
-void CB3PassCodeComponent::FreeExtra()
+// Takes the bar of the scrolling text box away.
+void CB3PageTextComponent::RemoveBar()
 {
-    if (m_extra) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_extra);
-        m_extra = 0;
+    if (m_cursor) {
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_cursor);
+        m_cursor = 0;
     }
 }
 
 // FUNCTION: 0x000d06d0
-int CB3PassCodeComponent::NumRows()
+// How many lines the text of the scrolling text box has; a line is 27 pixels high.
+int CB3PageTextComponent::NumTextLines()
 {
-    return (int)ceil(m_panel->size.y * (1.0f / 27.0f));
+    return (int)ceil(m_text->size.y * (1.0f / 27.0f));
 }
 
 // FUNCTION: 0x000d06f0
 bool CB3PassCodeComponent::Init()
 {
     int layer = m_layer;
-    m_active = true;
-    m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    CFeWidget::Prepare();
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
 
-    CFeSpriteDef *panel = g_feFade.m_texDict.Alloc(root, layer);
+    CFeSpriteDef *panel = g_frontEndShared.m_spritePool.Alloc(root, layer);
     m_panel = panel;
     CVec2 size(k120, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(k320, 290.0f);
-    panel->SetupText(&anchor, &pivot, &size, 5, 0.0f);
+    panel->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
 
-    // Lay the text out at its widest, then blank it.
+    // Lay the text out at its widest, with a shadow two pixels off (textScale), then blank it.
     for (int i = 0; i < 4; i++)
         m_text.c[i] = '*';
     m_text.c[4] = 0;
     m_numTyped = 0;
     int textLayer = m_layer + 1;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, textLayer);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
     CVec2 textAnchor(k320, 290.0f);
-    text->SetupFontText(50.0f, g_graphicsManager.m_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c, g_2dTextDrawB[1]);
+    text->SetupFontText(50.0f, g_graphicsManager.m_font, &textAnchor, &textPivot, &g_frontEndShared.colour, m_text.c, g_2dTextDrawB[1]);
     CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };
     text->textScale = scale;
     for (int i = 0; i < 4; i++)
@@ -81,8 +83,8 @@ bool CB3PassCodeComponent::Init()
 // FUNCTION: 0x000d0820
 void CB3PassCodeComponent::Release()
 {
-    g_feFade.m_texDict.Free(m_layer, m_panel);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     m_panel = 0;
-    g_feFade.m_texDict.Free(m_layer + 1, m_textSprite);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_textSprite);
     m_active = false;
 }

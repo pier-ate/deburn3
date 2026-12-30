@@ -30,38 +30,38 @@ inline float UnplacedConstants194(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/femode.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/conv.h"
 #include "frontend/fescreen.h"
 
 // FUNCTION: 0x00073ae0
-// Becomes the current screen with the name of the crash event as its title (names from text 0x549 on; 0x47B when
+// Becomes the current screen with the name of the crash event as its title ("invalid game id" when
 // it is not in the table). Called by the flow state's handler 0x66C00 on enter.
 bool CB3CrashIntroPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CStageBase *link = g_game.current;
-    link->mode->GetTitleType();
+    CStageBase *stage = g_game.current;
+    stage->mode->GetTitleType();        // the answer is not used
     SetCurrentScreen(this);
 
-    int index = FindCrashEventIndex(link->setup.event);
+    int index = FindCrashEventIndex(stage->setup.event);
     int text;
     if (index >= 0)
-        text = index + 0x549;
+        text = index + TEXT_CRASH_EVENT_NAME_CAPITALS;
     else
-        text = 0x47B;
-    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
-    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        text = TEXT_LOBBY_INVALID_GAME_ID;
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[text]);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00073ba0
-// Waits for player 0 to confirm, or player 1 while the special event link is the current one.
+// Waits for player 0 to confirm, or player 1 in split screen (g_splitScreenStage).
 void CB3CrashIntroPage::Update()
 {
-    if (g_feFade.m_phase == 5 &&
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN &&
         (g_game.input.MenuAccept(0) ||
-         (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
+         (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_splitScreenStage)))
         BeginScreenExit(true);
 }

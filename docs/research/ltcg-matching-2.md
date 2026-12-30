@@ -532,7 +532,7 @@ agree with the game's) and every score went down, but the named half was right i
   `status == 2` (`xor edx,edx; cmp eax,2; sete dl; cmp ecx,edx`) is the comparison written inline, not an int local
   (ours used the `sub/neg/sbb/inc` idiom; 0xA30D0 218 -> 203). Undefined externals in a harness keep default
   conventions: three stand-ins for 0x1AA720's callees (GetPads this=EDX/out=EDI/player=AL as a copy of the matched
-  body, CEnvironment::Update, CTexAnimator::Update; harness/debug/entitymgr.update.cpp) took it 224 -> 203.
+  body, CEnvironment::Update, CTexAnimator::Update; harness/world/entitymgr.update.cpp) took it 224 -> 203.
 
 ## esc155: dead stores to stack locals
 
@@ -636,7 +636,7 @@ Ten near-misses (score 19-53); no new MATCH, four improved. Evidence is the tryf
   variables (81) don't move it.
 - **bool param from the push.** UpdateEffects 0x1803C0 stores `m_210` with `mov byte [esp+8],al` and later pushes
   the whole dword `push dword [esp+0x10]` for FxWheelEffect's flag; ours had `movzx ecx, byte [..]` because the
-  flag was declared `int`. Declaring it `bool` (corona.h) gives 45 -> 35 and FxWheelEffect 0x1807C0 itself
+  flag was declared `int`. Declaring it `bool` (effectsmanager.h) gives 45 -> 35 and FxWheelEffect 0x1807C0 itself
   509 -> 438. UpdateEffects' remaining gap is FxUpdatePoints 0x181900's convention (game car=EAX, pts=EDI
   direct, fx on the stack; ours keeps pts on the stack and car in EDI), so fx lands in EDI instead of EBX.
 - No effect: removing PollBack 0xB15A0's direct driver call (the game's only site is in Slot0; the `pop edi` at
@@ -1253,7 +1253,7 @@ callee would leave registers free, give its stand-in the COMDAT form.
 Report build/reports/esc176.txt. Cluster from blockscan: a 20-insn block (`xorps mov movss x6 mulss ... cmp
 movss mov mov je`: shadow colour, offset product, inlined Set2DTexture) and an 11-insn draw block shared by
 render2d/sprites 0x1C2110/0x1C5230 (shadow text), 0x1C2210/0x1C5330 (4-way outline text), 0x1C23E0 (caption) and
-hud/strikeout 0x55400.
+hud/awardmessage 0x55400.
 
 - **Slot evidence for reference temporaries.** In the game every draw after the first passes a CVec2 that lives
   in ONE slot shared by all the draws' offsets: 0x1C2110's zero origin reuses the first offset's slot
@@ -1489,7 +1489,7 @@ UnitSignOf volatile left 0x1A0B70 at 184, so check the game's code for the singl
 Other findings:
 - 0x10D490 (crashprops): its `else if (Abs(a) > 10.0f) { if (a > 0 ...) else if (a < 0 ...) else ...; } else ...`
   with `car->m_steer` re-read at every use (no `steer` local; the game reloads [esi+0x1164] each time): 462 -> 408.
-  The CRandom::Float stand-in in harness/vehicle/crashprops.p301.cpp returned a float global, so LTCG gave it an
+  The CRandom::Float stand-in in harness/vehicle/crashdirector.p301.cpp returned a float global, so LTCG gave it an
   XMM0 return and ours did the `(Float() - 0.5f) * 10 + angle` in SSE; the game's Float (0x48760) returns in ST0
   and the caller stays on x87 (`fsub; fmul; fadd; fstp`). A body that converts an unsigned (`return
   (float)(unsigned)g_s301 * 2.3283064e-10f;`) returns on x87: 408 -> 350. Calling `Int()` in the stand-in instead
@@ -1770,7 +1770,7 @@ three reverted. Per-function scores: build/agent_esc189/base1.json, base2.json, 
    matched body from carstatbars.cpp + LEAF_CLOBBER took this=ESI, slot=EDX in the C_vt_003AC044 harness
    (0x717B0 459 -> 469, 0x71AF0 90 -> 111); reverted to the shift-pinned opaque form.
 4. **False positives of the CALLS-PLAIN flag** (no fix needed): a real body whose 64-bit shift calls the CRT
-   `__allshl` (CPlayerFlow::TestFlag 0x36220, race/crashcamerastate.statemachine.cpp and score/boostfx: `--dump` equals the game's
+   `__allshl` (CPlayerFlow::TestFlag 0x36220, race/rollingstartcamerastate.statemachine.cpp and score/boostfx: `--dump` equals the game's
    bytes); a body that makes virtual calls (CB3Game::IsShowingReplay in score/replay.standins.h); a helper that
    follows a comment naming another function's VA (FmSink170 under "0x63F50 FormatMoney", cartags.p170.cpp; the
    FormatMoney stand-in itself calls out).
@@ -1929,7 +1929,7 @@ inside an expanded CInput::Jolt (0x17EC0).** The game's corona sites show Jolt's
 (`mov ecx,[racer+0x27D0]`) that becomes a char only inside (`movsx eax,cl`), the amount is scaled before the
 `sub eax,0; je; dec eax; jne` mode switch, and 0x185360 has two whole expansions (one per tuning set,
 0x185E13/0x185F1A). Ours had `char player` at the call (a byte load) and 0x185360 a hand-merged mode/strength/fade
-tail. corona.cpp now has `FxJolt(type, int player, amount, time, delay, fade, mask)` over FxJoltSmall/FxJoltLarge:
+tail. effectsmanager.cpp now has `FxJolt(type, int player, amount, time, delay, fade, mask)` over FxJoltSmall/FxJoltLarge:
 0x183EF0 264 -> 258, 0x184590 350 -> 288, 0x185360 2175 -> 2030. **Still different in the block itself:** ours
 loads the fade global before the mode switch (the game: each tuning global right before its store) and has no
 `lea ecx,[eax*4+level]`. Neutral (all identical code): a level pointer before or inside the if, `*level` compare,
@@ -2371,7 +2371,7 @@ score first plus the FLOAT rows); 11 had a real wrong value in the source (hit r
 1/15 for FIELD rows): 0xA9590 four-char code byte-swapped (`'fles'` for `'self'`); 0x1EBD0 SResultEntry 0x34 bytes
 for 0x30 (stride `add edi,0xc0` vs `0xd0`, `rep movsd` 12 vs 13 dwords); 0x57FA0 a 32.0f argument written 128.0f
 (`push 0x42000000`, two sites); 0x7F1E0 Func_D4700(0x105, 0xF) written with 3 (`mov edx,0xf`); 0x1AE340 CLocalSlot
-declared 0x219 bytes where the slots are 0x4AD0 apart (`imul eax,eax,0x4ad0`; include/gamemodes/modec.h);
+declared 0x219 bytes where the slots are 0x4AD0 apart (`imul eax,eax,0x4ad0`; include/gamemodes/onlinemodeglobals.h);
 0x1A10E0 memset of 254 road nodes where the game clears 255 (`mov ecx,0x45ba` = 255*0x118/4); FLOAT rows: 0xF59B0
 (13/12, 169/240, -43/60 rounded), 0x1797F0 (1/65), 0x184590 (2 sites), 0xD77A0 and 0xB6F90 (folded constants:
 the game's -0.29999995 = 0xBE999998 is `1.0f - 1.3f`, -0.99999994 = 0xBF7FFFFF is `0.3f - 1.3f`; write the
@@ -2792,7 +2792,7 @@ MATCH lost, no new one); harness --score all before/after (build/agent_esc214/sc
   with the zero in EBX (game EDI) whatever the id type; 0x148080 keeps FindSound's result in EDX across the
   CgsSoundParams ctor where the game stores and reloads it.
 
-## esc217: world/trafficmodels (whole TU): unrolled inits, walking pointers, materialised table pointers
+## esc217: world/trafficsystem (whole TU): unrolled inits, walking pointers, materialised table pointers
 
 TU 39/66 before and after (no MATCH gained or lost; 0x1A3A80's stale drift note removed, it already scores
 MATCH). Report build/reports/esc217.txt; variant files build/agent_esc217/*.cpp.
@@ -2907,7 +2907,7 @@ Report build/reports/esc218.txt. TU 29/58 before and after (no MATCH gained or l
 3. Not attempted this session: the score-1..54 near-misses (0x119C00 1, 0x1177B0 6, 0x11A8F0 6, 0x11FE90 10,
    0x11FC60 14, 0x117520 17); their NONMATCHING notes already list 8-40 tried forms each.
 
-## esc219: physics/corona (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold
+## esc219: fx/effectsmanager (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold
 
 Whole-TU session, 17 -> 19/54 MATCH (progress.py --no-map --force corona before/after, no MATCH lost); summed score
 of the changed functions -258 (build/agent_esc219/scores_before.txt / scores_after.txt). Report build/reports/esc219.txt.
@@ -2938,7 +2938,7 @@ of the changed functions -258 (build/agent_esc219/scores_before.txt / scores_aft
    (`s = x * 0.25f; s = s + 0.25f;`) keep the game's form (211 -> 206); LerpF(0.25f, 0.5f, r) 214. fieldcheck's FLOAT
    row (0.25 vs 1) is the sign.
 6. **A .rdata object, not a literal:** UpdateEffects reads 0.1f from 0x3A69C4 (g_k3A69C4, defined in
-   harness/physics/corona.rdata.nogl.cpp); the remaining compare shape (both operands in registers) did not move.
+   harness/fx/effectsmanager.rdata.nogl.cpp); the remaining compare shape (both operands in registers) did not move.
 7. Not moved: FxImpact 0x184AD0 (3: the game's VelocityAt return slot is vel2's slot; dropping CONV_STACK of vel2 /
    up in FxSpawnImpact, CONV_STACK_ASM in FxGlassSpray183140, the matched VelocityAt body as stand-in: no change),
    FxCrashUpdate (2: frame 0x10 vs 0xC, a spare 4 bytes; a non-aligned driver helper, local orders: no change),
@@ -3036,7 +3036,7 @@ build/reports/esc222.txt; variant files build/agent_esc222/*.txt.
 
 ## esc223: environment, strikeout, score (no new MATCH; 0x197040 31 -> 27, a real stack-role bug in 0x197680)
 
-Three whole-TU sessions (world/environment 10/17, hud/strikeout 13/23, score/score 54/73, all unchanged).
+Three whole-TU sessions (world/environment 10/17, hud/awardmessage 13/23, score/score 54/73, all unchanged).
 
 1. **A re-test after a failed inner condition = one `&&` condition per arm, not nested ifs.** CalculateScoreForTakedowns
    0x197040: when the game's `me->kind == 2` test fails it jumps to `cmp ecx,2` (the victim's kind compared again), so
@@ -3242,7 +3242,7 @@ mixconv's class does not check that, and 8 of the 10 rows had nothing to permute
 flow) with the stack param first and the scratch flow last = 73 for the caller against 79 for flow first (8
 orders; the function itself 344 in all); AddParticle (colour, size, time, height, spin, vel, pos) 114 in every
 stack-first order against 116 (pos stays on the stack in all: the game copies pos.x through EBX and y/z through
-XMM, interleaved with the bounce maths). Both kept; callers (corona.cpp 0x1834E0, render/addshape driver, corona
+XMM, interleaved with the bounce maths). Both kept; callers (effectsmanager.cpp 0x1834E0, render/addshape driver, corona
 stand-in) re-ordered; no MATCH lost.
 
 **Body fixes found on the way** (not convention):
@@ -3563,7 +3563,7 @@ First run: 964 NONMATCHING functions, 186 hi findings in 124 functions (FOLD/CAL
 FOLD/DATA unres 25, icf 1, `-` 33; SPLIT/CALL 26, SPLIT/DATA 36). Fixed (harness only, no MATCH lost in the TU):
 0x17F7E0 (9 unresolved effect-pass callees), 0x21790 13 -> 11, 0xFC710 (DirtySock Voip* in a new .voip.nogl.cpp),
 0x141D0 18 -> 12 (g_vecX/Y/Z/Origin), 0xBEC10 49 -> 45, 0xBCBA0 56 -> 52, 0x149B30 54 -> 52, 0xA86D0 77 -> 75,
-0x4AE40 108 -> 106, 0x27DE0 271 -> 257, 0x284E0 190 -> 176, 0x2B690 90 -> 88 (shared modec.v02.standins.h),
+0x4AE40 108 -> 106, 0x27DE0 271 -> 257, 0x284E0 190 -> 176, 0x2B690 90 -> 88 (shared onlinemodeglobals.v02.standins.h),
 0x1B58E0 256 -> 254, 0x1A9C50 221 -> 215, 0x1AE340 278 -> 249, 0x1AE6F0 409 -> 401, 0xE4E10 198 -> 194,
 0x1891F0 289 -> 279, 0xD9860 136 -> 134. tools/harness.py's CRT helper stubs (`_allmul`, `_alldiv`, ... all
 `ret 16`) now differ too.
@@ -3718,7 +3718,7 @@ code after LTCG); nonmatching/matching (the TU's targets that reference it), oth
 
 First tree-wide run (2026-11-03, 522 TUs): 437 rows in 52 TUs; MANGLE 2 (both DATA), MANGLE-X 0, MISSING CODE live
 118 / dead 90, MISSING DATA live 127 / dead 100. Declarations agree tree-wide apart from the two MANGLE rows
-(render/lensflare's g_playerCar: include/physics/corona.h says `class CCarEntity;`, every other header `struct`; shadow's
+(render/lensflare's g_playerCar: include/fx/effectsmanager.h says `class CCarEntity;`, every other header `struct`; shadow's
 harness `unsigned long` vs src RwUInt32 = unsigned int). After esc350: 391 rows, CODE live 98, DATA live 103.
 
 **What a fix gives (esc350, 13 TUs).** An unresolved callee whose game convention is all-stack and non-leaf
@@ -3801,7 +3801,7 @@ Measured stand-in fixes (harness --score all per TU, MATCH counts unchanged):
   after a call) moved mode ECX -> EAX and `this` to ESI (0x167150 125 -> 120); i170 stays EDX (game ECX) with
   `__asm mov edx` dead asm and an edx:eax-returning call both neutral.
 - standinaudit attribution: a placeholder name with an address suffix (`Func_2A140`) now maps to that address
-  before prose addresses in the comment line above it (modec.v02.standins.h cited callers 0x27DE0, ...);
+  before prose addresses in the comment line above it (onlinemodeglobals.v02.standins.h cited callers 0x27DE0, ...);
   tools/test_standinaudit.py test_hex_suffix_name_beats_prose_caller.
 
 ## constset.py, constdiff.py, deadscan.py, driftnotes.py: constant, dead-copy and drift leads (esc349/esc345, tools in esc360)
@@ -3889,7 +3889,7 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
   `lea eax,[edi+0x30]` to WorldSectionAt 0x1AD4A0 and later reads `[edi+0x30]`; ours CSE'd the address
   `&mat->row[3]` into EDI. More than 30 source forms (notes of four agents, plus `_mm_sub_ps`, by-value row,
   char-pointer argument casts in esc370) all stayed at 15 or got worse; re-reading `m_matrix` after the call: 61.
-- **Cause.** The game's WorldSectionAt (src/debug/entitymgr.cpp) only reads memory (it calls BlockContains, which
+- **Cause.** The game's WorldSectionAt (src/world/entitymgr.cpp) only reads memory (it calls BlockContains, which
   only reads too). LTCG sees that, so a `m_matrix` load after the call is CSE'd with the one before it. The CSE
   comes too late to merge the two `+0x30` address computations, so the argument keeps its own `lea` and the
   second use folds `[edi+0x30]`. The harness stand-in wrote memory (`g_clob(...)`), so the re-read had to reload.
@@ -4172,7 +4172,7 @@ argument is EDI in the game and ESI in our stand-in. Two stand-in bodies (the re
 before and after the calls: c on the stack, 30; path kept live to the end: 2) were worse. The real body passes c on in EAX to 0x1CBD50,
 so a real-body copy with stand-ins for its callees is the next step.
 
-**A shared format call that drifted back in.** Func_615D0 (0x615D0, loadscreen.cpp): esc170 had measured per-arm
+**A shared format call that drifted back in.** Func_615D0 (0x615D0, raceresults.cpp): esc170 had measured per-arm
 WStrFormat calls at 104. The source later went back to one shared call after `if (flagB) fmt = ..; else fmt = ..;`,
 which hoists the common `fmt = block->m_04` above the branch (`mov ebx,[esi+4]` before the test). With
 the later fixes in place, per-arm calls with a fmt local in each arm give 91 -> 60. The game pushes each arm's

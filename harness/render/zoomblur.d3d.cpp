@@ -4,7 +4,7 @@
 #include "common/pin.h"
 
 // D3DDevice_GetBackBuffer2, expanded at 0x47453 in DrawScreenBlur (device +0x1A14, AddRef, no null
-// test); the same body as water.d3d.cpp's (esc495).
+// test); the same body as viewrender.d3d.cpp's (esc495).
 __forceinline D3DSurface *WINAPI D3DDevice_GetBackBuffer2(INT index)
 {
     D3DSurface *s = ((D3DSurface **)((char *)D3D__pDevice + 0x1A14))[index];

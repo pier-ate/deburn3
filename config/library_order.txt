@@ -28,7 +28,7 @@ xapilib.lib datetime.obj _XboxTimeZoneNameToWstr@8 1 0x1D20D1 12/0
 xapilib.lib xgetlanguage.obj _XGetLanguage@0 1 0x1D273E 1/0
 xapilib.lib xgetgameregion.obj _XGetGameRegion@0 1 0x1D276B 1/0
 xapilib.lib xapi0.obj _mainXapiStartup@4 1 0x1D2793 5/0
-xapilib.lib xmem.obj _XMemAllocDefault@8 1 0x1D2879 9/0
+xapilib.lib xmem.obj _XMemAlloc@8 1 0x1D2879 9/0
 xapilib.lib xqueryvalue.obj _XQueryValue@20 1 0x1D2933 1/0
 xapilib.lib outputdebugstringa.obj _OutputDebugStringA@4 1 0x1D2955 1/0
 xapilib.lib xapiinit.obj _UserData 1 0x1D2987 24/0
@@ -50,6 +50,7 @@ xapilib.lib xapitls.obj __tls_index 1 0x41A7D4 4/1 differs
 xapilib.lib heap.obj _MmHeapDeCommitFreeBlockThreshold 1 0x1D418C 23/0
 xapilib.lib powerdwn.obj _XAutoPowerDownResetTimer@0 1 0x1D67A4 3/0
 xapilib.lib xapiterm.obj _XapiShutdownIrpCompleteEvent 1 0x1D6845 7/0
+xapilib.lib compstr.obj _xCompareStringW@20 1 0x3C03A8 0/0
 xapilib.lib contsig.obj _XapipContentDirectoryTemplate 1 0x1D68C4 5/0
 xapilib.lib xapidlla.obj _XapiChangeCodeSelectorLimit@8 1 0x1D6AAC 1/0
 xapilib.lib compstra.obj _g_rgdwLoc 1 0x3C03E0 1/0
@@ -130,6 +131,7 @@ xonlines.lib xontask.obj ?TaskInitializeContext@CXo@@IAEXPAUXONLINETASK_CONTEXT@
 xonlines.lib users.obj ?CompleteRecentLogonTimeCacheOpenTask@CXo@@IAEXXZ 1 0x31B505 12/0
 xonlines.lib logon.obj ?g_dwMACSRetryDelayInMilliSeconds@@3PAKA 1 0x3C4488 54/1 differs
 xonlines.lib titlecache.obj ??0CTitleCache@@QAE@PAVCXo@@K@Z 1 0x3201E1 14/0
+xonlines.lib xonp.obj ___@@_PchSym_@00@UcylcuivRwvxADUkirezgvUlmormvUoryhUlyqUrDIGUclmkOlyq@xonlines 1 0x41CC90 0/0
 xonlines.lib presence.obj ?g_PresenceURLs@@3PAPBDA 1 0x41CC94 77/1 differs
 xonlines.lib feedback.obj ?FeedbackResetHistory@CXo@@IAEJK@Z 1 0x32501F 1/0
 xonlines.lib download.obj ?s_rgpfnxrldlHandlers@CXo@@1QBQ81@AEJPAUXRL_ASYNC@@@ZB 1 0x32504E 17/0
@@ -140,6 +142,7 @@ xonlines.lib stats.obj ?rgxrltypeFromxstatstype@@3PAW4XRL_TYPE@@A 1 0x3C44C8 2/0
 xonlines.lib krb5.obj ?KRB5_Module_Startup@@YGXPAUtagASN1module_t@@@Z 1 0x3269B0 58/0
 xonlines.lib localcache.obj ?g_xonCacheParams@@3QAY04$$CBGA 1 0x329900 86/0
 xonlines.lib xrlutil.obj ?g_rgszMonths@@3QAY03$$CBDA 1 0x41CC9C 39/0
+xonlines.lib xnp.obj ___@@_PchSym_@00@UcylcuivRwvxADUkirezgvUmglhUmvgUorylhUlyqUrDIGUcmkOlyq@xnetos 1 0x41CCA4 0/0
 xonlines.lib memutil.obj ?XoSysAlloc@@YGPAXIK@Z 1 0x32CBAB 9/0
 xonlines.lib baseio.obj ?ReadWriteFileContinue@CXo@@IAEJPAUXONLINETASK_HANDLE__@@@Z 1 0x32CC76 14/0
 xonlines.lib nicx.obj ?s_InterruptObject@CXnNic@@0U_KINTERRUPT@@A 1 0x41CCA8 27/0
@@ -167,12 +170,12 @@ xonlines.lib xcontent.obj _UpperCaseTable 1 0x20F9F8 26/0
 xonlines.lib storutil.obj ?ValidateAccessToken@@YGJPAUXONLINESTORAGE_ACCESS_TOKEN@@PAK@Z 1 0x33834B 17/0
 xonlines.lib pathname.obj ?g_pathnameXrlInfo@@3QBUXRL_INFO@@B 1 0x338A9F 10/0
 xonlines.lib string.obj ??_C@_0BK@CNKOIAEM@?1msgserver?1getstring?4ashx?$AA@ 1 0x3C5D98 3/0
+xvoice.lib hawk2.obj ?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x3710D4 37/0
 xvoice.lib ncisase3200.obj _nciCreateVoiceFont@8 1 0x227720 5/0
 xvoice.lib vfntinterface.obj _nciCreateVoiceFontSCMR3200 1 0x2277A0 1/0
 xvoice.lib nciscmr3200.obj _nciGetInfoSCMR3200 1 0x227800 14/0
 xvoice.lib vfntutility.obj _VFntCopyLocBlockToExpBlock 1 0x228100 6/0
 xvoice.lib vfntcreatefont.obj _VFntInitializeVoiceFontBlock 1 0x228250 13/0
-xvoice.lib hawk2.obj ?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A 1 0x3B2384 37/0
 xvoice.lib packsc.obj _NellyPackSC3 1 0x228450 6/0
 xvoice.lib coder.obj _NellyQuantSC3 1 0x228530 5/0
 xvoice.lib encsc.obj _Kaiwin0 1 0x228670 18/0
@@ -395,8 +398,12 @@ libcmt.lib isctype.obj __isctype 1 0x248569 4/0
 libcmt.lib crt0init.obj ___xt_z 1 0x3BFDC8 4/0
 libcmt.lib ctype.obj __pwctype 1 0x3C64E8 2/0
 libcmt.lib nlsdata1.obj ___decimal_point_length 1 0x3C64F0 1/0
+libcmt.lib winsig.obj _signal 1 0x41D2FC 0/0
 libcmt.lib mlock.obj __mtinitlocks 1 0x24858A 11/0
+libcmt.lib heapinit.obj __amblksiz 1 0x3C6620 0/0
 libcmt.lib handler.obj ?_pnhHeap@@3P6AHI@ZA 1 0x2486DC 2/0
+libcmt.lib _newmode.obj __newmode 1 0x41D49C 1/0
+libcmt.lib nlsdata2.obj ___lc_collate_cp 1 0x3C6624 4/0
 libcmt.lib woutput.obj __woutput 1 0x2486F7 4/0
 libcmt.lib tolower.obj _tolower 1 0x248F42 4/0
 libcmt.lib _strnicm.obj ___ascii_strnicmp 1 0x248F80 1/0
@@ -410,8 +417,6 @@ libcmt.lib 87disp.obj __rtindfpop 1 0x2499B0 2/0
 libcmt.lib genexcep.obj __startTwoArgErrorHandling 1 0x249B7C 1/0
 libcmt.lib common.obj __pi_by_2_to_61 1 0x249BD0 2/0
 libcmt.lib powhlp.obj __d_inttype 1 0x249D5C 5/0
-libcmt.lib _newmode.obj __newmode 1 0x41D49C 1/0
-libcmt.lib nlsdata2.obj ___lc_collate_cp 1 0x41D4A0 4/0
 libcmt.lib _sftbuf.obj __stdbuf 1 0x249F13 3/0
 libcmt.lib ioinit.obj ___badioinfo 1 0x249FC5 3/0
 libcmt.lib closeall.obj __fcloseall 1 0x24A02A 2/0
@@ -426,13 +431,14 @@ libcmt.lib _freebuf.obj __freebuf 1 0x24A9BF 1/0
 libcmt.lib _open.obj __openfile 1 0x24A9EA 1/0
 libcmt.lib stream.obj __getstream 1 0x24AB52 2/0
 libcmt.lib iswctype.obj _iswctype 1 0x24AC74 4/0
+libcmt.lib asctime.obj _asctime 1 0x41D4C8 0/0
 libcmt.lib timeset.obj ___mnames 1 0x3C68D0 2/0
 libcmt.lib tzset.obj ___tzset 1 0x24ACA4 10/0
+libcmt.lib days.obj __days 1 0x3C6980 1/0
 libcmt.lib _getbuf.obj __getbuf 1 0x24B145 1/0
 libcmt.lib isatty.obj __isatty 1 0x24B189 1/0
 libcmt.lib wctomb.obj _wctomb 1 0x24B1B3 1/0
 libcmt.lib ulldvrm.obj __aulldvrm 1 0x24B1E0 1/0
-libcmt.lib days.obj __days 1 0x3C6980 1/0
 libcmt.lib crt0msg.obj __adbgmsg 1 0x24B275 23/0
 libcmt.lib ungetc.obj __ungetc_lk 1 0x24B2C6 1/0
 libcmt.lib mbtowc.obj _mbtowc 1 0x24B332 1/0

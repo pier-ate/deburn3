@@ -16,18 +16,7 @@ void *volatile g_d63Esc[] = { &g_graphicsManager.m_font };
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 // esc522: the real body (MATCH in src/hud/stylisedtext2d.cpp, copied verbatim with its view struct; esc510).
 // The old sink stand-in took text in EDX (conv DIFF); esc363's text=ECX sink variant was neutral.
-struct CPromptTextView
-{
-    struct CFont  *font;                // +0x00
-    const wchar_t *text;                // +0x04
-    float          scale;               // +0x08
-    float          progress;                // +0x0C
-    unsigned char  colourStyle;                // +0x10
-    char           type;                // +0x11
-    unsigned char  whiteness;                // +0x12
-    unsigned char  ignoreSizeCodes;                // +0x13
-    float          tableValue;          // +0x14
-};
+#include "hud/prompttext.h"
 struct CUiFadeEntry { float a, b; };
 static volatile float s_krPromptSizeTable[3];       // the start-up values of stylisedtext2d.cpp's table
 extern const float krPromptSizeTable[3] = { s_krPromptSizeTable[0], s_krPromptSizeTable[1], s_krPromptSizeTable[2] };
@@ -42,9 +31,9 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     g_d63Clob();
     return g_d63Sink;
 }
-void PromptDrawA(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
-void PromptDrawB(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr - (int)ctx; g_d63Clob(); }
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr ^ (int)ctx; g_d63Clob(); }
+void PromptDrawPlain(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
+void PromptDrawArriving(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr - (int)ctx; g_d63Clob(); }
+void PromptDrawDissolving(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr ^ (int)ctx; g_d63Clob(); }
 void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     CONV_STACK(c);                      // the game keeps it on the stack (byte store first)
@@ -57,7 +46,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->type = (char)c;
     view->whiteness = 0;
     view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->letterWidth = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
@@ -72,7 +61,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
+        view->letterWidth *= ratio;
         f = ratio * f;
         size.x = maxWidth;
     }
@@ -80,9 +69,9 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     HudDrawFn fn;
     switch (c) {
     case 0:
-    case 1: fn = PromptDrawA; break;
-    case 2: fn = PromptDrawB; break;
-    case 3: fn = StrikeSpriteDraw; break;
+    case 1: fn = PromptDrawPlain; break;
+    case 2: fn = PromptDrawArriving; break;
+    case 3: fn = PromptDrawDissolving; break;
     }
     CVec2 offset = *pivot * size;
     this->pos = *pos - offset;
@@ -91,7 +80,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     draw = fn;
 }
 
-void *volatile g_d63EscTex = &g_feFade.m_texDict.m_textureId;
+void *volatile g_d63EscTex = &g_frontEndShared.m_spritePool.m_rootNode;
 static C2DTexture *volatile g_d63Icon;
 // 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf. esc522: the real body (MATCH in
 // src/frontend/render/iconsprite.cpp); the symmetric `id + kind` sink let LTCG swap the two registers.

@@ -2,8 +2,8 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
@@ -24,12 +24,12 @@ void *volatile harness_escape_crashobj[] = { g_crashActionDirector, &g_worldTime
 
 // 0x10A440 (m=EAX, car=EDX; src/vehicle/rigidbody.cpp).
 // esc609: the game body (src/vehicle/rigidbody.cpp, by offsets; the sink form came out regs[eax] only).
-void __stdcall NormaliseLook(struct CMatrix *m);   // 0x40AE0 (ret 4)
+void __stdcall InvertRigid(struct CMatrix *m);   // 0x40AE0 (ret 4)
 void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     **(CMatrix **)((char *)car + 0x204) = *m;
     *(CMatrix *)((char *)car + 0x70) = *m;
-    NormaliseLook((CMatrix *)((char *)car + 0x70));
+    InvertRigid((CMatrix *)((char *)car + 0x70));
 }
 
 // 0x114730 calls it with this=EAX, model=EDI, vec=EBX, prop on the stack.

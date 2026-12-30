@@ -18,14 +18,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 #include "cg1/viewcamera.h"
 #include "render/graphicsmgr.h"
 #include "app/racetask.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "common/pin.h"
 #include "core/conv.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
-struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
-SGlowViewBlock *g_glowViewBlock;
+struct SRwCameraNear { char pad[0x80]; float nearPlane; };
+SRwCameraNear *g_rwCurrentCamera;
 CGraphicsManager g_graphicsManager;
 C2DTexture *g_2dBoundTexture;
 CGlowPool g_glowPoolObj;
@@ -33,7 +33,7 @@ C2DTexture *g_glowTex;
 
 // 0x40AE0 (ret 4, CVec4-class aligned frame)
 static void *volatile g_normEscape;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); CVec4 v; g_normEscape = &v; g_normEscape = m; g_fp(); }
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); CVec4 v; g_normEscape = &v; g_normEscape = m; g_fp(); }
 // 0x1D7D50 RW draw (cdecl, outside LTCG)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
@@ -47,5 +47,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
     DrawGlowPool(&g_glowPoolObj, g_glowTex);
 }
 // esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock, &g_graphicsManager.m_currentView,
+void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_rwCurrentCamera, &g_graphicsManager.m_currentView,
                                           &g_2dBoundTexture };   // esc421: the game re-reads pool->max after the store

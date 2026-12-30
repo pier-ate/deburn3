@@ -15,7 +15,7 @@ void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 // LobbyApiCloseList 0x2163B0 / LobbyApiCancel 0x217010 come from eaonline/lobbyapi.h
 
-// the tables of a finished view: groups -> subgroups -> entries (RankQueryT +0x20, one allocation)
+// the tables of a view: groups -> subgroups -> entries, the leaderboards (RankQueryT +0x20, one allocation)
 typedef struct RankNodeT
 {
     char aName[0x20];
@@ -31,9 +31,23 @@ typedef struct RankLeafT
     int iParams;                // +0x44
 } RankLeafT;                    // 0x48 bytes
 
+// what the next item of the "R" list is
+enum
+{
+    VIEWFIELD_GROUP_NAME = 0,
+    VIEWFIELD_GROUP_SUBS = 1,       // the number of its subgroups
+    VIEWFIELD_SUB_NAME = 2,
+    VIEWFIELD_SUB_ENTRIES = 3,      // the number of the subgroup's entries
+    VIEWFIELD_ENTRY_NAME = 4,
+    VIEWFIELD_ENTRY_VALUE = 5,      // the board's number
+    VIEWFIELD_ENTRY_PARAMS = 6,     // the number of its parameters
+    VIEWFIELD_ENTRY_PARAM = 7       // one of them; repeats
+};
+
 // FUNCTION: 0x00219B40 _RankQueryViewDone
 // the reply to RankQueryOpen's 'cate' request. "CC" / "IC" / "VC" are the numbers of groups, subgroups and entries,
-// "R" lists them depth first: name, count, then the children; an entry is name, value, count, parameters
+// "R" lists them depth first: name, count, then the children; an entry is name, value, count, parameters. When "R" ends too
+// early nobody is told
 void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     RankQueryT *pQuery = (RankQueryT *)pUser;
@@ -51,12 +65,12 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     int iField;
     int bLast;
 
-    pQuery->pPending = 0;
-    if (pQuery->iState != 1)
+    pQuery->pRequestId = 0;
+    if (pQuery->iState != RANKSTATE_VIEW)
     {
         return;
     }
-    pQuery->iState = 0;
+    pQuery->iState = RANKSTATE_NONE;
     if (pEvent->iArg != 0)
     {
         switch (pEvent->iArg)
@@ -92,12 +106,12 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
         }
         return;
     }
-    pQuery->iUnk2C = iGroups;
+    pQuery->iGroups = iGroups;
     pQuery->pBuf = pBuf;
-    pGroup = (RankNodeT *)pBuf;     // matching: the walker is not the allocation's variable (103 with one)
+    pGroup = (RankNodeT *)pBuf;     // must be another variable than the allocation's
     pSub = pGroup + iGroups;
     pLeaf = (RankLeafT *)(pSub + iSubs);
-    iField = 0;
+    iField = VIEWFIELD_GROUP_NAME;
     pList = TagFieldFind((const char *)pEvent->pData, "R");
     for (iItem = 0;; iItem++)
     {
@@ -108,51 +122,51 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
         }
         switch (iField)
         {
-        case 0:
+        case VIEWFIELD_GROUP_NAME:
             strncpy(pGroup->aName, aItem, sizeof(pGroup->aName));
-            iField = 1;
+            iField = VIEWFIELD_GROUP_SUBS;
             break;
-        case 1:
+        case VIEWFIELD_GROUP_SUBS:
             iSubs = atoi(aItem);
             pGroup->iCount = iSubs;
             pGroup->pChild = pSub;
-            iField = 2;
+            iField = VIEWFIELD_SUB_NAME;
             break;
-        case 2:
+        case VIEWFIELD_SUB_NAME:
             strncpy(pSub->aName, aItem, sizeof(pSub->aName));
-            iField = 3;
+            iField = VIEWFIELD_SUB_ENTRIES;
             break;
-        case 3:
+        case VIEWFIELD_SUB_ENTRIES:
             iLeaves = atoi(aItem);
             pSub->iCount = iLeaves;
             pSub->pChild = pLeaf;
-            iField = 4;
+            iField = VIEWFIELD_ENTRY_NAME;
             break;
-        case 4:
+        case VIEWFIELD_ENTRY_NAME:
             strncpy(pLeaf->aName, aItem, sizeof(pLeaf->aName));
-            iField = 5;
+            iField = VIEWFIELD_ENTRY_VALUE;
             break;
-        case 5:
+        case VIEWFIELD_ENTRY_VALUE:
             pLeaf->iValue = atoi(aItem);
-            iField = 6;
+            iField = VIEWFIELD_ENTRY_PARAMS;
             break;
-        case 6:
+        case VIEWFIELD_ENTRY_PARAMS:
             pLeaf->iParams = atoi(aItem);
             iParam = 0;
             if (iParam == pLeaf->iParams)
             {
                 bLast = 1;
             }
-            iField = 7;
+            iField = VIEWFIELD_ENTRY_PARAM;
             break;
-        case 7:
+        case VIEWFIELD_ENTRY_PARAM:
             pLeaf->aParam[iParam] = atoi(aItem);
             iParam++;
             if (iParam == pLeaf->iParams)
             {
                 bLast = 1;
             }
-            iField = 7;
+            iField = VIEWFIELD_ENTRY_PARAM;
             break;
         }
         // the entry is complete: the next one, or the next subgroup, or the next group
@@ -161,14 +175,14 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
             pLeaf++;
             if (--iLeaves != 0)
             {
-                iField = 4;
+                iField = VIEWFIELD_ENTRY_NAME;
             }
             else
             {
                 pSub++;
                 if (--iSubs != 0)
                 {
-                    iField = 2;
+                    iField = VIEWFIELD_SUB_NAME;
                 }
                 else
                 {
@@ -182,7 +196,7 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
                         }
                         return;
                     }
-                    iField = 0;
+                    iField = VIEWFIELD_GROUP_NAME;
                 }
             }
         }
@@ -190,7 +204,7 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 }
 
 // FUNCTION: 0x00219EB0 _RankQueryNotify
-// callback of a slot's lobby list request
+// a slot's list has changed (LobbyApiListPoll): once all rows of the answer are there, the owner is told ('list')
 void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
 {
     RankQueryT *pQuery;
@@ -200,7 +214,7 @@ void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
     (void)iUnused0;
     (void)iUnused1;
     pQuery = pSlot->pQuery;
-    if (LobbyListTotal((LobbyListT *)pSlot->pList) == pSlot->uSeq)
+    if (LobbyListTotal((LobbyListT *)pSlot->pList) == pSlot->uRows)
     {
         int aEvent[5];
 
@@ -210,13 +224,13 @@ void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
         {
             pUser = pQuery->pUser;
             aEvent[4] = aEvent[3] = 0;
-            aEvent[2] = 0x6C697374; // 'list'
+            aEvent[2] = 'list';
             pfNotify(pQuery, aEvent, pUser);
         }
     }
 }
 
-// one column of a view's result table (RankSlotT::pData, uCount entries of 0x84 bytes)
+// one column of a leaderboard (RankSlotT::pData, uCols entries of 0x84 bytes)
 typedef struct RankColT
 {
     char aName[0x20];           // +0x00 COLNAMEn
@@ -226,8 +240,9 @@ typedef struct RankColT
 } RankColT;
 
 // FUNCTION: 0x00219F10 _RankQueryListDone
-// the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE,
-// DESC, CC, FC, COLn..) and notifies. Every code of the switch must have a body of its own
+// the callback of RankQueryRequest's 'snap' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE,
+// DESC, CC, FC, COLn..). The rows follow as '+snp' messages, which LobbyApi puts into the slot's list; the owner is told
+// now only when there are none, or after an error. Every code of the switch must have a body of its own
 void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     RankQueryT *pQuery = (RankQueryT *)pUser;
@@ -240,15 +255,14 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     char aTag[16];
 
     (void)pApi;
-    pQuery->pPending = 0;
-    if (pQuery->iState == 2)
+    pQuery->pRequestId = 0;
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
-        pQuery->iState = 0;
+        pQuery->iState = RANKSTATE_NONE;
         if (pEvent->iArg != 0)
         {
             switch (pEvent->iArg)
             {
-            // matching: every code has its own body; shared labels let VC drop the codes that equal the default
             case 'iper':
                 pQuery->iStatus = -7;
                 break;
@@ -285,9 +299,9 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
             {
                 return;
             }
-            pSlot->uSeq = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "RANGE"), 0);
+            pSlot->uRows = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "RANGE"), 0);
             TagFieldGetString(TagFieldFind(pRec, "DESC"), pSlot->aDesc, 0x20, "");
-            pSlot->uCount = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "CC"), 0);
+            pSlot->uCols = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "CC"), 0);
             pSlot->uMax = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "FC"), 0);
             if (pSlot->pList != 0)
             {
@@ -310,13 +324,13 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
             }
             if (pSlot->pData == 0)
             {
-                pSlot->pData = DirtyMemAlloc(pSlot->uCount * sizeof(RankColT));
+                pSlot->pData = DirtyMemAlloc(pSlot->uCols * sizeof(RankColT));
                 if (pSlot->pData == 0)
                 {
                     pQuery->iStatus = -7;
                     goto notify;
                 }
-                for (i = 0; i != pSlot->uCount; i++)
+                for (i = 0; i != pSlot->uCols; i++)
                 {
                     pCol = (RankColT *)pSlot->pData + i;
                     _snprintf(aTag, sizeof(aTag), "COLNAME%d", i);
@@ -330,7 +344,7 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
                 }
             }
             pQuery->iStatus = 0;
-            if (pSlot->uSeq != 0)
+            if (pSlot->uRows != 0)
             {
                 return;
             }
@@ -347,6 +361,7 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     }
 }
 
+// goes on with the hash uHash over a name; case and spaces don't count
 // FUNCTION: 0x0021A280 _RankHashStr
 static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
 {
@@ -377,10 +392,11 @@ static __inline unsigned int RankHashStrInline(unsigned int uHash, const char *p
     return uHash;
 }
 
-// FUNCTION: 0x0021A2B0 _RankQuerySelect
-// the new index in a list of iCount for the command iCmd: -99 first, -98 last, -95 next, -94 previous, -97 next without
-// going past the end, -100 the same; 0 and up = that one
-int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
+// FUNCTION: 0x0021A2B0 _RankQueryStepIndex
+// the new index in a list of iCount for the command iCmd: -99 first, -98 last, -97 next or stay at the last, -94 previous
+// (from the first to the last), -100 the same; 0 and up = that one; -1 = no such. -95 is next, but from the last it gives
+// iCount, one past the end, and only from there the first
+int RankQueryStepIndex(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
 {
     int iNext;
 
@@ -429,6 +445,7 @@ int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
     }
 }
 
+// empties the slot of the board number uId
 // FUNCTION: 0x0021A330 _RankQueryFreeSlot
 void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
 {
@@ -447,48 +464,48 @@ void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
         LobbyApiCloseList((LobbyApiT *)pQuery->pApi, uIndex + 6, (LobbyListT *)pSlot->pList);
         pSlot->pList = 0;
     }
-    pSlot->uKey0 = 0xFFFF;
-    pSlot->uKey1 = 0xFFFF;
-    pSlot->uKey2 = 0xFFFF;
-    pSlot->sRange0 = -1;
-    pSlot->sRange1 = -1;
-    pSlot->sRange2 = -1;
+    pSlot->uGroup = 0xFFFF;
+    pSlot->uSub = 0xFFFF;
+    pSlot->uEntry = 0xFFFF;
+    pSlot->sFirst = -1;
+    pSlot->sCount = -1;
+    pSlot->sNames = -1;
 }
 
 // FUNCTION: 0x0021A3C0 _RankQueryMatch
 // does the slot already hold this request?
-int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
+int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iCount, const char **apNames, int iNames)
 {
     unsigned int uHash;
     int iResult;
     int i;
 
-    if (pQuery->iKey0 != pSlot->uKey0)
+    if (pQuery->iGroup != pSlot->uGroup)
     {
         return 0;
     }
-    if (pQuery->iKey1 != pSlot->uKey1)
+    if (pQuery->iSub != pSlot->uSub)
     {
         return 0;
     }
-    if (pQuery->iKey2 != pSlot->uKey2)
+    if (pQuery->iEntry != pSlot->uEntry)
     {
         return 0;
     }
-    if (pQuery->iKey3 != pSlot->uKey3)
+    if (pQuery->iBoard != pSlot->uBoard)
     {
         return 0;
     }
-    if (pSlot->sRange0 != iFirst)
+    if (pSlot->sFirst != iFirst)
     {
         return 0;
     }
-    if (pSlot->sRange1 != iLast)
+    if (pSlot->sCount != iCount)
     {
         return 0;
     }
     iResult = 0;
-    if (pSlot->sRange2 == iNames)
+    if (pSlot->sNames == iNames)
     {
         uHash = 0;
         i = 0;
@@ -502,19 +519,19 @@ int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, 
 }
 
 // FUNCTION: 0x0021A460 _RankQuerySet
-// store a request in the slot
-void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
+// notes in the slot what is asked for
+void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iCount, const char **apNames, int iNames)
 {
     unsigned int uHash;
     int i;
 
-    pSlot->uKey0 = (unsigned short)pQuery->iKey0;
-    pSlot->uKey1 = (unsigned short)pQuery->iKey1;
-    pSlot->uKey2 = (unsigned short)pQuery->iKey2;
-    pSlot->uKey3 = (unsigned short)pQuery->iKey3;
-    pSlot->sRange0 = (short)iFirst;
-    pSlot->sRange1 = (short)iLast;
-    pSlot->sRange2 = (short)iNames;
+    pSlot->uGroup = (unsigned short)pQuery->iGroup;
+    pSlot->uSub = (unsigned short)pQuery->iSub;
+    pSlot->uEntry = (unsigned short)pQuery->iEntry;
+    pSlot->uBoard = (unsigned short)pQuery->iBoard;
+    pSlot->sFirst = (short)iFirst;
+    pSlot->sCount = (short)iCount;
+    pSlot->sNames = (short)iNames;
     uHash = 0;
     for (i = 0; i != iNames; i++)
     {
@@ -540,13 +557,13 @@ RankQueryT *RankQueryCreate(void *pApi)
     pQuery->iSlots = 4;
     pQuery->pfNotify = 0;
     pQuery->uFlags = 0;
-    pQuery->iState = 0;
+    pQuery->iState = RANKSTATE_NONE;
     pQuery->pBuf = 0;
-    pQuery->iUnk2C = 0;
-    pQuery->iKey0 = 0;
-    pQuery->iKey1 = 0;
-    pQuery->iKey2 = 0;
-    pQuery->iUnk40 = 0;
+    pQuery->iGroups = 0;
+    pQuery->iGroup = 0;
+    pQuery->iSub = 0;
+    pQuery->iEntry = 0;
+    pQuery->iSeq = 0;
     pSlots = pQuery->aSlot;
     pQuery->pSlots = pSlots;
     memset(pQuery->aProduct, 0, sizeof(pQuery->aProduct));
@@ -554,19 +571,20 @@ RankQueryT *RankQueryCreate(void *pApi)
     for (i = 0; i != pQuery->iSlots; i++)
     {
         pSlots[i].pQuery = pQuery;
-        pSlots[i].uKey3 = 0xFFFF;
-        pSlots[i].uKey0 = 0xFFFF;
-        pSlots[i].uKey1 = 0xFFFF;
-        pSlots[i].uKey2 = 0xFFFF;
-        pSlots[i].sRange0 = -1;
-        pSlots[i].sRange1 = -1;
-        pSlots[i].sRange2 = -1;
+        pSlots[i].uBoard = 0xFFFF;
+        pSlots[i].uGroup = 0xFFFF;
+        pSlots[i].uSub = 0xFFFF;
+        pSlots[i].uEntry = 0xFFFF;
+        pSlots[i].sFirst = -1;
+        pSlots[i].sCount = -1;
+        pSlots[i].sNames = -1;
     }
     return pQuery;
 }
 
 // FUNCTION: 0x0021A5D0 _RankQueryOpen
-// opens the view of a product (11 characters at most): 0, or -4 name too long, -10 request failed, -11 already opening
+// asks for the view of a product (11 characters at most, 'cate'): 0, or -4 name too long, -10 not sent, -11 already opening.
+// pfNotify hears of the end
 int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser)
 {
     char aRecord[0x20];
@@ -578,7 +596,7 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
     }
     if (strcmp(pProduct, pQuery->aProduct) != 0)
     {
-        if (pQuery->iState == 1)
+        if (pQuery->iState == RANKSTATE_VIEW)
         {
             return -11;
         }
@@ -592,12 +610,12 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
         TagFieldSetString(aRecord, sizeof(aRecord), "VIEW", pProduct);
         pQuery->pfNotify = pfNotify;
         pQuery->pUser = pUser;
-        pQuery->iState = 1;
+        pQuery->iState = RANKSTATE_VIEW;
         iId = LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'cate', aRecord, RankQueryViewDone, pQuery);
-        pQuery->pPending = (void *)iId;
+        pQuery->pRequestId = (void *)iId;
         if (iId < 0)
         {
-            pQuery->iState = 0;
+            pQuery->iState = RANKSTATE_NONE;
             return -10;
         }
         pQuery->iStatus = -5;
@@ -606,17 +624,18 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
 }
 
 // FUNCTION: 0x0021A6E0 _RankQueryStatus
-// the state that iTag asks for; the 'list' query without flag 2 returns -6
+// 'cate': 1 = the view is here, else iStatus. 'list': 1 = all rows of the selected board's answer have come, 0 = not yet, -6 =
+// no board is selected. It is the test of iState that waits for the rows; the one with their number is true before that, too
 int RankQueryStatus(RankQueryT *pQuery, int iTag)
 {
     RankSlotT *pSlot;
 
     switch (iTag)
     {
-    case 0x6C697374: // 'list'
+    case 'list':
         if (pQuery->uFlags & 2)
         {
-            pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+            pSlot = &pQuery->pSlots[(unsigned int)pQuery->iBoard % pQuery->iSlots];
             if (pSlot->pList == 0)
             {
                 return 0;
@@ -625,10 +644,10 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
             {
                 return 0;
             }
-            return pSlot->uSeq >= (unsigned int)LobbyListTotal((LobbyListT *)pSlot->pList);
+            return pSlot->uRows >= (unsigned int)LobbyListTotal((LobbyListT *)pSlot->pList);
         }
         return -6;
-    case 0x63617465: // 'cate'
+    case 'cate':
         if (pQuery->uFlags & 1)
         {
             return 1;
@@ -642,9 +661,10 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
     return -7;
 }
 
-// FUNCTION: 0x0021A770 _RankQuerySetRange
-// selects a group / subgroup / entry (-90 clears the selection): 0, or -1 / -2 / -3 for the level that did not resolve
-int RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
+// FUNCTION: 0x0021A770 _RankQuerySelectBoard
+// selects a leaderboard by group / subgroup / entry, each an index or a command of RankQueryStepIndex: 0, or -1 / -2 / -3 for
+// the level where there is none. iGroup -90 = the other two aren't looked up in the view but sent to the server as they are
+int RankQuerySelectBoard(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
 {
     RankNodeT *pGroup;
     RankNodeT *pSub;
@@ -660,41 +680,42 @@ int RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
         {
             return -3;
         }
-        pQuery->iKey3 = 0;
+        pQuery->iBoard = 0;
         iValue = 0;
     }
     else
     {
-        iGroup = RankQuerySelect(pQuery, pQuery->iKey0, iGroup, pQuery->iUnk2C);
+        iGroup = RankQueryStepIndex(pQuery, pQuery->iGroup, iGroup, pQuery->iGroups);
         if (iGroup < 0)
         {
             return -1;
         }
         pGroup = &((RankNodeT *)pQuery->pBuf)[iGroup];
-        iSub = RankQuerySelect(pQuery, pQuery->iKey1, iSub, pGroup->iCount);
+        iSub = RankQueryStepIndex(pQuery, pQuery->iSub, iSub, pGroup->iCount);
         if (iSub < 0)
         {
             return -2;
         }
         pSub = &((RankNodeT *)pGroup->pChild)[iSub];
-        iEntry = RankQuerySelect(pQuery, pQuery->iKey2, iEntry, pSub->iCount);
+        iEntry = RankQueryStepIndex(pQuery, pQuery->iEntry, iEntry, pSub->iCount);
         if (iEntry < 0)
         {
             return -3;
         }
-        pQuery->iKey3 = ((RankLeafT *)pSub->pChild)[iEntry].iValue;
+        pQuery->iBoard = ((RankLeafT *)pSub->pChild)[iEntry].iValue;
         iValue = 0;
     }
-    pQuery->iKey2 = iEntry;
-    pQuery->iKey1 = iSub;
-    pQuery->iKey0 = iGroup;
+    pQuery->iEntry = iEntry;
+    pQuery->iSub = iSub;
+    pQuery->iGroup = iGroup;
     pQuery->uFlags |= 2;
-    pQuery->iState &= ~2;
+    pQuery->iState &= ~RANKSTATE_ROWS;
     *(unsigned short *)&pQuery->aUnk4C[0] = (unsigned short)iValue;
     *(unsigned short *)&pQuery->aUnk4C[2] = (unsigned short)iValue;
     return 0;
 }
 
+// forgets the answers for the selected board, or for all with iAll
 // FUNCTION: 0x0021A860 _RankQueryReset
 void RankQueryReset(RankQueryT *pQuery, int iAll)
 {
@@ -711,14 +732,17 @@ void RankQueryReset(RankQueryT *pQuery, int iAll)
         }
         else
         {
-            RankQueryFreeSlot(pQuery, pQuery->iKey3);
+            RankQueryFreeSlot(pQuery, pQuery->iBoard);
         }
     }
 }
 
 // FUNCTION: 0x0021A8B0 _RankQueryRequest
-// requests a range of the selected view's list: 0 (already held or sent), -6 not open, -9 names too long, -10 request failed
-int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
+// asks for rows of the selected board ('snap'): iCount rows from iFirst on; the iNames players named
+// (an empty name = the player himself); or, with one name and iFirst -93 or iCount 1, iCount rows around that player. Without
+// a name -93 goes to the server as the first row; the game asks in this way for the rows around the player himself.
+// 0 = sent, or already held, then pfNotify is called at once; -6 no board selected, -9 names too long, -10 not sent
+int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iCount, const char **apNames, int iNames,
                      RankNotifyT pfNotify, void *pUser)
 {
     RankSlotT *pSlot;
@@ -736,28 +760,28 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, con
     {
         return -6;
     }
-    uIndex = (unsigned int)pQuery->iKey3 % pQuery->iSlots;
+    uIndex = (unsigned int)pQuery->iBoard % pQuery->iSlots;
     pSlot = &pQuery->pSlots[uIndex];
     aRecord[0] = 0;
-    if (RankQueryMatch(pQuery, pSlot, iFirst, iLast, apNames, iNames))
+    if (RankQueryMatch(pQuery, pSlot, iFirst, iCount, apNames, iNames))
     {
         if (pfNotify != 0)
         {
             aEvent[3] = 0;
             aEvent[4] = 0;
-            aEvent[2] = 0x6C697374; // 'list'
+            aEvent[2] = 'list';
             pfNotify(pQuery, aEvent, pUser);
         }
         return 0;
     }
     TagFieldSetNumber(aRecord, sizeof(aRecord), "CHAN", uIndex + 6);
-    TagFieldSetNumber(aRecord, sizeof(aRecord), "CI", pQuery->iKey0);
-    TagFieldSetNumber(aRecord, sizeof(aRecord), "II", pQuery->iKey1);
-    TagFieldSetNumber(aRecord, sizeof(aRecord), "VI", pQuery->iKey2);
-    TagFieldSetNumber(aRecord, sizeof(aRecord), "SEQN", ++pQuery->iUnk40);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "CI", pQuery->iGroup);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "II", pQuery->iSub);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "VI", pQuery->iEntry);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "SEQN", ++pQuery->iSeq);
     TagFieldSetNumber(aRecord, sizeof(aRecord), "COLS", 1);
-    pSlot->iState = pQuery->iUnk40;
-    if (iNames == 1 && (iFirst == -93 || iLast == iNames))
+    pSlot->iState = pQuery->iSeq;
+    if (iNames == 1 && (iFirst == -93 || iCount == iNames))
     {
         pName = *apNames;
         if (*pName == 0)
@@ -765,9 +789,9 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, con
             pName = "$";
         }
         TagFieldSetString(aRecord, sizeof(aRecord), "FIND", pName);
-        if (iLast >= 0)
+        if (iCount >= 0)
         {
-            TagFieldSetNumber(aRecord, sizeof(aRecord), "RANGE", iLast);
+            TagFieldSetNumber(aRecord, sizeof(aRecord), "RANGE", iCount);
         }
     }
     else if (iNames > 0)
@@ -801,27 +825,28 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, con
     }
     else
     {
-        if (iLast >= 0)
+        if (iCount >= 0)
         {
-            TagFieldSetNumber(aRecord, sizeof(aRecord), "RANGE", iLast);
+            TagFieldSetNumber(aRecord, sizeof(aRecord), "RANGE", iCount);
         }
         TagFieldSetNumber(aRecord, sizeof(aRecord), "START", iFirst);
     }
-    RankQuerySet(pQuery, pSlot, iFirst, iLast, apNames, iNames);
+    RankQuerySet(pQuery, pSlot, iFirst, iCount, apNames, iNames);
     pQuery->pfNotify = pfNotify;
     pQuery->pUser = pUser;
-    pQuery->iState = 2;
-    pQuery->pPending = (void *)LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'snap', aRecord, RankQueryListDone, pQuery);
-    if ((int)pQuery->pPending < 0)
+    pQuery->iState = RANKSTATE_ROWS;
+    pQuery->pRequestId = (void *)LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'snap', aRecord, RankQueryListDone, pQuery);
+    if ((int)pQuery->pRequestId < 0)
     {
-        pQuery->iState = 0;
+        pQuery->iState = RANKSTATE_NONE;
         return -10;
     }
     return 0;
 }
 
+// flags of a row: 1 = the player himself, 4 = the record's O was set, probably online
 // FUNCTION: 0x0021ABF0 _RankQueryGetFlags
-int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
+int RankQueryGetFlags(RankQueryT *pQuery, int iRow, unsigned int *pFlags)
 {
     RankSlotT *pSlot;
     LobbyApiRankT *pEntry;
@@ -833,12 +858,12 @@ int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
     {
         return -6;
     }
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
         return -6;
     }
-    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
-    pEntry = (LobbyApiRankT *)LobbyListGet((LobbyListT *)pSlot->pList, iIndex);
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iBoard % pQuery->iSlots];
+    pEntry = (LobbyApiRankT *)LobbyListGet((LobbyListT *)pSlot->pList, iRow);
     if (pEntry == 0)
     {
         return -13;
@@ -865,16 +890,17 @@ int RankQueryCount(RankQueryT *pQuery)
     {
         return -6;
     }
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
         return -6;
     }
-    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iBoard % pQuery->iSlots];
     return LobbyListTotal((LobbyListT *)pSlot->pList);
 }
 
 // FUNCTION: 0x0021ACA0 _RankQueryGetField
-// one field of the selected entry into pOut (-3 name, -2 rank, -1 score, else a list item); pOut, or 0
+// one field of row iRow into pOut: iField -3 = the name, -2 and -1 = the numbers P and R of its record (place and points in
+// some order), from 0 on the columns; returns pOut, 0 = not there
 char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize)
 {
     RankSlotT *pSlot;
@@ -884,7 +910,7 @@ char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, in
     {
         return 0;
     }
-    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iBoard % pQuery->iSlots];
     pEntry = (LobbyApiRankT *)LobbyListGet((LobbyListT *)pSlot->pList, iRow);
     if (pEntry == 0)
     {
@@ -902,7 +928,7 @@ char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, in
         _snprintf(pOut, iSize, "%d", pEntry->iRank);
         return pOut;
     default:
-        if ((unsigned int)iField >= pSlot->uCount)
+        if ((unsigned int)iField >= pSlot->uCols)
         {
             return 0;
         }
@@ -911,9 +937,10 @@ char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, in
     }
 }
 
-// FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80
-// one number about the current list (iSel -92: its size). The order of the cases must stay
-int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
+// FUNCTION: 0x0021AD80 _RankQueryGetSize
+// one number about the current list: iSel -98 = its columns or, with iArg, its rows, -92 = uMax, -91 = 0. The
+// order of the cases must stay
+int RankQueryGetSize(RankQueryT *pQuery, int iArg, int iSel)
 {
     RankSlotT *pSlot;
 
@@ -921,11 +948,11 @@ int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
     {
         return -6;
     }
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
         return -6;
     }
-    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iBoard % pQuery->iSlots];
     switch (iSel)
     {
     default:
@@ -937,9 +964,9 @@ int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
     case -98:
         if (iArg != 0)
         {
-            return pSlot->uSeq;
+            return pSlot->uRows;
         }
-        return pSlot->uCount;
+        return pSlot->uCols;
     }
 }
 
@@ -948,9 +975,9 @@ void RankQueryDestroy(RankQueryT *pQuery)
 {
     int i;
 
-    if (pQuery->pPending != 0)
+    if (pQuery->pRequestId != 0)
     {
-        LobbyApiCancel((LobbyApiT *)pQuery->pApi, (int)pQuery->pPending); // the request id (RankQueryT::pPending holds an id)
+        LobbyApiCancel((LobbyApiT *)pQuery->pApi, (int)pQuery->pRequestId);
     }
     if (pQuery->uFlags & 2)
     {

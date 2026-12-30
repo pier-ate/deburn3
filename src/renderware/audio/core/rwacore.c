@@ -1,5 +1,6 @@
 /*
- * RenderWare Audio, core: the start and the end of the library, and of each frame.
+ * RenderWare Audio, core: the start of the library, and the start and the end of each frame. The function that closes the library again
+ * is not in the game; the modules' closers run only when one of them fails to open.
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
@@ -45,6 +46,11 @@ static RwBool graphicsAlreadyStarted = 0;
 
 // GLOBAL: 0x00764170
 RwUInt32 _rwaMemoryAlignment;
+
+/* What RwaOpen returned: the program stores it here (0x14A4E0), nothing reads it. That it belongs to this file shows only in its place: behind the
+   last variable of graphics (0x3C1064) and in front of the modules, the first object of this file's data, which is aligned to 8. */
+// GLOBAL: 0x003C1068
+RwBool _rwaOpenResult = TRUE;
 
 // GLOBAL: 0x003C1070
 RwaModule _rwaModules[NUMMODULES] = {
@@ -223,7 +229,7 @@ RwBool RwaRegisterClasses(void)
     return FALSE;
 }
 
-/* bytes of a value; 0 = not known. The double (0x800, a guess for its kind) has 4 like the float. */
+/* bytes of a value; 0 = not known. Kind 0x800 stands where a double is to be expected, but has 4 like the float. */
 // FUNCTION: 0x001F58C0
 RwUInt32 _rwaTypeValueGetSize(RwUInt32 kind)
 {
@@ -245,7 +251,7 @@ RwUInt32 _rwaTypeValueGetSize(RwUInt32 kind)
         return 16;
     case rwaTYPEKINDREAL:
         return 4;
-    case 0x800:
+    case rwaTYPEKIND800:
         return 4;
     case rwaTYPEKINDPOINTER:
         return 4;

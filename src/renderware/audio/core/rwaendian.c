@@ -9,7 +9,7 @@
 void _rwaSwapEndian(void *dst, const void *src, RwInt32 size)
 {
     switch (size) {
-    case 1: {
+    case sizeof(RwUInt8): {
         RwUInt8 *out = *(RwUInt8 **)dst;
 
         *out = *(const RwUInt8 *)src;
@@ -17,7 +17,7 @@ void _rwaSwapEndian(void *dst, const void *src, RwInt32 size)
         *(RwUInt8 **)dst = out;
         break;
     }
-    case 2: {
+    case sizeof(RwUInt16): {
         const RwUInt16 *in = (const RwUInt16 *)src;
         RwUInt16       *out = *(RwUInt16 **)dst;
 
@@ -26,7 +26,7 @@ void _rwaSwapEndian(void *dst, const void *src, RwInt32 size)
         *(RwUInt16 **)dst = out;
         break;
     }
-    case 4: {
+    case sizeof(RwUInt32): {
         const RwUInt32 *in = (const RwUInt32 *)src;
         RwUInt32       *out = *(RwUInt32 **)dst;
 

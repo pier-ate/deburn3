@@ -4,7 +4,7 @@
 // - CRecentPlayers::Add: this=ESI (session+0x9970), name=EDI (0xFD5F4), no result.
 #include <string.h>
 #include "common/pin.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 struct CRecentPlayers
 {

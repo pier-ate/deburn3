@@ -9,14 +9,14 @@
 #include "hud/buttonwidget.h"
 #include "hud/crashbreakerwidget.h"
 #include "hud/crashcombo.h"
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "hud/countdownwidget.h"
-#include "hud/barwidget.h"
+#include "hud/hudscore.h"
 #include "hud/speedwidget.h"
 #include "hud/positionwidget.h"
 #include "hud/lapwidget.h"
 #include "hud/timewidget.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "render/boostwidget.h"
 #include "core/conv.h"
 #include "common/pin.h"
@@ -86,7 +86,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
     g_sink[4] = player;
     ALIGNED_FRAME();
     g_clobber();
-    m_blink = blink;
+    m_hideAtEnd = blink;
     m_shown = 0.0f;
     return true;
 }
@@ -97,17 +97,17 @@ void CMessageWidget::Update(float dt) { g_sink[6] = (int)dt + 3; }
 // A leaf that only touches XMM0, like the real one (its callees are inlined stand-in calls there).
 static volatile float g_initF;
 static volatile int g_initI, g_initP;
-extern int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
+extern int g_hudMaxPools, g_hudMaxSprites, g_hudMaxNodes;
 // esc44: owner in EDX only when the call is written in a wrapper without an aligned object (hud_standins.h).
-static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites, int nTexts)
+static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites, int nNodes)
 {
-    w->Register(player, w->m_owner, nPools, nSprites, nTexts);
+    w->Register(player, w->m_owner, nPools, nSprites, nNodes);
 }
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     g_initI <<= nPools;
@@ -115,7 +115,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    RegisterWidget(this, player, nPools, nSprites, nTexts + 1);
+    RegisterWidget(this, player, nPools, nSprites, nNodes + 1);
     CVec2 pos = m_owner->players[m_player].GetAlignPos(m_anchor);       // (q5x) as in the game; the real body is in hudmanager.cpp now
     g_initF = pos.x;
     ALIGNED_FRAME();
@@ -149,7 +149,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 4; }
 
 // 0x511C0: this=EDI, flags=EAX, anchor=ECX, player on the stack (ret 4).
-bool CB3HUDLap::Init(int player, int anchor, int flags)
+bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
 {
     CONV_STACK(player);
     g_sink[6] = flags;
@@ -162,7 +162,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
     g_sink[3] = n;
     return true;
 }
-void CB3HUDLap::Update(float dt) { g_sink[6] = (int)dt + 5; }
+void CB3HUDImpactTime::Update(float dt) { g_sink[6] = (int)dt + 5; }
 
 // 0x4F020: this on the stack, flags=EAX, anchor=ECX, player=EDX (ret 4); realigns the stack to 16.
 bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
@@ -194,15 +194,15 @@ void CB3HUDCrashCombo::Update(float dt) { g_sink[6] = (int)dt + 7; }
 void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 8; }
 
 // 0x54630: this=ESI, flags=EAX, anchor=ECX, player=EDX, arg on the stack (ret 4); 8-aligned frame.
-bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
+bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *scoreWidget)
 {
-    CONV_STACK(arg);
+    CONV_STACK(scoreWidget);
     g_sink[6] = flags;
     g_sink[5] = anchor;
     g_sink[4] = player;
     ALIGNED_FRAME();
     g_clobber();
-    m_arg = 0;
+    m_scoreWidget = 0;
     m_award = 0;
     return true;
 }
@@ -312,7 +312,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     ALIGNED_FRAME();
     g_clobber();
     m_alt = alt;
-    m_icons = false;
+    m_showNext = false;
     return true;
 }
 void CB3HUDTakedowns::Update(float dt) { g_sink[6] = (int)dt + 19; }
@@ -324,13 +324,13 @@ bool CBlankWidget::Init(int anchor, int flags, int player)
     g_sink[5] = anchor;
     g_clobber();
     m_50 = player;
-    m_texture = (struct CTexture *)this;
+    m_texture = (class CGtTexture *)this;
     return true;
 }
 // 0x17370 CB3Game::IsInSeries (this=ECX, leaf).
 bool CB3Game::IsInSeries()
 {
-    if (current && current->owner == reinterpret_cast<CTask *>(&series))
+    if (current && current->owner == reinterpret_cast<CChallenge *>(&series))
         return true;
     return false;
 }

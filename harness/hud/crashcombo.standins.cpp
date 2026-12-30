@@ -1,7 +1,7 @@
 // Stand-in callees for src/hud/crashcombo.cpp.
 #include "hud/crashcombo.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "core/conv.h"
 #define HUD_REAL_WIDGET_BASE
 #define HUD_REAL_RENDER2D006            // Draw2DTexturedStrip, Set2DMode, Flush2D, Alloc: crashcombo.r2d6.cpp
@@ -15,7 +15,7 @@ static volatile int g_sink;
 // since esc455.
 
 // 0x17A720: msg=ESI, dst on the stack, caller-pop.
-void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
+void GetScoreMessageText(const CCrashMessage *msg, UTF16 *dst)
 {
     CONV_STACK(dst);
     g_sink = msg->type;
@@ -28,7 +28,7 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }
 
-// 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+// 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudcomponent.cpp.
 void CB3HUDComponent::SetVisible(bool show)
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -55,11 +55,11 @@ static volatile float g_initF;
 static volatile int g_initI;
 
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     g_initI <<= nPools;
@@ -67,7 +67,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    Register(player, m_owner, nPools, nSprites, nNodes + 1);
     g_initF = 1.0f;
     ALIGNED_FRAME();
     return true;
@@ -80,6 +80,6 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFePanel;
 }

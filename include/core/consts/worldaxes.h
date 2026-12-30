@@ -1,4 +1,4 @@
-// Zero vector and the three axes. Must stand in front of krRandomIntToUnit (core/consts/randomconsts.h).
+// Zero vector and the three axes. Most files have it in front of core/consts/randomconsts.h.
 #ifndef CORE_CONSTS_WORLDAXES_H
 #define CORE_CONSTS_WORLDAXES_H
 

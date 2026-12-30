@@ -67,8 +67,9 @@ extern const RwaWaveFormatRange rwaFormatsIMAADPCMStereo;
 
 /* ---- converters -------------------------------------------------------------------------------------------------------------------- */
 
-/* Converts format->dataSize bytes of data, from position on, into target. Returns the bytes of the whole result; *targetPosition (may be
-   NULL) gets the place of position in it. Without targetData only the two numbers are computed. */
+/* Converts data (format->dataSize bytes in all) from position to its end into target. Returns the bytes of the whole result; ConvertIMA, and
+   ConvertSampleRate when it does not change the rate or has no targetData, leave out those in front of position. The game only converts from
+   position 0. *targetPosition (may be NULL) gets the place of position in the result. Without targetData only the two numbers are computed. */
 typedef RwUInt32 (*RwaConvertFn)(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                  RwUInt32 *targetPosition);
 
@@ -86,7 +87,8 @@ typedef struct RwaConverter {
 } RwaConverter;                         /* 0x08 */
 
 /* the converters that lead from one format to another; the number of them, 0 = there is no way. steps and work have maxSteps entries. It
-   calls itself with the way so far in work, its length, and the shortest length found (-1 = none). */
+   calls itself with the way so far in work, its length, and the shortest length found (-1 = none). These inner calls count one step less than
+   the way has: they return the index of its last step. */
 // EXTERN: 0x00204720
 RwUInt32 _rwaConvertFindSteps(const RwaWaveFormatRange *from, RwUInt32 fromRate, const RwaWaveFormatRange *to, RwUInt32 toRate,
                               const RwaConverter **steps, const RwaConverter **work, RwUInt32 maxSteps, RwUInt32 numSteps, RwUInt32 best);

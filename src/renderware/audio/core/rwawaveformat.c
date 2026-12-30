@@ -198,7 +198,7 @@ void _rwaWaveFormatFromRange(const RwaWaveFormatRange *range, RwaWaveFormat *for
 }
 
 // FUNCTION: 0x001FA070
-RwBool RwaWaveFormatIsSame(const RwaWaveFormatRange *range, const RwaWaveFormat *format)
+RwBool RwaWaveFormatIsInRange(const RwaWaveFormatRange *range, const RwaWaveFormat *format)
 {
     if (format->numChannels == range->numChannels && format->bitDepth == range->bitDepth
         && format->sampleRate >= range->minSampleRate && format->sampleRate <= range->maxSampleRate
@@ -247,7 +247,7 @@ RwBool RwaWaveClassSupportsFormat(const RwaWaveClass *waveClass, const RwaWaveFo
     if (num != 0) {
         formats = waveClass->formats;
         for (i = 0; i < num; i++) {
-            if (RwaWaveFormatIsSame(formats[i], format)) {
+            if (RwaWaveFormatIsInRange(formats[i], format)) {
                 supported = TRUE;
                 break;
             }
@@ -397,6 +397,8 @@ RwaWaveClass *RwaWaveClassFind(const RwUUID *uuid)
     return query.waveClass;
 }
 
+/* The format, then its codec's UUID, then its extra data: written to buffer, or read from it. After reading, extra points into the buffer. NULL if
+   the codec is unknown. */
 // FUNCTION: 0x001FA560
 RwaWaveFormat *_rwaWaveFormatStream(RwaWaveFormat *format, void *buffer, RwBool write, RwBool swapEndian)
 {

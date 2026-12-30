@@ -36,6 +36,7 @@ CLASSLIKE = re.compile(r"[Cc]_vt_[0-9A-Fa-f]{8}$")
 TOPS = ("src", "include", "harness", "config", "tools", "port", "docs", "skills", ".claude")
 TOPFILES = ("CLAUDE.md", "README.md", "build/lowprio_tus.txt")
 HISTORY = ("docs/research/batches/", "docs/progress-history/", "docs/images/", "docs/research/frontend-widgets-questions.md",
+           "docs/quality_reviews.json",                    # (only qualitymap.py --record writes it)
            "config/file_renames.csv", "tools/renamefiles.py", "tools/test_renamefiles.py", ".claude/worktrees/",
            "tools/test_srctext.py")                        # (its example is a file with a placeholder name)
 TEXT = (".md", ".cpp", ".h", ".c", ".inc", ".py", ".txt", ".csv", ".json", ".keys", ".toml", ".js", ".mjs", ".ts", ".tsx", ".sh", ".html", ".hlsl",
@@ -147,8 +148,8 @@ class Plan:
                 if key in seen:
                     self.errors.append(f"line {r.line}: {key} stands twice (line {seen[key]})")
                 seen[key] = r.line
-            if not any(r.old + e in self.fileset for e in (".cpp", ".h", ".inc")):
-                self.errors.append(f"line {r.line}: no file {r.old}.cpp / .h / .inc")
+            if not any(r.old + e in self.fileset for e in (".cpp", ".c", ".h", ".inc")):
+                self.errors.append(f"line {r.line}: no file {r.old}.cpp / .c / .h / .inc")
             if not re.fullmatch(r"[a-z0-9/]+", r.newfolder + r.newstem):
                 self.errors.append(f"line {r.line}: {r.new}: lower case letters and digits only")
 

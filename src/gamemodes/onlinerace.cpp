@@ -25,16 +25,16 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
-#include "gamemodes/modec.h"
-#include "game/raceobj.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "game/b3game.h"
 #include "core/rdataconst.h"
 #include <string.h>
 #include <stdlib.h>
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "score/scoreprogress.h"
 #include "core/conv.h"
 #include "score/combo.h"
@@ -50,24 +50,24 @@
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
 #include "hud/hudplayer_min.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x000298d0
-// Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner (state 3) or as guest
-// (state 4) changes over. A status from anyone but the new owner is dropped.
-void CModeCRun::OnGameOwnerChanged(int, int newOwner)
+// Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner or as guest
+// changes over. A status from anyone but the new owner is dropped.
+void COnlineStateMode::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
-    case 3:
-        m_state = 4;
+    case MODE_STATE_WAIT_INIT_HOST:
+        m_state = MODE_STATE_WAIT_INIT_CLIENT;
         break;
-    case 4:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (g_netSession.IsGameOwner())
-            m_state = 3;
+            m_state = MODE_STATE_WAIT_INIT_HOST;
         break;
     }
     m_helloSent = false;
@@ -78,12 +78,12 @@ void CModeCRun::OnGameOwnerChanged(int, int newOwner)
 // FUNCTION: 0x00029920
 bool CB3OnlineSingleRaceLogic::Prepare()
 {
-    m_state = 1;
-    g_frameTimerMode = 2;
+    m_state = MODE_STATE_LAUNCH;
+    g_frameTimerMode = TIMERMODE_KEEP_TIME;
     CStateMachine &flow = g_playerFlows[0];
-    flow.Notify(0xF, 0);
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    flow.Notify(CAMEVENT_INTRO, 0);
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_statusArrived = false;
     m_quitRequested = false;
     m_worldPrepared = true;
@@ -92,51 +92,51 @@ bool CB3OnlineSingleRaceLogic::Prepare()
 }
 
 // FUNCTION: 0x00029970
-// The mode's state machine (per frame): loads the track (MUSIC_UP), agrees with the other players on the start time (NET_CLOCK
-// and the two SYNC states), waits for it (LOBBY_IDLE), runs the race, and sends the result (FRONT_END_READY).
+// The mode's state machine (per frame): loads the track (LAUNCH), agrees with the other players on the start time
+// (PREPARE_COUNTDOWN and the two WAIT_INIT states), waits for it (WAIT_COUNTDOWN), runs the race, and sends the result.
 void CB3OnlineSingleRaceLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
     switch (m_state) {
     case MODE_STATE_START:
-        m_state = MODE_STATE_MUSIC_UP;
+        m_state = MODE_STATE_LAUNCH;
         return;
-    case MODE_STATE_MUSIC_UP:
-        g_musicPlayer.SetModeOol(4);
+    case MODE_STATE_LAUNCH:
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         if (UpdateLaunch(false, true))
-            m_state = MODE_STATE_NET_CLOCK;
+            m_state = MODE_STATE_PREPARE_COUNTDOWN;
         return;
-    case MODE_STATE_NET_CLOCK:
+    case MODE_STATE_PREPARE_COUNTDOWN:
         m_waitStartTime = g_audioTime;
         g_netSession.UpdateHostKeepAlive(1);
         BeginCountdownSync();
-        m_state = g_netSession.IsGameOwner() ? MODE_STATE_SYNC_OWNER : MODE_STATE_SYNC_GUEST;
+        m_state = g_netSession.IsGameOwner() ? MODE_STATE_WAIT_INIT_HOST : MODE_STATE_WAIT_INIT_CLIENT;
         return;
-    case MODE_STATE_SYNC_OWNER:
+    case MODE_STATE_WAIT_INIT_HOST:
         if (UpdateWaitInitCountdownHost(this))
-            m_state = MODE_STATE_LOBBY_IDLE;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         return;
-    case MODE_STATE_SYNC_GUEST:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (UpdateWaitInitCountdownClient(this))
-            m_state = MODE_STATE_LOBBY_IDLE;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         return;
-    case MODE_STATE_LOBBY_IDLE:
+    case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         return;
     case MODE_STATE_RACING:
-        g_musicPlayer.SetModeOol(5);
+        g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (UpdateRacing()) {
             CStateMachine &playerFlow = g_playerFlows[0];
-            playerFlow.Notify(0x12, 0);
+            playerFlow.Notify(CAMEVENT_OUTRO, 0);
             g_raceState.racerPool[0].progress.watching = true;
             ReturnToFrontEndIfNeeded();
-            m_state = MODE_STATE_FRONT_END_READY;
+            m_state = MODE_STATE_SEND_RESULTS;
         } else {
             QuitIfRequested();
         }
         return;
-    case MODE_STATE_FRONT_END_READY:
-        g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
+    case MODE_STATE_SEND_RESULTS:
+        g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = MODE_STATE_DONE;
@@ -146,16 +146,16 @@ void CB3OnlineSingleRaceLogic::Update()
 }
 
 // FUNCTION: 0x00029ae0
-void CModeCStated::Release()
+void COnlineRaceMode::Release()
 {
     m_state = 0;
-    g_frameTimerMode = 1;
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
     Construct();
 }
-#include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_crashScore
 #include "game/savegame.h"              // g_profile, ApplyProfile

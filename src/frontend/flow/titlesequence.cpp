@@ -28,11 +28,11 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/challenge.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
@@ -40,25 +40,26 @@
 #include "track/series.h"
 
 // FUNCTION: 0x0006c280
-// State at g_menuFlow+0x568. Entering it remembers the state it came from, stops the music and plays film 0 (Titles) over
-// the whole screen; when the film is over or was skipped, the title screen follows.
+// State at g_menuFlow+0x568. Entering it remembers the state it came from (no reader is known), stops the music and plays
+// film 0, the title film, over the whole screen; when the film is over or was skipped, the title screen follows. The 1000
+// seconds are only a length that no film reaches.
 void CB3TitleSequenceState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
-    case FLOW_MSG_2:
+    case STATEMSG_LEAVE:
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
-        case 2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
             g_menuFlow.SetState(kMenuStateTitleScreen, 0);
             break;
         }
         return;
     case FLOW_MSG_ENTER:
         m_from = ((CState *)b)->m_id;
-        g_musicPlayer.SetMode(0);
-        g_screenMgr.m_playVideo.Show(0xF90, 0, true, 1000.0f);
+        g_musicPlayer.SetMode(MUSICMODE_NONE);
+        g_screenMgr.m_playVideo.Show(TEXT_NONE, 0, true, 1000.0f);
         return;
     }
 }

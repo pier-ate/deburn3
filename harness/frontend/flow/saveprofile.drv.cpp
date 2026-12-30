@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/nameentryflow.h"
+#include "frontend/savescreen.h"
 #include "gamemodes/savestate.h"
 #include "common/conv.h"
 #include "w4a_align.h"
@@ -47,15 +47,15 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
     g_clob();
     g_sink[4] = (int)s;
 }
-// 0x800C0 ScreenFinishLoadStep: s=EAX.
-void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
+// 0x800C0 CancelNameEntry: s=EAX.
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     g_sink[5] = (int)s;
     W4A_NEEDS_ALIGNED();
     g_clob();
 }
-// 0x7F040 OpenNameEntry: s=ESI (kept).
-bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
+// 0x7F040 PrepareProfileSavePage: s=ESI (kept).
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();

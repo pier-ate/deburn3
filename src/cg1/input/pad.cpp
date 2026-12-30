@@ -71,12 +71,13 @@ void CXInputPad::Init()
 }
 
 // FUNCTION: 0x001b50c0
+// 0 to 1. Does nothing while the last command to the motors is still on its way.
 void CXInputPad::SetLargeMotor(float speed)
 {
     if (m_connected && m_feedback.Header.dwStatus != ERROR_IO_PENDING) {
-        HANDLE h = m_ports[m_port].m_handle;
+        HANDLE handle = m_ports[m_port].m_handle;
         m_feedback.Rumble.wLeftMotorSpeed = (WORD)(speed * 65535.0f);
-        XInputSetState(h, &m_feedback);
+        XInputSetState(handle, &m_feedback);
     }
 }
 
@@ -84,14 +85,16 @@ void CXInputPad::SetLargeMotor(float speed)
 void CXInputPad::SetSmallMotor(float speed)
 {
     if (m_connected && m_feedback.Header.dwStatus != ERROR_IO_PENDING) {
-        HANDLE h = m_ports[m_port].m_handle;
+        HANDLE handle = m_ports[m_port].m_handle;
         m_feedback.Rumble.wRightMotorSpeed = (WORD)(speed * 65535.0f);
-        XInputSetState(h, &m_feedback);
+        XInputSetState(handle, &m_feedback);
     }
 }
 
 // FUNCTION: 0x001b5180
-// Reads the port's last XInput state into the value slots and updates the pressed flags.
+// Reads the port's last XInput state into the value slots and updates the pressed flags: a button is down above 0.2. The right trigger,
+// slot 23, gets no flag; only its value is used. The numbers without a name are the halves of the sticks' axes as buttons: 4 to 7
+// left stick up, down, left, right, 8 to 11 the right stick.
 void CXInputPad::Update()
 {
     if (m_ports) {
@@ -99,93 +102,93 @@ void CXInputPad::Update()
         if (m_connected) {
             const XINPUT_GAMEPAD &pad = m_ports[m_port].m_input.Gamepad;
             if (pad.wButtons & XINPUT_GAMEPAD_DPAD_UP)
-                m_value[0] = 1.0f;
+                m_value[kPadUp] = 1.0f;
             else
-                m_value[0] = 0.0f;
+                m_value[kPadUp] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_DPAD_DOWN)
-                m_value[1] = 1.0f;
+                m_value[kPadDown] = 1.0f;
             else
-                m_value[1] = 0.0f;
+                m_value[kPadDown] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_DPAD_LEFT)
-                m_value[2] = 1.0f;
+                m_value[kPadLeft] = 1.0f;
             else
-                m_value[2] = 0.0f;
+                m_value[kPadLeft] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_DPAD_RIGHT)
-                m_value[3] = 1.0f;
+                m_value[kPadRight] = 1.0f;
             else
-                m_value[3] = 0.0f;
+                m_value[kPadRight] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_START)
-                m_value[12] = 1.0f;
+                m_value[kPadStart] = 1.0f;
             else
-                m_value[12] = 0.0f;
+                m_value[kPadStart] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_BACK)
-                m_value[13] = 1.0f;
+                m_value[kPadBack] = 1.0f;
             else
-                m_value[13] = 0.0f;
+                m_value[kPadBack] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_LEFT_THUMB)
-                m_value[14] = 1.0f;
+                m_value[kPadLeftThumb] = 1.0f;
             else
-                m_value[14] = 0.0f;
+                m_value[kPadLeftThumb] = 0.0f;
             if (pad.wButtons & XINPUT_GAMEPAD_RIGHT_THUMB)
-                m_value[15] = 1.0f;
+                m_value[kPadRightThumb] = 1.0f;
             else
-                m_value[15] = 0.0f;
+                m_value[kPadRightThumb] = 0.0f;
 
-            m_value[16] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_A], m_buttonMax, m_buttonMin);
-            m_value[17] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_B], m_buttonMax, m_buttonMin);
-            m_value[18] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_X], m_buttonMax, m_buttonMin);
-            m_value[19] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_Y], m_buttonMax, m_buttonMin);
-            m_value[20] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_BLACK], m_buttonMax, m_buttonMin);
-            m_value[21] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_WHITE], m_buttonMax, m_buttonMin);
-            m_value[22] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_LEFT_TRIGGER], m_triggerMax, m_triggerMin);
-            m_value[23] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_RIGHT_TRIGGER], m_triggerMax, m_triggerMin);
+            m_value[kPadA] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_A], m_buttonMax, m_buttonMin);
+            m_value[kPadB] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_B], m_buttonMax, m_buttonMin);
+            m_value[kPadX] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_X], m_buttonMax, m_buttonMin);
+            m_value[kPadY] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_Y], m_buttonMax, m_buttonMin);
+            m_value[kPadBlack] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_BLACK], m_buttonMax, m_buttonMin);
+            m_value[kPadWhite] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_WHITE], m_buttonMax, m_buttonMin);
+            m_value[kPadLeftTrigger] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_LEFT_TRIGGER], m_triggerMax, m_triggerMin);
+            m_value[kPadRightTrigger] = ButtonValue(pad.bAnalogButtons[XINPUT_GAMEPAD_RIGHT_TRIGGER], m_triggerMax, m_triggerMin);
 
-            float v;
+            float axis;
             if (pad.sThumbLY > 0) {
-                v = StickValue(pad.sThumbLY * (1.0f / 32767.0f));
-                m_value[4] = v;
+                axis = StickValue(pad.sThumbLY * (1.0f / 32767.0f));
+                m_value[4] = axis;
                 m_value[5] = 0.0f;
             } else {
-                v = StickValue(pad.sThumbLY * (1.0f / 32768.0f));
+                axis = StickValue(pad.sThumbLY * (1.0f / 32768.0f));
                 m_value[4] = 0.0f;
-                m_value[5] = 0.0f - v;
+                m_value[5] = 0.0f - axis;
             }
-            m_value[25] = v;
+            m_value[kPadLeftStickY] = axis;
 
             if (pad.sThumbLX > 0) {
-                v = StickValue(pad.sThumbLX * (1.0f / 32767.0f));
-                m_value[7] = v;
+                axis = StickValue(pad.sThumbLX * (1.0f / 32767.0f));
+                m_value[7] = axis;
                 m_value[6] = 0.0f;
             } else {
-                v = StickValue(pad.sThumbLX * (1.0f / 32768.0f));
+                axis = StickValue(pad.sThumbLX * (1.0f / 32768.0f));
                 m_value[7] = 0.0f;
-                m_value[6] = 0.0f - v;
+                m_value[6] = 0.0f - axis;
             }
-            m_value[24] = v;
+            m_value[kPadLeftStickX] = axis;
 
             if (pad.sThumbRY > 0) {
-                v = StickValue(pad.sThumbRY * (1.0f / 32767.0f));
-                m_value[8] = v;
+                axis = StickValue(pad.sThumbRY * (1.0f / 32767.0f));
+                m_value[8] = axis;
                 m_value[9] = 0.0f;
             } else {
-                v = StickValue(pad.sThumbRY * (1.0f / 32768.0f));
+                axis = StickValue(pad.sThumbRY * (1.0f / 32768.0f));
                 m_value[8] = 0.0f;
-                m_value[9] = 0.0f - v;
+                m_value[9] = 0.0f - axis;
             }
-            m_value[27] = v;
+            m_value[kPadRightStickY] = axis;
 
-            float neg;
+            float left;
             if (pad.sThumbRX > 0) {
-                v = StickValue(pad.sThumbRX * (1.0f / 32767.0f));
-                m_value[11] = v;
-                neg = 0.0f;
+                axis = StickValue(pad.sThumbRX * (1.0f / 32767.0f));
+                m_value[11] = axis;
+                left = 0.0f;
             } else {
-                v = StickValue(pad.sThumbRX * (1.0f / 32768.0f));
+                axis = StickValue(pad.sThumbRX * (1.0f / 32768.0f));
                 m_value[11] = 0.0f;
-                neg = 0.0f - v;
+                left = 0.0f - axis;
             }
-            m_value[26] = v;
-            m_value[10] = neg;
+            m_value[kPadRightStickX] = axis;
+            m_value[10] = left;
 
             for (int i = 0; i < kXPadNumButtons; i++) {
                 m_wasDown[i] = m_isDown[i];
@@ -199,19 +202,20 @@ void CXInputPad::Update()
 }
 
 // FUNCTION: 0x001b5650
-// Stops both motors (CInput::SetRumbleEnabled passes its new setting).
-void CXInputPad::ResetRumble(bool reset)
+// Stops both motors if `stop`. Only for a pause, through CInput::SetRumblePaused.
+void CXInputPad::StopMotors(bool stop)
 {
     if (m_connected) {
-        HANDLE h = m_ports[m_port].m_handle;
-        if (reset) {
+        HANDLE handle = m_ports[m_port].m_handle;
+        if (stop) {
             memset(&m_feedback, 0, sizeof(m_feedback));
-            XInputSetState(h, &m_feedback);
+            XInputSetState(handle, &m_feedback);
         }
     }
 }
 
 // FUNCTION: 0x001b56a0
+// The port that this object reads from now on; `ports` is CInput's table of the four. CInput::Poll calls it for a new controller.
 bool CXInputPad::Attach(SPadPort *ports, int port)
 {
     bool valid = ports != NULL;
@@ -239,28 +243,28 @@ void CXInputPad::Detach()
 
 // FUNCTION: 0x001b5700
 // A stick axis (-1..1) with the dead zone removed and rescaled up to the saturation level.
-float CXInputPad::StickValue(float v)
+float CXInputPad::StickValue(float axis)
 {
-    float r;
-    if (v > 0.0f) {
-        if (v > m_stickMax)
-            v = m_stickMax;
-        v -= m_stickDeadZone;
-        if (0.0f > v)
-            r = 0.0f;
+    float scaled;
+    if (axis > 0.0f) {
+        if (axis > m_stickMax)
+            axis = m_stickMax;
+        axis -= m_stickDeadZone;
+        if (0.0f > axis)
+            scaled = 0.0f;
         else
-            r = (1.0f / (m_stickMax - m_stickDeadZone)) * v;
+            scaled = (1.0f / (m_stickMax - m_stickDeadZone)) * axis;
     } else {
-        float lo = 0.0f - m_stickMax;
-        if (lo > v)
-            v = lo;
-        float t = m_stickDeadZone + v;
-        if (t > 0.0f)
-            r = 0.0f;
+        float lowest = 0.0f - m_stickMax;
+        if (lowest > axis)
+            axis = lowest;
+        float beyond = m_stickDeadZone + axis;
+        if (beyond > 0.0f)
+            scaled = 0.0f;
         else
-            r = (1.0f / (m_stickMax - m_stickDeadZone)) * t;
+            scaled = (1.0f / (m_stickMax - m_stickDeadZone)) * beyond;
     }
-    return r;
+    return scaled;
 }
 
 // FUNCTION: 0x001b5780
@@ -270,19 +274,22 @@ void CXInputPad::ClearFeedback()
 }
 
 // FUNCTION: 0x001b57a0
-void CInput::SetRumbleEnabled(bool on)
+// True, at the beginning of a pause, stops the motors of all pads; false, at its end, only takes the note `rumblePaused` back
+// (CB3Game::UpdatePreSimulation). What keeps the motors off during the pause is CInput::rumbleOff, which the callers set beside this.
+void CInput::SetRumblePaused(bool on)
 {
-    if (on != rumbleEnabled) {
-        rumbleEnabled = on;
+    if (on != rumblePaused) {
+        rumblePaused = on;
         for (int i = 0; i < kNumPads; i++) {
             if (active[i])
-                reinterpret_cast<CXInputPad *>(active[i])->ResetRumble(rumbleEnabled);
+                reinterpret_cast<CXInputPad *>(active[i])->StopMotors(rumblePaused);
         }
     }
 }
 
 // FUNCTION: 0x001b57e0
-// Opens and closes devices as they are inserted and removed, then reads every open one.
+// The first half of CInput::Poll: opens and closes the ports as controllers are inserted and removed, and reads every open one. The
+// pads take their values from here in Update.
 void CInput::PollDevices()
 {
     DWORD inserted, removed;

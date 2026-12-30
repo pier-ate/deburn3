@@ -691,7 +691,7 @@ unset value for a class without such a function.
 
 ## Rules from the Xbox device and voice (rwaE)
 
-`audio/xbox/`: `rwadevice.c`, `rwaeffectparam.c`, `rwaplatform.c`, `rwaifxboxdevice.c` and `rwaifxboxvoice.c` match in full, `rwavoice.c` in 84 of
+`audio/xbox/`: `rwadevice.c`, `rwadevicevoices.c`, `rwaplatform.c`, `rwaifxboxdevice.c` and `rwaifxboxvoice.c` match in full, `rwavoice.c` in 84 of
 87 functions. The flags are those of the rest of the library, `/O2 /Ob1 /G6`. `rwavoice.h` includes the XDK's own `dsound.h`.
 
 - **How often a parameter is used decides its register.** `VoicePan` (`0x20B8F0`) had 177 wrong rows and no order of the parameters helped (about
@@ -748,7 +748,7 @@ ones. The pseudo-C has the right ones. As called here:
 
 ## Rules from the audio sounds and nodes (rwaB)
 
-`core/`: `rwasound rwaobjectref rwasoundmgr rwaif3dvoice rwaifvoice rwaifdevice`; `stream/`: `rwawavequeue rwawavesource rwamixer rwastreamsource
+`core/`: `rwasound rwaobjectref rwasoundmgr rwaif3dvoice rwaifvoice rwaifdevice`; `stream/`: `rwawavequeue rwawavesource rwastreamfanout rwastreamsource
 rwaringbuffer rwastreamparse rwaifsound rwaifstreamsource rwaifwavesource`. 11 of the 15 files match in full, the other four miss one function each.
 
 - **A field read again where the compiler could keep it is `volatile`.** `RwaFileStream.flags` and `current2` are written by the file thread. With
@@ -1080,7 +1080,7 @@ source's version to something with another beginning (`#define VAGDecode SrcVagD
 
 ## Rules from the last functions of nearly complete files (rwaF)
 
-`xbox/rwavoice.c` (`0x20B610`, `0x20BEB0`, `0x20D130`), `core/rwasoundmgr.c` (`0x1FBE70`), `stream/rwamixer.c` (`0x208A30`) and `src/pipe/p2/p2dep.c` (`0x1ECB20`) are
+`xbox/rwavoice.c` (`0x20B610`, `0x20BEB0`, `0x20D130`), `core/rwasoundmgr.c` (`0x1FBE70`), `stream/rwastreamfanout.c` (`0x208A30`) and `src/pipe/p2/p2dep.c` (`0x1ECB20`) are
 complete. `0x1FFB10` (1 row) and `0x209BF0` (7 rows) stayed open in this round; rwaL solved both (below).
 
 **1. Base and index of an address follow a number modulo 4, and the cause can stand far above.** In `0x208A30` one store had `[ecx+eax+4]` for `[eax+ecx+4]`. About 25,000

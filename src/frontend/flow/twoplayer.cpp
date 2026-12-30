@@ -1,5 +1,5 @@
-// Menu-flow state of the game for two players on one console (CB3TwoPlayerModeSelectState, g_menuFlow+0x100): the players' names, the
-// kind of game, then the event.
+// Menu-flow state of the game for two players on one console (CB3TwoPlayerModeSelectState, g_menuFlow+0x100): the menu of the
+// kinds of game, then the event. The screen for the players' names opens from that menu and returns to it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,11 +34,11 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/challenge.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
@@ -49,12 +49,12 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (frontend/screens/twoplayernames.cpp)
 void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self);   // 0x6C700 (below)
 
-void FlowStepDEnter(CB3TwoPlayerModeSelectState *self);   // FlowStepD's twin, below
+void OpenKindMenuOnEnter(CB3TwoPlayerModeSelectState *self);   // OpenKindMenu's twin, below
 
 // FUNCTION: 0x0006c410 ?OnMessage@CB3TwoPlayerModeSelectState@@UAEXHHHH@Z
 // Entering the state opens the menu of the kinds of game (or, coming back with c = 3, the screen for choosing the
 // event); results come from that menu, from the event screens and from the keyboard for the names.
-// m_step: 0 the names, 1 the menu, 2 the event. The enter arm must call FlowStepDEnter, not FlowStepD (0x6C5EE).
+// The enter arm must call OpenKindMenuOnEnter, not OpenKindMenu (0x6C5EE).
 void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -63,89 +63,91 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         if (c != 3) {
             g_game.input.ReleasePlayer(1);
-            FlowStepDEnter(self);
+            OpenKindMenuOnEnter(self);
         } else {
-            FlowStepC(self);
+            OpenEventMenu(self);
         }
         break;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
+        case CFrontEndShared::RESULT_DONE_0:
             switch (self->m_step) {
-            case 0:
-                FlowStepD(self);
+            case STEP_NAMES:
+                OpenKindMenu(self);
                 return;
-            case 2:
-                if (g_twoPlayerMode == 2 || g_twoPlayerMode == 3) {
+            case STEP_EVENT:
+                // The event is chosen: into the request with it, then the players choose their cars.
+                if (g_twoPlayerMode == MULTI_TEAM_CRUSH || g_twoPlayerMode == MULTI_DOUBLE_IMPACT) {
                     CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
                     g_eventRequest.m_numOpponents = 0;
-                    g_eventRequest.m_worldEnv = 0;
+                    g_eventRequest.m_trafficSet = 0;
                 } else {
                     g_tourTrack = g_screenMgr.m_multiplayerGameOptions.m_trackId;
                     g_tourEvent = g_screenMgr.m_multiplayerGameOptions.m_crashEventId;
                     g_eventRequest.m_numOpponents = g_screenMgr.m_multiplayerGameOptions.m_numOpponents;
-                    g_eventRequest.m_worldEnv = 0;
+                    g_eventRequest.m_trafficSet = 0;
                 }
                 g_tourSetup.index = 0;
-                g_tourSetup.cls[0] = 9;
-                g_tourSetup.cls[1] = 9;
+                g_tourSetup.cls[0] = VCLASS_NONE;       // any car
+                g_tourSetup.cls[1] = VCLASS_NONE;
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 break;
-            case 1:
+            case STEP_KIND:
+                // The kind of game is chosen, by the player who will be the first one.
                 g_game.input.padAssigned[0] = 1;
-                g_onlineActivePlayer = (signed char)c;
+                g_padOfPlayer1 = (signed char)c;
                 g_netComms.SetVoicePort(c);
                 switch (g_screenMgr.m_multiplayerModeSelect.m_cursor) {
-                case 1:
-                    g_twoPlayerMode = 1;
+                case ENTRY_ROAD_RAGE:
+                    g_twoPlayerMode = MULTI_ROAD_RAGE;
                     break;
-                case 2:
-                    g_twoPlayerMode = 2;
-                    g_tourSetup.cars = 2;
+                case ENTRY_TEAM_CRUSH:
+                    g_twoPlayerMode = MULTI_TEAM_CRUSH;
+                    g_tourSetup.players = 2;
                     g_tourSetup.rounds = 1;
                     g_tourPairs = true;
                     break;
-                case 3:
-                    g_twoPlayerMode = 3;
-                    g_tourSetup.cars = 2;
+                case ENTRY_DOUBLE_IMPACT:
+                    g_twoPlayerMode = MULTI_DOUBLE_IMPACT;
+                    g_tourSetup.players = 2;
                     g_tourSetup.rounds = 1;
                     g_tourPairs = true;
                     break;
-                case 4:
-                    g_twoPlayerMode = 4;
+                case ENTRY_PARTY_CRASH:
+                    g_twoPlayerMode = MULTI_PARTY_CRASH;
                     break;
                 default:
-                    g_twoPlayerMode = 0;
+                    g_twoPlayerMode = MULTI_RACE;
                     break;
                 }
-                FlowStepC(self);
+                OpenEventMenu(self);
                 break;
             }
             break;
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             switch (self->m_step) {
-            case 0:
-            case 2:
-                FlowStepD(self);
+            case STEP_NAMES:
+            case STEP_EVENT:
+                OpenKindMenu(self);
                 break;
-            case 1:
+            case STEP_KIND:
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
                 break;
             }
             break;
-        case 0x19:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
-        case 0x1b:
-            if (self->m_step == 0)
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
+            if (self->m_step == STEP_NAMES)
                 g_screenMgr.m_multiplayerNames.StoreName();
             break;
-        case 0x1a:
-            if (self->m_step == 0)
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
+            if (self->m_step == STEP_NAMES)
                 g_screenMgr.m_multiplayerNames.HideKeyboard();
             break;
-        case 0x3e:
+        case CFrontEndShared::RESULT_EDIT_NAMES:
             NameEntryActivateFlow(self);
             break;
         }
@@ -154,156 +156,158 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006c700
-// Opens the screen for the two players' names (g_screenMgr+0x3194) and goes back to step 0.
+// Opens the screen for the two players' names (g_screenMgr+0x3194); leaving it either way returns to the menu of the kinds.
 void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self)
 {
     NameEntryActivate(&g_screenMgr.m_multiplayerNames);
-    self->m_step = 0;
+    self->m_step = CB3TwoPlayerModeSelectState::STEP_NAMES;
 }
 
 // FUNCTION: 0x0006c720
-// Clears the tour pick and refills the five-item screen CB3MultiplayerModeSelectPage (g_screenMgr+0x30D0) for the
-// current front-end mode, then opens it.
-void FlowStepD(CB3TwoPlayerModeSelectState *self)
+// Opens the menu of the kinds of game (CB3MultiplayerModeSelectPage, g_screenMgr+0x30D0) and sets the event options and the
+// party crash back to their defaults.
+void OpenKindMenu(CB3TwoPlayerModeSelectState *self)
 {
-    self->m_step = 1;
+    self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;
     g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_eventRequest.m_numOpponents = 4;
-    g_eventRequest.m_worldEnv = 0;
+    g_eventRequest.m_trafficSet = 0;
     g_screenMgr.m_multiplayerGameOptions.m_region = 0;
     g_screenMgr.m_multiplayerGameOptions.m_track = 0;
     g_screenMgr.m_multiplayerGameOptions.m_crashEvent = 0;
     g_screenMgr.m_multiplayerGameOptions.m_opponents = 4;
-    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_multiplayerModeSelect;
-    s->Reset();
+    CB3MultiplayerModeSelectPage *menu = &g_screenMgr.m_multiplayerModeSelect;
+    menu->Reset();
     g_screenMgr.m_partyCrashSetup.m_typeChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_lockChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_playersChoice = 2;
     g_screenMgr.m_partyCrashSetup.m_roundsChoice = 1;
     g_screenMgr.m_partyCrashSetup.m_randomChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_severalPads = true;
-    s->m_count = 5;
-    s->m_titleId = 0x149;
-    s->m_textIds[0] = 0x14A;
-    s->m_alwaysDisabled[0] = false;
-    s->m_multiOnly[0] = true;
-    s->m_textIds[1] = 0x14B;
-    s->m_alwaysDisabled[1] = false;
-    s->m_multiOnly[1] = true;
-    s->m_textIds[2] = 0x14D;
-    s->m_alwaysDisabled[2] = false;
-    s->m_multiOnly[2] = true;
-    s->m_textIds[3] = 0x14E;
-    s->m_alwaysDisabled[3] = false;
-    s->m_multiOnly[3] = true;
-    s->m_textIds[4] = 0x14F;
-    s->m_alwaysDisabled[4] = false;
-    s->m_multiOnly[4] = false;
+    // The menu; only the party crash can be played with one pad. It starts on the kind that was played last.
+    menu->m_count = CB3TwoPlayerModeSelectState::KIND_ENTRIES;
+    menu->m_titleId = TEXT_SELECT_MODE;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_RACE] = TEXT_RACE;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_RACE] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_RACE] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE] = TEXT_ROAD_RAGE;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH] = TEXT_TEAM_CRUSH;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT] = TEXT_DOUBLE_IMPACT;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH] = TEXT_PARTY_CRASH;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH] = false;
     switch (g_twoPlayerMode) {
-    case 1:
-        s->m_cursor = 1;
-        s->Activate();
+    case MULTI_ROAD_RAGE:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE;
+        menu->Activate();
         break;
-    case 2:
-        s->m_cursor = 2;
-        s->Activate();
+    case MULTI_TEAM_CRUSH:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH;
+        menu->Activate();
         break;
-    case 3:
-        s->m_cursor = 3;
-        s->Activate();
+    case MULTI_DOUBLE_IMPACT:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT;
+        menu->Activate();
         break;
-    case 4:
-        s->m_cursor = 4;
-        s->Activate();
+    case MULTI_PARTY_CRASH:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH;
+        menu->Activate();
         break;
     default:
-        s->m_cursor = 0;
-        s->Activate();
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_RACE;
+        menu->Activate();
         break;
     }
 }
 
-// The same body as FlowStepD, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
-// FlowState130_PromptResult2 0x6F0C0 and FlowState164_Mode4 0x6EBA0). Keep the two bodies identical.
-void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
+// The same body as OpenKindMenu, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
+// OpenLobbyStatisticsResult 0x6F0C0 and OnlineMenuStatisticsResult 0x6EBA0). Keep the two bodies identical.
+void OpenKindMenuOnEnter(CB3TwoPlayerModeSelectState *self)
 {
-    self->m_step = 1;
+    self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;
     g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_eventRequest.m_numOpponents = 4;
-    g_eventRequest.m_worldEnv = 0;
+    g_eventRequest.m_trafficSet = 0;
     g_screenMgr.m_multiplayerGameOptions.m_region = 0;
     g_screenMgr.m_multiplayerGameOptions.m_track = 0;
     g_screenMgr.m_multiplayerGameOptions.m_crashEvent = 0;
     g_screenMgr.m_multiplayerGameOptions.m_opponents = 4;
-    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_multiplayerModeSelect;
-    s->Reset();
+    CB3MultiplayerModeSelectPage *menu = &g_screenMgr.m_multiplayerModeSelect;
+    menu->Reset();
     g_screenMgr.m_partyCrashSetup.m_typeChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_lockChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_playersChoice = 2;
     g_screenMgr.m_partyCrashSetup.m_roundsChoice = 1;
     g_screenMgr.m_partyCrashSetup.m_randomChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_severalPads = true;
-    s->m_count = 5;
-    s->m_titleId = 0x149;
-    s->m_textIds[0] = 0x14A;
-    s->m_alwaysDisabled[0] = false;
-    s->m_multiOnly[0] = true;
-    s->m_textIds[1] = 0x14B;
-    s->m_alwaysDisabled[1] = false;
-    s->m_multiOnly[1] = true;
-    s->m_textIds[2] = 0x14D;
-    s->m_alwaysDisabled[2] = false;
-    s->m_multiOnly[2] = true;
-    s->m_textIds[3] = 0x14E;
-    s->m_alwaysDisabled[3] = false;
-    s->m_multiOnly[3] = true;
-    s->m_textIds[4] = 0x14F;
-    s->m_alwaysDisabled[4] = false;
-    s->m_multiOnly[4] = false;
+    // The menu; only the party crash can be played with one pad. It starts on the kind that was played last.
+    menu->m_count = CB3TwoPlayerModeSelectState::KIND_ENTRIES;
+    menu->m_titleId = TEXT_SELECT_MODE;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_RACE] = TEXT_RACE;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_RACE] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_RACE] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE] = TEXT_ROAD_RAGE;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH] = TEXT_TEAM_CRUSH;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT] = TEXT_DOUBLE_IMPACT;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT] = true;
+    menu->m_textIds[CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH] = TEXT_PARTY_CRASH;
+    menu->m_alwaysDisabled[CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH] = false;
+    menu->m_multiOnly[CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH] = false;
     switch (g_twoPlayerMode) {
-    case 1:
-        s->m_cursor = 1;
-        s->Activate();
+    case MULTI_ROAD_RAGE:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_ROAD_RAGE;
+        menu->Activate();
         break;
-    case 2:
-        s->m_cursor = 2;
-        s->Activate();
+    case MULTI_TEAM_CRUSH:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_TEAM_CRUSH;
+        menu->Activate();
         break;
-    case 3:
-        s->m_cursor = 3;
-        s->Activate();
+    case MULTI_DOUBLE_IMPACT:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_DOUBLE_IMPACT;
+        menu->Activate();
         break;
-    case 4:
-        s->m_cursor = 4;
-        s->Activate();
+    case MULTI_PARTY_CRASH:
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_PARTY_CRASH;
+        menu->Activate();
         break;
     default:
-        s->m_cursor = 0;
-        s->Activate();
+        menu->m_cursor = CB3TwoPlayerModeSelectState::ENTRY_RACE;
+        menu->Activate();
         break;
     }
 }
 
 // FUNCTION: 0x0006c8b0
-// Step 2: opens the screen for choosing the event that fits the kind of game (kind 4 has a flow state of its own).
-void FlowStepC(CB3TwoPlayerModeSelectState *self)
+// Opens the screen for choosing the event that fits the kind of game (a party crash has a flow state of its own).
+void OpenEventMenu(CB3TwoPlayerModeSelectState *self)
 {
     switch (g_twoPlayerMode) {
-    case 4:
+    case MULTI_PARTY_CRASH:
         g_menuFlow.SetState(kMenuStatePartyCrashSetup, 0);
         return;
-    case 2:
-    case 3:
-        self->m_step = 2;
+    case MULTI_TEAM_CRUSH:
+    case MULTI_DOUBLE_IMPACT:
+        self->m_step = CB3TwoPlayerModeSelectState::STEP_EVENT;
         g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
         return;
     }
-    self->m_step = 2;
-    Screen2A08().Prepare(g_twoPlayerMode);
+    self->m_step = CB3TwoPlayerModeSelectState::STEP_EVENT;
+    g_screenMgr.m_multiplayerGameOptions.Prepare(g_twoPlayerMode);
 }
 
 

@@ -22,12 +22,12 @@ static volatile int g_xblA, g_xblB, g_xblC;
 static void *volatile g_xblEsc4[4];
 
 void CB3OnlineConnectingPage::Release() {}
-// w56b: 0x96520 PollAuth is the src body now (its this=EBX comes from the 0x1B7A40 stand-in below taking link in
+// w56b: 0x96520 PollStartNetwork is the src body now (its this=EBX comes from the 0x1B7A40 stand-in below taking link in
 // EDI); the old this=EBX stand-in is gone.
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 static float *volatile g_xblEscAudio = &g_audioTime;
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -69,7 +69,7 @@ int CLobbyClient::ConnectToServer(const char *name, int port)
     CONV_STACK(name);
     CONV_STACK(port);
     g_onlEsc3[5] = (void *)name;
-    g_onlSink[5] = port + m_error;
+    g_onlSink[5] = port + m_loginState;
     g_onlClob();
     return g_onlSink[5];
 }
@@ -153,7 +153,7 @@ CB3OnlineConnectingPage g_screen6840;
 static __declspec(noinline) void ActivateCaller()
 {
     ALIGN_PROVIDER();
-    g_screen6840.Activate2();
+    g_screen6840.ActivateConnecting();
     g_screen6840.Activate();
 }
 

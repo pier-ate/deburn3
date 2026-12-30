@@ -21,7 +21,7 @@ CCarSlots g_carSlots;                   // 0x00464018
 // stack, which decides the text block's schedule). What textsprites.cpp needs beyond it stays unresolved.
 #include "../../../src/frontend/render/textsprites.cpp"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }
-void *volatile g_cb5f0Escape[] = { &g_feFade.m_black, (void *)&kHalfPivot, g_iconRects, &g_textBank, &g_carSlots };
+void *volatile g_cb5f0Escape[] = { &g_frontEndShared.m_black, (void *)&kHalfPivot, g_iconRects, &g_textBank, &g_carSlots };
 
 CB3LoadingBarComponent g_widget;
 CFeListPos    g_list;

@@ -12,7 +12,7 @@ extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
 extern const float g_k39C514; // 0x0039C514
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "audio/sound3d.h"
 #include "audio/audiogame.h"
 #include "camera/enginedsp.h"
@@ -36,7 +36,7 @@ static volatile int g_slotSink;
 extern const CgsID kFallbackSound;
 extern const CgsID kFallbackSound;
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-extern int g_activeAmbientSlots;
+extern int g_activeTrains;
 void *volatile harness_escape_slot[] = { &g_crashSceneActive, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;
@@ -65,7 +65,7 @@ extern float g_ambSqueakVolumeRange;  extern float g_ambSqueakPitchRange;  exter
 extern int g_ambSqueakLengthVar;  extern int g_ambSqueakLength;  extern int g_ambSqueakGapVar;  extern int g_ambSqueakGap;
 extern const char *g_ambGroup;  extern const char *g_ambCfgPath;
 extern bool g_ambTuningRegistered;
-// 0x1434E0 CAudioGame1A90::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
+// 0x1434E0 CAmbientSlotsPlace::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
 extern const char *g_trafficGroupSmall;  extern const char *g_trafficGroupLarge;  extern const char *g_trafficGroup;  extern const char *g_trafficCfgPath;  extern const char *g_pitchCurveGroup;  extern const char *g_boostGroup;  extern const char *g_boostCfgPath;
 extern int g_trafficSoundMonitorId;
 void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
@@ -80,22 +80,22 @@ static void (*volatile g_resetCaller)() = &ResetCaller;
 // esc675: Update's only caller (0x13F0B7, in CVehicleAudioMgr::UpdateGameAudio: `sub esp,0x3c`, no aligned frame)
 // gives it no aligned entry either. Called directly from the aligned HarnessEntry it padded its frame by 4
 // (0x20 against the game's 0x1c) and pushed EBX/EBP at entry.
-static void TrafficAmbientCaller() { ((CAudioGame1A90 *)g_resetSlots)->Update(); }
+static void TrafficAmbientCaller() { ((CAmbientSlotsPlace *)g_resetSlots)->Update(); }
 static void (*volatile g_trafficAmbientCaller)() = &TrafficAmbientCaller;
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
 // 0x149906: push ebp; lea edi,[esp+0x28]; lea ebx,[esp+0x34]; mov eax,esi (a frame with float locals, no vector locals).
-__declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
+__declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundBank *bank)
 {
-    EngineListenerResponse(src, gainOut, pitchOut, slot);
+    EngineListenerResponse(src, gainOut, pitchOut, bank);
 }
 // 0x13E980 CAudioGame::Init's call at 0x13E9A6: lea eax,[ebx+0x1a90] (member of the parent object, no aligned locals).
 __declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
 {
     g->m_ambientAudio.Init();
 }
-extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
+extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CB3SoundCrashedTraffic *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
     AmbientPlayAt(slot->m_soundB, slot, g_frameTime, g_rpmModulationAmplitude, g_rpmModulationPeriod, g_rpmModulationTime, (CVoice **)out);   // 0x1474e9
@@ -105,25 +105,25 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     banks->Init();                      // 0x13E990 (this=EAX)
     AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
-    // CAmbientLoop::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
-    loop->m_owner = (CSlotCar *)g_abPick();   // 0x14266E: this in EDI across the call
+    // CB3SoundCrashedTraffic::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
+    loop->m_owner = (CPoolCar *)g_abPick();   // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += (int)loop->m_owner;
     loop->StopVoices();
     loop->UpdateVoices();               // 0x142786 (this=ESI)
     loop->UpdateSkid();                 // 0x1427a4 (this=EAX)
-    AmbientLoopStart(loop);             // 0x14277d (loop pushed)
-    AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
+    WreckLoopStartCrash(loop);             // 0x14277d (loop pushed)
+    WreckLoopStartSkid(loop);         // 0x14279b (loop pushed)
     g_resetSlots = audio;
     g_trafficAmbientCaller();           // 0x13F0B7 (this pushed), from a caller that is not aligned (esc675)
-    // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CAmbientLoop::Init realigns itself.
+    // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CB3SoundCrashedTraffic::Init realigns itself.
     g_resetSlots = audio;
     g_resetCaller();
     r += g_resetOk;
     CAmbientVoice *av = &slot->m_whoosh;
     av->Reset(r, g_abPick());           // 0x147828 (this=EDI, two pushes)
     GetVehicleModelPath(id, slot->m_whoosh.m_count != 0, out);   // 0x148F5D
-    FxSoundSub((char *)audio, (SCarBody *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
+    KeepWreckNoise((char *)audio, (CVehicle *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
     ((CVehicleSoundSet *)g_slotObj)->Update((CEngineAudioSource *)r, *(float *)&r, *(float *)&r, *(float *)&r);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
@@ -138,12 +138,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AmbientSlotStartB(slot);            // 0x147005
     AmbientSlotStartHorn(slot);         // 0x1471C8
     float jitter = 0.0f;
-    AccumulateVoiceJitter((CVoiceJitter *)loop, &jitter, (CRacer *)slot);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
+    ShakeEngineAfterShift((CVoiceJitter *)loop, &jitter, (CRacer *)slot);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
     r += (int)jitter;
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
     {
         float gainOut = 0.0f, pitchOut = 0.0f;
-        DopplerCaller((CEngineAudioSource *)slot, &gainOut, &pitchOut, (CVehicleSoundSlot *)audio);   // 0x149906
+        DopplerCaller((CEngineAudioSource *)slot, &gainOut, &pitchOut, (CVehicleSoundBank *)audio);   // 0x149906
         r += (int)(gainOut + pitchOut);
     }
     {
@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)
     slot->UpdateParamsB(*g_updVol);     // 0x147011 (this=ESI, one push)
-    slot->UpdateParamsC(*g_updVol);     // 0x1474a4 (this=ESI, one push)
+    slot->UpdateHornDoppler(*g_updVol);     // 0x1474a4 (this=ESI, one push)
     slot->UpdateParams(*(float *)((char *)slot + 0xE0), *g_updVol);   // 0x1476df (this=EAX, two pushes)
     return r;
 }

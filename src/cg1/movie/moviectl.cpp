@@ -4,13 +4,15 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/fifty.h"
+#include <xtl.h>
+#include <xmv.h>
 #include "cg1/xmvmovie.h"
 #include <xgraphics.h>
 #include "core/maths.h"
 
 // FUNCTION: 0x001c92c0
-// One step of opening `file`; true once the movie has shown its first frame (or failed).
-bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float frameTime)
+// One step of opening `file`; true once the first picture is decoded. A file that can't be decoded keeps it waiting for ever.
+bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float frameTime)
 {
     switch (m_state) {
     case MOVIESTATE_OPENING:
@@ -19,9 +21,9 @@ bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float fram
         m_flags = flags;
         DWORD decoderFlags = 0;
         if (flags & 2)
-            decoderFlags = 1;
+            decoderFlags = XMVFLAG_UNSYNCHRONIZED_PLAYBACK;
         if (flags & 1)
-            decoderFlags |= 2;
+            decoderFlags |= XMVFLAG_FULL_LOOP;
         XMVDecoder_CreateDecoderForFile(decoderFlags, file, &m_decoder);
         XMVVIDEO_DESC desc;
         XMVDecoder_GetVideoDescriptor(m_decoder, &desc);
@@ -35,24 +37,25 @@ bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float fram
         m_frameClock = 0;
         m_paused = false;
         m_finished = false;
-        m_62 = false;
+        m_worldMapMoving = false;
         m_newFrame = false;
         m_current = 0;
-        m_state = MOVIESTATE_PLAYING;
+        m_state = MOVIESTATE_FIRST_PICTURE;
     }
-    case MOVIESTATE_PLAYING:
+    case MOVIESTATE_FIRST_PICTURE:
         if (!m_newFrame) {
             Update();
             return false;
         }
-        m_state = MOVIESTATE_ENDED;
+        m_state = MOVIESTATE_OPENED;
     }
     m_state = MOVIESTATE_DONE;
     return true;
 }
 
 // FUNCTION: 0x001c93d0
-// Decodes as many frames as the clock is ahead of the movie (at most five).
+// Asks the decoder for the next picture, which it gives when its time has come. With a clock in m_time this would decode the
+// pictures that the movie is behind and one more, at most five; but nothing sets that clock, so it is one picture for each call.
 void CXmvMovie::Update()
 {
     int frames = 0;
@@ -70,8 +73,8 @@ void CXmvMovie::Update()
             m_current = (m_current + 1) % 2;
             m_newFrame = true;
             break;
-        case 2:
-        case 3:
+        case XMV_ENDOFFILE:
+        case XMV_FAIL:
             m_finished = true;
             break;
         }

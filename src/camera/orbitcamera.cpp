@@ -1,5 +1,5 @@
-// The camera that circles round a car (vtable 0x3A94FC), used after a takedown among others. CChaseState is the same object
-// seen by its Setup.
+// The camera that circles round a car (vtable 0x3A94FC), used after a takedown (race/incamerastate.cpp). CChaseState is the same
+// object seen by its Setup.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,12 +25,12 @@
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 #include "camera/orbitcamera.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/byval.h"                 // Get
 #include "core/conv.h"
@@ -39,7 +39,7 @@
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "cg1/hddfile.h"
@@ -52,43 +52,11 @@
 const float krChaseLargestAngle  = 35.0f;
 const float krChaseLargestHeight = 5.5f;
 
-// The shot subject as SubjectEye sees it.
-struct CShotLiveEye
-{
-    char  pad00[0x30];
-    CVec4 m_pos;                // +0x30
-};
-
-// The car object of a slot as the camera sees it (the racer holding the lane and segment at +0x13F4, the
-// live record whose +0x30 is the position at +0x204), and the lane's segment table.
-struct CChaseCar
-{
-    char          pad00[0x204];
-    CShotLiveEye *m_live;       // +0x204
-    char          pad208[0x13F4 - 0x208];
-    CRacerRoadPlace      *m_racer;        // +0x13F4
-};
-struct CLaneSeg                 // 10 bytes
-{
-    char          pad00[3];
-    unsigned char m_type;       // +3 (low 3 bits: 5 = corner)
-    unsigned char m_4;          // +4 0xFF = no outer lane
-    unsigned char m_5;          // +5 0xFF = no inner lane
-    char          pad06[4];
-};
-struct CLaneTable
-{
-    char            pad00[8];
-    CLaneSeg       *m_segs;     // +8
-    unsigned short  m_count;    // +0xC
-    bool            m_wrap;     // +0xE
-};
-struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
-
 // FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z
-// Sets the camera up for the car of racer `slot`. The mode gives the angle from straight behind (0: 90 degrees, 1: 0, 2: 90 on
-// a road segment of type 5, else 35) and the speed it turns at (60 degrees a second in mode 2, else 0). The side is the one
-// with a free lane, or follows from the car's place across the road and whether a segment of type 5 comes next.
+// Sets the camera up for the car of racer `slot`. The mode (EChaseSetup) gives the angle from straight behind (circling starts at
+// 90 degrees on a blocked piece of road, else at 35) and the speed it turns at. The side is the one with a free lane, or follows
+// from the car's place across its lane, the other way round on a blocked piece. The camera starts on that side and swings round
+// behind the car to the other. The search along the road goes over one node only, the car's own (n is 1).
 void CChaseState::Setup(int slot, int mode)
 {
     m_racerSlot = slot;
@@ -96,144 +64,151 @@ void CChaseState::Setup(int slot, int mode)
     m_radius = 6.0f;
     m_lookHeight = 0.0f;
     m_74 = true;
-    CChaseCar *car = (CChaseCar *)g_slotCars[slot].car;
-    CLaneHolder *lane = (CLaneHolder *)car->m_racer->m_road;
-    float ang;
-    unsigned short idx = car->m_racer->m_roadNode;
-    if (mode == 2) {
-        if ((lane->m_table->m_segs[idx].m_type & 7) == 5)
-            ang = 90.0f;
+    CCarEntity *car = g_slotCars[slot].car;
+    CRoadSeg *lane = car->m_racer->progress.roadSegment;
+    float angle;
+    unsigned short idx = car->m_racer->progress.roadNode;
+    // The angle from straight behind, and whether it turns.
+    if (mode == CHASE_CIRCLE) {
+        if ((lane->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED)
+            angle = 90.0f;
         else
-            ang = krChaseLargestAngle;
+            angle = krChaseLargestAngle;
         m_angularSpeed = 60.0f;
     } else {
         m_angularSpeed = 0.0f;
-        if (mode == 1)
-            ang = 0.0f;
+        if (mode == CHASE_FROM_BEHIND)
+            angle = 0.0f;
         else
-            ang = 90.0f;
+            angle = 90.0f;
     }
-    CLaneSeg *seg = &lane->m_table->m_segs[idx];
-    bool inner;
-    if (seg->m_4 == 0xFF) {
-        inner = false;
-    } else if (seg->m_5 == 0xFF) {
-        inner = true;
+    // The side of the car.
+    CRoadNode *node = &lane->m_track->m_nodes[idx];
+    bool onLeft;
+    if (node->m_seg[0] == 0xFF) {
+        onLeft = false;
+    } else if (node->m_seg[1] == 0xFF) {
+        onLeft = true;
     } else {
-        CShotLiveEye *live = car->m_live;
-        float d = AILaneOffset((CAISegHolder *)lane, idx, &live->m_pos);
+        const CMatrix *live = car->m_matrix;
+        float across = AILaneOffset(lane, idx, &live->row[3]);
         unsigned short n = 1;
         bool found = false;
         do {
             n--;
-            if ((lane->m_table->m_segs[idx].m_type & 7) == 5) {
+            if ((lane->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
                 found = true;
                 break;
             }
             ++idx;
-            if (idx >= lane->m_table->m_count) {
-                if (!lane->m_table->m_wrap)
+            if (idx >= lane->m_track->m_count) {
+                if (!lane->m_track->m_loops)
                     break;
                 idx = 0;
             }
         } while (n != 0);
         if (!found)
-            inner = d > 0.5f;
+            onLeft = across > 0.5f;
         else
-            inner = 0.5f > d;
+            onLeft = 0.5f > across;
     }
 done:
     m_yawOffset = 180.0f;
-    if (inner) {
-        m_yawOffset = 180.0f - ang;
+    if (onLeft) {
+        m_yawOffset = 180.0f - angle;
         m_sideSign = 1.0f;
     } else {
-        m_yawOffset = ang + 180.0f;
+        m_yawOffset = angle + 180.0f;
         m_sideSign = -1.0f;
     }
 }
 
 // FUNCTION: 0x0015f0a0
-// Enter: the orbit camera's first pose. Same maths as Update but the basis is built facing along the
-// lane (AILaneRight2 + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
+// Enter: takes the direction of the lane as the frame that the circle lies in (Emit), which Update keeps, and works out a first
+// pose. That pose is not the one Update starts from: it is straight in front of the car, whatever m_angle says, and `lift` is
+// added to the car's height instead of the road's (sic). No ground snap and no Place. Which vector is used for what must stay.
 bool CB3BehaviourRotate::Prepare(CCamOut *out)
 {
-    CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
-    CFollowLive *live = car->m_live;
+    CCarEntity *car = g_slotCars[m_slot].car;
+    const CMatrix *live = car->m_matrix;
     out->m_fov = 60.0f;
     m_angle = m_startAngle;
-    CVec4 right;
-    AILaneRight2(car->m_drv->m_view, car->m_drv->m_node, &right);
-    Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
+    CVec4 laneDir;
+    AILaneForward((CAILaneView *)car->m_racer->progress.roadSegment, car->m_racer->progress.roadNode, &laneDir);
+    Emit((CCamCtl *)m_matRaw, car, &laneDir);
     float lim = krChaseLargestHeight - m_height;
-    float rise = live->m_pos.y - Mat().row[3].y;
-    float h = MinF(rise, lim);
-    Mat().row[3].v = live->m_pos.v;
-    Mat().row[3].y += h;
-    CVec4 p;
-    p.x = 0.0f;
-    p.y = m_height;
-    p.z = m_radius;
+    float rise = live->row[3].y - Mat().row[3].y;
+    float lift = MinF(rise, lim);
+    Mat().row[3].v = live->row[3].v;
+    Mat().row[3].y += lift;
+    // Its place on the circle, and from there the look at the car.
+    CVec4 fromCar;
+    fromCar.x = 0.0f;
+    fromCar.y = m_height;
+    fromCar.z = m_radius;
     CMatrix pose;
-    pose.row[3] = TransformPoint(Mat(), p);
+    pose.row[3] = TransformPoint(Mat(), fromCar);
     CVec4 at;
-    at.v = live->m_pos.v;
+    at.v = live->row[3].v;
     at.y = m_lookHeight + at.y;
-    CVec4 d;
-    d = Vec4Sub(at, pose.row[3]);
-    d.Normalise();
-    CMatrix m = LookBasisCall(d, g_camUp);
-    m.row[3] = pose.row[3];
-    CMatrix r = m;
-    pose = r;
+    CVec4 look;
+    look = Vec4Sub(at, pose.row[3]);
+    look.Normalise();
+    CMatrix basis = LookBasisCall(look, g_camUp);
+    basis.row[3] = pose.row[3];
+    CMatrix placed = basis;
+    pose = placed;
     CQuatPos &shot = out->Pose();
     GetQuatOf(shot.rot, pose);
-    shot.pos.v = r.row[3].v;
+    shot.pos.v = placed.row[3].v;
     return true;
 }
 
 // FUNCTION: 0x0015f270 ?Update@CB3BehaviourRotate@@
-// Orbits the followed car: the camera sits on a circle (angle m_angle, radius m_radius, height m_height) around the
-// car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
+// Orbits the followed car: the camera sits on a circle (angle m_angle, 180 = behind; radius m_radius, height m_height) around the
+// car, lifted where the ground rises, and looks at the car; the shot's pose goes to `out`. A car that flies is followed up only
+// until the camera is krChaseLargestHeight above the road.
 void CB3BehaviourRotate::Update(CCamOut *out, float dt)
 {
     m_angle += m_side * (m_angularSpeed * dt);
-    CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
-    CFollowLive *live = car->m_live;
+    CCarEntity *car = g_slotCars[m_slot].car;
+    const CMatrix *live = car->m_matrix;
     CVec4 eye;
-    SubjectEye((CShotSubject *)car, &eye);
+    SubjectEye(car, &eye);
     float &y = eye.y;                   // must stay a reference
-    float h = MinF(live->m_pos.y - y, krChaseLargestHeight - m_height);
-    Mat().row[3].v = live->m_pos.v;
-    y += h;
+    float lift = MinF(live->row[3].y - y, krChaseLargestHeight - m_height);
+    Mat().row[3].v = live->row[3].v;
+    y += lift;
     Mat().row[3].y = y;
+    // Its place on the circle, at least a metre above the ground (SnapToGroundShort only ever lifts a point).
     float rad = m_angle * kDegToRad;
-    CVec4 off;
-    off.x = Sin(rad);
-    off.y = Cos(rad);
-    off = off * m_radius;
-    CVec4 p;
-    p.x = off.x;
-    p.y = m_height;
-    p.z = off.y;
+    CVec4 onCircle;
+    onCircle.x = Sin(rad);
+    onCircle.y = Cos(rad);
+    onCircle = onCircle * m_radius;
+    CVec4 fromCar;
+    fromCar.x = onCircle.x;
+    fromCar.y = m_height;
+    fromCar.z = onCircle.y;
     CMatrix pose;
-    pose.row[3] = TransformPoint(Mat(), p);
+    pose.row[3] = TransformPoint(Mat(), fromCar);
     pose.row[3].y -= 1.0f;
     pose.row[3] = SnapToGroundShort(&pose.row[3], m_stream);
     pose.row[3].y += 1.0f;
+    // From there it looks at the car.
     CVec4 at;
-    at.v = live->m_pos.v;
+    at.v = live->row[3].v;
     at.y = m_lookHeight + at.y;
-    CVec4 d;
-    d = Vec4Sub(at, pose.row[3]);
-    d.Normalise();
-    CMatrix m = LookBasisCall(d, g_camUp);
-    m.row[3] = pose.row[3];
-    CMatrix r = m;
-    pose = r;
+    CVec4 look;
+    look = Vec4Sub(at, pose.row[3]);
+    look.Normalise();
+    CMatrix basis = LookBasisCall(look, g_camUp);
+    basis.row[3] = pose.row[3];
+    CMatrix placed = basis;
+    pose = placed;
     CQuatPos &shot = out->Pose();
     GetQuatOf(shot.rot, pose);
-    shot.pos.v = r.row[3].v;
+    shot.pos.v = placed.row[3].v;
     out->m_fov = 60.0f;
-    Place((CCamPath *)out, (int)out->m_lens, p.Length() - car->m_radius, m_stream);
+    Place((CCamPath *)out, (int)out->m_lens, fromCar.Length() - car->m_boundRadius, m_stream);
 }

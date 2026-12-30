@@ -5,12 +5,12 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "frontend/fefade.h"
-CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                     // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern const float g_k39B2B0;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k39B264 = -0.7f;
@@ -18,27 +18,25 @@ extern const float g_k39B260 = -0.9f;
 extern const float g_k39B258 = -1.5f;
 extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69C0 = 0.9f;
-#define CPlayerCar CPlayerCarRaceView
-#include "hud/racestate.h"
-#undef CPlayerCar
+#include "hud/playercars.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
-#include "score/scoreshadow.h"
-#include "game/raceobj.h"
+#include "render/carshadow.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 // CNetSession embeds a polymorphic CLobbyClient: raw storage (no constructor, no vtable).
 extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CB3Game g_game;                            // 0x004A71A0
-char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
+char g_onlineCoOpCrash[0x74], g_onlineCompCrash[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
 extern float g_hevyTuning[3];
 float       g_5A8070;                       // 0x005A8070
 char        g_contactLock;                  // 0x00478A30
@@ -48,9 +46,9 @@ int         g_aiPhysicsMonitorId = -1;           // 0x003EBDC0
 bool        g_aiPhysicsRegistered;                 // 0x004A1D8C
 float g_soundPitchScale = 1.0f;                 // 0x003EBFD0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_soundPitchScale
-// esc316: g_timeScaleMode escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
+// esc316: g_raceClockNewRate escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
 // object whose address the game takes (the esc310 rule); un-escaped, 0x119C00 went 1 -> 9.
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_aiPhysicsMonitorId, &g_aiPhysicsRegistered, &g_timeScaleMode };
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_aiPhysicsMonitorId, &g_aiPhysicsRegistered, &g_raceClockNewRate };
 // esc690 (tools/escadd.py --each, 121 symbols): g_frameTime escapes as in the whole-program link (0x11F890
 // 123 -> 91, 0x123FD0 1086 -> 1080, 0x11ECF0 786 -> 770, nothing lost). Must stay unescaped: g_k39B2B0,
 // g_k3A69B4, g_soundPitchScale (each loses a MATCH), g_contactLock (0x11BC60 17 -> 36).
@@ -65,9 +63,9 @@ static __declspec(noinline) void LookCalls() { g_lookOut = LookAt(g_va, g_vb); }
 // 0x118E10, 0x118E30 and 0x11A470 have no direct callers (virtual): pin them.
 typedef void (CVehicle::*PFN_v)();
 typedef void (CVehicle::*PFN_vii)(int, int);
-PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
+PIN_METHOD(CVehicle, NoHitsWhenRetired, PFN_v);
 PIN_METHOD(CVehicle, StartCrashingPlayer, PFN_vii);
-PIN_METHOD(CVehicle, ClearTarget, PFN_v);
+PIN_METHOD(CVehicle, FreeProp, PFN_v);
 typedef void (CVehicle::*PFN_vi)(int);
 PIN_METHOD(CVehicle, UpdateProp, PFN_vi);      // virtual slot 0 of C_vt_003B1120
 PIN_FUNC(AcquireTuning);
@@ -80,15 +78,15 @@ typedef void (CPlayerCar::*PFN_pc_i)(int);
 // 0x123000 is slot 0 of CB3VehiclePhysics (address-taken: this=ECX, dt pushed); ours had moved it to EDI.
 void (CVehicle::*volatile harness_pin_crashparts)(float) = &CVehicle::CrashStep;   // (PIN_METHOD's name would make the TARGET substring ambiguous)
 
-extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *cursor, int n)
+extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CGearbox *gearbox, int n)
 {
     // 0x119E74: mov esi,0x572980; call 0x1176F0
-    ResetPeerStates(&g_netSession);
+    RegisterLocalPlayerUsedCrashBreaker(&g_netSession);
     // 0x11F0AB / 0x11F0E2: lea eax,[ebx+0x1448]; call
     if (n > 1)
-        cursor->Next();
+        gearbox->ShiftUp();
     if (n > 2)
-        cursor->Prev();
+        gearbox->ShiftDown();
     // 0x104C7F: mov ecx,[esi+0x13F8]; mov edi,0x478A50; call 0x11A8B0
     g_tuningBank.Release(car->m_tuning);
     // 0x10F644: mov eax,esi; call 0x11FC10
@@ -98,11 +96,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     car->SetVelocityRatios(t);
     if (PointsClose(&g_va, &g_vb))         // 0x11AD5E: lea eax,[ebp-0x40]; lea ecx,[ebp-0x60]
         g_pcSink++;
-    car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
+    car->SetUpLocalCar();                  // 0x110295: mov eax,esi; call 0x117730
     car->CopyDriveState();
     LookCalls();
     car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below
-    car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
+    car->DampAirRoll();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
     car->ActivateCrashBreaker();                    // 0x1941A3: this=EAX
 }
 
@@ -119,15 +117,14 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 }
 
 // 0x119F40: this=ESI (callers 0x110370 / 0x110764: lea esi,[ebp+0xc4380]; loop over 0x20 slots of 0x780).
-struct CLooseProp;
-void ConstructProp(CLooseProp *s);
+#include "vehicle/looseobjects.h"
 #include "vehicle/contactstore.h"
 CContactStore g_contactStore;                   // 0x005A3AA0
 void *volatile harness_escape_rumble[] = { &g_contactStore, g_contactStoreTris, g_contactStoreIds };
 extern "C" __declspec(dllexport) void HarnessEntry3(char *base)
 {
     for (int i = 0; i < 0x20; i++)
-        ConstructProp((CLooseProp *)(base + 0xc4380 + i * 0x780));
+        ConstructProp((CCrashObj *)(base + 0xc4380 + i * 0x780));
 }
 
 // 0x1121F0 / 0x112E70: car in EAX, impulse in EDI, point on the stack.
@@ -168,7 +165,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4c(CPlayerCar *car, int dtBits
 // 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.
 extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 {
-    car->DoPhysicalEffects(type);
+    car->AddSurfaceDrag(type);
 }
 
 // 0x1204C0: this=EAX, t=XMM0 (callers 0x25656, 0x104AF4, ...).
@@ -213,7 +210,7 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceCarPhysicsMonitorId
-void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.crashSetup2P };
+void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.splitScreenStage };
 
 typedef int (CVehicle::*PFN_i)();
 PIN_METHOD(CVehicle, DoDrivingWorldCollision, PFN_i);       // w4c: this=ECX at both game call sites (0x11C490, 0x11D460)

@@ -5,8 +5,8 @@ extern const float g_k3A1A00 = 120.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/femode.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #define FE_STANDIN_FADE
@@ -30,7 +30,7 @@ void *volatile g_flowEscape[] = { &g_game, &g_onlineStage, &g_onlineMenus, &g_ti
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
-void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
+void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask)
 {
     CONV_STACK(mask);
     g_onlSink[0] = (int)screen;
@@ -104,7 +104,7 @@ bool CB3EventFinishedPage::Activate()
     return true;
 }
 // 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
+bool CPostEventView::OpenStats(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[1] = 1;
@@ -115,7 +115,7 @@ bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
     g_onlSink[13] = a;
     return g_onlSink[14] != 0;
 }
-// p49_hot stand-ins (callees of OnMessage / Enter1 / OnButton, not decompiled).
+// p49_hot stand-ins (callees of OnMessage / OpenSecondPage / OnButton, not decompiled).
 // 0x88890 / 0x8B210: mask=EAX, screen on the stack, ret 4.
 bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 {
@@ -135,18 +135,18 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
     g_onlSink[18] = (int)screen + 1;
     return true;
 }
-// 0x6A480 is the real body in the src file (p452). Its callee 0x102B80 PackPeer (msg=EAX, record=ECX):
+// 0x6A480 is the real body in the src file (p452). Its callee 0x102B80 PackResult (msg=EAX, record=ECX):
 // h15c: the real body (src/net/networkplayer.cpp, 0x102B80 still matches in this form). The message pointer is copied
 // into a local on purpose: with stores through the parameter itself LTCG knows that the callee only fills the
 // caller's dead msg and removes the calls and the msg stores from 0x6A130 (175); the game keeps them (8).
-struct SPeerMsg
+struct SResultMsg
 {
-    unsigned char m_tag, finished, retired, playerFinished;                      // +0x00
+    unsigned char m_tag, isPursuer, retired, playerFinished;                      // +0x00
     int           finishReason, time, bestLapTime, takedowns, m_14, crashDamage, carsCrashed, crashMultiplier, cashBonus;
     unsigned char crashPickups, scoreStolen, pad2a[2];                         // +0x28
     int           crashTotal;                                         // +0x2C
 };
-struct SPeerRec
+struct SResultRec
 {
     int           m_00, m_04, finishReason, time;
     char          pad10[0x3c - 0x10];
@@ -158,13 +158,13 @@ struct SPeerRec
     unsigned char crashPickups, scoreStolen, pad96[2];                         // +0x94
     int           crashTotal;                                         // +0x98
     char          pad9c[4];
-    unsigned char finished, retired, playerFinished;                             // +0xA0
+    unsigned char isPursuer, retired, playerFinished;                             // +0xA0
 };
-void PackPeer(SPeerMsg *m, const SPeerRec *r)
+void PackResult(SResultMsg *m, const SResultRec *r)
 {
-    SPeerMsg *d = m;
+    SResultMsg *d = m;
     d->m_tag = 1;
-    d->finished = r->finished;
+    d->isPursuer = r->isPursuer;
     d->retired = r->retired;
     d->playerFinished = r->playerFinished;
     d->finishReason = r->finishReason;
@@ -201,20 +201,20 @@ void CB3Game::LeaveFor(CStageBase *t)
     }
 }
 // 0x87C30 / 0x87CB0: this=EAX, return al.
-bool CMaskScreenView::PromptConfirm()
+bool CPostEventView::AskLeave()
 {
     g_onlSink[28] = (int)this;
     g_onlClob();
     return g_onlSink[29] != 0;
 }
-bool CMaskScreenView::PromptSelect()
+bool CPostEventView::AskQuit()
 {
     g_onlSink[30] = (int)this;
     g_onlClob();
     return g_onlSink[31] != 0;
 }
 // 0x87AD0: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
+bool CPostEventView::OpenResults(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[0] = 1;
@@ -226,7 +226,7 @@ bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
     return g_onlSink[14] != 0;
 }
 // 0x87D30: this=EAX, changes EBP.
-bool CMaskScreenView::PromptCountdownStart()
+bool CPostEventView::PromptCountdownStart()
 {
     g_onlSink[26] = (int)this;
     W4A_NEEDS_ALIGNED();
@@ -253,17 +253,17 @@ void OtherCaller1(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     if (n)
-        s->AdvanceMode();
-    ScreenSetMask(&g_screenMgr.m_postEvent, FlowLobbyMask());
+        s->OpenReplay();
+    SetPageButtons(&g_screenMgr.m_postEvent, RoadRageButtons());
 }
 void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     CB3StageLogic *mode = g_game.current->mode;
-    ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskA(mode));
-    ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskB(mode));
+    SetPageButtons(&g_screenMgr.m_postEvent, s->ButtonsAllAtOnce(mode));
+    SetPageButtons(&g_screenMgr.m_postEvent, s->ButtonsTakingTurns(mode));
     if (n)
-        s->AdvanceMode();
+        s->OpenReplay();
 }
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
 static __declspec(noinline) void PlainCaller(CB3OnlineEndOfRaceState *s, int n)

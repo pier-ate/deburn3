@@ -15,8 +15,8 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "core/random.h"
 
 CCarSlots g_carSlots;
-// esc329: re-escaped g_feFade.m_carSlotsWait (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape[] = { &g_eventState, &g_carSlots, &g_feFade.m_carSlotsWait };
+// esc329: re-escaped g_frontEndShared.m_loadPictureWait (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape[] = { &g_eventState, &g_carSlots, &g_frontEndShared.m_loadPictureWait };
 
 // 0x62EE0: this=EDI, returns al.
 bool CCarSlots::UpdateLoadPicture()
@@ -34,8 +34,8 @@ bool CCarSlots::UpdateLoadPicture()
 float g_feBackgroundWidth;
 CFeUVRect g_iconRects[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBackgroundWidth
-// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_iconRects, &g_feRandom, &g_feFade.m_loading };
+// esc329: re-escaped g_frontEndShared.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape2[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_white, &g_iconRects, &g_feRandom, &g_frontEndShared.m_loading };
 // 0xBA990 Close: this=EAX.
 void CB3BackgroundComponent::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.
@@ -80,7 +80,7 @@ void CB3ControllerRemovedComponent::Release() { g_ssClob(); }
 #define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
 // esc312: re-escaped g_initialMenuState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_initialMenuState };
+void *volatile g_p19Escape3[] = { &g_frontEndShared.m_black, &g_initialMenuState };
 // 0xCB5F0: the real body, loadingscreen.cb5f0.cpp.
 
 void CB3LoadingScreenPage::Release() {}

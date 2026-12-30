@@ -13,15 +13,15 @@ static volatile float g_stSinkF;
 float            g_hudGridBottom;
 float            g_hudGridTop;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridBottom, g_hudGridTop
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_textBank escaped again, as in the whole-program link (0xCD350 8 -> MATCH; esc567 had dropped it for 74 -> 68
 // while the source was still wrong).
-void *volatile g_stEscape[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_feFade.m_strings.m_next, &g_textBank };
+void *volatile g_stEscape[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_white, &g_frontEndShared.m_strings.m_next, &g_textBank };
 
 void DrawSplitBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_stSink[3] = layer;

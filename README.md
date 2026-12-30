@@ -1,10 +1,10 @@
 # deburn3
 
-**A native PC port of Burnout 3: Takedown, built from a byte-matching decompilation of the original Xbox game.**
+**A native PC port of Burnout 3: Takedown, built from a decompilation of the original Xbox game whose functions all match.**
 
 deburn3 is not an emulator, a static recompilation or a remake. The game's own code has been decompiled function by
-function into C++ that compiles back to the exact bytes of the retail Xbox executable, and that same source is built
-for Windows with a new platform layer under `port/`: Vulkan rendering, SDL3 input and windowing, and a PC audio mixer.
+function into C++ that compiles back to the same machine code as in the retail Xbox executable. The executable as a whole does
+not come out of the compiler and linker identical yet: see [Progress](#progress). That same source is built for Windows with a new platform layer under `port/`: Vulkan rendering, SDL3 input and windowing, and a PC audio mixer.
 The game plays the way it did on the Xbox, with PC options on top.
 
 > **You need your own copy of the game.** This repository contains no game data, no Xbox SDK files and no
@@ -26,37 +26,53 @@ The game plays the way it did on the Xbox, with PC options on top.
 | Functions that match in the whole game (with start-up) | 4,257 of 4,257 (100.0%) |
 | RenderWare functions that match | 1,376 of 1,376 (100.0%) |
 | The game's file, built from this source | 72.4% of 4,308,992 bytes |
-| The game's file, from the real Xbox libraries | 20.3% |
-| Still copied from the original | 271,299 bytes (6.3%) |
-| SHA-1 of the result | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
+| The game's file, from the real Xbox libraries | 20.6% |
+| Still copied from the original | 258,011 bytes (6.0%) |
+| Moved to its address by our script after the link | 197,298 bytes (4.6%) |
+| Identical file from the compiler and linker alone | **not yet** |
+| SHA-1 after copying and moving | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
 
 ![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
 
-The original compiler and linker build the game's executable from this source, and the result is identical to the
-original file. Two things belong to that statement: the bytes in the "still copied" row are taken from the original (parts
-of the game's data tables, network libraries for which no matching version is available, the title pictures), and our build
-tool, not the linker, puts much of the data at its address.
-[How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
+**The functions match; the whole file is not a full match yet.** The original compiler and linker turn this source into the
+game's machine code. The linker does not put all of the data where the original has it, so our scripts finish the file, and they
+do it by looking at the original:
+
+- `tools/placerun.py` moves constants, texts and class tables to their addresses after the link and corrects the addresses in the
+  code. Those bytes come from this source, but their places do not. It also sets most addresses of the memory that starts empty.
+- `tools/finallink.py` copies the bytes that nothing of ours provides. A bit more than half are artwork (the fonts and the
+  title pictures); most of the rest are parts of Microsoft's network and voice libraries for which no matching version is available.
+
+The linker gets help on the way in, too: a list with the order of the library files, and small padding objects that settle a few
+ties between equal choices of the compiler.
+
+So the equal SHA-1 shows that the code is right and that nothing is unaccounted for. It does not show that this source alone builds
+the original. That is the goal, and the last row but one says when it is reached. [How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
 
 ## Source quality
 
 <!-- quality: written by tools/readmestatus.py -->
 | Check | Files where it finds nothing |
 |---|---|
-| The file is named after what is in it | 1,258 of 1,271 (98.9%) |
-| No functions, classes or globals named by address | 1,245 of 1,271 (97.9%) |
-| No fields named by offset | 1,029 of 1,271 (80.9%) |
-| No memory read through a cast and a number | 1,239 of 1,271 (97.4%) |
-| No matching diary in the comments | 1,262 of 1,271 (99.2%) |
-| **All five** | **981 of 1,271 (77.1%)** |
+| The file is named after what is in it | 1,279 of 1,279 (100.0%) |
+| No functions, classes or globals named by address | 1,245 of 1,279 (97.3%) |
+| No fields named by offset | 1,148 of 1,279 (89.7%) |
+| No memory read through a cast and a number | 1,279 of 1,279 (100.0%) |
+| No bare number for a state, a `case` or a text | 1,228 of 1,279 (96.0%) |
+| No function with five or more names of one letter | 1,278 of 1,279 (99.9%) |
+| No matching diary in the comments | 1,278 of 1,279 (99.9%) |
+| **All of them** | **1,089 of 1,279 (85.1%)** |
+| **Reviewed: read in full, and every check passes** | **954 of 1,279 (74.5%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
 
-Matching says that the code is right, not that it is easy to read, and much of the game code is not yet. The checks only
-search text, so a blue square means "nothing found", not "read and approved". [The guide](docs/CONTRIBUTING.md) explains
-the odd-looking parts, the style and how to check a change; `python tools/qualitymap.py --show <file>` lists a file's lines.
+Matching says that the code is right, not that it is easy to read. A file counts as reviewed (green) only when somebody has read
+all of it, followed what it does and written down the evidence, it has not changed since, **and** every check passes. The other
+files have been read too, but something in them is still open, mostly members without a name. The checks only search text, so
+"nothing found" alone does not make a file good. [Source quality](docs/SOURCE_QUALITY.md) has the
+rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
 
 ## Quick start
 
@@ -117,10 +133,9 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
   - Racing again after a race, and NAT traversal, are tested on one PC.
   - Play between separate machines and home routers is new and still needs wider testing.
   - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
-- **The PC build is behind the decompilation.** Every function of the game, of EA's online library and of RenderWare is
-  decompiled now (see [Progress](#progress)), but the port has not been brought up to date with the latest of it. Until
-  then it may not compile from the newest source, and it still takes some functions and data from your `default.xbe` at
-  start-up.
+- **The PC version is built from the decompiled source** of the game, of EA's online library and of RenderWare,
+  graphics and audio (since 29 December 2026). What the Xbox itself did (graphics chip, sound chip, system) is written for
+  the PC; the reverb and the engine's sound filter are imitations. Data still comes from your `default.xbe` at start-up.
 
 ## Requirements
 

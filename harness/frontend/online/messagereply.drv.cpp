@@ -39,12 +39,12 @@ int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void 
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + (int)cb; g_onlClob(); return g_onlSink[19]; }
 int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
-void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[21] = m; g_onlClob(); }
+void BuddyRosterFreeMsgs(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[21] = m; g_onlClob(); }
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[22] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
 }
 PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyApiSendText);
-PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyRosterFreeMsgs);
 PIN_FUNC(BuddyApiFind);
 // online/buddyclient 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)
@@ -81,17 +81,17 @@ CB3OnlineReadMailMenuPage g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);
 void (*volatile g_onlPinCb2)(bool, int, int, void *);       // address taken by 0xB0270
 
-// CancelWait is called by a flow state (0x6CBA3) whose frame is aligned.
+// CloseKeyboard is called by a flow state (0x6CBA3) whose frame is aligned.
 static void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
-    g_screen6DF4.CancelWait();
+    g_screen6DF4.CloseKeyboard();
 }
 static void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
     g_onlSink[6] = n;
-    g_screen6DF4.CancelWait();
+    g_screen6DF4.CloseKeyboard();
     g_onlPinCb(n != 0, 0);
 }
 // 0xAF9E0 is called by a flow state (0x6CB71) with an unaligned frame (this=EBX stays direct).

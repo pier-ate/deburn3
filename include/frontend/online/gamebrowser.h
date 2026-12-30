@@ -1,5 +1,5 @@
 // The screen that finds a game to join, CB3OnlineOptimatchMenuPage (0xA9560-0xAB320). As OPTIMATCH it shows a table of up to nine games
-// that fit the player's wishes, those of players of a similar rank first; as QUICK MATCH it joins the best one at once.
+// that fit the player's wishes, those of players of a similar rank first; as QUICK MATCH it joins the first one that fits.
 #ifndef FRONTEND_ONLINE_GAMEBROWSER_H
 #define FRONTEND_ONLINE_GAMEBROWSER_H
 
@@ -9,11 +9,11 @@
 #include "frontend/online/onlinefe.h"   // SLobbyRequest
 #include "frontend/felist.h"            // CFeListPos
 #include "cg1/unicode.h"
-#include "cg1/fenode.h"                 // DrawFeCellFitB, FeDrawCellText (cell callbacks)
+#include "cg1/fenode.h"                 // DrawFeCellFitB, FeGetCellTextSize (cell callbacks)
 
-struct SOnlineServiceId { unsigned lo, hi; };   // the id of the player's car, as two words
+struct SOnlineCarId { unsigned lo, hi; };   // the id of the player's car, as two words
 
-// One session found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
+// One game (a "session") found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
 struct SOnlineGameEntry
 {
     char         name[0x20];            // +0x00
@@ -37,6 +37,13 @@ public:
     // The columns of the table.
     enum EColumn { COL_LOCK, COL_NAME, COL_MODE, COL_CAR_CLASS, COL_PLAYERS };
 
+    // The values of m_mode.
+    enum EMode
+    {
+        MODE_OPTIMATCH   = 0,           // the player chooses among the games that fit m_filter
+        MODE_QUICK_MATCH = 1            // joins the first game that fits
+    };
+
     // The values of m_state.
     enum EState
     {
@@ -55,9 +62,9 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(int mode, void *filter);  // 0xA9590 (this on the stack)
     bool SelectRow(int row);            // 0xAA240 (this ESI, row EAX): fills the request block from a session
-    void SetRowMode(int row, int kind);   // 0xAB130 (this EDX, row EAX, kind ECX)
+    void SetRowMode(int row, int gameMode);   // 0xAB130 (this EDX, row EAX, gameMode ECX)
     void ShowLobbyError(int code);      // 0xA98E0 (this EAX, code on the stack, ret 4)
-    bool IsBelowLimit(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
+    bool HasRoom(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
     void SetRowCarClass(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int max, int row);    // 0xAB2A0 (this EDI, cur EAX, max ECX, row EDX)
     bool ShowJoinProgress(int row);     // 0xAA2F0 (this ECX, row EAX forwarded to SelectRow): state 7, the "joining" text box
@@ -91,12 +98,12 @@ public:
     int               m_ids[20];                    // +0x18CC the lobby's rooms
     int               m_roomIndex;                       // +0x191C the id being tried (Update)
     int               m_count;                      // +0x1920 sessions found
-    void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/screenviews.h): which games to show
-    int               m_mode;                       // +0x1928
+    void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/menuflow.h): which games to show
+    int               m_mode;                       // +0x1928 EMode
     unsigned          m_ownRank;                   // +0x192C
-    int               m_cur;                        // +0x1930 entries filled / selected
-    int               m_1934;
-    int               m_1938;
+    int               m_cur;                        // +0x1930 the entry to fill next
+    int               m_1934;                       // written, never read
+    int               m_1938;                       // written, never read
     char              m_pad193C[4];
     bool              m_done;                       // +0x1940 the query finished
     char              m_roomListDone;                   // +0x1941
@@ -111,26 +118,25 @@ typedef char CheckLayout_CB3OnlineOptimatchMenuPage[sizeof(CB3OnlineOptimatchMen
                                                     offsetof(CB3OnlineOptimatchMenuPage, m_state) == 0x1942 ? 1 : -1];
 
 #define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_lobbyServiceId IN_OBJECT(g_onlineCarId, 0, SOnlineServiceId *)  // 0x00463B70 the player's car (g_onlineCarId, g_onlineCarIdHi)
+#define g_onlineCarIdWords IN_OBJECT(g_onlineCarId, 0, SOnlineCarId *)  // 0x00463B70 the player's car (g_onlineCarId, g_onlineCarIdHi)
 struct CNetSession;
 bool PlayerListChangedCallback(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
-bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
+bool LeftGameCallback(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
 
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).
 bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen);                              // 0xA99F0
-bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchMenuPage *screen); // 0xA9A50
+bool OnlineListAddId(int id, int name, int numPlayers, int limit, char last, CB3OnlineOptimatchMenuPage *screen); // 0xA9A50
 
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
 
 // The callback that ListGames (0x1BB370) calls for each game of the lobby.
-// `value` = the rank of the game's players, `level` = its mode, `kind`: low byte = video format (0x14 = 50 Hz, else 0x24), top byte =
-// language; `cls`: low byte = who may join (1..3: a rank at most 1000, 2000, 5000 away), second byte = the cars allowed; flags bits 1, 2, 4
-// reject the session.
-typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                                int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
+// `rank` = the mean rank of the game's players, `gameMode` = CB3OnlineGameOptionsPage::EMode; `format`: low byte = video format
+// (0x14 = 50 Hz, else 0x24), top byte = language; `limits`: low byte = ERankLimit, second byte = the cars allowed.
+typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
+                                int maxPlayers, int roomId, int format, int limits, int trackHi, int crashEventLo, int crashEventHi,
                                 unsigned char flags, CB3OnlineOptimatchMenuPage *screen);
-bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                   int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
+bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
+                   int maxPlayers, int roomId, int format, int limits, int trackHi, int crashEventLo, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen);                      // 0xA9A90
 
 #endif

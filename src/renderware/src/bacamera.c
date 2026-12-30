@@ -55,6 +55,7 @@ static RwModuleInfo cameraModule;
         (camera)->zShift = zShift;                                                              \
     } while (0)
 
+/* the frustum in the world: its corners (0..3 near, 4..7 far) and its six planes, the normals pointing out */
 // FUNCTION: 0x001D7D90
 // ONLY-MATCHING: the number of brackets in the statements for x, y and z that are written out below. Each pair adds one to the count that
 // decides the order of the float operands behind it (docs/research/renderware-matching.md). The original probably had something else
@@ -68,7 +69,7 @@ static void CameraBuildPerspClipPlanes(RwCamera *camera)
     RwReal offsetX, recip;
     RwUInt32 i;
 
-    /* the view window's corners at distance 1, relative to the shifted eye */
+    /* the view window's corners at distance 1, relative to the camera's position; offset: the shifted eye the rays start from */
     offsetX = -camera->viewOffset.x;
     RwV3dScaleMacro(&offset, &ltm->right, offsetX);
     RwV3dIncrementScaledMacro(&offset, &ltm->up, camera->viewOffset.y);
@@ -184,6 +185,7 @@ static RwCamera *CameraBuildPerspViewMatrix(RwCamera *camera)
     return camera;
 }
 
+/* the same corners and planes for a parallel projection */
 /* (the brackets around some sums and products and not around others are the compiler's: see the vector macros in rwplcore.h) */
 // FUNCTION: 0x001D8A80
 static void CameraBuildParallelClipPlanes(RwCamera *camera)
@@ -246,6 +248,7 @@ static void CameraBuildParallelClipPlanes(RwCamera *camera)
     RwFrustumPlaneSetClosest(&planes[5]);
 }
 
+/* the same for a parallel projection: x and y are from 0 to 1 at once, without a division by z */
 // FUNCTION: 0x001D8FA0
 static RwCamera *CameraBuildParallelViewMatrix(RwCamera *camera)
 {
@@ -280,7 +283,7 @@ static RwCamera *CameraBuildParallelViewMatrix(RwCamera *camera)
     return camera;
 }
 
-/* the frame moved */
+/* the frame moved, or the view window or a clip plane changed (the setters mark the frame for that) */
 // FUNCTION: 0x001D9130
 static RwObjectHasFrame *CameraSync(RwObjectHasFrame *object)
 {

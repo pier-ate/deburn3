@@ -6,17 +6,18 @@
 #include "core/vec4.h"
 #include "world/environment.h"
 
-// The 0xB0-byte block at the start of CEnvironment, copied from the loaded file by 0x188C00.
+// The 0xB0-byte block at the start of CEnvironment, copied from the loaded file by 0x188C00. A second view of its first members, only for that
+// copy: CEnvironment (world/environment.h) names what is known. fogColour to f2C are its m_fog.
 struct CEnvHeader
 {
-    CVec4 v00;
-    float f10, f14, f18, f1C, f20, f24, f28, f2C;
+    CVec4 fogColour;
+    float fogEnd, fogRange, f18, sunKeyValue, flareAlpha, f24, f28, f2C;
     CVec4 v30;
     float f40, f44, f48, f4C, f50, f54, f58, f5C;
-    CVec4 v60;
-    CVec4 v70;
+    CVec4 lightColour;
+    CVec4 sunColour;
     CVec4 sunDir;
-    float flareSize, f94, sunTexA, sunTexB, sunTexC, flareTex, fA8, fAC;
+    float flareSize, f94, skyBackdropTex, skyViewTex, skyCubeTex, flareTex, fA8, fAC;
 
     CEnvHeader &operator=(const CEnvHeader &o);     // 0x00188C00 (this=EAX, o=ECX)
 };
@@ -24,11 +25,12 @@ typedef char CheckSize_CEnvHeader[sizeof(CEnvHeader) == 0xB0 ? 1 : -1];
 
 
 
-// Sun/ambient keyframes (.rdata at 0x003A3F80): 9 triples of floats.
+// Places of the sun (.rdata at 0x003A3F80): azimuth and elevation in degrees, and a third number that BlendEnvSun only stores
+// (m_sunKeyValue).
 extern const float g_envSunKeys[9][3];
 
-// Per-owner "light changed" words, set to 2 by the lighting reset (0x003FA5E4 owner 0,
-// 0x003FA66C owner 2, 0x003FA65C anything else).
+// The memory of the environment's file is one lock of g_memoryManager per mode (0x003FA5E4 mode 0, 0x003FA66C mode 2,
+// 0x003FA65C the others); giving it back sets the lock's `busy` to 2 (free after two frames, game/memoryblock.h).
 
 // 0x00189C40: from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
 // entry (t <= 0 gives `from`, t >= 1 gives `to`). Must keep `from` before `to`.
@@ -39,17 +41,17 @@ CVec4 SinCosVec2(float a, float b);
 void SunByPlaceEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).
 void SunByPlaceUS(const CVec4 *pos, CEnvEntry *entry);
-// 0x00189940 (racer=EAX, env=EDX): picks the tint by the track's region.
+// 0x00189940 (racer=EAX, env=EDX): turns the sun with the racer's place, by the rule of the track's region.
 void UpdateSunByPlace(CEnvironment *env, int racer);
 
-// 0x00032DC0 SetupFlareA (render/flare.h) and its two flush variants (no arguments).
-void FlushFlareA();                                             // 0x00033130
-void FlushFlareB();                                             // 0x00033F20
+// The two that draw with what SetupSunFlare 0x00032DC0 (render/flare.h) has set up; both in render/lensflare.cpp.
+void TestSunSeen();                                             // 0x00033130
+void DrawSunForReflections();                                             // 0x00033F20
 // 0x0034F840: Direct3D's own function (register in ECX, data in EDX).
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data);
 void BeginEffectPass();                                         // 0x000323D0 (render/skydome)
 void EndEffectPass();                                           // 0x000324A0 (render/skydome)
-// 0x00032580 (mode in EBX): draws the effect quad strip.
+// 0x00032580 (mode in EBX): draws the sky dome for one pass.
 void DrawSkyDome(int mode);
 
 #endif

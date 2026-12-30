@@ -11,8 +11,8 @@ static void (*volatile g_opClob)();
 static volatile int g_opSink[16];
 static CVec4 *volatile g_opAligned16;
 
-extern int g_settingsCaptionIds[5];     // (b6x) g_rankingsValueCaptionId is its [1]
-void *volatile g_opEscape[] = { &g_feFade.m_strings.m_next, &g_settingsCaptionIds };
+extern int g_rankingsCaptionIds[5];     // (b6x) g_rankingsValueCaptionId is its [1]
+void *volatile g_opEscape[] = { &g_frontEndShared.m_strings.m_next, &g_rankingsCaptionIds };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

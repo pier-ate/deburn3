@@ -6,7 +6,7 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 // g_k3A7950 (20.0f), which AIBehaviour_SimilarProgress loads by address: aibehaviour.consts.nogl.cpp.
 #include "ai/aituning.h"
 #include "audio/sound3d.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "ai/aibehaviour.h"
@@ -37,7 +37,7 @@ volatile int g_sink;
 volatile float g_fsink;
 
 // 0x1716D0: a in EAX, b in ECX, result XMM0.
-float CarGapOther(const CCarEntity *a, const CCarEntity *b)
+float CarGapOther(const CRacer *a, const CRacer *b)
 {
     g_sink = (int)a;
     g_sink = (int)b;
@@ -54,7 +54,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAIBehaviour *b, int op)
         return;
     }
     if (op == 1) {
-        b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
+        b->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, b);
         return;
     }
     if (AIBehaviour_SimilarProgress(b))
@@ -100,8 +100,8 @@ void *volatile harness_escape_wt[] = { &g_worldTime, &g_aiTuning };
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC
 CRandom    g_aiRandom;                  // 0x0047A138
-extern const unsigned g_flashPatterns[16];
-extern int g_nextFlashPattern;          // 0x004A1E24
+extern const unsigned g_hornPatterns[16];
+extern int g_nextHornPattern;          // 0x004A1E24
 void *volatile g_pins[] = { &g_worldTime, &g_frameTime, &g_raceState };
 
 // 0x48760 (render/hudboostbar.cpp): this in EAX, result on x87.
@@ -115,10 +115,10 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 extern "C" __declspec(dllexport) void HarnessEntry_ai_004(char *ai, CAIBehaviour *b, int op)
 {
     if (op == 0) {
-        ((CAIBehaviour *)(ai + 0x1b70))->StartFlash(1);
+        ((CAIBehaviour *)(ai + 0x1b70))->StartHornSignal(1);
         return;
     }
-    b->UpdateFlash();
+    b->UpdateHornSignal();
     if (b->m_state == 2 && b->TryAttack())
         g_sink = 1;
     g_sink = b->m_state;

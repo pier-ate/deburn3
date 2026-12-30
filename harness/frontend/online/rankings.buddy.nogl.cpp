@@ -19,7 +19,7 @@ extern "C" const char *BuddyRosterName(BuddyRosterT *entry) { g_b9cEsc[0] = entr
 extern "C" int BuddyRosterIsFriend(BuddyRosterT *entry) { g_b9cEsc[0] = entry; g_b9cFp(); return g_b9cR; }
 // 0x21A860, 0x21A770, 0x21A8B0
 extern "C" void RankQueryReset(RankQueryT *q, int clear) { g_b9cEsc[0] = q; g_b9cR = clear; g_b9cFp(); }
-extern "C" int RankQuerySetRange(RankQueryT *q, int board, int first, int count) { g_b9cEsc[0] = q; g_b9cR = board + first + count; g_b9cFp(); return g_b9cR; }
+extern "C" int RankQuerySelectBoard(RankQueryT *q, int board, int first, int count) { g_b9cEsc[0] = q; g_b9cR = board + first + count; g_b9cFp(); return g_b9cR; }
 extern "C" int RankQueryRequest(RankQueryT *q, int mode, int around, int count, const void *users, int numUsers, LobbyCallbackT callback, void *user)
 {
     g_b9cEsc[0] = q; g_b9cEsc[1] = users; g_b9cEsc[2] = (const void *)callback; g_b9cEsc[3] = user;

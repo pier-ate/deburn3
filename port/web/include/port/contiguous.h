@@ -1,7 +1,7 @@
 // deburn3 web build: the Xbox's contiguous ("physical") memory (port/web/platform/contiguous.cpp). The native build
 // maps one section at 0x80000000 and 0xF0000000 (port/include/port/contiguous.h); WebAssembly linear memory cannot
 // alias, so here the "physical" address of a block IS its linear address, and the two aliases the game forms
-// (graphicsmgr.cpp `Data | 0x80000000`, water.cpp `pBits | 0xF0000000`) are taken back by web overrides of those
+// (graphicsmgr.cpp `Data | 0x80000000`, viewrender.cpp `pBits | 0xF0000000`) are taken back by web overrides of those
 // two statements (tools/webbuild.py WEB_SUBST). The game's `& 0x7FFFFFFF` / `& 0x0FFFFFFF` (resource Register,
 // moviectl, radialblur, staticworld) leave such addresses unchanged because the whole linear memory stays below
 // 0x10000000 (256 MB: tools/webbuild.py links with a fixed memory of that size). docs/research/pc-port-web.md

@@ -4,7 +4,7 @@
 #include "common/pin.h"
 #include "camera/tracktables.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/worldstream.h"
 
 extern volatile int g_sinkCredit;
@@ -17,10 +17,10 @@ extern int g_takedownPoints;
 extern int g_revengePoints;
 extern int g_psycheOutPoints;
 extern int g_aftertouchTakedownPoints;
-extern float g_takedownChainWindowA;
-extern float g_takedownChainWindowB;
+extern float g_doubleTakedownWindow;
+extern float g_takedownSpreeWindow;
 extern int g_takedownChainPoints[10];
-extern const unsigned char g_slamMessages[];
+extern const unsigned char g_aftertouchMessages[];
 struct STakedownZone { int trackA, trackB; unsigned char msg, sectionMin, sectionMax, pad[5]; };
 extern const STakedownZone g_takedownZones[];
 struct STakedownCar { int region, variant, idA, idB, msg, pad; };

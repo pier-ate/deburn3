@@ -13,15 +13,15 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
 float      g_feBackgroundWidth;
 int        g_sink[8];
 
 static void (*volatile g_efOp)();
-// esc355 (standinaudit DIFF rows): MenuAccept this=ESI, player=EAX (passed on to 0x17BB0); LoadMovie this on
-// the stack, ret 4; StreamReady this=ESI.
+// esc355 (standinaudit DIFF rows): MenuAccept this=ESI, player=EAX (passed on to 0x17BB0); OpenMovieSound this on
+// the stack, ret 4; OpenMovieFile this=ESI.
 bool CInput::MenuAccept(char player) { g_sink[0] = player; g_efOp(); g_sink[1] = (int)this; return pads[0].index != 0; }
 // esc431: 0x179D0 player=AL, edge=BL, this=ESI, calls out (gamemodes/crashmode.v02 / CB3TitleScreenPage's SAME form; was a
 // leaf with player=EAX, edge=ECX, ret 4).
@@ -34,8 +34,8 @@ bool CInput::StartButtonPressed(bool edge, char player)
     acceptPad = (char)edge;
     return g_btnSink[1] != 0;
 }
-bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[4] = 1; return ((char *)this)[5] != 0; }
-bool CB3FrontEnd::StreamReady() { g_efOp(); g_sink[2] = (int)this; return ((char *)this)[6] != 0; }
+bool CB3FrontEnd::OpenMovieSound() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[4] = 1; return ((char *)this)[5] != 0; }
+bool CB3FrontEnd::OpenMovieFile() { g_efOp(); g_sink[2] = (int)this; return ((char *)this)[6] != 0; }
 // esc355: game this=EDI; this form gives ESI (was EAX; a pointer+counter loop form also ESI, same score).
 // esc431: flow/awards.stepb's esc77 form (SAME there): a callee-saved local loaded first takes ESI, `this` keeps EDI.
 static volatile int g_154Sink[4];
@@ -53,27 +53,27 @@ void CB3FrontEnd::CloseMovie()
     g_154Sink[3] = v;
 }
 #endif
-// esc366: 0x152E0 takes this on the stack (ret 4) and calls out (0x1A1 bytes): LoadMovie's form (was this=EAX, leaf)
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[8] = 0; }
-void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
+// esc366: 0x152E0 takes this on the stack (ret 4) and calls out (0x1A1 bytes): OpenMovieSound's form (was this=EAX, leaf)
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[8] = 0; }
+void DrawMovieSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
 // 0x1C57C0: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
 // stack, ret 8). A sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                             const CVec2 *size, const CFeCamera *camera)
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                             const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
-    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->vehicleId = camera;
+    const CMovieFrame *vp = movie->Picture();
+    out->invSize = CVec2((float)vp->m_width, (float)vp->m_height) / CVec2((float)vp->m_width, (float)vp->m_height);
+    out->source = movie;
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeBlock *b = m_layers[layer].blocks.heap->freeList;

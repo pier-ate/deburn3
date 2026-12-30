@@ -1,5 +1,5 @@
-// Menu-flow state of the player's own records (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8): the choice of a track or crash
-// event, and the screen with its records.
+// Menu-flow state of the player's own records (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8): the choice of the kind of
+// event and the region, and the screen with the records of the tracks or junctions there.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,34 +34,33 @@ inline float UnplacedConstants155(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x00069210
 // Shows the choice screen (g_screenMgr+0x3294); accepting it opens the detail screen
 // (g_screenMgr+0xFF8) for the two stored choices, "back" returns to the driver details, or from
-// the records to the choice screen. ChoiceViewShow (0x89950) must be called directly, not through CChoiceView::Show, and in
-// each arm by itself.
+// the records to the choice screen. ShowRecordsSelect (0x89950) must be called in each arm by itself.
 void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        ChoiceViewShow(&ChoiceScreen(), 0);
-        m_mode = 0;
+        ShowRecordsSelect(&g_screenMgr.m_recordsSelect, 0);
+        m_mode = MODE_CHOICE;
         return;
 
     case FLOW_MSG_RESULT:
-        if (b != 0) {
-            if (b != 3)
+        if (b != CFrontEndShared::RESULT_DONE_0) {
+            if (b != CFrontEndShared::RESULT_BACK)
                 return;
             switch (m_mode) {
-            case 0:
+            case MODE_CHOICE:
                 g_menuFlow.SetState(kMenuStateMyBurnout, 0);
-                m_mode = 0;
+                m_mode = MODE_CHOICE;
                 return;
-            case 1:
-                ChoiceViewShow(&ChoiceScreen(), 1);
-                m_mode = 0;
+            case MODE_RECORDS:
+                ShowRecordsSelect(&g_screenMgr.m_recordsSelect, 1);
+                m_mode = MODE_CHOICE;
                 return;
             }
             return;
         }
-        OpenDetail(&g_screenMgr.m_myBurnoutRecords, ChoiceScreen().m_choiceA, ChoiceScreen().m_choiceB);
-        m_mode = 1;
+        OpenDetail(&g_screenMgr.m_myBurnoutRecords, g_screenMgr.m_recordsSelect.m_choiceA, g_screenMgr.m_recordsSelect.m_choiceB);
+        m_mode = MODE_RECORDS;
         return;
     }
 }

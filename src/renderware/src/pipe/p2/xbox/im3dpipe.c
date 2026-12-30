@@ -60,6 +60,7 @@ void _rwIm3DDestroyPlatformRenderPipelines(RwIm3DRenderPipelines *globalPipes)
     globalPipes->polyLine = NULL;
 }
 
+/* one pipeline for all types but the point list, which gets none */
 // FUNCTION: 0x001E8C10
 RwBool _rwIm3DCreatePlatformRenderPipelines(RwIm3DRenderPipelines *globalPipes)
 {

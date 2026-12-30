@@ -10,8 +10,9 @@ the set-up. The short loop for a function that exists:
 
 The rest was written while the functions were being decompiled ("Phase 4"); the sections about picking a file and about agents are from that time.
 
-How to turn game functions into matching source. Read `docs/research/ltcg-matching.md` and
-`docs/research/flags-investigation.md` first. They hold the matching rules this workflow depends on.
+How to turn game functions into matching source. The rules this workflow depends on, with their evidence, are in
+`docs/research/ltcg-matching.md` and `docs/research/flags-investigation.md`: long notes to search when a function does not match,
+not to read first.
 
 ## Layout
 
@@ -31,7 +32,7 @@ Operators, constructors and destructors need it spelled out:
 
 ```cpp
 // FUNCTION: 0x00017390
-bool CB3Game::IsTeamCrashTwoPlayer()
+bool CB3Game::IsSplitScreen()
 
 // FUNCTION: 0x00015790 ??0CB3Game@@
 CB3Game::CB3Game()

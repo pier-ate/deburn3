@@ -20,13 +20,13 @@ extern const RwUUID rwaUUIDVoiceSetVelocity;
 // GLOBAL: 0x0036DCEC
 extern const RwUUID rwaUUIDVoiceGetVelocity;
 // GLOBAL: 0x0036DCFC
-extern const RwUUID rwaUUIDVoiceSetUp;
+extern const RwUUID rwaUUIDVoiceSetListenerRelativePos;
 // GLOBAL: 0x0036DD0C
-extern const RwUUID rwaUUIDVoiceGetUp;
+extern const RwUUID rwaUUIDVoiceGetListenerRelativePos;
 // GLOBAL: 0x0036DD1C
-extern const RwUUID rwaUUIDVoiceSetAt;
+extern const RwUUID rwaUUIDVoiceSetListenerRelativeVel;
 // GLOBAL: 0x0036DD2C
-extern const RwUUID rwaUUIDVoiceGetAt;
+extern const RwUUID rwaUUIDVoiceGetListenerRelativeVel;
 // GLOBAL: 0x0036DD3C
 extern const RwUUID rwaUUIDVoiceSetMinDistance;
 // GLOBAL: 0x0036DD4C
@@ -68,14 +68,14 @@ extern const RwUUID rwaUUIDVoiceSetPan;
 // GLOBAL: 0x0036DE5C
 extern const RwUUID rwaUUIDVoiceGetPan;
 // GLOBAL: 0x0036DE6C
-extern const RwUUID rwaUUIDVoiceGetState;
+extern const RwUUID rwaUUIDVoiceGet2D;
 // GLOBAL: 0x0036DE7C
 extern const RwUUID rwaUUIDVoiceSetSendLevel;
 // GLOBAL: 0x0036DE8C
 extern const RwUUID rwaUUIDVoiceGetSendLevel;
 // GLOBAL: 0x0036DE9C
-extern const RwUUID rwaUUIDVoiceSetOutput;
+extern const RwUUID rwaUUIDVoiceSetMixLevels;
 // GLOBAL: 0x0036DEAC
-extern const RwUUID rwaUUIDVoiceGetOutput;
+extern const RwUUID rwaUUIDVoiceGetMixLevels;
 
 #endif

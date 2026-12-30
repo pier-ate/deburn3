@@ -1,4 +1,4 @@
-// Menu-flow state of the choice in front of the driver's records (CB3MyBurnoutProgressState, g_menuFlow+0x2E8).
+// Menu-flow state of the PROGRESS screen, a part of the driver details (CB3MyBurnoutProgressState, g_menuFlow+0x2E8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,8 +25,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00069160
-// Shows screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004). Result 0 goes on to the driver's statistics
-// (CB3MyBurnoutStatsState), result 3 ("back") returns to the driver details.
+// Shows screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004). Accept goes on to the driver's statistics
+// (CB3MyBurnoutStatsState), back returns to the driver details.
 void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -40,10 +40,10 @@ void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
+        case CFrontEndShared::RESULT_DONE_0:
             g_menuFlow.SetState(kMenuStateMyBurnoutStats, 0);
             break;
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

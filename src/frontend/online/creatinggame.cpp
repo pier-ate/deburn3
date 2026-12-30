@@ -1,5 +1,5 @@
-// The "creating game" screen (CB3OnlineGameCreatePageStorage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and logs the
-// friends client in.
+// The "creating game" screen (CB3OnlineGameCreatePage, g_screenMgr+0x4CEC): asks the lobby to make the game, waits until
+// the player is in it and tells the friends which game that is.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "frontend/online/onlinescreens.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/unicode.h"
 #include "gamemodes/modetext.h"
 #include "core/inobject.h"
@@ -37,7 +37,7 @@
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "render/graphicsmgr.h"
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next, RawAt
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next, RawAt
 #include "frontend/online/lobbypage.h"                  // g_tourTrack, g_tourEvent
 #include "frontend/online/terms.h"                      // g_feTextBoxParams
 #include "frontend/helpbar.h"
@@ -78,32 +78,32 @@ static __forceinline void SplitId(int &hi, int &lo, CgsID id)
 // FUNCTION: 0x00098e80 ?PrepareGameCreatePage@@YG_NPAX0@Z
 // Opens the online "creating game" screen: shows the title and the help bar, formats the game name
 // into the screen's text block, shows it in a text box with a panel, resets the net session and
-// asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
-// whose flags and tour track/event are filled in here); the game name is copied into the screen.
+// asks the lobby to create the game described by `request` (an SLobbyCreateParams whose flags, callbacks and track and
+// crash event are filled in here); the game name is copied into the screen.
 bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)   // ONLY-MATCHING: volatile
 {
     CONV_STACK(screen);
     // `request` must be read again at each use: with a copy, WStrFormat takes its parameters in other registers.
 #define params ((SLobbyCreateParams *)request)
 #define page ((CB3OnlineGameCreatePage *)screen)
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     page->m_text = text;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x105C / 4]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
 
     struct { UTF16 buf[0x40]; UTF16 empty[0x1E]; UTF16 *name; } s;
     Utf8ToUnicode(params->m_name, s.buf, 0x40);
-    const UTF16 *fmt = g_textBank->strings[0x1C0 / 4];
+    const UTF16 *fmt = g_textBank->strings[TEXT_CREATING_GAME];
     UTF16 *dst = page->m_text;
     s.empty[0] = 0;
     s.name = s.buf;
@@ -119,20 +119,22 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
 
-    page->m_state = 0;
+    page->m_state = GAMECREATE_STATE_WAIT_LOBBY;
     g_netSession.ClearBufferedMessages();
     g_titleKeySet = false;
     g_netSession.ResetNATStatusData();
     g_netSession.ClearAllPlayers();
 
+    // The game's flags: the video format of this console, and 4: the lists of games leave out a game whose low three bits are
+    // not 4 (OnlineListGameCb in joingame.cpp). Probably the version or the console.
     SLobbyCreateParams *p = params;
     if (g_graphicsManager.m_pal50) {
         *(char *)&p->m_params[3] = 0;
-        p->m_params[3] |= 0x14;
+        p->m_params[3] |= GAMEFLAG_50HZ | 4;
     } else {
         SLobbyCreateParams *q = params;
         *(char *)&q->m_params[3] = 0;
-        q->m_params[3] |= 0x24;
+        q->m_params[3] |= GAMEFLAG_60HZ | 4;
     }
     p->m_playersCb = (LobbyListenerT)NetSessionLobbyCallbackA;
     p->m_leaveCb = (LobbyListenerT)NetSessionLobbyCallbackB;
@@ -141,7 +143,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     SplitId(p->m_params[5], p->m_params[0], g_tourTrack);
     SplitId(p->m_params[7], p->m_params[6], g_tourEvent);
     g_netSession.m_becameOwner = false;
-    g_netSession.m_lobby.CreateIdentGame(p);
+    g_netSession.m_lobby.CreateGame(p);
     strncpy(page->m_gameName, p->m_name, 0x20);
     return true;
 #undef page
@@ -155,98 +157,100 @@ CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
 // lobby client reports a failure.
 void CB3OnlineGameCreatePage::ShowLobbyError(int code)
 {
-    m_state = 2;
+    m_state = GAMECREATE_STATE_ERROR;
     g_widgetMgr.m_text.m_active = false;
-    g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+    g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
     if (g_widgetMgr.m_text.m_panel) {
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+        g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
         g_widgetMgr.m_text.m_panel = 0;
     }
     g_widgetMgr.m_text.m_text = 0;
-    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+    FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(code)], ANSWER_OK, false);
 }
 
-// Logs the buddy client in under the name kept in this screen. The format string must be a parameter.
-static __forceinline void BuddyLoginAs(const char *name, const UTF16 *fmt)
+// Tells friends what we do: "Playing <game's name>". The format string must be a parameter.
+static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
 {
-    unsigned short wideUser[100];
-    char user[100];
-    char password[100];
+    unsigned short wideStatus[100];
+    char sameGame[100];
+    char otherGame[100];
     CUtf8Text text;
     text.text = name;
-    FormatWithText(text, wideUser, fmt);
-    UnicodeToUtf8(wideUser, user, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-    g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
-    FeBuddyLogin(&g_buddyClient);
+    FormatWithText(text, wideStatus, fmt);
+    UnicodeToUtf8(wideStatus, sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
+    g_buddyClient.SetStatusTexts(sameGame, otherGame, g_onlineLocales[g_language]);
+    FeBuddySendPresence(&g_buddyClient);
 }
 
 // FUNCTION: 0x000991f0 ?Update@CB3OnlineGameCreatePage@@
-// 0 waits until the lobby has made the game, then joins it; 1 waits until we are in it and leaves; 2 waits for the
-// error prompt.
+// Waits until the lobby has made the game, then sends it the player's car; waits until the list of players is complete and has
+// this player in it (FindFreeSlot: the entry without a CNetPlayer is ours), tells the friends and leaves the screen. Or waits for
+// the answer to the error prompt.
 void CB3OnlineGameCreatePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
-    case 0:
+    case GAMECREATE_STATE_WAIT_LOBBY:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_FAILED:
             lobby->m_failed = false;
             lobby->m_busy = false;
-            lobby->m_aborted = true;
-            ShowLobbyError(lobby->m_resultCount);
+            lobby->m_requestDone = true;
+            ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE: {
-            // Joins the lobby with the "password" request.
+            // The maker of a game is in it already. With a number below 0 Join only sends the lobby this player's car
+            // for that game; it never reads the password (nor the name, which is not set).
             SLobbyRequest request;
-            request.slot = -1;
-            request.a = g_onlineCarId;
-            request.b = g_onlineCarIdHi;
-            request.c = 0;
+            request.gameId = -1;
+            request.carIdLow = g_onlineCarId;
+            request.carIdHigh = g_onlineCarIdHi;
+            request.flagsAndColour = 0;
             request.password = "password";
-            request.callbackA = NetSessionLobbyCallbackA;
+            request.playersCallback = NetSessionLobbyCallbackA;
             request.userA = &g_netSession;
-            request.callbackB = NetSessionLobbyCallbackB;
+            request.eventCallback = NetSessionLobbyCallbackB;
             request.userB = &g_netSession;
             lobby->CLobbyClient::Join(&request);
-            m_state = 1;
+            m_state = GAMECREATE_STATE_WAIT_LOGIN;
             return;
         }
         }
         return;
-    case 1:
+    case GAMECREATE_STATE_WAIT_LOGIN:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_FAILED:
             lobby->m_failed = false;
             lobby->m_busy = false;
-            lobby->m_aborted = true;
-            ShowLobbyError(lobby->m_resultCount);
+            lobby->m_requestDone = true;
+            ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE:
-            if (g_netSession.IsOnlineFlag5() && g_netSession.FindFreeSlot() > -1) {
+            if (g_netSession.ArePlayersFinal() && g_netSession.FindFreeSlot() > -1) {
                 g_sfx.PlayGameMade();
-                g_feFade.m_result = 1;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
-                g_feFade.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
 
-                BuddyLoginAs(m_gameName, g_textBank->strings[0xBF2]);
+                BuddyShowStatus(m_gameName, g_textBank->strings[TEXT_PLAYING]);
             }
             return;
         }
         return;
-    case 2:
-        if (g_widgetMgr.m_messageBox.Poll(0, true) == 0)
-            OnlineScreenBack(3);
+    case GAMECREATE_STATE_ERROR:
+        if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK)
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
     }
 }

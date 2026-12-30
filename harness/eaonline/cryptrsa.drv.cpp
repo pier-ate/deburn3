@@ -20,6 +20,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BnModMul(g_eaBn[0], 8, g_eaBn[1], g_eaBn[2], g_eaBn[2]);
     EaRsaSetKey(&g_eaRsa, g_eaRsaBuf, 64, g_eaRsaBuf, 4);
     EaRsaPad(&g_eaRsa, g_eaRsaBuf, 16);
-    EaMemCopy(g_eaRsaBuf, g_eaRsaBuf + 16, 16);
+    EaRsaSetBlock(g_eaRsaBuf, g_eaRsaBuf + 16, 16);
     EaRsaPublic(&g_eaRsa);
 }

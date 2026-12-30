@@ -634,7 +634,7 @@ def native_rows():
     """(t5) config/data_native.csv (name,address,note): globals that ltcgfull defines in a NATIVE (non-/GL) object
     instead of a /GL stand-in. `name` is the plain identifier or the decorated name (`?g_x@@3PAUT@@A`); the address
     is the game's. LTCG cannot see a native definition (the game's globals that only native code or an undecompiled
-    writer touches: g_vehicleDb 0x4D1FE8, 0x1E5C0). $B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off. Returns
+    writer touches: g_progressionData 0x4D1FE8, 0x1E5C0). $B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off. Returns
     {name: address-or-0}."""
     if os.environ.get("B3_LTCGFULL_NATIVE_DATA_DEFS", "1") == "0":
         return {}
@@ -874,11 +874,17 @@ def standin_lines(addr, text, export=None):
     padding. A loop over an array compares with the array's END; when the linker places another object right behind it, that
     object's address and the end are one address, two in the game, and the comparison calls the function different although every
     instruction agrees (0xBEC10: g_carCursorPos 0x570088 in front of g_carCursorArrowColourB 0x406A90). Where the two
-    are neighbours in the game too, being apart here is harmless: an end address is never compared with a name."""
+    are neighbours in the game too, being apart here is harmless: an end address is never compared with a name.
+    (pb2) Every other definition without a value stands in such a section too, without the padding. A stand-in is no object of the game (a second name
+    of a part of a bigger one, or of a variable of RenderWare's): among the game's plain variables it moved everything behind it, 0x9000 bytes in all.
+    The linker puts these sections behind the whole .bss."""
     out = [text + (f"  // {addr:#010x}" if addr else "")]
     if export:
         out.append(f'#pragma comment(linker, "/EXPORT:{export},DATA")')
     m = re.search(r"([\w:]+)\s*\[", text)
+    const = re.search(r"\bconst\b[^*]*$", text.split("[")[0].split("=")[0])
+    if " = " not in text and not const and (not addr or not m or "sizeof(" in text):       # (pb3) also without an address: g_trafficLights
+        return [f'#pragma bss_seg(".bss$x{addr or 0:08x}")', *out, "#pragma bss_seg()"]
     if m and addr and " = " not in text and "sizeof(" not in text and not re.search(r"\bconst\b[^*]*$", text.split("[")[0]):
         out.insert(0, f'#pragma bss_seg(".bss$x{addr:08x}")')
         out += [f'#pragma bss_seg(".bss$x{addr:08x}z")',

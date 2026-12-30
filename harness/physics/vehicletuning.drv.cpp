@@ -1,7 +1,6 @@
 // Harness driver for src/physics/vehicletuning.cpp: call sites shaped like the originals.
 #include "physics/vehicletuning.h"
-
-CTuningBank g_tuningBank;               // 0x00478A50
+extern CTuningBank g_tuningBank;
 int g_x[6];
 
 // 0x1103f4: mov ecx,..; mov eax,0x478a50; mov edx,6; loop { call; mov [ecx-0x18],ebx; mov [ecx],ebx;

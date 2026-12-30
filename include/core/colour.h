@@ -1,10 +1,11 @@
 // CRGBA: packed 8-bit colour. Float colours are CVec4s with 1.0 = 128 (PS2-style scale; 2.0 is
-// full brightness), clamped to 255 when packed.
+// full brightness), clamped to 255 when packed. There is no lower clamp: a negative value wraps round to a bright one.
 #ifndef CORE_COLOUR_H
 #define CORE_COLOUR_H
 
 #include "core/vec4.h"
 
+// The colour of a vertex as RenderWare takes it (red in the first byte); Direct3D's own colours have blue there.
 struct CRGBA
 {
     unsigned char r, g, b, a;

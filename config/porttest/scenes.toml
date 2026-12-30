@@ -53,7 +53,7 @@ tol = 40
 # ------------------------------------------------------------------------------------------- state noise
 # Known state differences (porttest options / determinism / check): [[known_state]] entries (kind, fields, max_time,
 # why). None since agent 50: the race intro fly-by's first 4 s that differed run to run (pc-port.md 'High refresh
-# rate': the noise floor) were the flow cameras' variant EnterCrash 0x169390 draws from the performance counter's low
+# rate': the noise floor) were the flow cameras' variant BeginRollingStart 0x169390 draws from the performance counter's low
 # dword; the virtual counter now starts at a fixed value under B3_FIXEDTIME and B3_CRASHSEED pins that draw
 # (port-testing.md "Synchronised intros, turntables and movies").
 
@@ -405,7 +405,7 @@ poke 0x4AE218/2 0
 
 # Synchronised intros, turntables and movies (agent 50, port-testing.md). The ORIGINAL's side as one-time code
 # patches (xemu pokes; written once, kept for the run):
-# - the flow cameras' variant: EnterCrash 0x169390 seeds a CRandom from the performance counter's low dword at every
+# - the flow cameras' variant: BeginRollingStart 0x169390 seeds a CRandom from the performance counter's low dword at every
 #   race start and picks the race intro fly-by / crash camera variant (CB3PlayerCameraManager +0x408, 0..11) from it. 0x1693A6
 #   `mov edx,[esp+8]` (8B 54 24 08) -> `xor edx,edx; nop; nop`: the low dword is 0, as the port's B3_CRASHSEED=0
 #   (porttest sets it in every virtual-clock run).
@@ -414,7 +414,7 @@ poke 0x1693A6/4 0x9090D233
 """
 # - the car-select turntable (CB3CarViewComponent g_widgetMgr+0x60C0, UpdateTurntable 0xC07E0: angle m_88 0x556078 +=
 #   20 deg/s): the store at 0xC0822 (F3 0F 11 86 88 00 00 00) -> eight nops, so the angle stays at the 180 deg the car
-#   load sets (src/frontend/widgets/carstats.cpp). The port pins it (turntable_hold) instead.
+#   load sets (src/frontend/widgets/carview.cpp). The port pins it (turntable_hold) instead.
 xemu_turntable_hold = """
 poke 0xC0822/4 0x90909090
 poke 0xC0826/4 0x90909090
@@ -534,9 +534,9 @@ shot race_intro 5 1                 # race steps 58-62 (agent 50, as race_start:
 fixed_steps = """
 poke 0x4D5390 0
 """
-# The front end's random generator g_feRandom 0x4D1FD8 (= g_game.idLo / idHi +0x2AE38; CB3Game::Update 0x165F0
+# The front end's random generator g_feRandom 0x4D1FD8 (= g_game.randomA / randomB +0x2AE38; CB3Game::Update 0x165F0
 # steps it once per Swap from boot on) picks the rival cars and their colours at the car select's A
-# (CEventCars::PickRandomCars 0x5FFD0) and the loading hints: on the original its value there follows the
+# (CEventRequest::PickRandomCars 0x5FFD0) and the loading hints: on the original its value there follows the
 # wall clock of every menu before, so the rivals differed run to run (race cars 1, 2 and 5 already 4 cm apart at race
 # step 1). Pinned through the car select and the load on both sides: the port's pin is written after the Swap and
 # stepped once by the next Update before the menu runs; xemurun's /step pin is written at the race clock's write,
@@ -553,7 +553,7 @@ race_drive = """
 wait racestep>=120
 hold rt 0                           # the accelerator from race step 120 (as agent 32's r120:rt)
 wait racestep>=1800
-wait hud                            # not inside a crash / Impact Time camera (g_hudHidden)
+wait hud                            # not inside a crash / Impact Time camera (g_player1Crashing)
 frames 90
 mark race_hud
 shot race_hud 3 2
@@ -950,7 +950,7 @@ crash_results = "the same crash difference (CLOSE so far: the layout matches, on
 # CRASH RESULTS' A written on the port's Swaps (pad 1 in memory, stepK+fN after the screens' anchors), the shots
 # 2 Swaps late (xemu's display); crash_results counts from its own screen (+0xD28: the port's 150 frames from the
 # loading fader = +23 after it). (agent 52) xemu_crash_seed0 as in every other race scene: the port runs every
-# virtual-clock scene with B3_CRASHSEED=0 (agent 50), so the original's EnterCrash variant is the port's here too
+# virtual-clock scene with B3_CRASHSEED=0 (agent 50), so the original's BeginRollingStart variant is the port's here too
 [scene.xemu]
 keys = "config/porttest/xemu/crash.keys"
 timeout_s = 480
@@ -1577,7 +1577,7 @@ use save_refused
 
 [[scene]]
 name = "x_tour_complete"
-desc = "repro (agent 46): every event gold, a Crash event, NO at SAVE PROFILE, A through the WORLD TOUR completion trophy: the port hangs at frame 10710 (CCarUnlockScreen::Show's stream loop)"
+desc = "repro (agent 46): every event gold, a Crash event, NO at SAVE PROFILE, A through the WORLD TOUR completion trophy: the port hangs at frame 10710 (CB3CarAwardPage::Show's stream loop)"
 suite = ["explore"]
 # Diagnosis (port-testing.md "A hang that was the test aids'"): add env B3_HANGMEM = "40B33C:8,40B55C:4,40B5A8:8,
 # 55CB60:16" (stream pool g_audioStreamPool 0x40B318: two CAudioStream of 0x26C, m_state +0x24, m_file +0x244; the

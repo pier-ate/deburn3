@@ -5,6 +5,10 @@
  *
  * DirectSound's WMA decoder reads the file and decodes it. One thread for all sources keeps the buffers of each source full; the node
  * behind the source takes them out of the ring. The node has the stream source's interface (stream/rwaifstreamsource.c).
+ *
+ * The stream engine takes this source for files of the type "wma". The game never opens one: what it streams through RenderWare is .rws, and
+ * for its songs and the player's own soundtracks, which are WMA, it uses the decoder itself (src/cg1/audio/audiostream.cpp,
+ * src/audio/musicstream.cpp).
  */
 #include "renderware/audio/rwathread.h"
 #include "renderware/audio/rwaconvert.h"
@@ -17,7 +21,7 @@ typedef struct RwaWmaPacket {
     DWORD        status;                /* +0x18, media.pdwStatus points here */
     DWORD        completedSize;         /* +0x1C, media.pdwCompletedSize points here */
     RwUInt32     filled;                /* +0x20 */
-    RwUInt32     position;              /* +0x24, bytes from the beginning of the file, of the first sample */
+    RwUInt32     position;              /* +0x24, bytes of decoded samples in front of it; nobody reads it */
 } RwaWmaPacket;                         /* 0x28 */
 
 #define rwaWMAPACKETEMPTY 0
@@ -40,7 +44,7 @@ typedef struct RwaWmaSource {
     XWmaFileMediaObject *decoder;       /* +0x0C4 */
     RwaBufferRing        ring;          /* +0x0C8 */
     RwaBufferDesc       *buffers;       /* +0x0D0, the block of memory; positions, packets, the samples and the segment's size follow */
-    RwUInt32             minEmpty;      /* +0x0D4, the thread waits until more than this many are empty */
+    RwUInt32             minEmpty;      /* +0x0D4, the thread should wait until more than this many are empty; see WmaThreadRun */
     RwUInt32             numBuffers;    /* +0x0D8 */
     RwUInt32             bufferSize;    /* +0x0DC, bytes */
     RwaBufferRelease     release;       /* +0x0E0 */
@@ -438,7 +442,8 @@ static void *WmaSourceAttrSetPosition(RwaObject *object, RwInt32 index, void *va
     return object;
 }
 
-/* the RwaThreadFn: decodes for all sources that play, 30 times a second */
+/* The RwaThreadFn: some 30 times a second, for every source that plays or pauses: seeks if asked to, and fills the next empty packet. At the end
+   of the file a looped source goes on from the beginning in the same packet; any other marks the packet as the last. */
 // FUNCTION: 0x0020EB60
 static HANDLE *WmaThreadRun(void *data)
 {
@@ -483,16 +488,18 @@ static HANDLE *WmaThreadRun(void *data)
                         _rwaNodeReset(object);
                     }
                 } else {
-                    RwUInt32 empty;
+                    /* the game's bug: it takes this for the number of empty packets, but from readPacket to writePacket they are full. So it
+                       decodes when none is full, or when more than minEmpty are */
+                    RwUInt32 numFull;
 
                     if (source->writePacket == source->readPacket) {
-                        empty = packet->filled ? 0 : source->numBuffers;
+                        numFull = packet->filled ? 0 : source->numBuffers;
                     } else if (source->writePacket > source->readPacket) {
-                        empty = source->writePacket - source->readPacket;
+                        numFull = source->writePacket - source->readPacket;
                     } else {
-                        empty = source->numBuffers - source->readPacket + source->writePacket;
+                        numFull = source->numBuffers - source->readPacket + source->writePacket;
                     }
-                    decode = source->minEmpty < empty;
+                    decode = source->minEmpty < numFull;
                     if (source->node.state != rwaNODESTATEPLAYING && source->packets[source->readPacket].filled) {
                         _rwaNodeReset(object);
                     }
@@ -600,6 +607,8 @@ running:
     return TRUE;
 }
 
+/* starts the thread if this is the first source, allocates the buffers, opens the decoder on the file, and makes up a stream header with one
+   segment and one substream from what the file says of itself */
 // FUNCTION: 0x0020F030
 static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -760,9 +769,9 @@ static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void 
         RwaUniqueIDSetName(&substream->id, source->description);
         substream->format = &source->format;
         substream->bytesPerBlock = (RwUInt16)RwaWaveFormatGetBlockSize(&source->format);
-        substream->pad18 = source->substream.bytesPerBlock;
+        substream->pieceSize = source->substream.bytesPerBlock;
         substream->bufferSize = source->header.bufferSize;
-        substream->interleave = (RwUInt16)(source->substream.bufferSize / source->substream.pad18);
+        substream->interleave = (RwUInt16)(source->substream.bufferSize / source->substream.pieceSize);
         substream->samplesPerBlock = RwaWaveFormatGetSamplesPerBlock(&source->format);
         substream->pad10 = source->substream.bufferSize;
         *source->segment.substreamSizes = waveFormat.nChannels * source->duration * waveFormat.nSamplesPerSec / substream->samplesPerBlock *

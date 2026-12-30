@@ -26,7 +26,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
@@ -35,25 +35,24 @@ static __forceinline bool LobbyResultIs(int code, int expected)
 {
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
+    g_netSession.m_lobby.m_requestDone = true;
     return code == expected;
 }
 
 // FUNCTION: 0x000b50c0
-// On entry (FLOW_MSG_ENTER) shows the message for the error code; on the answer (FLOW_MSG_RESULT, `b` = the button, 1 or 3)
-// goes to the next state or starts the dashboard.
+// On entry shows the message for the error code; on the answer goes to the next state or starts the dashboard.
 void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             g_netSession.Release();
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
-        case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
-            if (LobbyResultIs(code, -0x38)) {
+        case CFrontEndShared::RESULT_DONE: {
+            int code = g_netSession.m_lobby.m_lastError;
+            if (LobbyResultIs(code, -0x38)) {           // signed out for doing nothing, and wants to sign in again
                 g_netSession.Release();
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
             } else if (LobbyResultIs(code, -0x35) || LobbyResultIs(code, -2) || LobbyResultIs(code, -0xC)) {
@@ -62,7 +61,7 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
             } else {
                 LAUNCH_DATA data;
                 memset(&data, 0, sizeof(data));
-                *(DWORD *)&data = 6;
+                *(DWORD *)&data = XLD_LAUNCH_DASHBOARD_NETWORK_CONFIGURATION;
                 XLaunchNewImageA(NULL, &data);
             }
             break;
@@ -71,34 +70,35 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER: {
-        *((bool *)this + 0x18) = false;
-        bool hasCode = reinterpret_cast<char *>(&g_netSession)[0x984B] != 0;
+        *((bool *)this + 0x18) = false;     // the state's only byte of its own; nothing reads it
+        // With the cable out the lobby's error code says nothing: the message for "no connection".
+        bool cablePlugged = g_netSession.m_lobby.m_cablePlugged;
         g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         int prompt, text;
-        if (hasCode) {
-            int code = g_netSession.m_lobby.m_resultCount;
+        if (cablePlugged) {
+            int code = g_netSession.m_lobby.m_lastError;
             if (LobbyResultIs(code, -2)) {
-                prompt = 2;
-                text = 0x10;
+                prompt = MSGBOX_OK;
+                text = TEXT_CANNOT_PLAY_ONLINE_NOW;
             } else if (LobbyResultIs(code, -0x35)) {
-                prompt = 2;
-                text = 0xA;
+                prompt = MSGBOX_OK;
+                text = TEXT_ACCOUNT_USED_ELSEWHERE;
             } else if (LobbyResultIs(code, -0x38)) {
-                prompt = 7;
-                text = 0xB7;
+                prompt = MSGBOX_YES_NO;
+                text = TEXT_SIGNED_OUT_NO_INPUT;
             } else if (LobbyResultIs(code, -0xC)) {
-                prompt = 2;
-                text = 0x10;
+                prompt = MSGBOX_OK;
+                text = TEXT_CANNOT_PLAY_ONLINE_NOW;
             } else {
-                text = 0x8A;
-                prompt = 9;
+                text = TEXT_CANNOT_CONNECT_TO_LIVE;
+                prompt = MSGBOX_CUSTOM;
             }
         } else {
-            text = 0x8A;
-            prompt = 9;
+            text = TEXT_CANNOT_CONNECT_TO_LIVE;
+            prompt = MSGBOX_CUSTOM;
         }
-        g_screenMgr.m_error.Show(0xB20, text, prompt);
+        g_screenMgr.m_error.Show(TEXT_DISCONNECTED, text, prompt);
         break;
     }
     }

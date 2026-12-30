@@ -73,11 +73,11 @@ float XDepthScale()
 
 // The reserved constants the XDK's vertex-shader assembler appends its screen-space transform with
 // (c[-38] scale, c[-37] offset = hardware registers 58 / 59), set by the Xbox's SetViewport.
-void XUpdateViewportConstants()
+void XUpdateViewportConstants() { XViewportConstants(g_xd3d.vsConstants[58], g_xd3d.vsConstants[59]); }
+void XViewportConstants(float *scale, float *offset)
 {
     const D3DVIEWPORT8 &vp = g_xd3d.viewport;
     float z = XDepthScale();
-    float *scale = g_xd3d.vsConstants[58], *offset = g_xd3d.vsConstants[59];
     scale[0] = vp.Width * 0.5f;
     scale[1] = -(float)vp.Height * 0.5f;
     scale[2] = z * (vp.MaxZ - vp.MinZ);
@@ -196,7 +196,7 @@ extern "C" void WINAPI D3DDevice_SetRenderTarget(D3DSurface *rt, D3DSurface *z)
                 (unsigned long)(g_xd3d.renderTarget ? g_xd3d.renderTarget->Data : 0),
                 (unsigned long)(z ? z->Data : 0), (unsigned long)g_xd3d.backBuffer.Data);
     // the Xbox resets the viewport to the whole new target, and the scissors with it: the race's blur passes
-    // (render/water.cpp 0x3F... SetScissors(1, ..) on the 160x120 targets) never clear theirs, and the composite
+    // (render/viewrender.cpp 0x3F... SetScissors(1, ..) on the 160x120 targets) never clear theirs, and the composite
     // into the back buffer that follows was cut to 160x120 without this
     g_xd3d.scissorOn = false;
     g_xd3d.viewport.X = g_xd3d.viewport.Y = 0;
@@ -520,7 +520,7 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
         QueryPerformanceFrequency(&s_freq);
         QueryPerformanceCounter(&s_base);
         // $B3_FIXEDTIME (agent 50): the counter starts at 1000 s instead of the host's uptime. The game reads the
-        // counter's absolute value as a seed: EnterCrash 0x169390 (src/race/crashcamerastate.cpp) picks the flow cameras'
+        // counter's absolute value as a seed: BeginRollingStart 0x169390 (src/race/rollingstartcamerastate.cpp) picks the flow cameras'
         // variant (CB3PlayerCameraManager +0x408 / +0x448 / +0x488, 0..11) from its low dword at every race start, which made the
         // race intro's fly-by and the intro cards differ run to run (port-testing.md "Synchronised intros").
         const char *e = getenv("B3_FIXEDTIME");
@@ -537,7 +537,7 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 
 void PortHudLayoutFrame();   // port/hud/hudlayout.cpp: the race HUD's view rectangles for the Edges layout
 void PortAudioSyncFrame();   // port/audio/mixer.cpp: $B3_AUDIO_NULLSYNC's mix (deterministic scripted runs)
-void PortDvdPump();          // port/src/cg1/fs/filedevice.cpp: $B3_DVDSYNC's disc reads
+void PortDvdPump();          // port/src/cg1/fs/dvddevice.cpp: $B3_DVDSYNC's disc reads
 
 // The performance overlay (PortSettings::perfOverlay; pc-port.md "Graphics settings"): frames per second and the mean
 // frame time over the last half second, and WORK = the part of each frame not spent waiting in the frame limiter
@@ -645,7 +645,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     }
     g_xd3d.frame++;
     s_vblanks += blanks;
-    PortDvdPump();          // $B3_DVDSYNC: the disc reads of this frame (port/src/cg1/fs/filedevice.cpp)
+    PortDvdPump();          // $B3_DVDSYNC: the disc reads of this frame (port/src/cg1/fs/dvddevice.cpp)
     PortAudioSyncFrame();
     XTextureCacheFrame();
     DWORD draws;

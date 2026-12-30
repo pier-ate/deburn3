@@ -1,5 +1,5 @@
-// Physics debug drawing (src/physics/partdebugdraw.cpp, 0x1319C0-0x132950): the boxes of a car's parts, its wheels
-// and suspension, drawn as triangles and lines with the helpers at 0x43920-0x43EF0 (render/shadow.cpp).
+// Physics debug drawing (src/physics/partdebugdraw.cpp, 0x1319C0-0x132950): the damage model of a car, its bones,
+// hinges and boxes, drawn as triangles and lines with the helpers at 0x43920-0x43EF0 (render/shadow.cpp).
 #ifndef PHYSICS_PHYSICSDEBUG_H
 #define PHYSICS_PHYSICSDEBUG_H
 
@@ -8,13 +8,14 @@
 #include "core/matrix.h"
 #include "rw/rwcore.h"
 
-// One immediate-mode vertex (0x20 bytes): position, unused normal, packed colour.
+// One vertex of the debug shader (0x20 bytes, the format in src/render/debugvertexformat.cpp). The shader skips
+// pad0C and pad1C and takes u and v as the texture coordinate. Nothing here has a texture, so they are not written; code that draws with one has a vertex type of its own (crashpickups.cpp).
 struct __declspec(align(16)) CDebugVertex
 {
     float x, y, z;                      // +0x00
-    float nx, ny, nz;                   // +0x0C (not written)
+    float pad0C, u, v;                   // +0x0C skipped; +0x10 u, v
     CRGBA colour;                       // +0x18
-    float pad1C;                        // +0x1C
+    float pad1C;                        // +0x1C skipped
 
     void SetPos(const CVec4 &p) { x = p.x; y = p.y; z = p.z; }
 };
@@ -36,16 +37,16 @@ struct CDebugBox
     CVec4 min;
 };
 
-// Drawing helpers (render/shadow.cpp).
-void BeginDebugDraw();                                              // 0x00043920
+// Drawing helpers (render/shadow.cpp). The game itself uses them too, for markers, pickups, ramps and the globe of the menus.
+void BeginSimpleDraw();                                             // 0x00043920
 void BindDrawTexture(void *texture);                              // 0x00043BF0 (texture in EAX; src/render/shadow.cpp)
-void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
-void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
+void DrawTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
+void DrawLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
 void ResetAlphaBlend();                                             // 0x00043B80 (render/shadow.cpp)
 
-extern unsigned char g_texturedFlag;   // 0x004A1D2A (shadow.cpp's flag is 0x4A1D29)
+extern unsigned char g_texturedFlag;   // 0x004A1D2A (defined in shadow.cpp)
 
-// The untextured branch of SetDebugTexture: stage 0 unbound and both stage-0 ops SELECTARG1 (diffuse).
+// BindDrawTexture(0) written out: stage 0 unbound and both stage-0 ops SELECTARG1 (diffuse).
 // Must be __forceinline (0x1352A).
 __forceinline void SetDebugUntextured()
 {
@@ -55,32 +56,7 @@ __forceinline void SetDebugUntextured()
     g_texturedFlag = 0;
 }
 
-// The parts of a car (SCarPartFx, physics/cardamage.h) as the debug drawing sees them.
-struct CPhysicsDebug
-{
-    char          pad00[0x10];
-    const CMatrix *m_matrix;            // +0x10 the drawn object's matrix (its +0x40 is the model)
-    void          *m_owner;             // +0x14 (set from ECX by 0x131F60)
-    void          *m_model;             // +0x18 (m_matrix's +0x40)
-
-    char          pad1C[0x38 - 0x1C];
-    int           m_type;               // +0x38 (switched on by GetBox)
-
-    // 0x00128D40 (physics/partdamage; this=ECX, part=EAX, out on the stack, ret 4).
-    void GetBox(int part, CDebugBox *out);
-    // 0x00131A80 (this on the stack, ret 4): the seven part boxes as 0.6/1/0.6 wireframes.
-    void DrawBoxes();
-    // 0x00131E30 (this on the stack, ret 0x20): a vertical quad (triangle strip)
-    // (x0, y1, z0), (x0, y0, z0), (x1, y1, z1), (x1, y0, z1).
-    void DrawRect(float x0, float y0, float z0, float x1, float y1, float z1, const CVec4 *colour);
-};
-
-
-// The vehicle physics block that owns the overlay (this = ECX, dbg and the drawn object's matrix on the
-// stack, ret 8): draws wheel arrows, suspension rects and the part boxes. DrawBoxes included.
-struct CPhysicsBody
-{
-    void DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix);    // 0x00131F60
-};
+// What this file draws belongs to SCarDamage (DrawOverlay) and its SCarPartFx (GetBox, DrawBoxes, DrawRect).
+#include "physics/cardamage.h"
 
 #endif

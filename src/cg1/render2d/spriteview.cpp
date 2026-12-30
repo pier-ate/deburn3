@@ -14,12 +14,12 @@
 #include "core/vec4.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "render/eatrax.h"              // CSpriteView
-#include "render/radialblur.h"          // g_blurSlot* (the render-state change queue)
+#include "render/carmeshdraw.h"         // g_blurSlot* (the render-state change queue)
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
-#include "app/racetask.h"               // HudBeginBatch / HudEndBatch
-#include "frontend/fecommon.h"          // CFeCamera
+#include "app/racetask.h"               // Begin2D / End2D
+#include "frontend/fecommon.h"
 #include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
@@ -29,8 +29,20 @@ typedef void (*PFN_FeRectDraw)(SFeRect *rect, void *ctx);
 // 0x1C7EC0 (batch2d.cpp): a strip of `count` corners with one colour per corner.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// 1/255, filled at start-up (0x2CC0B0, in row 579's file), so it is read as a variable, not folded.
+// 1/255, filled at start-up (0x2CC0B0, cg1/audio/soundbank.cpp), so it is read as a variable, not folded.
 extern float g_2dByteScale;         // 0x00752F74
+
+// CFeHeapLayer::mode: how a layer is drawn. Without a bit for the blending it is blended by its alpha.
+enum
+{
+    LAYERFLAG_HIDDEN       = 1,
+    LAYERFLAG_ADD          = 2,         // added to the picture
+    LAYERFLAG_SUBTRACT     = 4,         // subtracted from it
+    LAYERFLAG_POINT_FILTER = 8,         // textures without a filter
+    LAYERFLAG_REPEAT       = 0x10,      // textures repeat, else they are clamped
+    LAYERFLAG_OPAQUE       = 0x20,
+    LAYERFLAG_FIRST        = 0x40       // not of a layer: in the "previous flags" of the first one, so that every state is set
+};
 
 static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
 {
@@ -41,8 +53,8 @@ static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
     v.w = (float)b[3];
     return v;
 }
-void HudEndBatch();
-void HudBeginBatch();
+void End2D();
+void Begin2D();
 
 // FUNCTION: 0x001c6020
 // Draw callback of a two-tone rectangle: ctx holds two RGBA byte colours; the left corner pair gets the
@@ -69,16 +81,16 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
 }
 
 // FUNCTION: 0x001c61a0
-// The same two-tone rectangle with the colours interleaved (left, right, left, right per corner order).
+// The same two-tone rectangle, but the first colour is at the top and the second at the bottom.
 // cols[2]/[3] must be copied from cols[0]/[1].
 void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 {
     const unsigned char *bytes = (const unsigned char *)ctx;
-    CVec4 left = FeBytesToVec4(bytes);
-    CVec4 right = FeBytesToVec4(bytes + 4);
+    CVec4 top = FeBytesToVec4(bytes);
+    CVec4 bottom = FeBytesToVec4(bytes + 4);
     CVec4 cols[4];
-    cols[0] = left * spr->colour * g_2dByteScale;
-    cols[1] = right * spr->colour * g_2dByteScale;
+    cols[0] = top * spr->colour * g_2dByteScale;
+    cols[1] = bottom * spr->colour * g_2dByteScale;
     cols[2] = cols[0];
     cols[3] = cols[1];
     CVec2 q[4];
@@ -93,42 +105,43 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 }
 
 void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
-void Set2DStateA(int index);
-void Set2DStateB(int index);
+void Set2DTextureAddress(int index);
+void Set2DTextureFilter(int index);
 
 // FUNCTION: 0x001c6320
-// Applies the changed bits of a pool record's flags to the 2D state; returns the new flags.
+// Applies the changed bits of a layer's flags to the 2D state (blend mode, texture filter, texture addressing); returns the new
+// flags.
 unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
 {
     unsigned diff = rec->mode ^ prev;
-    if (diff & 0x66) {
+    if (diff & (LAYERFLAG_FIRST | LAYERFLAG_OPAQUE | LAYERFLAG_SUBTRACT | LAYERFLAG_ADD)) {
         int mode;
-        switch (rec->mode & 0x26) {
-        case 2:    mode = 1; break;
-        case 4:    mode = 2; break;
-        case 0x20: mode = 3; break;
-        default:   mode = 0; break;
+        switch (rec->mode & (LAYERFLAG_OPAQUE | LAYERFLAG_SUBTRACT | LAYERFLAG_ADD)) {
+        case LAYERFLAG_ADD:      mode = 1; break;
+        case LAYERFLAG_SUBTRACT: mode = 2; break;
+        case LAYERFLAG_OPAQUE:   mode = 3; break;
+        default:                 mode = 0; break;
         }
         Set2DMode(mode);
     }
-    if (diff & 0x48) {
-        if (rec->mode & 8)
-            Set2DStateB(1);
+    if (diff & (LAYERFLAG_FIRST | LAYERFLAG_POINT_FILTER)) {
+        if (rec->mode & LAYERFLAG_POINT_FILTER)
+            Set2DTextureFilter(1);
         else
-            Set2DStateB(0);
+            Set2DTextureFilter(0);
     }
-    if (diff & 0x50) {
-        if (rec->mode & 0x10)
-            Set2DStateA(1);
+    if (diff & (LAYERFLAG_FIRST | LAYERFLAG_REPEAT)) {
+        if (rec->mode & LAYERFLAG_REPEAT)
+            Set2DTextureAddress(1);
         else
-            Set2DStateA(0);
+            Set2DTextureAddress(0);
     }
     return rec->mode;
 }
 
-int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
+int  Apply2DPoolClip(int prevClip, CFeHeapLayer *rec);    // 0x001C63A0 (prevClip=EAX, rec=ESI)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
-extern int            g_2dModeB;                // 0x004A1B60
+extern int            g_2dScissorMode;                // 0x004A1B60
 
 // Component-wise min/max of two points. Both components must go into locals first, x before y.
 static inline CVec2 ClipMin(const CVec2 &a, const CVec2 &b)
@@ -147,21 +160,21 @@ void Flush2D();
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 // FUNCTION: 0x001c63a0
 // Applies the layer's clip rectangle (rec->m_clipNode) as the scissor when it differs from the previous
-// layer's (acc); returns the layer's clip. rec->m_clipNode must be read again at every use.
-int Step2DPool(int acc, CFeHeapLayer *rec)
+// layer's, or switches the scissor off; returns the layer's clip. rec->m_clipNode must be read again at every use.
+int Apply2DPoolClip(int prevClip, CFeHeapLayer *rec)
 {
-    if ((int)rec->m_clipNode != acc) {
+    if ((int)rec->m_clipNode != prevClip) {
         if (rec->m_clipNode) {
-            CVec2 end = rec->m_clipNode->savedPos + rec->m_clipNode->savedSize;
+            CVec2 end = rec->m_clipNode->worldPos + rec->m_clipNode->worldSize;
             CVec2 lo, hi;
-            lo = ClipMin(rec->m_clipNode->savedPos, end);
-            hi = ClipMax(rec->m_clipNode->savedPos, end);
+            lo = ClipMin(rec->m_clipNode->worldPos, end);
+            hi = ClipMax(rec->m_clipNode->worldPos, end);
             Set2DScissor(&lo, &hi);
-        } else if (g_2dModeB) {
+        } else if (g_2dScissorMode != SCISSORMODE_OFF) {
             if (g_2dBatchCount > 0)
                 Flush2D();
             D3DDevice_SetScissors(0, FALSE, NULL);
-            g_2dModeB = 0;
+            g_2dScissorMode = SCISSORMODE_OFF;
         }
     }
     return (int)rec->m_clipNode;
@@ -186,13 +199,13 @@ void Draw2DPool(CFeHeapLayer *rec)
         CVec4 tint;
         do {
             // The parent must be read through its own cast of the block, before `s` exists.
-            const CGt2dFrame *parent = *(CGt2dFrame **)((CFeSpriteDef *)(node + 1))->nodeBytes;
+            const CGt2dFrame *parent = ((CFeSpriteDef *)(node + 1))->node;
             CFeSpriteDef *s = (CFeSpriteDef *)(node + 1);       // behind the 8-byte block link
             SFeRect spr;
-            CVec2 scaled = s->pos * parent->savedSize;
-            spr.pos = scaled + parent->savedPos;
-            spr.size = s->size * parent->savedSize;
-            tint = s->colour * parent->savedColour;
+            CVec2 scaled = s->pos * parent->worldSize;
+            spr.pos = scaled + parent->worldPos;
+            spr.size = s->size * parent->worldSize;
+            tint = s->colour * parent->worldColour;
             spr.colour = Vec4Min(tint, white);
             ((PFN_FeRectDraw)s->draw)(&spr, &s->invSize);
             node = node->next;
@@ -200,14 +213,14 @@ void Draw2DPool(CFeHeapLayer *rec)
     }
 }
 
-int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft);   // 0x001C17F0 (does not read bytesLeft)
+int InitPoolView2D(int rootAddress, int frameCount, CSpriteView *view, int bytesLeft);   // 0x001C17F0 (does not read bytesLeft)
 
 // FUNCTION: 0x001c6660
-// Sets up a sprite view: `numPools` 16-byte pool records at `mem`, then the node pool behind
-// them (nodeCount 0x50-byte nodes, 16-byte aligned), then the root node.
+// Sets up a sprite view: `numPools` layers (CFeHeapLayer, 16 bytes) at `mem`, then the one pool of sprites that all layers share
+// (nodeCount sprites of 0x40 bytes, 0x50 with the pool's links and the alignment to 16), then the root node and `frameCount` more nodes.
 // ONLY-MATCHING: CPool::Init and InitPoolView2D are also given the number of bytes left, which neither reads, and both
 // sizes must be computed before the first store.
-void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int frameCount,
                               void *mem)
 {
     CONV_STACK_ASM(mem);
@@ -219,7 +232,7 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
     view->pools = mem;
     CPool *pool = (CPool *)view->blockPool;
     pool->Init(0x40, 16, nodeCount, 0, poolEnd, rest);
-    InitPoolView2D((int)(poolEnd + nodeBytes), layers, view, rest - nodeBytes);
+    InitPoolView2D((int)(poolEnd + nodeBytes), frameCount, view, rest - nodeBytes);
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
         rec->mode = 0;
@@ -244,7 +257,7 @@ static __forceinline void ResetNodeRect(CGt2dFrame *n)
 }
 
 // FUNCTION: 0x001c66f0
-// Releases everything the view drew: each pool record's used blocks go back to the free list, the
+// Releases everything the view holds: each layer's used blocks go back to the free list, the
 // root node's children are freed and its rectangle reset, and both node pools are re-chained.
 void CSpriteView::Reset()
 {
@@ -268,7 +281,7 @@ void CSpriteView::Reset()
     }
     ((CGt2dFrame *)root)->FreeChildren();
     ResetNodeRect((CGt2dFrame *)root);
-    ResetNodeRect((CGt2dFrame *)&((CGt2dFrame *)root)->savedPos);    // the saved copy of the rectangle
+    ResetNodeRect((CGt2dFrame *)&((CGt2dFrame *)root)->worldPos);    // the saved copy of the rectangle
     ((CPool *)this)->RebuildFreeList();
     ((CPool *)blockPool)->RebuildFreeList();
 }
@@ -279,19 +292,19 @@ void Flush2D();
 void CSpriteView::Render(int firstPool, int count)
 {
     ((CGt2dScene *)this)->SaveRect();
-    unsigned flags = 0x40;
-    int acc = 0;
-    HudBeginBatch();
+    unsigned flags = LAYERFLAG_FIRST;
+    int clip = 0;
+    Begin2D();
     CFeHeapLayer *rec = (CFeHeapLayer *)pools + firstPool;
     for (; count != 0; count--, rec++) {
-        if (!(rec->mode & 1) && rec->blocks.used) {
+        if (!(rec->mode & LAYERFLAG_HIDDEN) && rec->blocks.used) {
             flags = Apply2DPoolFlags(rec, flags);
-            acc = Step2DPool(acc, rec);
+            clip = Apply2DPoolClip(clip, rec);
             Draw2DPool(rec);
         }
     }
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
 }
-extern int g_2dModeB;
+extern int g_2dScissorMode;

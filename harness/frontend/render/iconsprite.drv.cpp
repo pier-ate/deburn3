@@ -4,15 +4,14 @@
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/b3game.h"                // g_race.trackList
 
 int       g_feIconRemap[64];
 CB3Game g_game;
-
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 
 static void (*volatile g_clob)();
 static volatile int g_sink2[4];

@@ -10,7 +10,7 @@
 
 void CB3ImageRowComponent::UpdateFrame(int arg) {}
 CB3ImageRowComponent g_w5B0;
-void *volatile g_escTex[] = { &g_feFade.m_texDict.m_textureId };
+void *volatile g_escTex[] = { &g_frontEndShared.m_spritePool.m_rootNode };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[8] = (int)spr; }
 
 static const float kColours[4][4] = {{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}};

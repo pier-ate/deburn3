@@ -9,14 +9,14 @@ class CPadDeviceVt
 public:
     virtual void ClearFeedback();
     virtual void Update();
-    virtual void EnableRumble(bool on);
+    virtual void StopMotors(bool on);
     virtual void Open(CInput *input, int port);
     virtual void Close();
     int m_type;
 };
 void CPadDeviceVt::ClearFeedback() { g_fp(); }
 void CPadDeviceVt::Update() { g_fp2(); }
-void CPadDeviceVt::EnableRumble(bool on) { g_sinkA = on; }
+void CPadDeviceVt::StopMotors(bool on) { g_sinkA = on; }
 void CPadDeviceVt::Open(CInput *input, int port) { g_sinkB = port; }
 void CPadDeviceVt::Close() { g_sinkC = 1; }
 CPadDeviceVt g_devVt;

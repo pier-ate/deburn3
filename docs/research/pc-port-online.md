@@ -105,7 +105,7 @@ takedawn's server was not consulted; nothing in it is reused. Our server impleme
   `"xblburnout05.ea.com"`, port 0x5532 = 21810 (CLobbyClient::ConnectToServer 0x1BA970 from
   COnlineScreen3ABE44::StartConnect 0x962C0), so it is never taken.
 - **No packet cipher.** ProtoAries also has a packet cipher, EaSec: RC4 both ways plus an 8-byte MD5 trailer. It is
-  switched on only when the redirector answers '@tic' with a 0x54-byte ticket (ProtoAriesSetCert 0x2215D0; the next
+  switched on only when the redirector answers '@tic' with a 0x54-byte ticket (ProtoAriesSetKey 0x2215D0; the next
   ProtoAriesConnect then sends '?tic' and keys the cipher).
 - **Our server.** It never answers '@tic', so the whole conversation is plain TCP with no cipher.
 - **Password field.** `PASS` is still "encrypted" with TagFieldSetCrypt under the redirector's `MASK`, or with RC4
@@ -160,11 +160,11 @@ takedawn's server was not consulted; nothing in it is reused. Our server impleme
 2. **Lobby connection.** On connect the client sends, unanswered except for the last two:
    - `addr`: ADDR = its local address ('ladr' from the redirector connection), PORT = its local TCP port;
    - `skey`: `SKEY=$5075626c6963204b6579` ("Public Key" in hex);
-   - `news NAME=7` (registered, with LobbyApiOnConnect as the callback).
+   - `news NAME=7` (registered, with LobbyApiConfigCb as the callback).
 
    The state is now 'skey'. The server answers:
    - **'skey' type 0.** Any SKEY in it becomes the 16-byte PASS key; ours sends none. The state becomes 'idle'.
-   - **'news' type 'new7'.** The reply's type is 'new0' + NAME, and LobbyApiOnConnect keeps the text only for
+   - **'news' type 'new7'.** The reply's type is 'new0' + NAME, and LobbyApiConfigCb keeps the text only for
      'new7'. The payload is the **conf** record, which LobbyApiGetRecord('conf') returns:
      - BUDDY_SERVER / BUDDY_PORT: the buddy server (GetBuddyServer 0x1BA780);
      - TOSAC_URL and NEWS_URL: format strings with the language;
@@ -243,7 +243,7 @@ takedawn's server was not consulted; nothing in it is reused. Our server impleme
   our own row, which is then copied to 'self'. A row without N removes the user.
 - **`+agm` and `+gam`: games.** `+agm` fills list slot 5: the games of our room and our own game. CheckJoined
   0x1B9EE0 and CheckSelfListed 0x1BA050 look for our game there. `+gam` fills list slot 4 with search results.
-  - Decoded by LobbyApiRoomDecode 0x216810: IDENT NAME HOST (the owner) PARAMS ROOM CUSTFLAGS SYSFLAGS COUNT MINSIZE
+  - Decoded by LobbyApiGameDecode 0x216810: IDENT NAME HOST (the owner) PARAMS ROOM CUSTFLAGS SYSFLAGS COUNT MINSIZE
     MAXSIZE NUMPART SEED WHEN AUTH.
   - Per player i < COUNT: OPIDi, OPPOi (the name), ADDRi and LADDRi (the addresses), MADDRi, OPPARTi, OPPARAMi
     (USERPARAMS) and OPFLAGi.
@@ -273,7 +273,7 @@ takedawn's server was not consulted; nothing in it is reused. Our server impleme
   - 0x80000: started, set by the server on 'gsta' (on4: "How a joiner launches (on4)"; src's IsGameRanked 0x1BB970 /
     ClearGameRanked 0x1BB980 test and clear it).
   - The game creates with 0x40140.
-- **Players:** at most 8 per game (LobbyApiRoomT has 8 opponent slots; the net session 8 players).
+- **Players:** at most 8 per game (LobbyApiGameT has 8 opponent slots; the net session 8 players).
 - **Names:** user names are 0x10 bytes in the user record (15 characters), game names 0x24 bytes.
 - **Comparison:** the game compares both with `_stricmp`, so names are unique without regard to case.
 
@@ -295,7 +295,7 @@ server's default. `--tag NAME=VALUE` changes it, and `--tag ""` switches the che
 
 ### Left for later
 
-- **Ping before login.** The client's EaCacheStart ping of the lobby server's address (LobbyApiPingDone, every
+- **Ping before login.** The client's PingManagerPingServer ping of the lobby server's address (LobbyApiPingDone, every
   30 s) is an XNet / QoS probe in the socket layer (0x2268A0). It is on1's to map. The server does not answer it.
   Without an answer the client has no ping result for its '~png' echo; nothing else depends on it.
 - **Buddies.** The buddy server (BUDDY_SERVER, the BuddyClient 'AUTH' protocol) is not provided.
@@ -432,13 +432,13 @@ PortSettingsSave keeps sections it does not own (the `[online]` section survives
   SslCertVerify 0x223500 is real as well, so an SSL server without EA's certificate chain is refused),
   the CRT / kernel imports (Rtl*CriticalSection, KeWaitForSingleObject through `__imp_` aliases, thread calls,
   GetTickCount as 0x243210 / 0x1D2238), and linker aliases for the names src/ gives decompiled functions twice
-  (LobbyApiSetPlayInfo = LobbyApiRoomDecode 0x216810, NetConnControl = BuddyXboxControl, the session's lobby
+  (LobbyApiSetPlayInfo = LobbyApiGameDecode 0x216810, NetConnControl = SocketControl, the session's lobby
   callbacks A/B = Func_FD710 / NotifyLobbyEvent, LobbyStateCallback = LobbyLoginCallback 0x1BA500, ...).
 - The 9 net-session traps of pc-port.md "Traps left" have bodies: Crt_2147A0/214820/214840/214910 = SocketLookup*
   (0x2147A0 rewritten: src/eaonline/dirtynetxbox.cpp SocketLookupNew then parsed a 0 where the game's takes the
   peer's entry text as its argument; corrected in src/ and matching since k1s), Crt_2425D0 (voice shutdown: voice is never started),
   Crt_NullSub20CD0, KeWaitForSingleObject, HandleFD7D0 / HandleFE100 (messages 6 / 0x12; in src/ since k4s).
-  Traps still left in the online code: Buddy friends hook 0x21E590, RankQueryViewDone, ProtoHttpGet, Voip*,
+  Traps still left in the online code: Buddy friends hook 0x21E590, RankQueryViewDone, ProtoHttpRequest, Voip*,
   SslCertVerify (only for a '*' secure host), LobbyAddDone, CBuddyClient::GetMessageA, GetOnlineMemHooks.
 
 **Version tag** (port/src/eaonline/lobbyapi.cpp, a partial override; src/ untouched): LobbyApiCreate appends
@@ -502,7 +502,7 @@ CXNetLink sends to `<address>:1000` and identifies a sender by its address alone
   the VERS record, next to `DEBURN=1`. The SDK merges that record into 'auth', so the server learns it at login.
 - **The server hands it out**: every game record ('+agm', '+gam', '+ses', the 'gget' reply) carries `DBUDPn` beside
   `ADDRn` for each player that sent one (port/lobbyserver/lobbyserver.cpp game_record). The game's own decoder
-  (LobbyApiRoomDecode 0x216810) ignores the field.
+  (LobbyApiGameDecode 0x216810) ignores the field.
 - **The client maps it**: PortLobbyAriesPeek (the same override) reads every incoming game record and registers each
   other player's (ADDRn, DBUDPn) with PortNetSetPeer (port/online/xonline.cpp). PortNetSendTo then sends a
   datagram for `<address>:1000` to that player's port. PortNetRecvFrom reports a registered player's datagrams as
@@ -718,15 +718,15 @@ flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWP
    reconnects (state0 0x17: ServerScreen()->Activate2, g_screenMgr+0x6840) and signs in (OnlineTermsShow,
    +0x6C3C: "SIGNING IN TO EA").
 3. **The stats screen** (m_81, FeStatsScreenStart +0xBCD0) sends the race's 'rank' record.
-4. **Then FlowState170_Mode4 0x6E370 tears the session down.**
-   - With g_xnetLink.m_18 = 0 (no Live event) it calls CNetSession::Func_FC9F0 (players released, peer link closed,
-     buddy client destroyed, lobby connection closed) and goes to kState_610. That state's result 1 leads back to the
-     sign-in state.
-   - The sign-in state is no longer logged in (m_loggedIn) and its state0 is 0x18, so it shows **SELECT GAMERTAG**
-     (+0x684C) and waits there.
-   - m_18 = 3 / 4 / 5 are Live events that quit to the dashboard (g_game.quit 0x4D5378).
-5. **From SELECT GAMERTAG the player signs in again and is at the XBOX LIVE menu.** To race again, the host creates
-   the game again and the others join it. "Continue To Lobby" means the EA lobby, not the game's lobby page.
+4. **Then FlowState170_Mode6 0x6E410 opens LOBBY SELECT** (+0x7D70), still signed in, with the number of the lobby the
+   player was in (0xA4900 with a roomId other than -1): the page enters that lobby (our "Room 1") by itself.
+   - If the server had put the player back into its game (g_inLobbyGame), with the game no longer marked as started,
+     it would go to that game's lobby page instead (kMenuStateOnlineLobby). Our server takes the player out (below).
+   - Until 2026-12-25 the port tore the session down here and showed SELECT GAMERTAG. That was an error of
+     the decompilation: CB3OnlineLoginToLobbyState::OnMessage 0x6E4C0 called the handler of the link error (0x6E370)
+     for this screen. The jump table at 0x6E660 has 0x6E566 for sub-state 4, which calls 0x6E410. Corrected in
+     022216b9c.
+5. **BURNOUT POINTS, then the room.** To race again, the host creates the game again and the others join it.
 
 **What the server does** (port/lobbyserver/lobbyserver.cpp):
 - The game record of a started game outlives the race. Every player closes its lobby connection at the start, so every
@@ -747,12 +747,12 @@ flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWP
   - A joiner crashed: the lobby's NotifyPlayersChanged → callback A → Func_FD6B0 → LobbyPlayerCallback →
     Func_1B7D80 → NetPeerAssign 0x1B6BF0 ran on the torn-down session and read a missing player (build/on5/x2/b).
   - The switch is kept for experiments only.
-- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow/awards.cpp's deferred reward screens) come up when the
+- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow/takedowns.cpp's deferred reward screens) come up when the
   player next enters a room. A goes through them.
 
 **The test.** `tools/onlinetest.py --races N` plays N races in a row:
 - after each race but the last, both players' finishes are forced (scenes.toml's `force_finish`);
-- A on RESULTS; then SELECT GAMERTAG, sign in, LOBBY SELECT, Room 1 (through BURNOUT POINTS);
+- A on RESULTS; the game signs in and enters Room 1 again by itself; A through BURNOUT POINTS;
 - the host creates the game again (CREATE GAME), and the joiners open JOIN GAME 30 s later and join it;
 - START, and the race.
 

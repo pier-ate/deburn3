@@ -6,7 +6,7 @@
 #include "audio/musicplayerdata.h"
 #include "camera/tracktables.h"
 #include "audio/soundmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/widgetmgr.h"
 
 static void (*volatile g_mpFp)();
@@ -166,7 +166,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_mpFp();
     g_mpSink = size;
 }
-extern float g_sfxScaleDefaults[];  extern float g_sfxScaleD;  extern float g_menuMusicFadeScale;  extern float g_identVolumeScale;  extern float g_djVolumeScale;
+extern float g_sfxScaleDefaults[];  extern float g_eventMusicFadeScale;  extern float g_menuMusicFadeScale;  extern float g_identVolumeScale;  extern float g_djVolumeScale;
 // g_sfxScaleC/D are not escaped: the game never takes their address, so LTCG schedules their loads
 // across pointer stores (SetMode's fade in 0x153F80, match_m18)
 void *volatile harness_escape_sfx[] = {&g_djVolumeScale, &g_identVolumeScale};   // esc284: g_sfxScaleDefaults unescaped (game W0 A0)
@@ -175,7 +175,7 @@ void *volatile harness_escape_sfx[] = {&g_djVolumeScale, &g_identVolumeScale};  
 void CMusicStream::Init() { g_mpSink = m_state; g_mpFp(); }
 
 // 0x1CD9F0: this=EAX, params on the stack, ret 4.
-CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
+CVoice *CSoundPlayer::PlayOnStream(const CSoundParams *params)
 {
     CONV_STACK(params);
     g_mpEscape = params;
@@ -248,18 +248,18 @@ void *volatile harness_escape_154800[] = {&g_onlineStage, &g_numLocalRacers, &g_
 #include "cg1/audioengine.h"
 // 0x1CC110: this=ECX (pinned). esc189: the matched leaf body (src/cg1/audio/audioengine.cpp) + LEAF_CLOBBER.
 #include "common/leafclob.h"
-int CVoiceList::CountKind1()
+int CVoiceList::CountOpening()
 {
     int n = 0;
     for (CVoiceNode *v = m_head; v; v = v->m_next) {
-        if (v->m_kind == 1)
+        if (v->m_state == 1)
             n++;
     }
     LEAF_CLOBBER();
     return n;
 }
 typedef int (CVoiceList::*PFN_CountKind1)();
-PIN_METHOD(CVoiceList, CountKind1, PFN_CountKind1);
+PIN_METHOD(CVoiceList, CountOpening, PFN_CountKind1);
 // 0x1CE500: this=EDI (used twice after a call), path on the stack, ret 4.
 bool CAudioStream::LoadBank(const char *path)
 {
@@ -295,10 +295,10 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 {
     return (float)Int() * krRandomIntToUnit;
 }
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x73BACA (+ i * 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x73BACA (+ i * 0x27E0)
 // g_playerFlows 0x4CFB20 holds polymorphic objects: raw storage under the symbol (f42k: 0x154A70 reads
 // g_playerFlows[0].m_current, 0x4CFB24, the old g_musicFlowTarget).
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
-void *volatile harness_escape_154a70[] = {&g_hudHidden, g_playerFlowsStorage};
+void *volatile harness_escape_154a70[] = {&g_player1Crashing, g_playerFlowsStorage};

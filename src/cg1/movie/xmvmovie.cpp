@@ -1,4 +1,6 @@
 // XMV movie shutdown.
+#include <xtl.h>
+#include <xmv.h>
 #include "cg1/xmvmovie.h"
 
 // FUNCTION: 0x001c9480

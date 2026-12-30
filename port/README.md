@@ -1,6 +1,9 @@
 # deburn3: the Burnout 3 PC port, and its changes from the original game
 
 deburn3 (called b3port until 2026-11-25) builds the matched decompilation in `src/` unchanged and adds everything PC-specific under `port/`.
+That includes RenderWare and RenderWare Audio (`src/renderware/`).
+**Sound, what is imitated:** two programs of the console's sound chip cannot be read, so the reverb and the filter on the player's engine
+sound (a little distortion on the throttle) are our own approximations; so is how the chip converts sample rates.
 This file lists what the port **adds to or changes about the original Xbox game**: PC features, and bugs of the
 original that the port fixes.
 
@@ -62,9 +65,15 @@ keeping (and saving) the settings.
 
 ## Bugs of the original game fixed
 
+The port is meant to be faithful to the original, with improvements around it: resolution, frame rate, options, online play. After
+20 years the game's bugs belong to it, so they stay, and `docs/research/original-bugs.md` lists them. Only what breaks the game is fixed:
+
 | Bug | On the Xbox | Port fix | Where |
 |---|---|---|---|
-| Crash mode's damage tally writes the row points (5000 / 10000 / 20000) into a 4-character text buffer (DrawTallySprite 0xB6F90) | the overflow landed in unused stack padding, unnoticed | a 12-character buffer; without it the PC's stack check aborted the game | `port/src/frontend/widgets/crashtallysprites.cpp` (a partial override), pc-port.md "Port build" |
+| The lobby client believes the number of players and parts that a server sends for a game (LobbyApiGameDecode 0x216810) and writes past its lists of 8 and 2 | nothing with EA's own server | at most 8 players and 2 parts are read, with a line in the log; a room's number of people is not limited | `port/src/eaonline/lobbyapi.cpp`; test: `python tools/test_lobbylimits.py` |
+
+(A row about a text buffer of 4 characters in Crash mode's damage tally is gone: that was a wrong reading of ours. The game's buffer has
+10, and DrawTallySprite 0xB6F90 in `src/` says so now.)
 
 ## Kept as the original, by choice
 

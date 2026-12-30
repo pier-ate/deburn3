@@ -55,7 +55,7 @@ int __stdcall XOnlineFriendsRevokeGameInvite(int iUser, BuddyXboxSessionT sessio
 int __stdcall XOnlineFriendsAnswerRequest(int iUser, BuddyXboxFriendT *pFriend, int iAnswer) { g_eaSinkBx += iUser + (int)(long)pFriend + iAnswer + 18; return g_eaSinkBx; }
 int __stdcall XOnlineFriendsAnswerGameInvite(int iUser, BuddyXboxFriendT *pFriend, int iAnswer) { g_eaSinkBx += iUser + (int)(long)pFriend + iAnswer + 19; return g_eaSinkBx; }
 int __stdcall XOnlineFriendsJoinGame(int iUser, BuddyXboxFriendT *pFriend) { g_eaSinkBx += iUser + (int)(long)pFriend + 20; return g_eaSinkBx; }
-int __stdcall XOnlineMutelistGet(int iA, int iB, int iC, int *phTask, BuddyXboxEnumT *pEnum, int *pCount)
+int __stdcall XOnlineMutelistGet(int iA, int iB, int iC, int *phTask, BuddyXboxMutedT *pEnum, int *pCount)
 {
     g_eaSinkBx += iA + iB + iC + (int)(long)phTask + (int)(long)pEnum + (int)(long)pCount + 21;
     return g_eaSinkBx;

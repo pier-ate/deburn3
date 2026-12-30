@@ -11,11 +11,13 @@
 #include "cg1/audioengine.h"
 #include "core/loadqueue.h"
 #include "core/valuedb.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
+#include "physics/vehiclestats.h"
+#include "vehicle/poolcar.h"
 
 // Virtual methods owned by other TUs (vehicleaudio.cpp, vehicleaudioai.cpp, ...).
 bool CVehicleSound::Init(CgsID, int) { return false; }      // p562: the base's own slot 0/1 (vehicleaudio.cpp)
@@ -47,8 +49,8 @@ void CVehicleSoundSlot::Stop() {}
 extern "C" int __cdecl _purecall() { return 0; }
 
 struct CTrafficCarStub { char pad[0x176]; unsigned char model; };
-CTrafficModelStats g_trafficModelStats[16];       // 0x00479560
-CTrafficBodyView    g_car;
+CVehicleStats       g_trafficModelStats[16];       // 0x00479560
+CPoolCar            g_car;
 CTrafficCarStub     g_carDesc;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCarStub *desc)
@@ -70,24 +72,24 @@ extern const char *g_sfxBankPath;
 extern const char *g_sfxVolumeCfg;
 extern const char *g_sfxVolumeGroup;
 extern int g_soundEngineTable[];
-int g_soundEngineTable2[6];
+int g_soundFilterOutputs[6];
 void CB3SoundListener::Update() { g_smSink = m_slot; }
 bool CB3SoundListener::Reset(int player) { return player != 0; }
 void CAudioListener::Update() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
 void *volatile harness_escape_sm[] = {&g_memoryManager.m_soundVoices, &g_memoryManager.m_streamPool, &g_memoryManager.mode, &g_options,
     &g_fileDevice, &g_musicPreset, &g_djVolumeScale, &g_identVolumeScale, g_soundEngineTable,
-    g_soundEngineTable2, &g_listenerCtl};
+    g_soundFilterOutputs, &g_listenerCtl};
 
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // RW audio side (cdecl, outside LTCG).

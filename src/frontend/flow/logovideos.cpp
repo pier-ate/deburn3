@@ -26,40 +26,40 @@
 #include "frontend/screenmgr.h"
 #include "audio/musicplayer.h"
 
-// The number of the first film for a language (dutch, englis, french .. in the list of films in app/feloadtask.cpp).
+// The number of the first film for a language.
 static __forceinline int LogoFilm(int language)
 {
     switch (language) {                // the order of the cases must stay
-    case 10: return 1;
-    case 11: return 8;
-    case 5:  return 7;
-    case 3:  return 4;
-    case 4:  return 3;
-    case 6:  return 5;
-    case 2:  return 6;
-    default: return 2;
+    case LANGUAGE_DUTCH:    return FEMOVIE_LOGOS_DUTCH;
+    case LANGUAGE_SWEDISH:  return FEMOVIE_LOGOS_SWEDISH;
+    case LANGUAGE_SPANISH:  return FEMOVIE_LOGOS_SPANISH;
+    case LANGUAGE_GERMAN:   return FEMOVIE_LOGOS_GERMAN;
+    case LANGUAGE_FRENCH:   return FEMOVIE_LOGOS_FRENCH;
+    case LANGUAGE_ITALIAN:  return FEMOVIE_LOGOS_ITALIAN;
+    case LANGUAGE_JAPANESE: return FEMOVIE_LOGOS_JAPANESE;
+    default:                return FEMOVIE_LOGOS_ENGLISH;
     }
 }
 
 // FUNCTION: 0x00067880
-// Stops the music and plays the film of the current language, which cannot be skipped; then film 9 (cri_rw, the makers'
-// logo by its name), which can; then goes on to the title film (CB3TitleSequenceState).
+// Stops the music and plays the film of the current language, which cannot be skipped; then the makers' logo (cri_rw, by
+// its name), which can; then goes on to the title film (CB3TitleSequenceState).
 void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER: {
-        m_secondPage = true;
-        g_musicPlayer.SetMode(0);
-        g_screenMgr.m_playVideo.Show(0xF90, LogoFilm(g_language), false, 1000.0f);
+        m_makersLogoNext = true;
+        g_musicPlayer.SetMode(MUSICMODE_NONE);
+        g_screenMgr.m_playVideo.Show(TEXT_NONE, LogoFilm(g_language), false, 1000.0f);
         break;
     }
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
-        case 2:
-            if (m_secondPage) {
-                m_secondPage = false;
-                g_screenMgr.m_playVideo.Show(0xF90, 9, true, 1000.0f);
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
+            if (m_makersLogoNext) {
+                m_makersLogoNext = false;
+                g_screenMgr.m_playVideo.Show(TEXT_NONE, FEMOVIE_LOGO_MAKERS, true, 1000.0f);
                 return;
             }
             g_menuFlow.SetState(kMenuStateTitleSequence, 0);

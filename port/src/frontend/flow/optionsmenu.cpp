@@ -21,7 +21,7 @@ void CB3MyBurnoutSettingsState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_RESULT: {
-        int item = g_screenMgr.m_myBurnoutSettings.m_cursor;          // the cursor, read before the result is tested
+        int item = g_screenMgr.m_myBurnoutSettings.m_list.pos;         // the cursor, read before the result is tested
         switch (b) {
         case 0:
             if (item == kPcSettingsMenuRow)

@@ -164,10 +164,10 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 
 #ifdef ONL_ESCAPE_SCREEN_GLOBALS
 // In the game the screen state (0x557A5C-0x557A70, 0x55927D/F) is part of the front-end object
-// at 0x557880 whose address escapes (CFeFade::Reset), and g_textBank's address is taken too, so
+// at 0x557880 whose address escapes (CFrontEndShared::Reset), and g_textBank's address is taken too, so
 // LTCG must assume pointer stores may change them (DECOMP_WORKFLOW recipe 7).
-void *volatile g_onlEscape[] = { &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase,
-                                 &g_feFade.m_loading, &g_feFade.m_startFlag, &g_textBank, &g_feFadeDuration };
+void *volatile g_onlEscape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase,
+                                 &g_frontEndShared.m_loading, &g_frontEndShared.m_startFlag, &g_textBank, &g_feFadeDuration };
 #endif
 
 
@@ -259,7 +259,7 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 // 0x1B99D0 CLobbyClient::GetLobbyStatus: virtual, standard thiscall (pinned).
-int CLobbyClient::GetLobbyStatus() { g_onlClob(); return m_error; }
+int CLobbyClient::GetLobbyStatus() { g_onlClob(); return m_loginState; }
 typedef int (CLobbyClient::*PFN_OnlGetRequestStatus)();
 PFN_OnlGetRequestStatus volatile g_onlPinGRS = &CLobbyClient::GetLobbyStatus;
 // 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.
@@ -289,11 +289,11 @@ extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 static void *volatile g_onlEsc[8];
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_onlEsc[0] = ref; g_onlEsc[1] = (void *)password; g_onlEsc[2] = (void *)locale; g_onlClob(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_onlEsc[0] = ref; g_onlEsc[3] = user; g_onlSink[21] = state + info + flags; g_onlClob(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 char *strncpy(char *dst, const char *src, size_t n)
 { g_onlEsc[4] = dst; g_onlEsc[5] = (void *)src; g_onlSink[22] = (int)n; g_onlClob(); return dst; }
@@ -307,15 +307,15 @@ int g_language;
 int CLobbyClient::LeaveGame()
 {
     g_onlClob();
-    g_onlSink[23] = m_error;
+    g_onlSink[23] = m_loginState;
     return m_busy;
 }
 #endif
 
 
 #ifdef ONL_FEFREE
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -332,8 +332,8 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 #ifndef FE_HAS_FEFADE
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 #endif
 // These sit inside a widget (0x554900) whose address escapes (recipe 7).
 void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34) };
@@ -410,7 +410,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
 {
     g_onlReqEsc = (void *)request;
     g_onlClob();
-    return m_error;
+    return m_loginState;
 }
 typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
 PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;       // keeps thiscall: this=ECX
@@ -422,12 +422,12 @@ int CNetSession::FindFreeSlot()
             return i;
     return -1;
 }
-// 0x1BDA40 CBuddyClient::SetLogin: the real body (src/cg1/online/online_007.cpp); user=EAX, this=ECX.
-void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+// 0x1BDA40 CBuddyClient::SetStatusTexts: the real body (src/cg1/online/online_007.cpp); user=EAX, this=ECX.
+void CBuddyClient::SetStatusTexts(const char *user, const char *password, const char *locale)
 {
-    strncpy(m_user, user, sizeof(m_user));
-    strncpy(m_password, password, sizeof(m_password));
-    strncpy(m_locale, locale, sizeof(m_locale));
+    strncpy(m_statusSameGame, user, sizeof(m_statusSameGame));
+    strncpy(m_statusOtherGame, password, sizeof(m_statusOtherGame));
+    strncpy(m_statusLanguage, locale, sizeof(m_statusLanguage));
 }
 // 0x1415E0 CSfxPlayer::PlayGameMade: the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::PlayGameMade()
@@ -514,6 +514,18 @@ void CLobbyClient::ReportPlayer(const char *persona, int feedback)
     g_onlSink[3] = feedback;
     g_onlEsc3[7] = (void *)persona;
     g_onlClob();
+}
+// The body of src/cg1/online/lobbyclient.cpp, which the game expands into 0x97EE0.
+static __forceinline void TagFieldStartString(char *buf, int size, const char *tag, const char *value)
+{
+    buf[0] = 0;
+    TagFieldSetString(buf, size, tag, value);
+}
+extern __forceinline void CLobbyClient::ReportMessage(const char *persona)
+{
+    TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", persona);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
+    LobbyApiRequest(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
 }
 #endif
 

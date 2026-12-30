@@ -1,20 +1,21 @@
 // Harness driver for src/world/environment.cpp.
 #include "core/inobject.h"
 #include "common/pin.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/xmmparam.h"
 #include "core/conv.h"
 #include "world/environment.h"
 #include "world/envlight.h"
+#include "fx/screenflash.h"
 #include "assets/idlist.h"
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
 #include "common/align.h"
 #include "audio/soundmgr.h"
-#include "game/statustable.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/memorymanager.h"
+#include "game/b3game.h"                // g_race.trackList
 #include "frontend/screenload.h"
 #include "track/texdict.h"
 #include "render/flare.h"
@@ -27,7 +28,7 @@ void CPackedTexture::Fixup() { g_fp(); g_sink = (int)this; }
 typedef void (CPackedTexture::*PFN_Fixup)();
 PIN_METHOD(CPackedTexture, Fixup, PFN_Fixup);
 
-// 0x32DC0 = SetupFlareA (src/render/lensflare.cpp): colour in EAX (copied to ESI, read as __m128 and scaled
+// 0x32DC0 = SetupSunFlare (src/render/lensflare.cpp): colour in EAX (copied to ESI, read as __m128 and scaled
 // by 128 only when the sun is in front), dir in EDI (transformed by the view matrix first, then crossed for the
 // quad), height and size on the stack. esc226: a copy of the real body with the globals made local to the driver.
 // The old stand-in (two blocks read as dwords around opaque calls) scored the four callers 41/39/31/35; a minimal
@@ -54,7 +55,7 @@ static inline int   GmInt(int off)   { return *(int *)((char *)&g_graphicsManage
 static inline float GmFloat(int off) { return *(float *)((char *)&g_graphicsManager + off); }
 // The game calls TransformDirection out of line (0x31330: cdecl, matrix and vector pushed, slot in EAX).
 __declspec(noinline) CVec4 FlareXformDir(const CMatrix &m, const CVec4 &p) { return TransformDirection(m, p); }
-void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)   // esc230: was SpawnFlare
+void SetupSunFlare(const CVec4 *p, const CVec4 *a, float height, float size)   // esc230: was SpawnFlare
 {
     CVec4 r;
     r = FlareXformDir(*(const CMatrix *)((char *)&g_graphicsManager + 0x620), *p);
@@ -99,10 +100,10 @@ void *volatile harness_escape_flare[] = { &s_flareBehind, &s_flareSizeX, &s_flar
     &s_flareHeight, &s_flareSunA, &s_flareSunB, s_flareQuad };
 
 // g_environment: defined in src/world/environment.cpp (tools/datadefs.py)
-CScreenFade g_screenFade;
+CScreenFlash g_screenFade;
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
-extern float g_flareGreenLift;
+extern float g_reflectedSunLift;
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
@@ -140,8 +141,8 @@ void DrawSkyDome(int mode)
     g_fp();
     g_sink3 = mode;
 }
-void FlushFlareA() { g_fp(); g_sink = 2; }
-void FlushFlareB() { g_fp(); g_sink = 3; }
+void TestSunSeen() { g_fp(); g_sink = 2; }
+void DrawSunForReflections() { g_fp(); g_sink = 3; }
 // 0x486E0 SinCosVec2 (src/render/hudboostbar.cpp): hidden return slot in EAX, a and b on the stack.
 // esc344: LEAF_CLOBBER (XMM0-7, ECX/EDX): the game's BlendEnvSun keeps `extra` in a stack slot across this call
 // (callers treat SinCosVec2 as clobbering all XMM, esc186); LTCG tracks the exact XMM set a known callee writes, so
@@ -180,44 +181,44 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 #include "cg1/twod.h"
 #include "world/eventdata.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;          // cg1/render2d/batch2d.cpp
 C2DTexture *g_2dBoundTexture;
 // esc553: the game stores g_2dBoundTexture before reading the texture's palette byte (+0x69) at 0x18927C, so in
 // the game the global's address escapes (esc506); without this ours loads the byte first.
 void *volatile g_escBoundTex = &g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc330: distinct sink addresses keep otherwise identical stand-ins apart: SetPalette = SetRenderTarget,
-// Set2DMode = Set2DStateA and BeginEffectPass = PushEffectTarget = HudBeginBatch = HudEndBatch = Flush2D were each
+// Set2DMode = Set2DTextureAddress and BeginEffectPass = PushEffectTarget = Begin2D = End2D = Flush2D were each
 // folded to one address (tools/foldaudit.py FOLD/CALL/icf, 0x1891F0).
 static volatile int g_envFold[8];
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_sink = (int)palette + stage; g_fp(); }
 void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_envFold[0] = (int)target + (int)depth; g_fp(); }
 ULONG WINAPI D3DResource_Release(D3DResource *resource) { g_sink = (int)resource; g_fp(); return g_sink; }
 void PushEffectTarget() { g_envFold[1] = 0; g_fp(); }
-// esc676: HudBeginBatch = the real batch2d.cpp body (r2d6 case file).
-// esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: Begin2D = the real batch2d.cpp body (r2d6 case file).
+// esc676: End2D = the real batch2d.cpp body (r2d6 case file).
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 PIN_FUNC(D3DDevice_SetPalette);
 PIN_FUNC(D3DDevice_SetRenderTarget);
 PIN_FUNC(D3DResource_Release);
 static int g_sinkB;
-// esc676: Set2DStateA = the real batch2d.cpp body (r2d6 case file).
+// esc676: Set2DTextureAddress = the real batch2d.cpp body (r2d6 case file).
 // esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
 // 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc100).
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-extern int g_sunTexC;  extern int g_sunTexB;  extern int g_sunTexA;
+int g_skyCubeTex, g_skyViewTex, g_skyBackdropTex;       // pb2: render/skydome.cpp
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-// esc336: g_sunTexB, g_sunTexC escaped again (esc305 had removed them as DIRECT-RW; 0x1888F0 went 225 -> 228 without them).
-// esc567 (tools/escprune.py): g_sunTexB un-escaped again: 0x1888F0 86 -> 79 since esc509's arm fix, no MATCH lost
-// (g_sunTexC alone changes nothing).
-void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_sunTexC, &g_game.trackList };
+// esc336: g_skyViewTex, g_skyCubeTex escaped again (esc305 had removed them as DIRECT-RW; 0x1888F0 went 225 -> 228 without them).
+// esc567 (tools/escprune.py): g_skyViewTex un-escaped again: 0x1888F0 86 -> 79 since esc509's arm fix, no MATCH lost
+// (g_skyCubeTex alone changes nothing).
+void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_skyCubeTex, &g_game.trackList };
 
 // 0x1575F0: this=ECX, id on the stack, ret 8.
 int CIdList::Find(CgsID id)
@@ -268,17 +269,17 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
     return (int)buffer + size + (int)this;
 }
 // 0x2DDF0: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_fp();
     g_sink = count;
     g_fp();
     g_sink2 = (int)entries + (int)name;
-    return (CTexture *)g_sink;
+    return (CGtTexture *)g_sink;
 }
 // 0x32D80: tex=EAX, arg=ECX, tex2 on the stack (caller-pop).
-bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
+bool SetFlareTextures(CGtTexture *tex, int arg, void *tex2)
 {
     CONV_STACK(tex2);
     g_sink = (int)tex;
@@ -310,8 +311,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
     g_environment.Update(dt);               // 0x1AA7B7: push dt; mov ebx, 0x60e040
     g_environment.DrawEffect();             // 0x1AE46A
     g_environment.DrawEffectsAndFlare();    // 0x1AE3E5
-    g_environment.SpawnFlareA();            // 0x1AE5E0
-    g_environment.SpawnFlareB();            // 0x3FD2E
+    g_environment.TestSunForView();            // 0x1AE5E0
+    g_environment.DrawReflectedSun();            // 0x3FD2E
     *(CEnvHeader *)&g_environment = *src;   // 0x188A40: mov ecx,[ebx+0x148]; mov eax,ebx
     g_environment.FixupPointers();
     g_environment.SpawnSunFlare();

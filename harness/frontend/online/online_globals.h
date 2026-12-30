@@ -10,7 +10,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 CB3Game   g_game;
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_splitScreenStage@@3VCStageBase@@A=_g_specialStorage")
 float      g_feFadeDuration;
 #include "core/inobject.h"
 #include "frontend/fefade.h"
@@ -21,6 +21,6 @@ float      g_feFadeDuration;
 void *volatile g_feEscape1[] = { &g_sfx };
 #endif
 #ifdef ONL_ESCAPE_A68
-void *volatile g_feEscape2[] = { &g_feFade.m_pad, &g_feFade.m_result };
+void *volatile g_feEscape2[] = { &g_frontEndShared.m_pad, &g_frontEndShared.m_result };
 #endif
 #endif

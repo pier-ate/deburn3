@@ -1,5 +1,4 @@
-// EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers
-// (0x221E80-0x222820).
+// EA online SDK: the SDK's hash table (string and int keys) and the shared cache of ping times (0x221E80-0x222820).
 #ifndef EAONLINE_HASHTABLE_H
 #define EAONLINE_HASHTABLE_H
 
@@ -12,10 +11,10 @@ typedef struct EaNodeT
 {
     struct EaNodeT *pNext;          // +0x00 bucket chain / free list
     void *pValue;                   // +0x04
-    void *pKey;                     // +0x08 string pointer (EaTable*Str) or the int key
+    void *pKey;                     // +0x08 the int key (the ..Int functions) or a string pointer; the text isn't copied
 } EaNodeT;
 
-// the table made by 0x2222B0 (0x24 bytes); also used as a pop-queue (EaTablePop) by the lobby code
+// the table made by 0x2222B0 (0x24 bytes); the lobby code empties its tables with EaTablePop
 typedef struct EaTableT
 {
     int iCount;                     // +0x00 live nodes
@@ -31,34 +30,34 @@ typedef struct EaTableT
 
 typedef struct EaKeyT
 {
-    unsigned int aWord[5];          // the 20-byte key (a socket-address like record)
+    unsigned int aWord[5];          // a user's address: "$" and 16 hex digits of the user id, filled up with 0
 } EaKeyT;
 
-// shared cache made by 0x222390 (ref counted, one per process at 0x41CFF8/0x41CFFC); 0x20-byte header, then
-// uMax 0x20-byte entries
-typedef struct EaCacheEntryT
+// the ping times of other players' Xboxes: a shared cache made by 0x222390 (ref counted, one per process at
+// 0x41CFF8/0x41CFFC); 0x20-byte header, then uMax 0x20-byte entries
+typedef struct PingRecordT
 {
     EaKeyT key;                     // +0x00
-    unsigned short uFlags;          // +0x14 0x8000 = fresh; 0x2000 = failed; low 12 bits = result
-    unsigned char ucAge16;          // +0x16
-    unsigned char ucStamp;          // +0x17 ucClock - 1 when touched
-    int iArg0;                      // +0x18
-    int iArg1;                      // +0x1C
-} EaCacheEntryT;
+    unsigned short uFlags;          // +0x14 0x8000 = to be pinged, 0x4000 = pinged, waits; 0x2000 = no answer; low 12 bits = ms
+    unsigned char ucPingTime;          // +0x16 ucClock - 1 at the last ping
+    unsigned char ucStamp;          // +0x17 ucClock - 1 when last asked for (PingManagerPingAddress) or pinged
+    int iCallback;                      // +0x18 callback for each result, 0 = none
+    int iCallbackArg;                      // +0x1C its last argument
+} PingRecordT;
 
-typedef struct EaCacheT
+typedef struct PingManagerT
 {
     unsigned int uMax;              // +0x00 entry count it was made for
     unsigned int uUsed;             // +0x04
-    unsigned char ucClock;          // +0x08
+    unsigned char ucClock;          // +0x08 seconds, wraps
     char aPad09[3];
-    int iTick0C;                    // +0x0C 0x243210() at creation
-    int iTick10;                    // +0x10
-    int iArg14;                     // +0x14 set by 0x2227F0
-    int iArg18;                     // +0x18
-    void *pHandle;                  // +0x1C 0x2267E0() resource, released by 0x226800
-    EaCacheEntryT aEntry[1];        // +0x20
-} EaCacheT;
+    int iClockTick;                    // +0x0C the tick (0x243210) up to which ucClock has counted
+    int iLastPingTick;                    // +0x10 tick of the last ping sent
+    int iServerCallback;                     // +0x14 callback for the ping of EA's server, set by 0x2227F0
+    int iServerCallbackArg;                     // +0x18 its last argument
+    struct ProtoPingRefT *pPing;  // +0x1C the list of running pings (protoping.h), made by 0x2267E0, released by 0x226800
+    PingRecordT aEntry[1];        // +0x20
+} PingManagerT;
 
 void EaTableDestroy(EaTableT *pTable);                                       // 0x221E80
 int  EaTableGrow(EaTableT *pTable, int iNodes);                              // 0x221EC0
@@ -73,11 +72,11 @@ void *EaTableRemoveInt(EaTableT *pTable, int iKey);                          // 
 void EaTableIterReset(EaTableT *pTable);                                     // 0x222230
 void *EaTableIterNext(EaTableT *pTable, int *pKey);                          // 0x222240
 EaTableT *EaTableCreate(int iNodes, int iBuckets);                           // 0x2222B0
-EaCacheT *EaCacheCreate(int iEntries);                                       // 0x222390
-void EaCacheDestroy(EaCacheT *pCache);                                       // 0x222410
-int  EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1); // 0x222710
-int  EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18);       // 0x2227F0
-void EaCacheUpdate(EaCacheT *pCache);                                        // 0x222450
+PingManagerT *PingManagerCreate(int iEntries);                               // 0x222390
+void PingManagerDestroy(PingManagerT *pCache);                               // 0x222410
+int  PingManagerPingAddress(PingManagerT *pCache, const EaKeyT *pKey, int iCallback, int iCallbackArg);   // 0x222710
+int  PingManagerPingServer(PingManagerT *pCache, int iAddr, int iCallback, int iCallbackArg);             // 0x2227F0
+void PingManagerUpdate(PingManagerT *pCache);                                // 0x222450
 
 #ifdef __cplusplus
 }

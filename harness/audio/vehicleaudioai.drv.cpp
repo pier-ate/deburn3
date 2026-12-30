@@ -33,7 +33,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
 void CVehicleSound::Update(int racer) { g_coreSink = racer + ((CVehicleAudio *)this)->m_prevGear; g_coreFp(); }
 
 // 0x13E4F0: this on the stack, ret 4.
-void CEngineLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_state[0]; }
+void CSkidLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_state[0]; }
 
 // The sound-slot vtable (I17), owned by audio/trafficaudio.
 bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
@@ -54,11 +54,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudioAI *va, int race
     va->Load(g_loadId);                 // virtual slot 3
     va->Stop();
     va->Pause();
-    va->StopIdle();
+    va->StopFlightVoices();
     g_sink++;
 }
 #pragma inline_depth()
 
-// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls StopIdle 0x135C20 out of line in UpdateIdle 0x135DC0;
+// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls StopFlightVoices 0x135C20 out of line in UpdateIdle 0x135DC0;
 // the full program exhausts the LTCG inliner budget, this small harness does not.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

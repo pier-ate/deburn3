@@ -41,7 +41,7 @@ OBJECTS = {
     "g_eventRequest": (0x463AF0, 0x463C68, "class CEventRequest"),     # (o4x) Reset 0x5E6C0 clears it through one pointer
     "g_frontEndRequest": (0x463C78, 0x464018, "struct CFrontEndRequest"),          # (p3x) 0x61B20, 0x61BF0 (+0x39D), 0x61E40, 0x61FC0
     "g_carSlots": (0x464018, 0x464724, "class CCarSlots"),  # +0x400 the front end's textures, +0x63C the HUD's
-    "g_game": (0x4A71A0, 0x4D53C0, "struct CB3Game"),          # +0x2E21E, include/game/raceobj.h
+    "g_game": (0x4A71A0, 0x4D53C0, "struct CB3Game"),          # +0x2E21E, include/game/b3game.h
     "g_widgetMgr": (0x54FF30, 0x557568, "class CWidgetMgr"),
     "g_screenMgr": (0x559390, 0x5670B0, "class CScreenMgr"),
     "g_netSession": (0x572980, 0x5A3770, "struct CNetSession"),

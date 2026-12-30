@@ -11,20 +11,20 @@
 #include "app/appstate.h"
 #include "vehicle/debugdisplay.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "render/graphicsmgr.h"
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"
 #include "core/vec4.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include <stdio.h>
 
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle/debugdisplay)
 void DrawStreamDebug(CDebugDisplay *d);                         // 0x00116CB0 (vehicle/debugdisplay; d in EAX)
 void DrawRoadDebug();                                   // 0x0002C640 (track/roaddebug)
-extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
+extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);    // 0x001D7D50 (cdecl); mode 2 = a list of lines
 // One entry of the debug line buffer (stride 0x20; the colour is the packed RGBA at +0x18).
 struct SDebugVertex
 {
@@ -35,16 +35,16 @@ struct SDebugVertex
     SDebugVertex() {}                   // must stay: it decides where the buffer lies in memory
 };
 SDebugVertex g_debugVertices[64];                     // 0x004A4390
-int g_debugVertexMax;                                            // 0x00420C5C
-int g_debugVertexCount;                                            // 0x00420C60
+int _gnDebugMaxNumPoints;                                            // 0x00420C5C
+int _gnDebugNumPoints;                                            // 0x00420C60
 
 
 
 // FUNCTION: 0x00013eb0
 void CAppState::Init()
 {
-    g_debugVertexCount = 0;
-    g_debugVertexMax = 0x40;
+    _gnDebugNumPoints = 0;
+    _gnDebugMaxNumPoints = 0x40;
     ResetDebugDisplay(&debug);
     showNearTrafficBounds = false;
     showRoadDebug = false;
@@ -63,7 +63,7 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = true;
         app->showLatched = true;
         app->running = false;
-        app->showA = false;
+        app->camerasRun = false;
     }
     if (g_reqPause) {
         app->pauseLatched = true;
@@ -73,42 +73,42 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = false;
         app->showLatched = false;
         app->running = true;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (g_reqShow) {
         app->showLatched = false;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (app->pauseLatched) {
-        if (g_reqPauseHold) {
+        if (g_reqStepFrame) {
             app->running = true;
-            g_reqPauseState = true;
+            g_heldFrameRuns = true;
         } else {
             app->running = false;
-            g_reqPauseState = false;
+            g_heldFrameRuns = false;
         }
     }
     if (app->showLatched)
-        app->showA = g_reqPauseState != false;
+        app->camerasRun = g_heldFrameRuns != false;
     g_reqPauseOn = false;
     g_reqPause = false;
-    g_reqPauseHold = false;
-    g_reqPauseState = false;
+    g_reqStepFrame = false;
+    g_heldFrameRuns = false;
     g_reqPauseOff = false;
     g_reqShow = false;
 }
 
 // FUNCTION: 0x00013fb0
 // Per-frame debug overlays (this = the app object): the debug display's passes, the traffic
-// bounds and, while the fade counter runs, the queued debug geometry.
+// bounds and the lines that CLine3D::Draw has queued. A vertex without a partner is dropped.
 void CAppState::DrawDebug()
 {
     CDebugDisplay *d = &debug;
-    if (d->show07)
-        d->DrawSkeletons();
-    if (d->show08)
+    if (d->showHullPass)
+        d->DrawBodyHulls();
+    if (d->showEntityBoxes)
         DrawEntityBoxes();
-    if (d->show06)
+    if (d->showTrack)
         DrawStreamDebug(d);
     if (d->showCollisionTris)
         d->DrawCollisionTris();
@@ -120,15 +120,15 @@ void CAppState::DrawDebug()
         if (showRoadDebug)
             DrawRoadDebug();
     }
-    if (g_debugVertexCount % 2 > 0)
-        g_debugVertexCount--;
-    if (g_debugVertexCount > 0) {
-        BeginDebugDraw();
+    if (_gnDebugNumPoints % 2 > 0)
+        _gnDebugNumPoints--;
+    if (_gnDebugNumPoints > 0) {
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-        RwXbDrawWithState(2, g_debugVertexCount, (int)g_debugVertices, 0x20);
+        RwXbDrawWithState(2, _gnDebugNumPoints, (int)g_debugVertices, 0x20);
         ResetAlphaBlend();
-        g_debugVertexCount = 0;
+        _gnDebugNumPoints = 0;
     }
 }
 
@@ -140,41 +140,41 @@ void CAppState::DrawDebug()
 void CLine3D::Draw(const CColourF *colour)
 {
     CONV_ALIGN16_OBJ();            // the game's `and esp,-16` frame (the out-of-line CRGBA::Set is a realign16 callee)
-    if (g_debugVertexCount > g_debugVertexMax - 1) {
-        if (g_debugVertexCount % 2 > 0)
-            g_debugVertexCount--;
-        BeginDebugDraw();
+    if (_gnDebugNumPoints > _gnDebugMaxNumPoints - 1) {
+        if (_gnDebugNumPoints % 2 > 0)
+            _gnDebugNumPoints--;
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-        RwXbDrawWithState(2, g_debugVertexCount, (int)g_debugVertices, 0x20);
+        RwXbDrawWithState(2, _gnDebugNumPoints, (int)g_debugVertices, 0x20);
         ResetAlphaBlend();
-        g_debugVertexCount = 0;
+        _gnDebugNumPoints = 0;
     }
     CRGBA rgba;
     rgba.Set(*(const CVec4 *)colour);
 #define DV g_debugVertices
-    DV[g_debugVertexCount].x = a.x;
-    DV[g_debugVertexCount].y = a.y;
-    DV[g_debugVertexCount].z = a.z;
-    DV[g_debugVertexCount].colour = *(unsigned int *)&rgba;
-    g_debugVertexCount++;
-    DV[g_debugVertexCount].x = b.x;
-    DV[g_debugVertexCount].y = b.y;
-    DV[g_debugVertexCount].z = b.z;
-    DV[g_debugVertexCount].colour = *(unsigned int *)&rgba;
-    g_debugVertexCount++;
+    DV[_gnDebugNumPoints].x = a.x;
+    DV[_gnDebugNumPoints].y = a.y;
+    DV[_gnDebugNumPoints].z = a.z;
+    DV[_gnDebugNumPoints].colour = *(unsigned int *)&rgba;
+    _gnDebugNumPoints++;
+    DV[_gnDebugNumPoints].x = b.x;
+    DV[_gnDebugNumPoints].y = b.y;
+    DV[_gnDebugNumPoints].z = b.z;
+    DV[_gnDebugNumPoints].colour = *(unsigned int *)&rgba;
+    _gnDebugNumPoints++;
 #undef DV
 }
 #pragma inline_depth()
 
 // FUNCTION: 0x00014170
-// Debug text: converts a UTF-8 string and draws it in g_graphicsManager.m_font (the arguments after the string are
-// forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
-void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos)
+// Debug text: converts a UTF-8 string and draws it in g_graphicsManager.m_font at (x, y); `colour` is four floats, r g b a.
+// The only caller is DebugReadout.
+void __fastcall DrawDebugString(int unused, const char *text, float x, float y, float size, const float *colour)
 {
     wchar_t buf[256];
     Utf8ToUnicode(text, (UTF16 *)buf, 256);
-    DrawFontString(g_graphicsManager.m_font, buf, a, b, size, pos);
+    DrawFontString(g_graphicsManager.m_font, buf, x, y, size, colour);
 }
 
 // The texts of the debug menu. Its code is not in the retail game, so nothing reads them.
@@ -188,8 +188,25 @@ const char *g_debugGraphScales[4] = { " Constant ", " Variable Relative ", " Var
 // 128-unit grid, ended by an all-zero segment. Digits, letters (upper case maps to lower) and the
 // punctuation ':' to '@'.
 struct CGlyph3D { unsigned char seg[6][4]; };
-// The three tables must not be const.
-CGlyph3D g_glyphPunct[7] = {               // 0x003C7F70
+// The four tables must not be const.
+CGlyph3D g_glyphSigns[15] = {              // 0x003C7E08 '!' to '/'; Draw never uses it
+    { 64, 0, 64, 16, 64, 32, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 32, 96, 32, 128, 96, 96, 96, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 32, 0, 32, 128, 96, 0, 96, 128, 0, 32, 128, 32, 0, 96, 128, 96, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 0, 0, 128, 0, 128, 0, 128, 64, 128, 64, 0, 64, 0, 64, 0, 128, 0, 128, 128, 128, 64, 0, 64, 128 },
+    { 0, 0, 128, 128, 0, 112, 16, 128, 112, 0, 128, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 64, 96, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 96, 128, 64, 96, 64, 96, 64, 32, 64, 32, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 32, 128, 64, 96, 64, 96, 64, 32, 64, 32, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 64, 0, 64, 128, 0, 64, 128, 64, 32, 32, 96, 96, 32, 96, 96, 32, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 64, 32, 64, 96, 32, 64, 96, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 64, 0, 96, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 32, 64, 96, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 64, 0, 64, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 0, 0, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+};
+CGlyph3D g_glyphPunct[7] = {              // 0x003C7F70
     { 64, 0, 64, 16, 64, 128, 64, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
     { 32, 0, 64, 32, 64, 128, 64, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
     { 128, 128, 0, 64, 0, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -262,8 +279,8 @@ static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *v
 
 // FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z
 // The game's own mistake: the sign's place in g_glyphPunct is counted from '!', but the table starts at ':'.
-// Draws `text` as 3D line segments starting at `pos`, along the view matrix's right and up rows
-// (identity when view is null); the cursor advances along the right row by 1.3 * scale per
+// Draws `text` as 3D line segments starting at `pos`, along rows 0 (left) and 1 (up) of the
+// view matrix (identity when view is null); the cursor advances against row 0, to the right, by 1.3 * scale per
 // character. `font` is the debug font object and goes unused.
 void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float scale, const CColourF *colour)
 {
@@ -312,9 +329,9 @@ advance:
 }
 
 // ONLY-MATCHING: 0x14470 must call DrawDebugString through a function of its own.
-static __forceinline void DbgBar(const char *buf, float a, float b, float s, const float *c)
+static __forceinline void DbgBar(const char *stars, float x, float y, float size, const float *colour)
 {
-    DrawDebugString(0, buf, a, b, s, c);
+    DrawDebugString(0, stars, x, y, size, colour);
 }
 
 // ONLY-MATCHING: gives 0x14470 its 16-byte aligned stack. Must be a function of its own, not a CVec4 in the body.
@@ -325,8 +342,9 @@ static __forceinline void AppDebugAlign16()
 }
 
 // FUNCTION: 0x00014470 ?DebugReadout@@YAXPBDMMM_N@Z
-// Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
-// of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
+// Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar of '*' for how far `b` is below
+// `c`: one star when they are equal, ten when b is 0. `flag` makes it red. The cursor moves down 16 per call.
+// Nothing in the retail game calls it: it is only stored in g_appCallback, which nothing reads.
 #define APP_DEBUG_X g_app.m_textX
 #define APP_DEBUG_Y g_app.m_textY
 #pragma inline_depth(0)
@@ -378,8 +396,8 @@ void DebugReadout(const char *text, float a, float b, float c, bool flag)
 // `= false` must stay written out: it decides where they lie in memory (0x4A1C70 on).
 bool g_reqPauseOn = false;                               // 0x004A1C74
 bool g_reqPause = false;                                 // 0x004A1C75
-bool g_reqPauseHold = false;                             // 0x004A1C76
-bool g_reqPauseState = false;                            // 0x004A1C77
+bool g_reqStepFrame = false;                             // 0x004A1C76
+bool g_heldFrameRuns = false;                            // 0x004A1C77
 bool g_reqPauseOff = false;                              // 0x004A1C78
 bool g_reqShow = false;                                  // 0x004A1C79
 // ==== end of data ====

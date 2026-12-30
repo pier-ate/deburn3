@@ -45,7 +45,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (flow/autosave.cpp reads it too)
 
-// Back to the autosave question (the load-confirm prompt with the 0x8BC text): EnterAutoSaveState(6)'s body, inline.
+// Back to "Would you like to save your profile?": EnterAutoSaveState(MESSAGE_ASK_SAVE)'s body, inline.
 __forceinline void AutosaveBackToAsk()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -56,10 +56,10 @@ __forceinline void AutosaveBackToAsk()
     g_singleHelp.list.count = 1;
     g_singleHelp.text = kFeBlankText;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x108, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 #include "frontend/fescreen.h"          // BeginScreenExit
@@ -70,23 +70,23 @@ __forceinline void AutosaveBackToAsk()
 // arm.
 bool CB3AutoSavePage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
-    g_widgetMgr.m_background.Open(0);
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     // g_options.autosave is a flag (SGameOptions::autosave).
     if (g_options.autosave)
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x19C]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUTOSAVE]);
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x193]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SAVE_PROFILE]);
     g_widgetMgr.m_promptBar.Refresh();
-    unsigned short *slice = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
+    unsigned short *slice = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x100;
     m_text = slice;
     Restart();
     return true;
@@ -94,19 +94,19 @@ bool CB3AutoSavePage::Activate()
 // This screen's own exit: the same stores as BeginScreenExit, but the pad index must be written last.
 static __forceinline void LeaveScreen(bool flag)
 {
-    g_feFade.m_result = 2;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
-    g_feFade.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_2;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
     PlayFeStartSound();
 }
-#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D set when the screen is left from step 0 by the box's result 0
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D the player wants to save (YES to the first question)
 
-// The step-1/3/9 reset: back to step 0 with the 'save failed, continue?' box (text 0x8BC).
+// Back to the first state with its question.
 static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 {
-    s->m_state = 0;
+    s->m_state = CB3AutoSavePage::STATE_ASK_SAVE;
     s->m_stateTime = 0.0f;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
@@ -116,42 +116,33 @@ static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
     g_singleHelp.list.count = 1;
     g_singleHelp.text = kFeBlankText;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x108, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // FUNCTION: 0x0006fda0 ?Update@CB3AutoSavePage@@
-// Per-frame update while the screen is shown (phase 5): the message box's answer (0 YES, 1 NO, 2 CONTINUE, 3 RETRY)
-// moves the screen on, and some steps run by time. The steps: 0 "Would you like to save your profile?", 1 go on without
-// autosave?, 2 and 3 the save device is looked at, 6 saving, 7 saved but the message stays for krSavedMessageSeconds,
-// 8 "Autosave successful", 9 failed (CONTINUE asks again, RETRY starts over), 0x10 waits until the save device is free.
-// In the online menus steps 0 and 8 leave by themselves after krLeaveDelaySeconds. The body is at the
-// end of the file; there the timer must be used as `view->m_timer`, and steps 1 and 3 must keep their equal arms.
-struct CAutosaveView
-{
-    void *m_vtbl;
-    int m_step;                         // +4
-    float m_timer;                      // +8
-};
+// Per-frame update while the screen is shown: the message box's answer moves the screen on, and some steps run by time. In the
+// online menus the first question and "Autosave successful" leave by themselves after krLeaveDelaySeconds. The body is at the
+// end of the file; there the timer must be used as `view->m_stateTime`, and the equal arms after NO must stay.
 
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
 // FUNCTION: 0x00070400 ?OnSaveEvent@CB3AutoSavePage@@QAEXH@Z
-// An event of the save system (`key`). While the save device is looked at (steps 2 and 3), 0x38 starts the save; during
-// the save (step 6), 0x35 = done and 0x34 = failed. The messages on the screen are made anew for the next step.
+// An event of the save system (`key`: SAVEEVENT_). When the slots are read the save starts; without a usable device the screen
+// waits without a message. The messages on the screen are made anew for the next step.
 void CB3AutoSavePage::OnSaveEvent(int key)
 {
     int *step = &m_state;
     switch (*step) {
-    case 6:
+    case STATE_SAVING:
         switch (key) {
-        case 0x35:
-            *step = 7;
+        case SAVEEVENT_SAVED:
+            *step = STATE_SAVED_HOLD;
             return;
-        case 0x34:
-            *step = 9;
+        case SAVEEVENT_SAVE_FAILED:
+            *step = STATE_FAILED;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             if (g_widgetMgr.m_helpBar.m_active)
@@ -160,16 +151,16 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x8C3], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_AUTOSAVE_FAILED], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x108, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             return;
         }
         return;
-    case 3:
-        if (key == 0x38) {
-            *step = 6;
+    case STATE_NOT_FOUND:
+        if (key == SAVEEVENT_SLOTS_READ) {
+            *step = STATE_SAVING;
             g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -179,23 +170,24 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             if (g_widgetMgr.m_helpBar.m_active)
                 g_widgetMgr.m_helpBar.Release();
-            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[TEXT_AUTOSAVING_DOTS], 0, 80.0f);
         }
         return;
-    case 2:
+    case STATE_SEARCH:
         switch (key) {
-        case 0x2e: case 0x2f: case 0x31: case 0x32: case 0x33: case 0x39: case 0x3a: {
+        case SAVEEVENT_ROOM: case SAVEEVENT_NO_ROOM: case SAVEEVENT_NO_DEVICE: case SAVEEVENT_NOT_FORMATTED: case SAVEEVENT_DEVICE_ERROR:
+        case 0x39: case SAVEEVENT_UNUSABLE_PROFILE: {           // 0x39 has no known meaning (gamemodes/savestate.h)
             int device = *(int *)&g_saveDevice;
-            if (device != 0 && device != 0xd) {
-                *step = 0x10;
+            if (device != SAVESTATE_IDLE && device != SAVESTATE_ERROR) {
+                *step = STATE_WAIT_DEVICE;
                 return;
             }
-            *step = 3;
+            *step = STATE_NOT_FOUND;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             if (g_widgetMgr.m_helpBar.m_active)
@@ -206,13 +198,13 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x108, 3);
-            g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
-            g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
+            g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
+            g_memCardMaster.SetState(MCSTATE_MASTER_IDLE, 0);
+            g_memCardSlave.SetState(MCSTATE_SLAVE_IDLE, 0);
             return;
         }
-        case 0x38:
-            *step = 6;
+        case SAVEEVENT_SLOTS_READ:
+            *step = STATE_SAVING;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             if (g_widgetMgr.m_helpBar.m_active)
@@ -221,12 +213,12 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             if (g_widgetMgr.m_helpBar.m_active)
                 g_widgetMgr.m_helpBar.Release();
-            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[TEXT_AUTOSAVING_DOTS], 0, 80.0f);
             g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
             m_stateTime = 0.0f;
             return;
@@ -238,8 +230,7 @@ void CB3AutoSavePage::OnSaveEvent(int key)
 void EnterAutoSaveState(int state);
 
 // FUNCTION: 0x000707e0
-// Enters sub-state `subState` of the load-confirm screen: tears down the message box, help line and the
-// widget at +0xD80, then rebuilds them for that state.
+// Shows message `subState`: one of CB3AutoSavePage's MESSAGE_, not a number of m_state.
 void EnterAutoSaveState(int subState)
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -251,57 +242,57 @@ void EnterAutoSaveState(int subState)
     g_singleHelp.text = kFeBlankText;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     switch (subState) {
-    case 0:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+    case CB3AutoSavePage::MESSAGE_AUTOSAVING:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         break;
-    case 5:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+    case CB3AutoSavePage::MESSAGE_AUTOSAVING_HELP:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         if (g_widgetMgr.m_helpBar.m_active)
             g_widgetMgr.m_helpBar.Release();
-        g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+        g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[TEXT_AUTOSAVING_DOTS], 0, 80.0f);
         break;
-    case 7:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8C2], 0, 0);
+    case CB3AutoSavePage::MESSAGE_SAVED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_AUTOSAVE_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         break;
-    case 8:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x8C3], 0, 0);
+    case CB3AutoSavePage::MESSAGE_FAILED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_AUTOSAVE_FAILED], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
-    case 6:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    case CB3AutoSavePage::MESSAGE_ASK_SAVE:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
-    case 1:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+    case CB3AutoSavePage::MESSAGE_AUTOSAVE_OFF:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
-    case 2:
+    case CB3AutoSavePage::MESSAGE_HINTS_ONLY:
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
     }
 }
 
 // FUNCTION: 0x000709e0 ?Restart@CB3AutoSavePage@@
-// Resets the load prompt to its first state: with autosave on, shows the "loading" message box (state 2) and starts the load;
-// otherwise shows the autosave question (state 0) with its confirm widget.
+// Starts with the first step: with autosave on, shows "Autosaving" and looks at the save device; otherwise asks
+// whether to save.
 void CB3AutoSavePage::Restart()
 {
-    const int kStateAsk = 0, kStateLoading = 2;
+    const int kStateAsk = STATE_ASK_SAVE, kStateLoading = STATE_SEARCH;
     m_stateTime = 0.0f;
     if (g_options.autosave) {
         m_state = kStateLoading;
@@ -313,7 +304,7 @@ void CB3AutoSavePage::Restart()
         g_singleHelp.list.count = 1;
         g_singleHelp.text = kFeBlankText;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         StartPreSaveCheck();
@@ -327,24 +318,25 @@ void CB3AutoSavePage::Restart()
         g_singleHelp.list.count = 1;
         g_singleHelp.text = kFeBlankText;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
     }
 }
 
 void CB3AutoSavePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
-    CAutosaveView *view = (CAutosaveView *)this;
-    int *step = &view->m_step;
-    if (*step == 0x10) {
+    CB3AutoSavePage *view = this;
+    int *step = &view->m_state;
+    // Waiting for the save device: when it is free, stop the save system and take the message away.
+    if (*step == STATE_WAIT_DEVICE) {
         int device = *(int *)&g_saveDevice;
-        if (device != 0 && device != 0xd)
+        if (device != SAVESTATE_IDLE && device != SAVESTATE_ERROR)
             return;
-        *step = 3;
+        *step = STATE_NOT_FOUND;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
         if (g_widgetMgr.m_helpBar.m_active)
@@ -355,76 +347,78 @@ void CB3AutoSavePage::Update()
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
-        g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
-        g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
+        g_memCardMaster.SetState(MCSTATE_MASTER_IDLE, 0);
+        g_memCardSlave.SetState(MCSTATE_SLAVE_IDLE, 0);
         return;
     }
+    // What the player answers in the message box.
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, true)) {
-    case 0:
+    case PROFILEANSWER_YES:
         switch (*step) {
-        case 0:
+        case STATE_ASK_SAVE:
             g_saveFromStart = 1;
             LeaveScreen(false);
             break;
-        case 1:
+        case STATE_ASK_AUTOSAVE_OFF:
             g_options.autosave = false;
             LeaveScreen(false);
             break;
-        case 3:
-            *step = 2;
-            EnterAutoSaveState(0);
+        case STATE_NOT_FOUND:
+            *step = STATE_SEARCH;
+            EnterAutoSaveState(MESSAGE_AUTOSAVING);
             StartPreSaveCheck();
             break;
         }
         break;
-    case 2:
+    case PROFILEANSWER_CONTINUE:
         switch (*step) {
-        case 8:
+        case STATE_SAVED:
             LeaveScreen(false);
             break;
-        case 9:
-            *step = 0;
-            view->m_timer = 0.0f;
+        case STATE_FAILED:
+            *step = STATE_ASK_SAVE;
+            view->m_stateTime = 0.0f;
             AutosaveBackToAsk();
             break;
         }
         break;
-    case 3:
-        if (*step == 9)
+    case PROFILEANSWER_RETRY:
+        if (*step == STATE_FAILED)
             Restart();
         break;
-    case 1:
+    case PROFILEANSWER_NO:
         switch (*step) {
-        case 0:
+        case STATE_ASK_SAVE:
             if (g_options.autosave) {
-                *step = 1;
-                EnterAutoSaveState(1);
+                *step = STATE_ASK_AUTOSAVE_OFF;
+                EnterAutoSaveState(MESSAGE_AUTOSAVE_OFF);
             } else
                 LeaveScreen(false);
             break;
-        case 1:
-            view->m_timer = 0.0f;
-            *step = 0;
+        case STATE_ASK_AUTOSAVE_OFF:
+            view->m_stateTime = 0.0f;
+            *step = STATE_ASK_SAVE;
             AutosaveBackToAsk();
             break;
-        case 3:
-            view->m_timer = 0.0f;
-            *step = 0;
+        case STATE_NOT_FOUND:
+            view->m_stateTime = 0.0f;
+            *step = STATE_ASK_SAVE;
             AutosaveBackToAsk();
             break;
         }
         break;
     }
+    // The steps that run by time.
     switch (*step) {
-    case 6:
-        view->m_timer += g_timeStep;
+    case STATE_SAVING:
+        view->m_stateTime += g_timeStep;
         return;
-    case 7:
-        view->m_timer += g_timeStep;
-        if (view->m_timer > krSavedMessageSeconds) {
-            *step = 8;
-            view->m_timer = 0.0f;
+    case STATE_SAVED_HOLD:
+        view->m_stateTime += g_timeStep;
+        if (view->m_stateTime > krSavedMessageSeconds) {
+            *step = STATE_SAVED;
+            view->m_stateTime = 0.0f;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             if (g_widgetMgr.m_helpBar.m_active)
@@ -433,24 +427,24 @@ void CB3AutoSavePage::Update()
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8C2], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_AUTOSAVE_SUCCESSFUL], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x10, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         }
         return;
-    case 8:
+    case STATE_SAVED:
         if (!g_onlineMenus)
             return;
-        view->m_timer += g_timeStep;
-        if (view->m_timer > krLeaveDelaySeconds)
+        view->m_stateTime += g_timeStep;
+        if (view->m_stateTime > krLeaveDelaySeconds)
             LeaveScreen(false);
         return;
-    case 0:
+    case STATE_ASK_SAVE:
         if (!g_onlineMenus)
             return;
-        view->m_timer += g_timeStep;
-        if (view->m_timer > krLeaveDelaySeconds)
+        view->m_stateTime += g_timeStep;
+        if (view->m_stateTime > krLeaveDelaySeconds)
             LeaveScreen(false);
         return;
     }

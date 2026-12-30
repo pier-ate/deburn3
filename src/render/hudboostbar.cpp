@@ -1,5 +1,6 @@
-// The boost bar of the race display (CB3HUDBoostBar, include/render/boostwidget.h): the segmented bar, the flame drawn over it
-// while boosting, and the messages that pop up above it. Also small helpers (random floats, sine / cosine pairs) used elsewhere.
+// The boost bar of the race display (CB3HUDBoostBar, include/render/boostwidget.h): the segmented bar, the flame that shows how much
+// boost is in it (its tongues grow while boosting), and the messages that pop up above it. Also small helpers (random floats, sine /
+// cosine pairs) used elsewhere.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +25,7 @@
 #include "render/boostwidget.h"
 #include "core/random.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/twod.h"
 #include "core/textbank.h"
 #include "game/racers.h"
@@ -46,7 +47,7 @@ const float krGainShakeTime   = 0.4f;
 const float krGainShakeRate   = 10.0f;                                  // turns per second
 const float krGainShakeWidth  = 50.0f;
 const float krFullBarPixels   = 480.0f;
-const float krBurnInRate      = 5.0f;                                   // the flame behind the bar while boosting, per second
+const float krBurnInRate      = 5.0f;                                   // the flame over the bar while boosting or filling, per second
 const float krTrackLeftU      = 0.0f;                                   // the bar's segment track in the texture: 6 tiles
 const float krTrackTiles      = 6.0f;
 const float krTrackTopV       = 0.13085938f;
@@ -59,7 +60,7 @@ const float krLossTime        = 2.0f;                                   // a seg
 const float krLossBlinkRate   = 16.0f;
 const float krLossEdgeTime    = 0.2f;
 const float krLossEdgeTiles   = 1.5f;
-const float krBodyLeftU       = 0.75f;                                  // the flame's body behind the bar
+const float krBodyLeftU       = 0.75f;                                  // the flame's body over the bar
 const float krBodyRightU      = 0.9921875f;
 const float krBodyTopV        = 0.001953125f;
 const float krBodyBottomV     = 0.123046875f;
@@ -75,7 +76,7 @@ const float krTongueBottomV   = 0.984375f;
 const float krTongueFrameRate = 24.0f;
 const float krTongueRateStep  = 0.95f;
 const float krGlowFrameRate   = 25.0f;
-const float krSparkRate       = 16.0f;                                  // particles per second while the bar fills
+const float krSparkRate       = 16.0f;                                  // particles per second while the bar fills or the car boosts
 const float krSparkLeftU      = 0.0078125f;
 const float krSparkRightU     = 0.4921875f;
 const float krSparkTopV       = 0.001953125f;
@@ -92,9 +93,9 @@ const float krMessageHeight   = 26.0f;
 const float krMessageSpeed    = 300.0f;                                 // pixels per second
 const float krMessageShrink   = -0.05f;
 const float krMessageGrowth   = 0.05f;
-const float krMessageLowLevel = 1.0f;
+const float krMessageLowLevel = 1.0f;                                   // TAILGATING, GRINDING and RUBBING show from 1 second on,
 const float krStarHeightShare = 0.6f;
-const float krMessageTopLevel = 100.0f;                                 // the levels messages 0 and 4 to 6 start at
+const float krMessageTopLevel = 100.0f;                                 // ONCOMING from 100 metres on
 const float krStarFadeTime    = 0.2f;
 const float krPipPopScale     = 2.0f;
 const float krPipPopTime      = 0.2f;
@@ -161,7 +162,7 @@ const float krSparkFirstRise = 0.0f / krFlameHeight;                    // 0x005
 const float krSparksLowerRise = -18.0f / krFlameHeight;                 // 0x0054F440 -0.642857
 const float krLossEarlyDriftX = 150.0f / krFlameWidth;                  // 0x0054F3EC 0.416667
 const float krBurstMinRateX = 64.0f / krFlameWidth;                     // 0x0054F438 0.177778
-const CBoostParticleLook kFlameSparks(1.0f, 0.8f, 0.4f, 0.0f, 1.0f, 0.15f, 0.05f, 0.4f, 1.0f, 0.1f, 0.0f, 0.0f, 0.6f, 0.4f, 12.0f, 32.0f, 12.0f, -7.0f); // 0x003FCB10 in front of the bar
+const CBoostParticleLook kFlameSparks(1.0f, 0.8f, 0.4f, 0.0f, 1.0f, 0.15f, 0.05f, 0.4f, 1.0f, 0.1f, 0.0f, 0.0f, 0.6f, 0.4f, 12.0f, 32.0f, 12.0f, -7.0f); // 0x003FCB10 off the end of the flame
 const CBoostParticleLook kBurstSmoke(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.2f, 0.2f, 0.2f, 0.0f, 0.6f, 0.3f, 12.0f, 32.0f, 64.0f, -1.0f); // 0x003FCB60 a segment lost
 const CVec2 kPipTextureSize(64.0f, 32.0f);                              // 0x003FCBB0
 const CVec2 kStarTextureSize(64.0f, 32.0f);                             // 0x003FCBB8
@@ -222,43 +223,30 @@ extern inline __declspec(noinline) float CRandom::Float()
     return (float)Int() * krRandomIntToUnit;
 }
 
-// The intrusive list links in front of each pooled sprite (CHudView::AllocSprite returns node+8).
-struct CSpriteLink
-{
-    CSpriteLink *next;
-    CSpriteLink *prev;
-};
-
-// The part of a pool record (CHudPoolRec) the lists use.
-struct CSpritePoolList
-{
-    int          _pad0;
-    CSpriteLink *head;                  // record +0x08
-};
-
 // FUNCTION: 0x000487a0
-// Unlinks a sprite from one pool's list and pushes it onto the front of another's.
+// Unlinks a sprite from one pool's list and pushes it onto the front of another's. (The pools are the 2D library's layers:
+// CHudPoolRec is a CFeHeapLayer, and each sprite stands behind its CFeBlock.)
 void CHudView::MoveSprite(CHudSprite *spr, int fromPool, int toPool)
 {
-    CSpriteLink *link = (CSpriteLink *)((char *)spr - 8);
-    CSpritePoolList *from = (CSpritePoolList *)&pools[fromPool].pad04[0];
-    CSpritePoolList *to = (CSpritePoolList *)&pools[toPool].pad04[0];
+    CFeBlock *link = (CFeBlock *)spr - 1;
+    CFeBlockList *from = &((CFeHeapLayer *)pools)[fromPool].blocks;
+    CFeBlockList *to = &((CFeHeapLayer *)pools)[toPool].blocks;
     if (link->next != NULL)
         link->next->prev = link->prev;
     if (link->prev != NULL)
         link->prev->next = link->next;
     else
-        from->head = link->next;
-    CSpriteLink *head = to->head;
+        from->used = link->next;
+    CFeBlock *head = to->used;
     if (head == NULL) {
         link->next = NULL;
         link->prev = NULL;
-        to->head = link;
+        to->used = link;
     } else {
         link->next = head;
         head->prev = link;
         link->prev = NULL;
-        to->head = link;
+        to->used = link;
     }
 }
 
@@ -269,7 +257,7 @@ static __forceinline float RandFloatInl(CRandom &r)
 }
 
 // FUNCTION: 0x00048800
-// The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
+// The flame strip: `pivot` (0..1) of the strip's size is placed at `at`.
 void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
 {
     const CVec2 off = pivot * kFlameStripSize;
@@ -297,8 +285,9 @@ static __forceinline CVec2 SubFromCentre(const CVec2 &point, const CVec2 &centre
 
 // FUNCTION: 0x000488a0 DrawBoostBarTrack
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
-// width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
-// notch is drawn again from the next row, scaled by 5 - 4 * glow about its 60% point.
+// width). `frame` is the number of segments: from 2 on the last 60 pixels are drawn from that number's own uv row, and with
+// glow > 0 (a segment just gained) they are drawn again from the next row, growing to five times their size about their 60%
+// point while they fade.
 void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x);                 // 0x48C00 (x=XMM2)
 void DrawBoostBarTrack(float glow, unsigned frame, CHudSprite *spr, float x);              // 0x488A0
 
@@ -366,7 +355,7 @@ void DrawBoostBarTrack(float glow, unsigned frame, CHudSprite *spr, float x)
     }
 }
 
-// SinCosVec (0x48680) inline, as in DrawBoostGlow's star. The whole vector is returned, z and w unset.
+// SinCosVec (0x48680) inline, as in DrawBoostMessage's star. The whole vector is returned, z and w unset.
 static __forceinline CVec4 SinCosVecInl(float a)
 {
     CVec4 r;
@@ -394,43 +383,45 @@ static __forceinline float RandReal(CRandom *r)
 
 // One row of DrawBoostBarShatter: two triangles, each turned and shifted at random. Must stay a function of its own: written out in
 // the loop, the values are read back in another order at the loop's end (0x4967B).
-static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *q, CVec2 *t, const CVec2 &org, const CVec2 &size, float level, float range,
-                                            float w40, float h3, float c, float b, float v, float vPrev, float &uv)
+static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *corners, CVec2 *uvs, const CVec2 &centre, const CVec2 &size, float level,
+                                            float spinRange, float width, float height, float grownWidth, float grownHeight, float uRight,
+                                            float uLeft, float &rowV)
 {
     // one variable for every draw: the first turn is then finished in front of the second draw
-    float f = RandReal(&rng);
-    float ra = (f - 0.5f) * range;
-    f = RandReal(&rng);
-    float rb = (f - 0.5f) * range * level;
-    ra *= level;
-    CVec4 sc = SinCosVec2Inl(ra, rb);
+    float draw = RandReal(&rng);
+    float turn1 = (draw - 0.5f) * spinRange;
+    draw = RandReal(&rng);
+    float turn2 = (draw - 0.5f) * spinRange * level;
+    turn1 *= level;
+    CVec4 sinCos = SinCosVec2Inl(turn1, turn2);
     // Each shift draws two values but uses the second for both coordinates. The first ones are never read; as locals of their own
     // (not plain calls, not one shared local) they give the sums below the game's operand order.
     float shiftX = RandReal(&rng);
-    f = RandReal(&rng);
-    CVec2 jit = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, f), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, f));
-    CVec2 at = jit + org;
-    CVec2 du(sc.y * w40, sc.x * h3);
-    CVec2 dv(-(sc.x * w40), sc.y * h3);
-    q[0] = at - (du + dv) * 0.5f;
-    q[1] = q[0] + du;
-    q[2] = q[1] + dv;
+    draw = RandReal(&rng);
+    CVec2 shift = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, draw), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, draw));
+    CVec2 at = shift + centre;
+    CVec2 across(sinCos.y * width, sinCos.x * height);
+    CVec2 down(-(sinCos.x * width), sinCos.y * height);
+    corners[0] = at - (across + down) * 0.5f;
+    corners[1] = corners[0] + across;
+    corners[2] = corners[1] + down;
+    // The second triangle grows as well.
     float shiftX2 = RandReal(&rng);
-    f = RandReal(&rng);
-    CVec2 jit2 = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, f), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, f));
-    at = jit2 + org;
-    CVec2 du2(sc.w * c, sc.z * b);
-    CVec2 dv2(-(sc.z * c), sc.w * b);
-    q[3] = at + (du2 + dv2) * 0.5f;
-    q[4] = q[3] - du2;
-    q[5] = q[4] - dv2;
-    SetPoint(t[0], vPrev, uv);
-    SetPoint(t[1], v, uv);
-    uv += 0.037760418f;
-    SetPoint(t[2], v, uv);
-    t[3] = t[2];
-    SetPoint(t[4], vPrev, uv);
-    t[5] = t[0];
+    draw = RandReal(&rng);
+    CVec2 shift2 = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, draw), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, draw));
+    at = shift2 + centre;
+    CVec2 across2(sinCos.w * grownWidth, sinCos.z * grownHeight);
+    CVec2 down2(-(sinCos.z * grownWidth), sinCos.w * grownHeight);
+    corners[3] = at + (across2 + down2) * 0.5f;
+    corners[4] = corners[3] - across2;
+    corners[5] = corners[4] - down2;
+    SetPoint(uvs[0], uLeft, rowV);
+    SetPoint(uvs[1], uRight, rowV);
+    rowV += 0.037760418f;
+    SetPoint(uvs[2], uRight, rowV);
+    uvs[3] = uvs[2];
+    SetPoint(uvs[4], uLeft, rowV);
+    uvs[5] = uvs[0];
 }
 
 // FUNCTION: 0x00048c00
@@ -445,49 +436,51 @@ void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
     rng.b = 0x2B9D6F8;
     rng.a = -0x2B9D6F9;
     CVec4 clear;
-    float run = 0.0f;
+    float columnX = 0.0f;
     CVec4 tint = kTrackColour * spr->colour;
     clear.v = _mm_setzero_ps();
-    float w4 = spr->size.x * 0.25f;
-    float w40 = w4 * kTenth;
-    float step = 0.02f;
-    float h3 = spr->size.y * 0.33333334f;
+    float pieceWidth = spr->size.x * 0.25f;
+    float columnWidth = pieceWidth * kTenth;
+    float delay = 0.02f;                // from one column to the next
+    float rowHeight = spr->size.y * 0.33333334f;
     int count = 10;
-    float cell = kPoint15;
+    float columnU = kPoint15;           // a column's width in the texture
     if (small) {
-        w4 *= 0.5f;
+        pieceWidth *= 0.5f;
         count = 5;
-        cell = 0.3f;
-        step = 0.04f;
+        columnU = 0.3f;
+        delay = 0.04f;
     }
-    CVec2 origin;
-    float v = (float)count * cell + x * krTrackTiles;
-    origin.x = (x * one) * spr->size.x + spr->pos.x + w4;
+    CVec2 origin;                       // the right end of the piece
+    float uRight = (float)count * columnU + x * krTrackTiles;
+    origin.x = (x * one) * spr->size.x + spr->pos.x + pieceWidth;
     origin.y = spr->pos.y;
     float slideY = (krEdgeSag * 0.5f) * spr->size.y;
     CVec2 pts[18];
     CVec2 uvs[18];
+    // From the right end to the left: each column starts to break a little later than the one before.
     for (int n = 0; n < count; n++) {
-        float vPrev = v - cell;
+        float uLeft = uRight - columnU;
         if (level <= 2.0f) {
             if (level < 0.0f)
                 level = 0.0f;
-            // org and uv must be set up in front of the size: the registers of all that follows depend on it
-            CVec2 org(run - w40 * 0.5f, slideY * level * level);
-            org.y += h3 * 0.5f;
-            float uv = krTrackTopV;
-            CVec2 sizeL;                // must be assigned after its declaration
-            sizeL = spr->size * level;
-            float a = level * 0.5f + 1.0f;
-            float c = a * w40;
-            float b = a * h3;
-            float range = krTriangleSpinMax * 2.0f;
-            const CVec2 &sl = sizeL;    // ONLY-MATCHING: the row reads the size through a reference
-            CVec2 *q = pts;
-            CVec2 *t = uvs;
+            // centre and rowV must be set up in front of the size: the registers of all that follows depend on it
+            CVec2 centre(columnX - columnWidth * 0.5f, slideY * level * level);
+            centre.y += rowHeight * 0.5f;
+            float rowV = krTrackTopV;
+            CVec2 scaledSize;           // must be assigned after its declaration
+            scaledSize = spr->size * level;
+            float growth = level * 0.5f + 1.0f;
+            float grownWidth = growth * columnWidth;
+            float grownHeight = growth * rowHeight;
+            float spinRange = krTriangleSpinMax * 2.0f;
+            const CVec2 &sizeRef = scaledSize;  // ONLY-MATCHING: the row reads the size through a reference
+            CVec2 *rowPts = pts;
+            CVec2 *rowUvs = uvs;
             // three rows of two triangles, each triangle turned and shifted at random
-            for (int i = 0; i < 3; i++, q += 6, t += 6, org.y += h3) {     // the step in y must stay in the header
-                BoostFlameEdgeRow(rng, q, t, org, sl, level, range, w40, h3, c, b, v, vPrev, uv);
+            for (int i = 0; i < 3; i++, rowPts += 6, rowUvs += 6, centre.y += rowHeight) {     // the step in y must stay in the header
+                BoostFlameEdgeRow(rng, rowPts, rowUvs, centre, sizeRef, level, spinRange, columnWidth, rowHeight, grownWidth, grownHeight,
+                                  uRight, uLeft, rowV);
             }
             float alpha = 1.0f - level * level * 0.25f;
             float fade = level * 2.0f;
@@ -499,13 +492,12 @@ void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
             col.w = tint.w * alpha;
             Draw2DTriangles(&col, 6, &origin, pts, uvs);
         }
-        level = level - step;
-        run = run - w40;
-        v = vPrev;
+        level = level - delay;
+        columnX = columnX - columnWidth;
+        uRight = uLeft;
     }
 }
 
-extern C2DTexture *g_boostFlameTex;     // 0x00460938
 void DrawBoostFlameBody(CHudSprite *spr, float y, float v);                                // 0x496E0
 
 // Triangle wave of period 1: 0 at whole numbers, 1 at halves.
@@ -518,8 +510,8 @@ static inline float BoostTriWave(float a)
 }
 
 // FUNCTION: 0x000496e0 DrawBoostFlameBody
-// The flame's body behind the bar: two coloured strips (top to middle and middle to bottom of kRows) along x, one row of the
-// table per ninth of the bar, until the fill's end `y` is reached. The colour is mixed from kBodyColourA to kBodyColourB by the
+// The flame's body over the bar (drawn after it, additive): two coloured strips (top to middle and middle to bottom of kRows)
+// along x, one row of the table per ninth of the bar, until the fill's end `y` is reached. The colour is mixed from kBodyColourA to kBodyColourB by the
 // row's mix plus a triangle wave of height 0.4 that moves with the time `v`. The order of the set-up statements matters.
 void DrawBoostFlameBody(CHudSprite *spr, float y, float v)
 {
@@ -533,52 +525,51 @@ void DrawBoostFlameBody(CHudSprite *spr, float y, float v)
     };
     CVec2 pts1[20], pts2[20], uvs1[20], uvs2[20];
     CVec4 cols1[20], cols2[20];
-    const float inv9 = 0.11111111f;
-    float tStep = inv9 / y;
+    const float ninth = 0.11111111f;
+    float shareStep = ninth / y;
     float overhang = krBodyLead;
     float x = -(overhang * spr->size.x);
-    float span = (overhang * 2.0f + 1.0f) * inv9;
+    float span = (overhang * 2.0f + 1.0f) * ninth;
     float step = span * spr->size.x;
-    float base = krCoreTop * spr->size.y;
-    float ly = spr->size.y * krRowLevel;
-    CVec4 cA = kBodyColourA * spr->colour;
-    int k = 0;
-    CVec4 cB = kBodyColourB * spr->colour;
+    float top = krCoreTop * spr->size.y;
+    float height = spr->size.y * krRowLevel;
+    CVec4 colourA = kBodyColourA * spr->colour;
+    int rowIndex = 0;
+    CVec4 colourB = kBodyColourB * spr->colour;
     int n = 0;
     float phase = v * krBodyWaveRate;
-    float t;
+    float share;                        // of the way to the fill's end
     do {
-        float fk = (float)k;
-        t = fk * tStep;
-        float u = t * 0.2421875f + krBodyLeftU;
-        const float *row = kRows[k];
-        float yA = row[0] * ly + base;
-        float yB = row[1] * ly + base;
-        float yC = row[2] * ly + base;
-        float w = BoostTriWave(fk * 0.25f + phase) * krBodyWaveShare;
-        CVec4 c1 = Lerp(cA, cB, row[3] * 0.6f + w);
-        CVec4 c2 = Lerp(cA, cB, row[4] * 0.6f + w);
-        CVec4 c3 = Lerp(cA, cB, row[5] * 0.6f + w);
-        SetPoint(pts1[n], x, yA);  SetPoint(uvs1[n], u, krBodyTopV);  cols1[n] = c1;
-        SetPoint(pts2[n], x, yB);  SetPoint(uvs2[n], u, 0.0625f);       cols2[n] = c2;
+        float rowNumber = (float)rowIndex;
+        share = rowNumber * shareStep;
+        float u = share * 0.2421875f + krBodyLeftU;
+        const float *row = kRows[rowIndex];
+        float yTop = row[0] * height + top;
+        float yMiddle = row[1] * height + top;
+        float yBottom = row[2] * height + top;
+        float wave = BoostTriWave(rowNumber * 0.25f + phase) * krBodyWaveShare;
+        CVec4 topColour = Lerp(colourA, colourB, row[3] * 0.6f + wave);
+        CVec4 middleColour = Lerp(colourA, colourB, row[4] * 0.6f + wave);
+        CVec4 bottomColour = Lerp(colourA, colourB, row[5] * 0.6f + wave);
+        SetPoint(pts1[n], x, yTop);     SetPoint(uvs1[n], u, krBodyTopV);     cols1[n] = topColour;
+        SetPoint(pts2[n], x, yMiddle);  SetPoint(uvs2[n], u, 0.0625f);        cols2[n] = middleColour;
         n++;
-        SetPoint(pts1[n], x, yB);  SetPoint(uvs1[n], u, 0.0625f);       cols1[n] = c2;
-        SetPoint(pts2[n], x, yC);  SetPoint(uvs2[n], u, krBodyBottomV);  cols2[n] = c3;
+        SetPoint(pts1[n], x, yMiddle);  SetPoint(uvs1[n], u, 0.0625f);        cols1[n] = middleColour;
+        SetPoint(pts2[n], x, yBottom);  SetPoint(uvs2[n], u, krBodyBottomV);  cols2[n] = bottomColour;
         n++;
         x = x + step;
-        k++;
-    } while (0.999f > t);
-    Set2DTexture(g_boostFlameTex);
+        rowIndex++;
+    } while (0.999f > share);
+    Set2DTexture(CB3HUDComponent::BoostBitsTexture());
     Draw2DColouredVerts(&spr->pos, pts1, n, uvs1, cols1);
     Draw2DColouredVerts(&spr->pos, pts2, n, uvs2, cols2);
 }
 void DrawBoostFlameTiles(float y, float v, CHudSprite *spr);                                // 0x49AD0 (spr=EDI)
 
-extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 
 // FUNCTION: 0x00049ad0 DrawBoostFlameTiles
 // Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
-// (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
+// (texture CB3HUDComponent::mapBoostFireCoreTextures[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
 // The parentheses and the order of the set-up statements must stay as they are.
 void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
@@ -613,7 +604,7 @@ void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
         uvs[0].x = u0;   uvs[0].y = 0.0f;
         rect[1].x = x;   rect[1].y = yBot;
         uvs[1].x = 1.0f; uvs[1].y = 1.0f;
-        Set2DTexture(g_boostTileTex[(int)(rate * v) % 30]);
+        Set2DTexture(CB3HUDComponent::BoostFireCoreTextures()[(int)(rate * v) % 30]);
         Draw2DRects((const C2DColour *)&cols[0], &origin, rect, 1, uvs);
         if (u0 > 0.015625f) {
             rect[1].x = xa;  rect[1].y = yBot;
@@ -637,13 +628,12 @@ void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
     }
 }
 
-extern C2DTexture *g_boostSpriteTex;    // 0x004607C4
 
 // FUNCTION: 0x00049e40
 // The flickering halo over the bar: one textured rectangle at the sprite's position. `shade` is a new random byte every frame; it
 // moves the right edge a little and, with its nibbles swapped, the brightness. `alpha` (0..1) fades and widens the halo.
 // The two-statement sums must stay (in one expression the compiler factors out the 0.5), and `corners` must be declared where it is.
-void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
+void DrawBoostHalo(const CHudSprite *spr, unsigned char shade, float alpha)
 {
     CONV_STACK(alpha);
     CVec2 uvs[2];
@@ -670,12 +660,11 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     uvs[0].y = 0.0f;
     uvs[1].x = 1.0f;
     uvs[1].y = 1.0f;
-    Set2DTexture(g_boostSpriteTex);
+    Set2DTexture(CB3HUDComponent::BoostBlueFlameTexture());
     Draw2DRects((const C2DColour *)&c, &spr->pos, corners, 1, uvs);
 }
-void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y);               // 0x49FD0 (y=XMM5)
+void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y);            // 0x49FD0 (y=XMM5)
 
-extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 animated textures of the flame tongues
 
 // The 2D library's batch flush, inlined here (the game's separate copy is 0x1C69C0).
 struct C2DVertex;
@@ -709,70 +698,72 @@ static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
 
 
 // FUNCTION: 0x00049fd0
-// The tongues of flame along the bar: two triangle strips of up to five segments from the fill's end `y` back to the left,
-// repeated with a shorter length and the next texture of g_boostFlameTexTable until the length is used up.
-// v4: how far the flame has burnt in (0..1), v0: the time.
-void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y)
+// The tongues of flame along the bar: two triangle strips of up to four segments from the fill's end `y` back to the left,
+// repeated with a shorter length, each time a little slower through the textures of CB3HUDComponent::mapBoostFireEdgeTextures, until the length is used up.
+// burnt: how far the flame has burnt in (0..1).
+void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
 {
-    CONV_STACK(v4);
-    CONV_STACK(v0);
+    CONV_STACK(burnt);
+    CONV_STACK(time);
     float x = spr->size.x * (krTongueLead + krTongueX + y);
-    float inv1 = 1.0f / x;
-    float p6 = spr->size.x * krStripWidth;
-    p6 *= 0.25f;
-    float p7 = krStripWidth - krTongueOffset;
-    p7 *= spr->size.x;
-    float p2 = (krTonguesBaseY - krTongueTipTop) * spr->size.y;
-    float l1c = spr->size.y * krTonguesBaseY;
-    float l18 = (l1c + p2) * 0.5f;
-    float l10 = krTongueFrameRate;
+    float invLength = 1.0f / x;
+    float segment = spr->size.x * krStripWidth;
+    segment *= 0.25f;
+    float nextTongue = krStripWidth - krTongueOffset;
+    nextTongue *= spr->size.x;
+    float topY = (krTonguesBaseY - krTongueTipTop) * spr->size.y;
+    float baseY = spr->size.y * krTonguesBaseY;
+    float middleY = (baseY + topY) * 0.5f;
+    float frameRate = krTongueFrameRate;
     float curve0 = krBoostTonguesShortCurve - krTongueTipTop;
     float curve1 = krTongueBigArc - krTongueTipTop;
-    float curve = MixF(curve0, curve1, v4);
+    float curve = MixF(curve0, curve1, burnt);
     curve *= y;
     curve *= spr->size.y;
-    float l2c = v4 * 0.15f + 1.15f;     // exactly 0.15f and 0.05f (0x384A80, 0x3A69BC), not differences of constants
-    float l3c = v4 * 0.05f + 1.1f;
+    float topStretch = burnt * 0.15f + 1.15f;   // exactly 0.15f and 0.05f (0x384A80, 0x3A69BC), not differences of constants
+    float middleStretch = burnt * 0.05f + 1.1f;
     CVec2 at(spr->pos.x - spr->size.x * krFlameOffset, spr->pos.y);
-    float inv7 = 1.0f / p7;
+    float invNext = 1.0f / nextTongue;
     CVec2 corners[10];
     CVec2 uvs[10];
     do {
-        Set2DTextureFlushed(g_boostFlameTexTable[(int)(l10 * v0) % 41]);
+        // The tongue's upper strip: from its tips, which stand above the bar, down to its middle.
+        Set2DTextureFlushed(CB3HUDComponent::BoostFireEdgeTextures()[(int)(frameRate * time) % 41]);
         float v = 1.0f;
         float px = x;
         int n = 0;
         for (int k = 0; k < 5; k++) {
-            float s = px * inv1;
-            float top = p2 - s * s * curve;
-            float bot = l18;
+            float s = px * invLength;
+            float top = topY - s * s * curve;
+            float bot = middleY;
             if (0.125f > s) {
-                top = (top - l1c) * s * 8.0f + l1c;
-                bot = (bot - l1c) * s * 8.0f + l1c;
+                top = (top - baseY) * s * 8.0f + baseY;
+                bot = (bot - baseY) * s * 8.0f + baseY;
             }
-            SetPoint(corners[n], px * l2c, top);
+            SetPoint(corners[n], px * topStretch, top);
             SetPoint(uvs[n], v, krTongueTopV);
             n++;
-            SetPoint(corners[n], px * l3c, bot);
+            SetPoint(corners[n], px * middleStretch, bot);
             SetPoint(uvs[n], v, krTongueMiddleV);
             n++;
-            if (p6 > px) {
+            if (segment > px) {
                 if (0.0f >= px)
                     break;
-                v -= px / p6 * 0.25f;
+                v -= px / segment * 0.25f;
                 px = 0.0f;
             } else {
                 v -= 0.25f;
-                px -= p6;
+                px -= segment;
             }
         }
         Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
+        // The strip below it, from the middle down: every second corner is kept from the one above.
         px = x;
         v = 1.0f;
         n = 0;
         for (int k = 0; k < 5; k++) {
-            float s = px * inv1;
-            float yq = l1c;
+            float s = px * invLength;
+            float yq = baseY;
             if (s > 0.125f) {
                 s -= 0.125f;
                 s *= 1.14285719f;       // 8/7 (0x3B1A88 = 0x3F924925)
@@ -780,30 +771,30 @@ void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y)
                 t *= t;
                 yq = t * t;
                 yq *= yq;
-                yq *= spr->size.y - l1c;
-                yq += l1c;
+                yq *= spr->size.y - baseY;
+                yq += baseY;
             }
             SetPoint(corners[n], px, yq);
             SetPoint(uvs[n], v, krTongueBottomV);
             n += 2;
-            if (p6 > px) {
+            if (segment > px) {
                 if (0.0f >= px)
                     break;
-                v -= px / p6 * 0.25f;
+                v -= px / segment * 0.25f;
                 px = 0.0f;
             } else {
                 v -= 0.25f;
-                px -= p6;
+                px -= segment;
             }
         }
         Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
-        x = (float)(int)((x - 0.001f) * inv7) * p7;
-        l10 = l10 * krTongueRateStep;
+        // The next tongue starts further left, with its pictures at another speed.
+        x = (float)(int)((x - 0.001f) * invNext) * nextTongue;
+        frameRate = frameRate * krTongueRateStep;
     } while (x > 0.001f);
 }
 void DrawBoostFlameGlow(CHudSprite *spr, float y, float v);                                // 0x4A470
 
-extern C2DTexture *g_boostGlowTex[20];  // 0x00460770 animated glow textures
 
 static __forceinline void PutPair(CVec2 &d, float x, float y) { d.x = x; d.y = y; }
 // FUNCTION: 0x0004a470 DrawBoostFlameGlow
@@ -863,49 +854,10 @@ void DrawBoostFlameGlow(CHudSprite *spr, float y, float v)
     PutPair(uvs[n - 1], uEnd, 1.0f);
     cols[n - 2] = clear;
     cols[n - 1] = clear;
-    Set2DTexture(g_boostGlowTex[(int)(v * krGlowFrameRate) % 20]);
+    Set2DTexture(CB3HUDComponent::BoostFireOverTextures()[(int)(v * krGlowFrameRate) % 20]);
     Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }
-void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small);   // 0x4A740
-
-// The font's layout, a copy of CFont / CFontGlyph in include/render/eatrax.h: hud/hudwidget.h, included here, has a second,
-// partial CFont.
-struct SMvpGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct SMvpFont
-{
-    int          m_pad00;
-    C2DTexture  *texture;               // 0x04
-    CVec2        texSize;               // 0x08
-    char         pad10[0x1C - 0x10];
-    SMvpGlyph   *last;                  // 0x1C
-    SMvpGlyph   *buckets[128];          // 0x20
-    const SMvpGlyph *Find(unsigned short c) const
-    {
-        const SMvpGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
-#define MVP_FONT ((SMvpFont *)g_graphicsManager.m_font)
-
-// (b - a) * t + a per component (the game's subps/mulps/addps lerp).
-static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
-{
-    CVec4 r;
-    r.x = (b.x - a.x) * t + a.x;
-    r.y = (b.y - a.y) * t + a.y;
-    r.z = (b.z - a.z) * t + a.z;
-    r.w = (b.w - a.w) * t + a.w;
-    return r;
-}
+void DrawBoostFlameParticles(const CBoostParticleLook *look, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small);   // 0x4A740
 
 // Lerp in assembly with its operands named directly, for DrawBoostFlameParticles: the game reads the first one straight from the
 // parameter.
@@ -956,24 +908,22 @@ static __forceinline void ScaleBy(CVec2 &v, float s)
 
 // FUNCTION: 0x0004a740 DrawBoostFlameParticles
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
-// ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
-// the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
-// params[13] of the life and b -> c over the rest. params: colours a/b/c at +0/+0x10/+0x20, life +0x30,
-// the peak fraction +0x34, sizes a/b/c +0x38/+0x3C/+0x40, gravity +0x44. Particle: spin +0x14, scale +0x18,
-// alpha +0x1C.
-void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
+// ballistic position (place + speed * age, plus gravity / 2 * age^2 in y), in sizes of the sprite (x halved for
+// the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go from the look's first to its middle
+// value until the peak and on to the last one over the rest of the life.
+void DrawBoostFlameParticles(const CBoostParticleLook *look, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
 {
-    float life = params[12];
-    float peak = params[13] * life;
+    float life = look->life;
+    float peak = look->peak * life;
     float inv1 = 1.0f / peak;
     float inv2 = 1.0f / (life - peak);
-    float grav = params[17] * 0.5f;
+    float grav = look->gravity * 0.5f;
     float oldest = now - life;
     // All four sizes first (pixels / 360 and / 28), then each scaled in place by the sprite's size: the order must stay.
-    CVec2 baseA(params[14] * 0.0027777778f, params[14] * 0.035714287f);
-    CVec2 deltaA((params[15] - params[14]) * 0.0027777778f, (params[15] - params[14]) * 0.035714287f);
-    CVec2 baseC(params[16] * 0.0027777778f, params[16] * 0.035714287f);
-    CVec2 deltaC((params[15] - params[16]) * 0.0027777778f, (params[15] - params[16]) * 0.035714287f);
+    CVec2 baseA(look->firstSize * 0.0027777778f, look->firstSize * 0.035714287f);
+    CVec2 deltaA((look->middleSize - look->firstSize) * 0.0027777778f, (look->middleSize - look->firstSize) * 0.035714287f);
+    CVec2 baseC(look->lastSize * 0.0027777778f, look->lastSize * 0.035714287f);
+    CVec2 deltaC((look->middleSize - look->lastSize) * 0.0027777778f, (look->middleSize - look->lastSize) * 0.035714287f);
     ScaleBy(baseA, spr->size);
     ScaleBy(deltaA, spr->size);
     ScaleBy(baseC, spr->size);
@@ -986,37 +936,37 @@ void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostF
         // Must be p[i] at each use: a reference to the particle changes the operand order of the sizes above.
         if (p[i].time > oldest && now > p[i].time) {
             float age = now - p[i].time;
-            CVec2 pos = *(const CVec2 *)&p[i].pos[0] + *(const CVec2 *)&p[i].pos[2] * age;
+            CVec2 pos = p[i].place + p[i].speed * age;
             pos.y = pos.y + age * age * grav;
             CVec2 centre(pos.x * size.x, pos.y * size.y);
-            float ang = p[i]._pad14[0] * age;
+            float ang = p[i].spin * age;
             CVec4 col;
             CVec2 half;
             if (age < peak) {
                 age *= inv1;                    // 0..1 from here on (scaled in place, 0x4A9DC)
                 half = baseA + deltaA * age;
-                col = LerpDirect(*(const CVec4 *)&params[0], *(const CVec4 *)&params[4], age);
+                col = LerpDirect(look->first, look->middle, age);
             } else {
-                float v = (life - age) * inv2;
-                half = baseC + deltaC * v;
-                col = LerpDirect(*(const CVec4 *)&params[8], *(const CVec4 *)&params[4], v);
+                float left = (life - age) * inv2;   // 1..0 from the peak to the end of the life
+                half = baseC + deltaC * left;
+                col = LerpDirect(look->last, look->middle, left);
             }
-            col.w *= p[i]._pad14[2];
-            // a and b: the two half axes of the turned quad. Each corner's texture point must stand right behind the corner.
+            col.w *= p[i].alpha;
+            // The two half diagonals of the turned quad. Each corner's texture point must stand right behind the corner.
             CVec2 pts[4];
             CVec2 uvs[4];
-            CVec4 r = SinCosVecInl(ang) * p[i]._pad14[1];
-            CVec2 a(CosOf(r), SinOf(r));
-            CVec2 b(0.0f - SinOf(r), CosOf(r));
-            ScaleBy(a, half);
-            ScaleBy(b, half);
-            pts[0] = a + centre;
+            CVec4 turn = SinCosVecInl(ang) * p[i].scale;
+            CVec2 diagA(CosOf(turn), SinOf(turn));
+            CVec2 diagB(0.0f - SinOf(turn), CosOf(turn));
+            ScaleBy(diagA, half);
+            ScaleBy(diagB, half);
+            pts[0] = diagA + centre;
             SetPoint(uvs[0], 0.0078125f, 0.001953125f);
-            pts[1] = b + centre;
+            pts[1] = diagB + centre;
             SetPoint(uvs[1], 0.4921875f, 0.001953125f);
-            pts[2] = centre - b;
+            pts[2] = centre - diagB;
             SetPoint(uvs[2], 0.0078125f, krSparkBottomV);
-            pts[3] = centre - a;
+            pts[3] = centre - diagA;
             SetPoint(uvs[3], 0.4921875f, krSparkBottomV);
             Draw2DTexturedStrip(&col, (const CVec2 *)spr, pts, 4, uvs);
         }
@@ -1028,7 +978,7 @@ void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostF
 // FUNCTION: 0x0004ae40
 // Draw callback of the bar's sprite (ctx = &spr->u, which holds the CBoostFlames pointer): the segment track, then with boost in
 // the bar the flame over it. While a segment is being gained (mode 2) it slides in from the right and flashes; one that is being
-// lost (mode 1) blinks, then shatters and burns away. In a replay an empty bar is not drawn.
+// lost (mode 1) blinks, then shatters and burns away. In a crash event an empty bar is not drawn.
 void DrawBoostFlames(CHudSprite *spr, void *ctx)
 {
     CBoostFlames *f = *(CBoostFlames * *) ctx;
@@ -1049,10 +999,10 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         y *= 0.5f;
         unit = 0.125f;
     }
-    Set2DTexture(g_boostFlameTex);
-    Set2DStateA(1);
+    Set2DTexture(CB3HUDComponent::BoostBitsTexture());
+    Set2DTextureAddress(1);
     switch (flags[2]) {
-    case 2 :
+    case BOOSTCUE_GAINED :
         {
             CVec2 corners[2];
             CVec2 uvs[2];
@@ -1074,7 +1024,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
             }
             break;
         }
-    case 1 :
+    case BOOSTCUE_LOST :
         {
             float level = f->m_cueTime;
             if (level < 2.2f) {
@@ -1086,18 +1036,18 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
                     }
                 } else {
                     DrawBoostBarShatter(spr, level, small, x);
-                    DrawBoostFlameParticles(&kBurstSmoke.first.x, spr, f->back, 20, f->m_cueTime, small);
+                    DrawBoostFlameParticles(&kBurstSmoke, spr, f->back, 20, f->m_cueTime, small);
                 }
             }
             break;
         }
     }
     DrawBoostBarTrack(glow, frame, spr, x);
-    Set2DStateA(0);
+    Set2DTextureAddress(0);
     Set2DMode(1);
-    DrawBoostFlameParticles(&kFlameSparks.first.x, spr, f->front, 20, f->m_clock, small);
-    if (0.0f < f->m_shade) {
-        DrawBoostSprite(spr, flags[1], f->m_shade);
+    DrawBoostFlameParticles(&kFlameSparks, spr, f->front, 20, f->m_clock, small);
+    if (0.0f < f->m_halo) {
+        DrawBoostHalo(spr, flags[1], f->m_halo);
     }
     if (0.0f < y) {
         if (y < unit) {
@@ -1105,17 +1055,17 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         }
         DrawBoostFlameBody(spr, y, f->m_clock);
         DrawBoostFlameTiles(y, f->m_clock, spr);
-        DrawBoostFlameTongues(spr, f->m_glow, f->m_clock, y);
+        DrawBoostFlameTongues(spr, f->m_burnIn, f->m_clock, y);
         DrawBoostFlameGlow(spr, y, f->m_clock);
     }
     Set2DMode(0);
 }
 
 // FUNCTION: 0x0004b1c0
-// The sprite of a pop-up message, untinted. `flames` is really the message (SBoostMsg) that DrawBoostGlow gets as its context.
-void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
+// The sprite of a pop-up message, untinted. DrawBoostMessage gets the message as its context.
+void CBoostSprite::InitMessage(const CVec2 &at, const CVec2 &pivot, SBoostMsg *msg)
 {
-    *(CBoostFlames **)&u = flames;
+    *(SBoostMsg **)&u = msg;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -1124,23 +1074,22 @@ void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *f
     pos = at - pivot * kMessageSize;
     size = kMessageSize;
     colour = white;
-    draw = DrawBoostGlow;
+    draw = DrawBoostMessage;
 }
 
-extern C2DTexture *g_boostPipTex;       // 0x00460940 the pips (left half) and the star (right half)
 
-// FUNCTION: 0x0004b280 BoostGlowLayout
+// FUNCTION: 0x0004b280 BoostMessageLayout
 // Lays out the text of a pop-up message as glyph rectangles (two corners and two UVs each) in g_2dCorners / g_2dUVs, starting at
 // `pos`, the font scaled by 26 * scale; returns the number of rectangles.
-int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
+int BoostMessageLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
 {
-    const unsigned short *text = (const unsigned short *)(*msg)->_pad04;
+    const unsigned short *text = (*msg)->text;
     unsigned short ch = *text;
-    SMvpFont *font = MVP_FONT;
+    CFont *font = g_graphicsManager.m_font;
     CVec2 *corners = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int quadCount = 0;
-    const SMvpGlyph *glyph = font->Find(ch);
+    const CFontGlyph *glyph = font->Find(ch);
     CVec2 texSize = font->texSize;
     CVec2 fontScale = *scale * texSize * 26.0f;
     CVec2 cursor = *pos - CVec2(glyph->offset.x * fontScale.x, 0.0f);
@@ -1166,7 +1115,7 @@ static __forceinline CVec2 Negate(const CVec2 &a)
     return CVec2(0.0f - a.x, 0.0f - a.y);
 }
 
-// Small changes of a vector. They must go through functions: written out, the operands of the sums and products in DrawBoostGlow
+// Small changes of a vector. They must go through functions: written out, the operands of the sums and products in DrawBoostMessage
 // come in another order.
 static __forceinline void FlipX(CVec2 &v)
 {
@@ -1177,13 +1126,13 @@ static __forceinline void AddX(CVec2 &v, float dx)
     v.x += dx;
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow
+// FUNCTION: 0x0004b4d0 DrawBoostMessage
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
-// as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
+// as a 4-point strip; the shade runs over the whole text, from the HUD text colour (pale yellow) to full yellow. Then, with a level > 0,
 // one pip per level after the text (the last one scaled by pipScale) and, while starFade > 0, a star spinning at angle
 // starAngle after the pips (alpha * starFade).
-void DrawBoostGlow(CHudSprite *spr, void *ctx)
+void DrawBoostMessage(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
     CVec2 scale = CVec2(kInvTextArea.x, kInvTextArea.y) * spr->size;
@@ -1192,8 +1141,8 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         CVec2 zero(0.0f, 0.0f);
         // Entry 0 of hud/signstyle.h's table: colour, offset, spread. Must be read as eight floats, not through the members.
         const float *style = &g_signStyle[0].colour.x;
-        CVec2 off = scale * *(const CVec2 *)&style[4];
-        CVec2 sprd = *(const CVec2 *)&style[6] * scale;
+        CVec2 offset = scale * *(const CVec2 *)&style[4];
+        CVec2 spread = *(const CVec2 *)&style[6] * scale;
         {
             CVec4 shadow = *(const CVec4 *)style;
             CVec4 black;
@@ -1202,52 +1151,54 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             black.z = 0.0f;
             black.w = spr->colour.w * spr->colour.w;
             shadow.w = shadow.w * black.w;
-            Set2DTexture((C2DTexture *)MVP_FONT->texture);
-            n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
-            // four shadow copies at off +- sprd, then four black ones at +- sprd (sprd.x flipped after each pass)
-            int k = 2;
+            Set2DTexture((C2DTexture *)g_graphicsManager.m_font->texture);
+            n = BoostMessageLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
+            // four shadow copies at offset +- spread, then four black ones at +- spread (spread.x flipped after each pass)
+            int passes = 2;
             do {
-                CVec2 o1 = off + sprd;
-                Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
-                CVec2 o2 = off - sprd;
-                Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
-                FlipX(sprd);
-            } while (--k);
-            k = 2;
+                CVec2 plus = offset + spread;
+                Draw2DRects((const C2DColour *)&shadow, &plus, g_2dCorners, n, g_2dUVs);
+                CVec2 minus = offset - spread;
+                Draw2DRects((const C2DColour *)&shadow, &minus, g_2dCorners, n, g_2dUVs);
+                FlipX(spread);
+            } while (--passes);
+            passes = 2;
             do {
-                Draw2DRects((const C2DColour *)&black, &sprd, g_2dCorners, n, g_2dUVs);
-                CVec2 o3;
-                o3 = Negate(sprd);
-                Draw2DRects((const C2DColour *)&black, &o3, g_2dCorners, n, g_2dUVs);
-                FlipX(sprd);
-            } while (--k);
+                Draw2DRects((const C2DColour *)&black, &spread, g_2dCorners, n, g_2dUVs);
+                CVec2 opposite;
+                opposite = Negate(spread);
+                Draw2DRects((const C2DColour *)&black, &opposite, g_2dCorners, n, g_2dUVs);
+                FlipX(spread);
+            } while (--passes);
         }
+        // The text itself, a strip of four corners for each glyph. cHi is the colour of its left end, cLo that of the right end;
+        // these two names must stay, others exchange their places on the stack.
         {
             CVec4 cHi = spr->colour * g_hudManager.textColour;
-            CVec4 cLo = spr->colour * g_hudManager.colourLo;
-            float x0 = g_2dCorners[0].x;
-            float span = g_2dCorners[2 * n - 1].x - x0;
-            float xs = x0 - span * 0.001f;
-            float inv = 1.0f / (span + 0.002f);
-            const CVec2 *c = g_2dCorners;
-            const CVec2 *u = g_2dUVs;
+            CVec4 cLo = spr->colour * g_hudManager.yellow;
+            float left = g_2dCorners[0].x;
+            float span = g_2dCorners[2 * n - 1].x - left;
+            float shadeStart = left - span * 0.001f;
+            float invSpan = 1.0f / (span + 0.002f);
+            const CVec2 *corner = g_2dCorners;
+            const CVec2 *uv = g_2dUVs;
             CVec2 pts[4];
             CVec4 cols[4];
             CVec2 uvs[4];
             for (int i = 0; i < n; i++) {
-                pts[0] = *c++;
-                pts[3] = *c++;
+                pts[0] = *corner++;
+                pts[3] = *corner++;
                 SetPoint(pts[1], pts[3].x, pts[0].y);
-                uvs[0] = *u++;
+                uvs[0] = *uv++;
                 SetPoint(pts[2], pts[0].x, pts[3].y);
-                uvs[3] = *u++;
+                uvs[3] = *uv++;
                 SetPoint(uvs[1], uvs[3].x, uvs[0].y);
                 SetPoint(uvs[2], uvs[0].x, uvs[3].y);
-                float t0 = (pts[0].x - xs) * inv;
-                cols[0] = Lerp(cHi, cLo, t0);
+                float leftShare = (pts[0].x - shadeStart) * invSpan;
+                cols[0] = Lerp(cHi, cLo, leftShare);
                 cols[2] = cols[0];
-                float t1 = (pts[3].x - xs) * inv;
-                cols[1] = Lerp(cHi, cLo, t1);
+                float rightShare = (pts[3].x - shadeStart) * invSpan;
+                cols[1] = Lerp(cHi, cLo, rightShare);
                 cols[3] = cols[1];
                 Draw2DColouredVerts(&zero, pts, 4, uvs, cols);
             }
@@ -1260,44 +1211,45 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         CVec2 pip(krPipsExtentX * 0.5f + krPipGapX, krPipBoxHeight * 0.5f);
         ScaleBy(pip, scale);
         AddX(pip, last->x - spr->pos.x);
-        CVec2 h(krPipsExtentX * 0.5f, krPipBoxHeight * 0.5f);
-        h.x *= scale.x;
-        h.y *= scale.y;
+        CVec2 halfSize(krPipsExtentX * 0.5f, krPipBoxHeight * 0.5f);
+        halfSize.x *= scale.x;
+        halfSize.y *= scale.y;
         step *= scale.x;
         CVec4 col;
         col.v = spr->colour.v;
-        Set2DTextureFlushed(g_boostPipTex);
-        char lv = msg->level;
-        if (lv > 0) {
-            CVec2 *cp = &g_2dCorners[4];
-            CVec2 *up = &g_2dUVs[4];
-            CVec2 p = h;                    // must stand behind both pointers
+        Set2DTextureFlushed(CB3HUDComponent::BoostStarsTexture());
+        // The pips' corners go behind the four of the star; `pip` is then the place after the last one.
+        char pipsLeft = msg->level;
+        if (pipsLeft > 0) {
+            CVec2 *corner = &g_2dCorners[4];
+            CVec2 *uv = &g_2dUVs[4];
+            CVec2 half = halfSize;          // must stand behind both pointers
             do {
-                lv--;
-                if (lv == 0)
-                    ScaleBy(p, msg->pipScale);
-                SetPoint(*up, 0.0078125f, 0.015625f);
-                *cp = pip - p;
-                up++;
-                cp++;
-                SetPoint(*up, krPipRightU, krPipBottomV);
-                *cp = p + pip;
-                up++;
+                pipsLeft--;
+                if (pipsLeft == 0)
+                    ScaleBy(half, msg->pipScale);
+                SetPoint(*uv, 0.0078125f, 0.015625f);
+                *corner = pip - half;
+                uv++;
+                corner++;
+                SetPoint(*uv, krPipRightU, krPipBottomV);
+                *corner = half + pip;
+                uv++;
                 AddX(pip, step);
-                cp++;
-            } while (lv != 0);
+                corner++;
+            } while (pipsLeft != 0);
         }
         if (msg->starFade > 0.0f) {
-            CVec4 sc = SinCosVecInl(msg->starAngle);
+            CVec4 sinCos = SinCosVecInl(msg->starAngle);
             // Both pairs first, then the scaling: the order must stay.
-            CVec2 c0(sc.x, sc.y);
-            CVec2 c1(sc.y, 0.0f - sc.x);
-            ScaleBy(c0, h);
-            ScaleBy(c1, h);
-            g_2dCorners[0] = c0;
-            g_2dCorners[1] = c1;
-            g_2dCorners[2] = Negate(c1);
-            g_2dCorners[3] = Negate(c0);
+            CVec2 corner0(sinCos.x, sinCos.y);
+            CVec2 corner1(sinCos.y, 0.0f - sinCos.x);
+            ScaleBy(corner0, halfSize);
+            ScaleBy(corner1, halfSize);
+            g_2dCorners[0] = corner0;
+            g_2dCorners[1] = corner1;
+            g_2dCorners[2] = Negate(corner1);
+            g_2dCorners[3] = Negate(corner0);
             SetPoint(g_2dUVs[0], 0.5078125f, 0.015625f);
             SetPoint(g_2dUVs[1], 0.9921875f, 0.015625f);
             SetPoint(g_2dUVs[2], 0.5078125f, krPipBottomV);
@@ -1325,28 +1277,28 @@ void CBoostFlames::Reset()
     m_clock = 0.0f;
     m_barLength = 0.0f;
     m_fill = 0.0f;
-    m_shade = 0.0f;
-    m_glow = 0.0f;
+    m_halo = 0.0f;
+    m_burnIn = 0.0f;
     m_cueTime = 0.0f;
     m_barState[0] = false;
     m_barState[1] = false;
     m_barState[2] = false;
     m_small = false;
     m_lastEarned = 0.0f;
-    m_time = 0.0f;
+    m_dueParticles = 0.0f;
     m_level = 0.0f;
     m_frontIndex = 0;
-    m_52c = 0;
+    m_backIndex = 0;
 }
 
-// One pop-up message slot at construction: its text string, no glow sprite, not linked, no level yet.
+// One pop-up message slot at construction: its text string, no sprite, not linked, no level yet.
 static __forceinline void InitBoostMsg(SBoostMsg *m, int textIndex)
 {
-    int text = (int)g_textBank->strings[textIndex];
+    const unsigned short *text = g_textBank->strings[textIndex];
     m->level = -1;
     m->spr = 0;
     m->next = 0;
-    m->_pad04 = text;
+    m->text = text;
     m->pipScale = 1.0f;
     m->starAngle = 0.0f;
     m->starFade = 0.0f;
@@ -1355,8 +1307,8 @@ static __forceinline void InitBoostMsg(SBoostMsg *m, int textIndex)
 // The same for messages 0 and 1, whose stores come in another order in the game.
 static __forceinline void InitBoostMsg0(SBoostMsg *m, int textIndex)
 {
-    int text = (int)g_textBank->strings[textIndex];
-    m->_pad04 = text;
+    const unsigned short *text = g_textBank->strings[textIndex];
+    m->text = text;
     m->spr = 0;
     m->next = 0;
     m->pipScale = 1.0f;
@@ -1366,9 +1318,9 @@ static __forceinline void InitBoostMsg0(SBoostMsg *m, int textIndex)
 }
 static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 {
-    int text = (int)g_textBank->strings[textIndex];
+    const unsigned short *text = g_textBank->strings[textIndex];
     m->spr = 0;
-    m->_pad04 = text;
+    m->text = text;
     m->next = 0;
     m->level = -1;
     m->pipScale = 1.0f;
@@ -1377,18 +1329,19 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 }
 
 // FUNCTION: 0x0004bfc0 ?Init@CB3HUDBoostBar@@QAE_NHHH_N0PAVCB3HUDComponent@@@Z
-// Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots and the slide root. Returns true.
+// Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots (ONCOMING, DRIFT, NEAR MISS, AIR,
+// TAILGATING, GRINDING, RUBBING) and the slide root. Returns true.
 // The seed must be stored through a pointer and `layer` read in a statement of its own: the order of the stores depends on both.
-bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
+bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool showMessages, bool small, CB3HUDComponent *partner)
 {
     CB3HUDComponent::Init(2, player, 9, 1, anchor, flags);
-    if (m_owner->layoutMode == 2) {
+    if (m_owner->numViews == 2) {     // two players share the screen
         CVec2 scale(0.75f, 0.75f);
         m_root->size = scale;
     }
     AdjustScalingForSplitScreen();
     CHudView *view = &m_owner->players[m_player].view;
-    m_glow = glow;
+    m_showMessages = showMessages;
     m_ref = &g_raceState.racerPool[player].progress;
     m_flamePool = m_poolId + 1;
     m_flame = view->AllocSprite(m_flamePool, m_root);
@@ -1402,7 +1355,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     ((CBoostSprite *)m_flame)->InitFlame(pos, pivot, white, &m_flames);
     m_flames.Reset();
     m_flames.m_barLength = ((float)m_ref->boostBar.m_level + 1.0f) * 0.25f;
-    m_flames.m_small = b2;
+    m_flames.m_small = small;
     CRandom *r = &m_rng;
     r->b = 0x02B9D6F8;
     r->a = 0xFD462907;
@@ -1415,13 +1368,13 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     m_569 = false;
     m_lastLevel = false;
     m_baseY = m_flame->size.y * 0.5f + m_flame->pos.y;
-    InitBoostMsg0(&m_msgs[0], 0x83C);
-    InitBoostMsg1(&m_msgs[1], 0x83D);
-    InitBoostMsg(&m_msgs[2], 0x83E);
-    InitBoostMsg(&m_msgs[3], 0x83B);
-    InitBoostMsg(&m_msgs[4], 0x83F);
-    InitBoostMsg(&m_msgs[5], 0x840);
-    InitBoostMsg(&m_msgs[6], 0x841);
+    InitBoostMsg0(&m_msgs[BOOSTMSG_ONCOMING], TEXT_BOOST_ONCOMING);
+    InitBoostMsg1(&m_msgs[BOOSTMSG_DRIFT], TEXT_BOOST_DRIFT);
+    InitBoostMsg(&m_msgs[BOOSTMSG_NEAR_MISS], TEXT_BOOST_NEAR_MISS);
+    InitBoostMsg(&m_msgs[BOOSTMSG_AIR], TEXT_BOOST_AIR);
+    InitBoostMsg(&m_msgs[BOOSTMSG_TAILGATING], TEXT_BOOST_TAILGATING);
+    InitBoostMsg(&m_msgs[BOOSTMSG_GRINDING], TEXT_BOOST_GRINDING);
+    InitBoostMsg(&m_msgs[BOOSTMSG_RUBBING], TEXT_BOOST_RUBBING);
     m_msgList = 0;
     m_partner = partner;
     m_slidePos = m_root->pos;
@@ -1430,7 +1383,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     white2.y = 1.0f;
     white2.z = 1.0f;
     white2.w = 1.0f;
-    CGt2dFrame *layer = (CGt2dFrame *)m_owner->players[m_player].view.layer;
+    CGt2dFrame *layer = (CGt2dFrame *)m_owner->players[m_player].view.root;
     m_partnerRoot = (CHudSprite *)layer->AddChildAt(&m_slidePos, &m_root->size, &white2);
     m_slideTime = -1.0f;
     m_full = true;
@@ -1483,9 +1436,10 @@ static __forceinline float LerpRange(float a, float b, float t)
 }
 
 // FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z
-// One frame of the bar: its length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
-// lost, a burst of 20 back particles; 2: a segment gained) with its sounds and the gain shake, the fill, the shade and
-// glow levels, the front particles while the bar fills (16 per second), and the flame sprite's slide.
+// One frame of the bar: its length (segments = boost level + 1, in quarters), the level-change mode +0x53A (1: a segment
+// lost, a burst of 20 back particles; 2: a segment gained) with its sounds and the gain shake, the fill, the strength of the
+// halo (m_halo) and of the flame (m_burnIn), the front particles while the bar fills or the car boosts (16 per second), and
+// the flame sprite's slide.
 // The statement order matters in many places, and `m_cueTime = -0.5f` must stand in both branches.
 void CB3HUDBoostBar::Animate(float dt)
 {
@@ -1515,7 +1469,7 @@ void CB3HUDBoostBar::Animate(float dt)
     if (level != prev) {
         if (level < prev) {
             m_flames.m_cueTime = -0.5f;
-            flags[2] = 1;
+            flags[2] = BOOSTCUE_LOST;
             float t = 0.5f;
             float vx = krLossEarlyDriftX;
             float vxStep = (krBurstMinRateX - krLossEarlyDriftX) * 0.05f;
@@ -1523,19 +1477,19 @@ void CB3HUDBoostBar::Animate(float dt)
             for (int k = 0; k < 20; k++) {
                 CBoostFlameParticle *p = &m_flames.back[k];
                 p->time = t;
-                SetPair(p->pos, len, 0.5f);
-                SetPair(p->pos + 2, vx, vy);
+                SetPair(&p->place.x, len, 0.5f);
+                SetPair(&p->speed.x, vx, vy);
                 float spin = RandUnitInt(m_rng);
                 spin *= -15.707964f;
-                p->_pad14[1] = 1.0f - (float)k * 0.025f;
-                p->_pad14[2] = 1.0f;
-                p->_pad14[0] = spin;
+                p->scale = 1.0f - (float)k * 0.025f;
+                p->alpha = 1.0f;
+                p->spin = spin;
                 t += 0.0495f;
                 vx += vxStep;
             }
         } else {
             m_flames.m_cueTime = -0.5f;
-            flags[2] = 2;
+            flags[2] = BOOSTCUE_GAINED;
         }
     }
     bool full = m_full;
@@ -1545,8 +1499,8 @@ void CB3HUDBoostBar::Animate(float dt)
         float prev = m_flames.m_cueTime;
         m_flames.m_cueTime = dt + m_flames.m_cueTime;
         float t = m_flames.m_cueTime;
-        switch (mode) {                 // must be a switch with case 2 first (0x4CC43)
-        case 2:
+        switch (mode) {                 // must be a switch with this case first (0x4CC43)
+        case BOOSTCUE_GAINED:
             if (t > krGainShakeStart) {
                 if (prev <= krGainShakeStart)
                     g_sfx.PlayBoostGain();
@@ -1558,19 +1512,20 @@ void CB3HUDBoostBar::Animate(float dt)
                 }
             }
             break;
-        case 1:
+        case BOOSTCUE_LOST:
             if (prev <= 0.0f && m_flames.m_cueTime > 0.0f)
                 g_sfx.PlayBoostLoss();
             break;
         }
     }
     flags[0] = g_game.IsCrashMode() ? 0 : level;
-    // The fill runs up to its new place and drops at once; `rising` while it still runs.
+    // The fill runs up to its new place and drops at once; `rising` while it still runs. Less boost than the player can start with
+    // (m_minFill) shows as an empty bar, unless he is boosting.
     const CRaceProgress *prog = m_ref;
     if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
         float target = m_flames.m_barLength * (prog->boostBar.m_fill * invMax);
         if (target > m_flames.m_fill) {
-            if (flags[2] != 2 || 1.2f < m_flames.m_cueTime) {
+            if (flags[2] != BOOSTCUE_GAINED || 1.2f < m_flames.m_cueTime) {
                 if (target - m_flames.m_fill > 0.025f)
                     rising = true;
                 m_flames.m_fill = krBarFillSpeed * dt + m_flames.m_fill;
@@ -1584,45 +1539,45 @@ void CB3HUDBoostBar::Animate(float dt)
         m_flames.m_fill = 0.0f;
     }
     if (prog->boostBar.m_boosting || rising) {
-        m_flames.m_glow = dt * krBurnInRate + m_flames.m_glow;
-        if (1.0f < m_flames.m_glow)
-            m_flames.m_glow = 1.0f;
-        m_flames.m_time = dt * krSparkRate + m_flames.m_time;
-        if (1.0f <= m_flames.m_time) {
+        m_flames.m_burnIn = dt * krBurnInRate + m_flames.m_burnIn;
+        if (1.0f < m_flames.m_burnIn)
+            m_flames.m_burnIn = 1.0f;
+        m_flames.m_dueParticles = dt * krSparkRate + m_flames.m_dueParticles;
+        if (1.0f <= m_flames.m_dueParticles) {
             do {
                 CBoostFlameParticle *p = &m_flames.front[m_flames.m_frontIndex];
                 p->time = m_flames.m_clock;
                 unsigned yBits = RandStep(m_rng);
-                p->pos[0] = MaxF(m_flames.m_fill - 0.05f, 0.0f);
-                p->pos[1] = (float)yBits * krRandomIntToUnit * 0.5f;
-                float y = p->pos[1];
+                p->place.x = MaxF(m_flames.m_fill - 0.05f, 0.0f);
+                p->place.y = (float)yBits * krRandomIntToUnit * 0.5f;
+                float y = p->place.y;
                 unsigned xBits = RandStep(m_rng);
                 float r = (float)xBits * krRandomIntToUnit;
-                p->pos[2] = LerpRange(krSparkMinRateX, krSparkMaxRateX, r);
-                p->pos[3] = LerpF(krSparkFirstRise, krSparksLowerRise, y);
+                p->speed.x = LerpRange(krSparkMinRateX, krSparkMaxRateX, r);
+                p->speed.y = LerpF(krSparkFirstRise, krSparksLowerRise, y);
                 float spin = RandUnit(m_rng);
-                p->_pad14[1] = 1.0f;
-                p->_pad14[2] = 1.0f;
-                p->_pad14[0] = spin * -31.415928f;
+                p->scale = 1.0f;
+                p->alpha = 1.0f;
+                p->spin = spin * -31.415928f;
                 if (++m_flames.m_frontIndex == 20)
                     m_flames.m_frontIndex = 0;
-                m_flames.m_time -= 1.0f;
-            } while (1.0f <= m_flames.m_time);
+                m_flames.m_dueParticles -= 1.0f;
+            } while (1.0f <= m_flames.m_dueParticles);
         }
     } else {
         m_flame->pos = m_flamePos;
-        m_flames.m_glow = m_flames.m_glow - dt * 2.0f;
-        if (m_flames.m_glow < 0.0f)
-            m_flames.m_glow = 0.0f;
+        m_flames.m_burnIn = m_flames.m_burnIn - dt * 2.0f;
+        if (m_flames.m_burnIn < 0.0f)
+            m_flames.m_burnIn = 0.0f;
     }
     if (rising || m_ref->boostBar.m_earned > m_flames.m_lastEarned) {
-        m_flames.m_shade = dt * krHaloFadeInRate + m_flames.m_shade;
-        if (1.0f < m_flames.m_shade)
-            m_flames.m_shade = 1.0f;
+        m_flames.m_halo = dt * krHaloFadeInRate + m_flames.m_halo;
+        if (1.0f < m_flames.m_halo)
+            m_flames.m_halo = 1.0f;
     } else {
-        m_flames.m_shade = m_flames.m_shade - dt * krHaloFadeOutRate;
-        if (m_flames.m_shade < 0.0f)
-            m_flames.m_shade = 0.0f;
+        m_flames.m_halo = m_flames.m_halo - dt * krHaloFadeOutRate;
+        if (m_flames.m_halo < 0.0f)
+            m_flames.m_halo = 0.0f;
     }
     m_flames.m_lastEarned = m_ref->boostBar.m_earned;
     m_flame->pos = m_flamePos + CVec2(shake.x, 0.0f);
@@ -1630,19 +1585,20 @@ void CB3HUDBoostBar::Animate(float dt)
 
 extern float g_nearMissChainTime;           // 0x003F73D0 (5.0)
 
-// InitGlow must be called through this wrapper: called directly from a function with vector locals it gets fewer of its
+// InitMessage must be called through this wrapper: called directly from a function with vector locals it gets fewer of its
 // parameters in registers.
-static __forceinline void BoostMsgInitGlowW(CBoostSprite *spr, const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
+static __forceinline void BoostMsgInitGlowW(CBoostSprite *spr, const CVec2 &at, const CVec2 &pivot, SBoostMsg *msg)
 {
-    spr->InitGlow(at, pivot, flames);
+    spr->InitMessage(at, pivot, msg);
 }
 
-// FUNCTION: 0x0004d130 ?UpdateBoostMessage@CB3HUDBoostBar@@QAE_NHPBUSBoostMsgSrc@@MM@Z
-// Advances one pop-up message: `level` is the highest level of its source record still showing
-// (levels never go down), its glow decays towards 1 and it slides/fades with the source; the glow
-// sprite is allocated and linked into the live list the first time. Returns true when the sprite
-// was just created.
-bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt)
+// FUNCTION: 0x0004d130 ?UpdateBoostMessage@CB3HUDBoostBar@@QAE_NHPBUCThresholdTracker@@MM@Z
+// Advances one pop-up message (idx: BOOSTMSG_) from the value that it follows. `least`: the value
+// (metres, seconds) from which on the message shows. While the driver keeps at it the message has the level reached so
+// far, afterwards the last one. A new level makes its pip pop up at twice the size (pipScale goes back to 1); the star turns
+// while a next level can still be reached (for NEAR MISS slower and slower, until the chain's time is over). The sprite is
+// allocated and linked into the live list the first time. Returns true when it was just created.
+bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const CThresholdTracker *src, float least, float dt)
 {
     SBoostMsg *m = &m_msgs[idx];
     CBoostSprite *old = m->spr;
@@ -1650,16 +1606,16 @@ bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float 
     bool created = false;
     signed char level = -1;
     bool had = old != 0;
-    if (src->kind) {
-        if (src->t0 >= now) {
-            level = src->levelA;
+    if (src->active) {
+        if (src->value >= least) {
+            level = src->level;
             active = true;
             if (m->level > level)
                 m->level = -1;
             goto update;
         }
-    } else if (src->t1 >= now) {
-        level = src->levelB;
+    } else if (src->prevValue >= least) {
+        level = src->prevLevel;
     }
     if (!had)
         return false;
@@ -1675,8 +1631,8 @@ update:
     if (level == src->count - 1) {
         m->starFade = 0.0f;
     } else if (active) {
-        if (idx == 2) {
-            m->starAngle = (1.0f - (m_ref->time - src->y) / g_nearMissChainTime) * krLastStarSpinRate * dt + m->starAngle;
+        if (idx == BOOSTMSG_NEAR_MISS) {
+            m->starAngle = (1.0f - (m_ref->time - src->stamp) / g_nearMissChainTime) * krLastStarSpinRate * dt + m->starAngle;
             m->starFade = 1.0f;
         } else {
             m->starAngle = krStarRollRate * dt + m->starAngle;
@@ -1693,7 +1649,7 @@ update:
         m_msgList = m;
         CVec2 pivot(0.0f, 0.0f);
         CVec2 at(krMessageX, m->y);
-        BoostMsgInitGlowW(m->spr, at, pivot, (CBoostFlames *)m);
+        BoostMsgInitGlowW(m->spr, at, pivot, m);
         created = true;
     }
     if (active)
@@ -1706,29 +1662,29 @@ update:
 // its parameters in the whole program.
 static __forceinline void BoostMessageCue(float volume)
 {
-    g_sfx.Play(g_sfx.m_gameBank, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, SOUND_HUD_POPUP, volume, 1.0f, false, 0.0f);
 }
 // FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z
-// Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
-// then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
-// and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).
+// Updates six of the seven pop-up messages from the race state (AIR is never shown here; a sound plays when one has
+// just got a sprite), then walks the live list: a message whose time has run out frees its sprite and resets, the others
+// scale, fade and slide towards their slot (each slot is 26 pixels above the one before).
 // ONLY-MATCHING: the constants must be named ones, not literals: how many there are decides the order of the instructions behind
 // the sound. krPipPopScale (for the 2 of the size), krUnitScale and krStarStartAngle are used only for that.
 void CB3HUDBoostBar::MessagesUpdate(float dt)
 {
     CVec4 colour;
     bool created = false;
-    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)&m_ref->oncoming, krMessageTopLevel, dt))
+    if (UpdateBoostMessage(BOOSTMSG_ONCOMING, &m_ref->oncoming, krMessageTopLevel, dt))
         created = true;
-    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)&m_ref->drift, 0.0f, dt))
+    if (UpdateBoostMessage(BOOSTMSG_DRIFT, &m_ref->drift, 0.0f, dt))
         created = true;
-    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)&m_ref->nearMiss, 0.0f, dt))
+    if (UpdateBoostMessage(BOOSTMSG_NEAR_MISS, &m_ref->nearMiss, 0.0f, dt))
         created = true;
-    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)&m_ref->tailgating, krMessageLowLevel, dt))
+    if (UpdateBoostMessage(BOOSTMSG_TAILGATING, &m_ref->tailgating, krMessageLowLevel, dt))
         created = true;
-    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)&m_ref->grinding, krMessageLowLevel, dt))
+    if (UpdateBoostMessage(BOOSTMSG_GRINDING, &m_ref->grinding, krMessageLowLevel, dt))
         created = true;
-    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)&m_ref->rubbing, krMessageLowLevel, dt))
+    if (UpdateBoostMessage(BOOSTMSG_RUBBING, &m_ref->rubbing, krMessageLowLevel, dt))
         created = true;
     float rate = dt * krMessageSpeed;
     float base = m_baseY - krMessageDrop;
@@ -1748,7 +1704,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
         CVec2 grow(0.0f, 0.0f);
         if (m->timeLeft < 0.0f) {
             CHudView *view = &m_owner->players[m_player].view;
-            ((CFeTexDict *)view)->FreeInline(m->spr, m_poolId);
+            ((CFeSpritePool *)view)->FreeInline(m->spr, m_poolId);
             m->spr = 0;
             if (!prev)
                 m_msgList = m->next;
@@ -1765,7 +1721,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
             float fade = m->timeLeft * (1.0f / krMessageFadeTime);
             grow = kMessageSize * ((krUnitScale - fade) * krMessageShrink);
             alpha = fade;
-        } else if (!(m->lastTimeLeft > m->timeLeft)) {
+        } else if (!(m->lastTimeLeft > m->timeLeft)) {  // never while time runs: lastTimeLeft is this frame's, before dt came off
             float d = (m->timeLeft - m->lastTimeLeft) * (1.0f / krMessageGrowTime);
             grow = kMessageSize * d * krMessageGrowth;
         }
@@ -1791,17 +1747,17 @@ void CB3HUDBoostBar::Update(float dt)
 {
     CONV_ALIGN_NEED();
     Animate(dt);
-    if (m_glow)
+    if (m_showMessages)
         MessagesUpdate(dt);
 }
 
 // FUNCTION: 0x0004d830
-// The HUD changes from one layout to another (a: the kind of change). For kind 3 the bar moves to the partner widget once the
-// change is complete; else it comes back to this one.
+// The HUD changes from state b to state a (HUDSTATE_). While the camera shows a takedown the bar moves to the partner widget, once
+// the change is complete; else it comes back to this one.
 void CB3HUDBoostBar::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     m_full = fadeIn && t == 1.0f;
-    if (a == 3) {
+    if (a == HUDSTATE_TAKEDOWN) {
         if (t == 1.0f)
             AttachToPartner();
     } else if (m_full || !fadeIn) {
@@ -1843,9 +1799,8 @@ void CB3HUDBoostBar::AttachToSelf()
     m_slideTime = -1.0f;
 }
 
-// The game has one object here: this is a second copy of this file's krRandomIntToUnit (2^-32), for the other files whose inlined
-// random functions read it. It must stay apart: a constant that other files can see costs DrawBoostBarShatter and Animate their code.
-float g_breakerRandScale = 2.32830644e-10f;              // 0x0054f46c
+// The other files whose inlined random functions read this file's krRandomIntToUnit (0x54F46C) use a second copy of it,
+// g_breakerRandScale (core/pooldata.cpp): a constant that other files can see costs DrawBoostBarShatter and Animate their code.
 
 // FUNCTION: 0x0004d990
 // UV rectangle from texel coordinates: uv0 = topLeft / texSize, uv1 = uv0 + size / texSize, uv2/uv3 the
@@ -1864,4 +1819,3 @@ CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize
     return r;
 }
 
-unsigned int g_2dBatchCount;                             // 0x004A1B9C

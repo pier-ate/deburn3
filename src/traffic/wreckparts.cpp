@@ -1,5 +1,6 @@
-// What happens to a wrecked car: the kick of a crash, breaking off its parts and wheels, the friction of its wheels, and
-// the swing of a broken part on its hinge.
+// What happens to a wrecked car: the kicks of a crash (FireAirRam), the ramps that a car gets as faces of its own to crash over
+// (ApplyRamp, ApplyCrashRamp), breaking off its parts, wheels and load, the start and end of being a wreck (Arm, Reset), the
+// friction of its wheels while it still steers, and the swing of a broken part on its hinge.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,7 +38,7 @@ const float krPartBroken = 1000.0f;
 const float krPartEpsilon   = 0.001f;                                   // no reader found
 const float krPartWear      = 0.05f;                                    // no reader found
 const float krPartSpin      = 0.3f;                                     // no reader found
-const float krHalfTurnShare = 0.5f;
+const float krMinSpeedShare = 0.5f;
 const float krPartReach     = 0.12f;                                    // no reader found
 const float krPartFlip      = -1.0f;                                    // no reader found
 const float krPartLift      = 0.25f;                                    // no reader found
@@ -55,9 +56,7 @@ extern const float krSettleSpinSpeed = krHalfPoint * krHalfPoint;       // 0x005
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krWreckDragLow + r * krWreckDragHigh + r * krWreckSink + r * krPartEpsilon + r * krPartWear + r * krPartSpin + r * krPartReach + r * krPartFlip + r * krPartLift + r * krPartSpeed + r * krTwoPi + r * krOneOverTwoPi; }
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
-#include "hud/racestate.h"
-#undef CPlayerCar
+#include "hud/playercars.h"
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
@@ -70,31 +69,62 @@ inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krW
 #include "world/eventdata.h"
 #include "core/matrix.h"                    // TransformPointsInline
 #include "core/basis.h"                     // LookBasisCall / MakeBasisCall
-CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
+CMatrix MakeMatrix(const CVec4 &up, const CVec4 &pos, const CVec4 &fwd);
 
 // A cross product as a macro: 0x125790 is compiled with inline_depth(0), so that CVec4::Normalise (0x11640) stays a
 // call there, and an inline function would become a call too.
-#define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
-CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
-void __stdcall PartIntegrate(char *rec, float dt);
+#define CROSS(r, a, b)                              \
+    { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);   \
+      __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);   \
+      __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);     \
+      __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);     \
+      (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
+void __stdcall PartIntegrate(char *rec, float dt);      // 0x00122270 (traffic/carbody.cpp)
 
-// Six collision planes (three vertices and a unit normal each) that 0x125490 and 0x125790 write into a car.
+// A triangle of a ramp: three corners and a unit normal.
 struct SRampPlane { CVec4 a, b, c, n; };         // 0x40
+// The car as ApplyRamp and ApplyCrashRamp write it: the triangles of a ramp that only this car can touch (CVehicle::m_hullFaces),
+// and which of the two kinds of ramp they are. The car's contact with the world (CarGatherContacts, CacheWorldTriangles in
+// vehicle/playercarphysics.cpp) takes them as part of the track.
 struct SRampPlanes
 {
     char      pad[0x11D0];
     SRampPlane pl[6];                            // +0x11D0
-    bool      m_rampFacesOn;
-    bool      m_crashRampFacesOn;
+    bool      m_rampFacesOn;                     // +0x1350 the first four, from ApplyRamp
+    bool      m_crashRampFacesOn;                // +0x1351 all six, from ApplyCrashRamp
 };
 
 extern const float g_k3B1A20[];         // 0x003B1A20  0.707f
 #define kSqrtHalf g_k3B1A20[0]
 
-// One collision plane of 0x125790: n = unit((p - q) x (p - r)).
-#define RAMP_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
+// One triangle of ApplyCrashRamp from its corners, with its normal unit((P - Q) x (P - R)).
+#define RAMP_TRI(dst, P, Q, R)                  \
+    {                                           \
+        __m128 pp = (P).v;                      \
+        __m128 tb = _mm_sub_ps(pp, (R).v);      \
+        __m128 ta = _mm_sub_ps(pp, (Q).v);      \
+        __m128 cr;                              \
+        CROSS(cr, ta, tb);                      \
+        CVec4 tn;                               \
+        tn.v = cr;                              \
+        tn.Normalise();                         \
+        (dst).a.v = pp;                         \
+        (dst).b.v = (Q).v;                      \
+        (dst).c.v = (R).v;                      \
+        (dst).n.v = tn.v;                       \
+    }
 
-#define RAMP_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
+// Only the normal of such a triangle.
+#define RAMP_NORM(n, P, Q, R)                   \
+    {                                           \
+        __m128 pp = (P).v;                      \
+        __m128 tb = _mm_sub_ps(pp, (R).v);      \
+        __m128 ta = _mm_sub_ps(pp, (Q).v);      \
+        __m128 cr;                              \
+        CROSS(cr, ta, tb);                      \
+        (n).v = cr;                             \
+        (n).Normalise();                        \
+    }
 
 // DetachPart must call AddBodyPart through this wrapper, or BindMgrObj (0x1069C0) changes. 0x123000 has one of its own
 // (CrashFindWheel in playercarphysics.cpp).
@@ -115,7 +145,6 @@ static __forceinline void DetachSound(int part, CCarView *other)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 world clock
 #include "core/maths.h"
 #include "vehicle/playercar.h"
-extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
 // A dot product stored straight into the caller's variable.
 static __forceinline void DotTo(float &out, const CVec4 &a, const CVec4 &b)
@@ -126,24 +155,17 @@ static __forceinline void DotTo(float &out, const CVec4 &a, const CVec4 &b)
     _mm_store_ss(&out, _mm_add_ss(_mm_add_ss(p, y), z));
 }
 #include "cg1/intersection.h"
-#include "vehicle/crashprops.h"
-#include "render/water.h"
+#include "vehicle/crashdirector.h"
+#include "render/viewrender.h"
 #include "vehicle/playercar.h"
-float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)
-#include <math.h>
-#include "vehicle/collisionhull.h"     // Vec4Min / Vec4Max (minps/maxps asm)
-#include "cg1/intersection.h"
-#include "vehicle/crashprops.h"
-#include "render/water.h"
-#include "vehicle/playercar.h"
-#include <math.h>
-float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)
-// Tuning values of the broken parts, beside g_crashWheelLever (0x3EBF84); read by CollideHingedPartWithWorld and UpdateHingedPart. Not
-// const in the original.
-extern float g_crashPartBounce;         // 0x003EBF6C (.data, 0.7)
-extern float g_crashPartDrag;           // 0x003EBF70 (.data, 3.0)
-extern float g_crashPartVelDamp;        // 0x003EBF74 (.data, 40.0)
-extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
+float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp), degrees
+#include "vehicle/collisionhull.h"
+// Tuning values at the end of carbody.cpp. Not const in the original.
+extern float g_crashPartBounce;         // 0x003EBF6C (0.7)
+extern float g_crashPartDrag;           // 0x003EBF70 (3)
+extern float g_crashPartVelDamp;        // 0x003EBF74 (40)
+extern float g_crashPartSpinKeep;       // 0x003EBF78 (0.98)
+extern float g_crashWheelLever;         // 0x003EBF84 (0.1)
 
 // 0x000FF270 is CMatrix::Orthonormalise (core/matrix.h; src/net/networkplayer.cpp).
 extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (networkcarphysics.cpp)
@@ -153,19 +175,13 @@ static __forceinline void PartBangSound(const CVec4 *pos, float volume)
 {
     g_trackAudio.PlayLargePartRemove(pos, volume);
 }
-#include "core/vec4init.h"
-extern float g_crashPartBounce;
-extern float g_crashPartDrag;
-extern float g_crashPartVelDamp;
-extern float g_crashPartSpinKeep;
-extern float g_crashWheelLever;
 
 // FUNCTION: 0x00125100 ?FireAirRamWithDirection@CSlotCar@@
-// The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
-// (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
-// x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add it to the impulse sum +0x110, otherwise only its
-// turn is applied (ApplyImpulse, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
-// +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
+// The kick that throws a car up or aside: an impulse dir * 10 * mass * scale at a point of its box picked by the flags
+// (ERamFlag): the right or left side, the front or the rear (scale x1.2), and 0.8 of the roof's height when it is upside down.
+// RAM_LIFT and RAM_PUSH move the car, all others only turn it (ApplyImpulse, then the impulse sum is put back). Asks for smoke
+// and fire under the car (not with the three upper flags), notes in the damage block which of the two it was and when (ramKick,
+// for DoRamSmoke and CrashStep), and plays the sound.
 void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
 {
     // Tuning values; must not be const, and must stand in front of the scale they multiply.
@@ -175,14 +191,14 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     const CVec4 *m = c->m_matrix->row;
     const CVec4 &dir = *(const CVec4 *)dirp;
     CVec4 pt;
-    CVec4 kick;                         // the damage block's kick state (x, y, z = 0)
+    CVec4 kick;                         // ramKick's first three numbers: 0, 1, 0 with smoke and fire, 1, 0, 0 without
     pt.v = m[3].v;
-    if (flags & 8)
+    if (flags & RAM_RIGHT)              // m[0] points to the left
         pt = Vec4Add(pt, m[0] * (0.0f - c->m_boxMax.x));
-    else if (flags & 4)
+    else if (flags & RAM_LEFT)
         pt = Vec4Add(pt, m[0] * (0.0f - c->m_boxMin.x));
-    if (!(flags & 0x21)) {
-        if (flags & 0x42) {
+    if (!(flags & (RAM_FRONT | RAM_FRONT_QUIET))) {
+        if (flags & (RAM_REAR | RAM_REAR_QUIET)) {
             pt = Vec4Add(pt, m[2] * c->m_boxMin.z);
             scale = g_crashKickLong * scale;
         }
@@ -195,16 +211,16 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     CVec4 iv = dir * g_crashKickScale * c->m_mass * scale;
     CVec4 imp;                          // must be a copy for ApplyImpulse; the plain add uses iv
     imp.v = iv.v;
-    if (!(flags & 0xE0)) {
+    if (!(flags & (RAM_FRONT_QUIET | RAM_REAR_QUIET | RAM_PUSH))) {
         kick.x = 0.0f;
         kick.y = 1.0f;
-        c->m_damage->pending |= 6;
+        c->m_damage->pending |= DAMAGEFX_RAM_SMOKE | DAMAGEFX_RAM_FIRE;
     } else {
         kick.x = 1.0f;
         kick.y = 0.0f;
     }
     kick.z = 0.0f;
-    if (!(flags & 0x90)) {
+    if (!(flags & (RAM_LIFT | RAM_PUSH))) {
         CVec4 saved;
         saved.v = c->m_impulse.v;
         ((CCarEntity *)c)->ApplyImpulse(imp, pt);
@@ -218,63 +234,68 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     out[1] = kick.y;
     out[2] = kick.z;
     c->m_damage->ramKick[3] = g_worldTime;
-    bool state1 = (unsigned char)c->m_driverKind == 1;
+    bool isLocal = (unsigned char)c->m_driverKind == DRIVERKIND_LOCAL;
     c->m_atRest = 0;
-    g_trackAudio.PlayAirRam((const CVec3f *)&pt, scale, state1);
+    g_trackAudio.PlayAirRam((const CVec3f *)&pt, scale, isLocal);
 }
 
 // FUNCTION: 0x00125380
-// The crash kick along one of the car's own axes: right (flags 0x60), forward (0x80) or up.
-void CCarView::FireAirRam(int flags, float b, int unused)
+// The kick along one of the car's own axes: to its left (RAM_FRONT_QUIET, RAM_REAR_QUIET: the car spins; a negative scale kicks
+// to the right), forward (RAM_PUSH) or up.
+void CCarView::FireAirRam(int flags, float scale, int unused)
 {
     CONV_STACK(unused);
-    char *p = (char *)m_matrix;
-    if ((flags & 0x60) == 0) {
-        if (flags & 0x80)
-            p += 0x20;
+    char *axis = (char *)m_matrix;      // a row of the matrix
+    if ((flags & (RAM_FRONT_QUIET | RAM_REAR_QUIET)) == 0) {
+        if (flags & RAM_PUSH)
+            axis += 0x20;
         else
-            p += 0x10;
+            axis += 0x10;
     }
-    ((CSlotCar *)this)->FireAirRamWithDirection(flags, b, p);
+    ((CSlotCar *)this)->FireAirRamWithDirection(flags, scale, axis);
 }
 
 // FUNCTION: 0x001253c0
-// Breaks all the parts of the types 0 to 6 and all the wheels. With arg they go to state 2 (broken, still hanging) at
-// once; without, the parts only get full wear.
-void CCarView::DetachAll(bool arg)
+// Breaks the first part of each type from 0 to 6 and all the wheels. The wheels go to PART_DETACHED (broken, still hanging)
+// at once, and the parts too with `now`; without, they only get enough wear to break.
+void CCarView::DetachAll(bool now)
 {
-    for (int id = 0; id < 7; id++) {
-        CPartLayout *layout = m_def->m_layout;
-        int idx = -1;
-        for (int i = 0; i < layout->m_numParts; i++) {
-            if (id == layout->m_partType[i]) {
-                idx = i;
+    for (int type = 0; type < 7; type++) {
+        SCarPartModel *layout = m_def->model;
+        int part = -1;
+        for (int i = 0; i < layout->numParts; i++) {
+            if (type == layout->partType[i]) {
+                part = i;
                 break;
             }
         }
-        if (idx >= 0) {
-            if (arg) {
-                unsigned char *st = &m_damage->m_wheelState[idx + 6];
-                if (*st == 0 || *st == 1)
-                    *st = 2;
+        if (part >= 0) {
+            if (now) {
+                unsigned char *state = &m_damage->partState[part];
+                if (*state == PART_ATTACHED || *state == PART_LOOSE)
+                    *state = PART_DETACHED;
             } else {
-                m_damage->m_wheelWear[idx + 6] = krPartBroken;
+                m_damage->partWear[part] = krPartBroken;
             }
         }
     }
     for (int i = 0; i < m_numWheels; i++) {
-        unsigned char *st = &m_damage->m_wheelState[i];
-        if (*st == 0 || *st == 1)
-            *st = 2;
-        if (!arg)
-            m_damage->m_wheelWear[i] = 2.0f;
+        unsigned char *state = &m_damage->wheelState[i];
+        if (*state == PART_ATTACHED || *state == PART_LOOSE)
+            *state = PART_DETACHED;
+        if (!now)
+            m_damage->wheelWear[i] = 2.0f;
     }
 }
 
 // FUNCTION: 0x00125490
-// Gives the car collision planes of its own: a half ring of four triangles around point p, facing n, with the
-// half sizes q; ApplyCrashRamp below is the box form. Each corner must be worked out in its own block with its own copies of the
-// factors, the corners must be one array, and 0.707 must be read as kSqrtHalf each time.
+// Gives the car a ramp of its own to crash over, at the place of the car that it hit (StartRaceCarCrashing, crashdirector.cpp): a half
+// cone of four triangles round point p, bulging towards n, with the height q->y at p, the half width q->x and the length q->z.
+// The caller takes the other car's height for the first and its whole width for both others.
+// The normals of the last three triangles are worked out with the second corner of the first one (pl[0].b), not with their own,
+// so they are not at right angles to their triangles. Probably a mistake of the original.
+// Each corner must be worked out in its own block with its own copies of the factors, the corners must be one array, and
+// 0.707 must be read as kSqrtHalf each time.
 void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
@@ -324,12 +345,13 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00125790
-// Gives the car six collision planes from the six corner points in ch and the axes in target; `flag` chooses along
-// which diagonal the first quad is split.
+// Gives the car the faces of a crash ramp that stands on the road near it (CB3CrashRamp::Update, fx/crashramps.cpp): six triangles
+// from the ramp's corners (ch: CB3CrashRamp::m_points, 0..3 on the ground, 4 and 5 raised at one end) and its axes (target). The
+// first two are the slope, then the two sides, then the high end; `flag` chooses along which diagonal the slope is split.
 void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target)
 {
-    CVec4 *v = (CVec4 *)ch;
-    CVec4 *t = (CVec4 *)target;
+    CVec4 *v = (CVec4 *)ch;             // the corners
+    CVec4 *t = (CVec4 *)target;         // the axes
     SRampPlanes *box = (SRampPlanes *)car;
     CVec4 n2, p2;
     if (flag) {
@@ -379,12 +401,12 @@ void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *
 // stays "detached" and is tried again.
 void __stdcall DetachPart(CCarEntity *car, int part)
 {
-    char *state = &CarDamage(car)->m_partState[part];
+    unsigned char *state = &CarDamage(car)->partState[part];
     if (*state == PART_DETACHED) {
-        *state = PART_GONE3;
+        *state = PART_FLYING;
         CCarView *other = DetachFindPart((CCarView *)car, part);
         if (!other) {
-            CarDamage(car)->m_partState[part] = PART_DETACHED;
+            CarDamage(car)->partState[part] = PART_DETACHED;
             return;
         }
         other->StartLoosePart();
@@ -393,38 +415,38 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 }
 
 // FUNCTION: 0x00125ac0
-// Throws off all the car's loose pieces (kind 2), once.
+// Throws off the pieces of the car's load (LOOSEPART_PAYLOAD), once, as far as there are free objects for them.
 void CCarView::ReleasePayload()
 {
-    if (!m_damage->m_payloadDropped && m_damage->m_payload) {
-        m_damage->m_payloadDropped = 1;
-        for (int i = 0; i < *m_damage->m_payload; i++) {
-            CCarView *c = AddBodyPart(&g_carMgr, this, i, 2);
-            if (!c)
+    if (!m_damage->payloadDropped && m_damage->payload) {
+        m_damage->payloadDropped = 1;
+        for (int i = 0; i < m_damage->payload->count; i++) {
+            CCarView *piece = AddBodyPart(&g_carMgr, this, i, 2);
+            if (!piece)
                 break;
-            c->StartLoosePart();
+            piece->StartLoosePart();
         }
     }
 }
 
 // FUNCTION: 0x00125b30
-// Marks the car as crashed by racer `value`; if that is a local player whose crash is being recorded, their flow record
-// counts the car and is told about it. Remembers the height the crash started at.
-void CB3VehiclePhysics::Arm(char value, int)
+// Marks the car as crashed by racer `racer`; if that is a local player whose crash is being recorded, their flow record
+// counts the car and, unless it is a racer's car itself, takes it into its list. Remembers the height the crash started at.
+void CB3VehiclePhysics::Arm(char racer, int)
 {
-    if (!m_armed) {
-        m_armValue = value;
-        m_armed = true;
+    if (!m_crashed) {
+        m_racerIndex = racer;
+        m_crashed = true;
         m_atRest = false;
-        if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
+        if (g_flowRecords[0].m_active && racer == g_flowRecords[0].m_slot) {
             g_flowRecords[0].m_numCrashed++;
-            if (m_control != 1 && m_control != 2 && m_control != 3)
-                g_flowRecords[0].AddCollidingBody((CFlowCar *)this);
+            if (m_driverKind != DRIVERKIND_LOCAL && m_driverKind != DRIVERKIND_AI && m_driverKind != DRIVERKIND_NETWORK)
+                g_flowRecords[0].AddCollidingBody((CCarEntity *)this);
         }
-        if (g_flowRecords[1].m_active && m_armValue == g_flowRecords[1].m_slot) {
+        if (g_flowRecords[1].m_active && m_racerIndex == g_flowRecords[1].m_slot) {
             g_flowRecords[1].m_numCrashed++;
-            if (m_control != 1 && m_control != 2 && m_control != 3)
-                g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
+            if (m_driverKind != DRIVERKIND_LOCAL && m_driverKind != DRIVERKIND_AI && m_driverKind != DRIVERKIND_NETWORK)
+                g_flowRecords[1].AddCollidingBody((CCarEntity *)this);
         }
         m_crashSteering = 0;
         m_crashStartHeight = m_matrix->row[3].y;
@@ -432,67 +454,69 @@ void CB3VehiclePhysics::Arm(char value, int)
 }
 
 // FUNCTION: 0x00125bf0
-// Resets the car: the wheel's front and rear settings, the damage, the model state copied from the definition, the
+// Resets the car: the rest heights of the front and rear wheels, the damage, the hull (an undented copy of the model's), the
 // speeds of the swinging parts. The part loop must step `b` and `i` together.
 void CB3VehiclePhysics::Reset()
 {
     CB3CollidingBody::Reset();
     for (int i = 0; i < m_numWheels; i++) {
-        int *p = (int *)&((CVehicle *)this)->m_wheels[i].m_restHeight;
+        int *restHeight = (int *)&((CVehicle *)this)->m_wheels[i].m_restHeight;
         if (i < 2)
-            *p = m_attachHeightFront;
+            *restHeight = m_attachHeightFront;
         else
-            *p = m_attachHeightRear;
+            *restHeight = m_attachHeightRear;
     }
-    CPartEffects *fx = (CPartEffects *)&((SCarDamage *)m_damage)->fx;
+    SCarPartFx *fx = &m_damage->fx;
     fx->Reset(m_def, m_damage);
-    CTrailState *t = Trail();
-    CopyTrailState(t, (CTrailState *)((SCarDefinition *)m_def)->model->hull);
+    CCarHull *hull = OwnHull();
+    CopyCarHull(hull, (CCarHull *)m_def->model->hull);
     CInertiaView *b = ((CVehicle *)this)->m_partBodies;
-    for (int i = 0; i < m_def->m_layout->m_numParts; b++, i++) {
+    for (int i = 0; i < m_def->model->numParts; b++, i++) {
         b->m_lastVelocity.v = _mm_setzero_ps();
         b->m_torque.v = _mm_setzero_ps();
         b->m_angImpulse.v = _mm_setzero_ps();
         b->m_angMomentum.v = _mm_setzero_ps();
         b->m_angVelocity.v = _mm_setzero_ps();
     }
-    t->m_hdr.arr[1] = t->m_b;
-    t->m_hdr.arr[0] = t->m_a;
-    t->m_hdr.arr[2] = t->m_c;
-    t->m_hdr.arr[3] = t->m_d;
-    t->m_hdr.arr[4] = t->m_e;
+    hull->m_hdr.arr[1] = hull->m_b;
+    hull->m_hdr.arr[0] = hull->m_a;
+    hull->m_hdr.arr[2] = hull->m_c;
+    hull->m_hdr.arr[3] = hull->m_d;
+    hull->m_hdr.arr[4] = hull->m_e;
     m_crashStartHeight = 9999.0f;
 }
 
 // FUNCTION: 0x00125cf0
-// Whether the car's body (or, with `flag`, one of its wheels that is still on) touches a surface of type 0 to 0x20.
-bool CCarView::IsTouchingHorizontalSurface(bool flag)
+// Whether the car's body (or, with `withWheels`, one of its wheels that is still on) touches a surface of type 0 to 0x20. In spite of
+// the name these are not only the kinds of ground but the walls too (g_surfaceNames, vehicle/entitytable.cpp); a crash ramp (0x26)
+// is left out. IsTouchingLevelSurface below looks at the slope.
+bool CCarView::IsTouchingHorizontalSurface(bool withWheels)
 {
-    char tmp2;
+    char bodySurface;
     {
         int i;
         {
             if (m_touching) {
-                tmp2 = m_contactSurface;
-                int v = 0xFF & (unsigned) tmp2;
-                if (v >= 0) {
-                    if (v <= 0x20)
+                bodySurface = m_contactSurface;
+                int type = 0xFF & (unsigned) bodySurface;
+                if (type >= 0) {
+                    if (type <= 0x20)
                         return true;
                 }
             }
-            if (flag) {
+            if (withWheels) {
                 i = m_numWheels;
                 if (i) {
-                    int w;
+                    int type;
                     do {
                         i--;
                         if (m_wheels[i].m_onGround) {
-                            if (m_damage->m_wheelState[i] != 3) {
-                                char tmp9 = m_wheels[i].m_surface;
-                                unsigned long tmp8 = tmp9;
-                                w = tmp8 & 0xFF;
-                                if (w >= 0) {
-                                    if (w >= 0 && w <= 0x20)
+                            if (m_damage->wheelState[i] != PART_FLYING) {
+                                char wheelSurface = m_wheels[i].m_surface;
+                                unsigned long wide = wheelSurface;
+                                type = wide & 0xFF;
+                                if (type >= 0) {
+                                    if (type >= 0 && type <= 0x20)
                                         return true;
                                 }
                             }
@@ -506,21 +530,21 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
 }
 
 // FUNCTION: 0x00125d70
-// Whether the car's body (or, with `flag`, one of its wheels that is still on) touches a surface tilted by less than
-// `limit`.
-bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
+// Whether the car's body (or, with `withWheels`, one of its wheels that is still on) touches a surface tilted by less than
+// `limit` degrees.
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool withWheels, float limit)
 {
     if (car->m_touching && car->m_contactKind) {
         if (AngleBetween(&car->m_contactNormal, &g_vecUp) < limit)
             return true;
     }
-    if (!flag)
+    if (!withWheels)
         return false;
     int i = car->m_numWheels;
     if (i != 0) {
         do {
             i--;
-            if (car->m_wheels[i].m_onGround && car->m_damage->m_wheelState[i] != 3) {
+            if (car->m_wheels[i].m_onGround && car->m_damage->wheelState[i] != PART_FLYING) {
                 if (AngleBetween(&((CVehicle *)car)->m_wheels[i].m_contactNormal, &g_vecUp) < limit)
                     return true;
             }
@@ -530,11 +554,12 @@ bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
 }
 
 // FUNCTION: 0x00125e20
-// One step for the wheels of a wrecked car (from CVehicle::CrashStep 0x123000). Every wheel on the ground that is not
-// damaged (damage +0x4AC) turns at the speed of the ground under it, and a friction force from a slip curve is applied
+// One step for the wheels of a wrecked car (from CVehicle::CrashStep 0x123000). Every wheel on the ground that is still
+// firmly on (PART_ATTACHED) turns at the speed of the ground under it, and a friction force from a slip curve is applied
 // twice: sideways at the wheel's contact point, and forwards at the car's origin (both 0.1 higher, along the car's up
-// row). The front wheels (i < 2) use the car's matrix turned by the steering (+0x1164) and stiff constants; the rear
-// wheels the plain matrix and constants scaled by the speed.
+// row). The front wheels (i < 2) use the car's matrix turned by the steering angle and fixed constants; the rear
+// wheels the plain matrix and constants that grow with the speed from 20 to 40 m/s. It is the tyre model of ApplyDrivingForces
+// (vehicle/playercarphysics.cpp) with nearly the same numbers.
 // The statement order, the reused locals, and the wheel read from the car at each use must stay.
 void UpdateCrashSteering(CVehicle *car)
 {
@@ -544,11 +569,11 @@ void UpdateCrashSteering(CVehicle *car)
     float cone = 0.4f;
     float coneNeg = -0.4f;
     float speed = c->m_speed;
-    CMatrix A;
-    A = *c->m_matrix;
-    CMatrix B;
-    B = CMatrix::Rotation(axis, c->m_steerAngle);
-    A = B * A;
+    CMatrix steered;                    // the car's matrix turned by the steering
+    steered = *c->m_matrix;
+    CMatrix turn;
+    turn = CMatrix::Rotation(axis, c->m_steerAngle);
+    steered = turn * steered;
     for (int i = 0; i < c->m_numWheels; i++) {
         if (!c->m_wheels[i].m_onGround)
             continue;
@@ -556,59 +581,63 @@ void UpdateCrashSteering(CVehicle *car)
             continue;
         c->m_wheels[i].m_spinRate = speed / c->m_wheels[i].m_radius;
         c->m_wheels[i].m_spinRate = MinF(c->m_wheels[i].m_spinRate, 999.0f);
-        float k5 = c->m_mass * 5.0f;
-        CVec4 P;
-        P = c->m_wheelMounts[i]->row[3];
-        P.y = c->m_wheels[i].m_restHeight;
-        P = TransformPoint(*c->m_matrix, P);
-        CVec4 V;
-        V.v = ((CPlayerCar *)c)->VelocityAt(&P).v;
-        CVec4 right, fwd;
+        float load = c->m_mass * 5.0f;                      // a quarter of the car's weight (gravity is 20)
+        // How fast the car moves at the wheel, along the wheel and across it.
+        CVec4 contact;
+        contact = c->m_wheelMounts[i]->row[3];
+        contact.y = c->m_wheels[i].m_restHeight;
+        contact = TransformPoint(*c->m_matrix, contact);
+        CVec4 velocity;
+        velocity.v = ((CPlayerCar *)c)->VelocityAt(&contact).v;
+        CVec4 left, fwd;
         if (i < 2) {
-            fwd = A.row[2];
-            right = A.row[0];
+            fwd = steered.row[2];
+            left = steered.row[0];
         } else {
             CMatrix *bm = c->m_matrix;
             fwd = bm->row[2];
-            right = bm->row[0];
+            left = bm->row[0];
         }
-        float vR;
-        DotTo(vR, right, V);
-        const float &vF = fwd.Dot(V);
+        float sideSpeed;
+        DotTo(sideSpeed, left, velocity);
+        const float &forwardSpeed = fwd.Dot(velocity);
         float roll = car->m_wheels[i].m_spinRate * c->m_wheels[i].m_radius;     // must be `car` here
-        c->m_wheels[i].m_spinRate = vF / c->m_wheels[i].m_radius;
+        c->m_wheels[i].m_spinRate = forwardSpeed / c->m_wheels[i].m_radius;
         c->m_wheels[i].m_spinRate = MinF(c->m_wheels[i].m_spinRate, 999.0f);
-        float slip = vF - roll;
-        float vr = *(MATCH_VOLATILE float *)&vR;            // MATCH_VOLATILE: must be read once, here
-        float len = Sqrt(vr * vr + slip * slip);
+        float slip = forwardSpeed - roll;
+        float side = *(MATCH_VOLATILE float *)&sideSpeed;   // MATCH_VOLATILE: must be read once, here
+        float len = Sqrt(side * side + slip * slip);
         if (roll == 0.0f)
             roll = 1e-6f;
         if (len == 0.0f)
             len = 1e-7f;
-        float steep, c2, c3;
+        // How much friction that slip gives, `mag`: the grip, which rises with the slip along a sine curve from none to its full
+        // value (curveShare), plus an elastic part (edge), which grows and then dies away. slipForce: how large the slip force must
+        // be, against the load, for the end of the curve.
+        float slipForce, grip, stiffness;
         if (i < 2) {
-            steep = 60.0f;
-            c2 = 2.3f;
-            c3 = 150000.0f;
+            slipForce = 60.0f;
+            grip = 2.3f;
+            stiffness = 150000.0f;
         } else {
-            steep = 12.0f;
+            slipForce = 12.0f;
             float x = speed * 0.025f;
-            if (krHalfTurnShare > x)
-                x = krHalfTurnShare;
+            if (krMinSpeedShare > x)
+                x = krMinSpeedShare;
             else if (x > 1.0f)
                 x = 1.0f;
-            c3 = x * 500000.0f;
-            c2 = x * 6.0f;
+            stiffness = x * 500000.0f;
+            grip = x * 6.0f;
         }
-        float inv = 1.0f / (g_frameTime * 60.0f);
-        float stiff = inv * c3;
+        float inv = 1.0f / (g_frameTime * 60.0f);           // less in the longer frames below 60 a second
+        float stiff = inv * stiffness;
         float t1 = car ? stiff : stiff;                     // ONLY-MATCHING: both arms are the same
-        float t2 = inv * c2;
-        float ratio = fabsf(t1 * len / (steep * roll * k5));
+        float t2 = inv * grip;
+        float ratio = fabsf(t1 * len / (slipForce * roll * load));
         float frac = 1.0f;
         if (!(ratio > 1.0f))
             frac = ratio;
-        float ang = 0.4f - frac * 0.8f;
+        float ang = 0.4f - frac * 0.8f;                     // from 0.4 without slip to -0.4
         float sinCone = Sin(cone);
         float sinAng = Sin(ang);
         float cosNeg = Cos(coneNeg);
@@ -617,21 +646,22 @@ void UpdateCrashSteering(CVehicle *car)
         float cosNeg2 = Cos(coneNeg);
         float curve = (ang - cone) * cosNeg + (sinCone - sinAng);
         float denom = (sinCone2 - sinNeg) - cosNeg2 * 0.8f;
-        float mc = curve / denom;
+        float curveShare = curve / denom;                   // 0 at 0.4, 1 at -0.4
         float edge = 0.0f;                                  // must be set in front of `mag`
-        float mag = (car ? mc * t2 : mc * t2) * k5;         // ONLY-MATCHING: both arms are the same
+        float mag = (car ? curveShare * t2 : curveShare * t2) * load;      // ONLY-MATCHING: both arms are the same
         edge = ((ang - -0.4f) / roll) * t1 * len * krHalfEdge;
         if (car)                                            // ONLY-MATCHING: both arms are the same
             mag += edge;
         else
             mag += edge;
-        float G = (-1.0f / len) * mag;
-        CVec4 imp = right * (G * vR);
+        // The two forces, against the slip.
+        float gain = (-1.0f / len) * mag;
+        CVec4 imp = left * (gain * sideSpeed);
         CCarEntity *e = (CCarEntity *)c;
         CVec4 up = c->m_matrix->row[1] * g_crashWheelLever;
-        CVec4 at = Vec4Add(up, P);
+        CVec4 at = Vec4Add(up, contact);
         e->ApplyForce(imp, at);
-        imp = fwd * (G * slip);
+        imp = fwd * (gain * slip);
         CMatrix *bm = c->m_matrix;
         up = bm->row[1] * g_crashWheelLever;
         CVec4 pivot = bm->row[3];
@@ -641,51 +671,51 @@ void UpdateCrashSteering(CVehicle *car)
 }
 
 // FUNCTION: 0x00126520 ?UpdateHingedPart@@
-// One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
-// part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
-// drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
-// dropped; momentum kept at 98%; PartIntegrate; then the hinge angle is limited to [min(0, +0xB0), max(0, +0xB0)]
-// (a turn back past the limit, momentum * -0.7 and a bang sound for the player's car), the hinge position kept
-// and the basis rebuilt about the axis row from before the step.
+// One step of a broken (PART_DETACHED) part hanging on its hinge: torques at the middle of the part's box from gravity
+// (0,-20,0) * mass, from the change of that point's velocity (* -40 mass) and a quadratic drag (-3 |v| v), all in car space;
+// the torque off the hinge axis (EHingeAxis) is dropped; momentum kept at 98%; PartIntegrate. Then the angle is limited to between
+// 0 (shut) and m_hingeAngle, which can be negative: past that the part is turned back, its momentum turned round (* -0.7) and, for
+// the local player's car, a bang played. The hinge's place is kept and the matrix rebuilt about the axis row from before the step.
+// The bang is played at the part's place in the car's space, not in the world: probably a mistake of the original.
 void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
 {
     static const float kPartBangVolume = 100.0f;    // 0x003A2928; must be declared in the function
-    CVehicle *c = car;
-    CInertiaView *body = &c->m_partBodies[part];
-    SCarPartModel *model = c->m_def->model;
+    CVehicle *vehicle = car;
+    CInertiaView *body = &vehicle->m_partBodies[part];
+    SCarPartModel *model = vehicle->m_def->model;
     int kind = model->partKind[part];
-    const CVec4 &ha = model->partBox[part][0];
-    const CVec4 &hb = model->partBox[part][1];
-    CVec4 mid = Vec4Add(ha, hb) * krHalfPoint;
-    CVec4 P;
-    P.v = TransformPoint(*body->Matrix(), mid).v;
-    // The force, the velocity and the hinge vector must each be one variable that is turned or reused in place, and the
+    const CVec4 &boxMax = model->partBox[part][0];
+    const CVec4 &boxMin = model->partBox[part][1];
+    CVec4 mid = Vec4Add(boxMax, boxMin) * krHalfPoint;
+    CVec4 centre;                   // the middle of the part, in the car's space
+    centre.v = TransformPoint(*body->Matrix(), mid).v;
+    // The force, the velocity and the middle in the world must each be one variable that is turned or reused in place, and the
     // part's fields must be read through `body` every time.
-    CVec4 g = g_gravity4 * body->m_mass;
-    g.v = TransformDirection(c->m_invMatrix, g).v;
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), g));
-    CVec4 hinge;                    // the hinge point in the world
-    hinge.v = TransformPoint(*c->m_matrix, P).v;
+    CVec4 weight = g_gravity4 * body->m_mass;
+    weight.v = TransformDirection(vehicle->m_invMatrix, weight).v;
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), weight));
+    CVec4 worldCentre;
+    worldCentre.v = TransformPoint(*vehicle->m_matrix, centre).v;
     CVec4 vel;
-    vel.v = ((CPlayerCar *)car)->VelocityAt(&hinge).v;
-    vel.v = TransformDirection(c->m_invMatrix, vel).v;
-    CVec4 &pv = body->m_lastVelocity;
-    CVec4 f;                        // the previous velocity, then the force
-    f.v = pv.v;
-    pv.v = vel.v;
-    f = Vec4Sub(vel, f);
-    f = f * -(g_crashPartVelDamp * body->m_mass);
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), f));
+    vel.v = ((CPlayerCar *)car)->VelocityAt(&worldCentre).v;
+    vel.v = TransformDirection(vehicle->m_invMatrix, vel).v;
+    CVec4 &lastVel = body->m_lastVelocity;
+    CVec4 force;                        // the previous velocity, then the force
+    force.v = lastVel.v;
+    lastVel.v = vel.v;
+    force = Vec4Sub(vel, force);
+    force = force * -(g_crashPartVelDamp * body->m_mass);
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), force));
     float len = 0.0f - vel.Length();
-    f = vel * len * g_crashPartDrag;
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), f));
+    force = vel * len * g_crashPartDrag;
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), force));
     {   // `axis` must be in a block of its own.
     CVec4 axis;                     // the hinge's axis row, from before the step
-    if (kind == 0) {
+    if (kind == HINGE_X) {
         body->m_torque.y = 0.0f;
         body->m_torque.z = 0.0f;
         axis.v = body->Matrix()->row[0].v;
-    } else if (kind == 1) {
+    } else if (kind == HINGE_Y) {
         body->m_torque.x = 0.0f;
         body->m_torque.z = 0.0f;
         axis.v = body->Matrix()->row[1].v;
@@ -708,79 +738,79 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     keep.v = body->Matrix()->row[3].v;
     bool clamped = false;
     // Measures the hinge angle and turns the part back to the limit it passed; must be written out for each kind.
-    CVec4 v;
-    CMatrix R;
-    if (kind == 0) {
-        v.v = body->Matrix()->row[2].v;
-        v.x = 0.0f;
-        if (!(LengthSq(v) < kVec4ZeroLenSq)) {
-            float a = SignedAngleAbout(&v, &kPartAxisZ, &kPartAxisX);
-            if (a > 180.0f)
-                a -= 360.0f;
-            if (a > hi) {
-                R = CMatrix::Rotation(kPartAxisX, a - hi);
-                *body->Matrix() = *body->Matrix() * R;
+    CVec4 flatRow;
+    CMatrix turn;
+    if (kind == HINGE_X) {
+        flatRow.v = body->Matrix()->row[2].v;
+        flatRow.x = 0.0f;
+        if (!(LengthSq(flatRow) < kVec4ZeroLenSq)) {
+            float angle = SignedAngleAbout(&flatRow, &kPartAxisZ, &kPartAxisX);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            if (angle > hi) {
+                turn = CMatrix::Rotation(kPartAxisX, angle - hi);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
-            } else if (lo > a) {
-                R = CMatrix::Rotation(kPartAxisX, a - lo);
-                *body->Matrix() = *body->Matrix() * R;
+            } else if (lo > angle) {
+                turn = CMatrix::Rotation(kPartAxisX, angle - lo);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
             }
         }
-    } else if (kind == 1) {
-        v.v = body->Matrix()->row[2].v;
-        v.y = 0.0f;
-        if (!IsNearZero(v)) {
-            float a = SignedAngleAbout(&v, &kPartAxisZ, &kPartAxisY);
-            if (a > 180.0f)
-                a -= 360.0f;
-            if (a > hi) {
-                R = CMatrix::Rotation(kPartAxisY, a - hi);
-                *body->Matrix() = *body->Matrix() * R;
+    } else if (kind == HINGE_Y) {
+        flatRow.v = body->Matrix()->row[2].v;
+        flatRow.y = 0.0f;
+        if (!IsNearZero(flatRow)) {
+            float angle = SignedAngleAbout(&flatRow, &kPartAxisZ, &kPartAxisY);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            if (angle > hi) {
+                turn = CMatrix::Rotation(kPartAxisY, angle - hi);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
-            } else if (lo > a) {
-                R = CMatrix::Rotation(kPartAxisY, a - lo);
-                *body->Matrix() = *body->Matrix() * R;
+            } else if (lo > angle) {
+                turn = CMatrix::Rotation(kPartAxisY, angle - lo);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
             }
         }
     } else {
-        v.v = body->Matrix()->row[0].v;
-        v.y = 0.0f;
-        if (!IsNearZero(v)) {
-            float a = SignedAngleAbout(&body->Matrix()->row[0], &v, &body->Matrix()->row[2]);
-            if (a > 180.0f)
-                a -= 360.0f;
-            if (a > hi) {
-                R = CMatrix::Rotation(body->Matrix()->row[2], a - hi);
-                *body->Matrix() = *body->Matrix() * R;
+        flatRow.v = body->Matrix()->row[0].v;
+        flatRow.y = 0.0f;
+        if (!IsNearZero(flatRow)) {
+            float angle = SignedAngleAbout(&body->Matrix()->row[0], &flatRow, &body->Matrix()->row[2]);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            if (angle > hi) {
+                turn = CMatrix::Rotation(body->Matrix()->row[2], angle - hi);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
-            } else if (lo > a) {
-                R = CMatrix::Rotation(body->Matrix()->row[2], a - lo);
-                *body->Matrix() = *body->Matrix() * R;
+            } else if (lo > angle) {
+                turn = CMatrix::Rotation(body->Matrix()->row[2], angle - lo);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
             }
         }
     }
     body->Matrix()->row[3] = keep;
-    if (kind == 0) {
-        CMatrix m = MakeBasisCall(axis, body->Matrix()->row[1]);
-        m.row[3] = body->Matrix()->row[3];
-        CMatrix mc = m;            // must be copied twice, here and below
-        *body->Matrix() = mc;
-    } else if (kind == 1) {
+    if (kind == HINGE_X) {
+        CMatrix basis = MakeBasisCall(axis, body->Matrix()->row[1]);
+        basis.row[3] = body->Matrix()->row[3];
+        CMatrix basisCopy = basis;            // must be copied twice, here and below
+        *body->Matrix() = basisCopy;
+    } else if (kind == HINGE_Y) {
         CMatrix *pm = body->Matrix();
         CMatrix *dst = body->Matrix();    // must be read again, not taken from pm
         *dst = MakeMatrix(axis, pm->row[3], pm->row[2]);
     } else {
-        CMatrix m = LookBasisCall(axis, body->Matrix()->row[1]);
-        m.row[3] = body->Matrix()->row[3];
-        CMatrix mc = m;
-        *body->Matrix() = mc;
+        CMatrix basis = LookBasisCall(axis, body->Matrix()->row[1]);
+        basis.row[3] = body->Matrix()->row[3];
+        CMatrix basisCopy = basis;
+        *body->Matrix() = basisCopy;
     }
     if (clamped) {
         mom *= 0.0f - g_crashPartBounce;
-        if (c->m_driverKind == 1)
+        if (vehicle->m_driverKind == DRIVERKIND_LOCAL)
             PartBangSound(&body->Matrix()->row[3], kPartBangVolume);
     }
     }

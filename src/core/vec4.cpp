@@ -55,8 +55,8 @@ HEADER_INLINE(CMatrix &CMatrix::operator=(const CMatrix &o))
 // FUNCTION: 0x00011b10 ?GetQuat@CMatrix@@
 HEADER_INLINE(void CMatrix::GetQuat(CVec4 &q) const)
 
-// FUNCTION: 0x00011d90 ?QuatRight@@
-HEADER_INLINE(CVec4 QuatRight(const CVec4 &q))
+// FUNCTION: 0x00011d90 ?QuatLeft@@
+HEADER_INLINE(CVec4 QuatLeft(const CVec4 &q))
 
 // FUNCTION: 0x00011e50 ?QuatUp@@
 HEADER_INLINE(CVec4 QuatUp(const CVec4 &q))

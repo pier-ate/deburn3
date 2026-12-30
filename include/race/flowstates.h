@@ -15,7 +15,8 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168CF0
 };
 
-// Moves the camera along a track of keys, from a file, while g_cameraEditorMode is 2 or 3 (src/race/keytrackstate.cpp).
+// Steps the player's track of camera keys (CB3PlayerCameraManager::m_camera) while g_cameraEditorMode is 2 or 3. Left over from the
+// developers' camera editor: nothing found enters it (src/race/editorcamerastate.cpp).
 class CB3PlayerCameraStateEditor : public CState
 {
 public:
@@ -24,26 +25,27 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/crashmodestate.cpp).
+// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/crashmodecamerastate.cpp).
 class CB3PlayerCameraStateCrashMode : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x167F50
 };
 
-// Picks another racer to watch every few seconds (src/race/watchotherstate.cpp).
+// The replay: watches the player's car from the side of the road, from a new place every few seconds (src/race/replaycamerastate.cpp).
 class CB3PlayerCameraStateReplay : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168E50
 
-    void PickNext(CB3PlayerCameraManager *flow);   // 0x168D60 (this=ECX, flow=EAX)
+    void SetNextCut(CB3PlayerCameraManager *flow);   // 0x168D60 (this=ECX, flow=EAX)
 
-    float m_time;                       // +0x18 time since the last pick
-    float m_wait;                       // +0x1C time until the next pick
+    float m_time;                       // +0x18 time since the shot began
+    float m_wait;                       // +0x1C how long it lasts
 };
 
-// Keeps the replay camera moving (src/race/replaycamerastate.cpp).
+// Before the start of an event: in a crash event (but not the online Crash Party) a camera move over the junction, else the view
+// behind the car (src/race/introcamerastate.cpp).
 class CB3PlayerCameraStateIntro : public CState
 {
 public:
@@ -52,7 +54,7 @@ public:
     static void Begin(CB3PlayerCameraManager *flow);   // 0x168B80 (flow=EAX)
 };
 
-// Remembers which state comes next and goes there when notified with 0x17 (src/race/waitcamerastate.cpp).
+// Remembers which state comes next and goes there when the world is loaded (src/race/waitcamerastate.cpp).
 class CB3PlayerCameraStateInactive : public CState
 {
 public:
@@ -61,7 +63,7 @@ public:
     CgsID m_next;                       // +0x18
 };
 
-// Remembers the state to return to and answers a few notifications (src/race/returnstate.cpp).
+// The developers' free camera; remembers the state to return to. Nothing found enters it (src/race/debugcamerastate.cpp).
 class CB3PlayerCameraStateDebug : public CState
 {
 public:
@@ -70,7 +72,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Watches the player's own racer (src/race/watchownstate.cpp).
+// Watches the player's own racer from a place ahead on the road (src/race/outrocamerastate.cpp).
 class CB3PlayerCameraStateOutro : public CState
 {
 public:

@@ -13,9 +13,16 @@ because the port replaces it. See "Phase 6" below.
 (option A). If Phase 1 rules that out, fall back to option B: fuzzy match scores along the way,
 with the byte-identical link attempted at the end. **Phase 1 chose option A.**
 
-**Status (2026-12-28):** Phases 0-5 are done and Phase 6, the PC port, is playable. Live figures are in the top-level `README.md`, the log is `PROGRESS.md`.
+**The remaining goal (the owner, 2026-12-30): a full match, and 100% means 100%.** The original compiler and linker alone build a `default.xbe` with that SHA-1:
+nothing is moved after the link (`tools/placerun.py` is gone) and nothing is copied from the original but what cannot be source, above all Microsoft's signature.
+Until then the project is not called fully matching. It is the overarching goal, not the next task, and it is not reached by another script. What is left:
+- constants, texts and class tables at the original's addresses by themselves (`.rdata`), then the memory that starts empty (`.bss`): [research/final-link.md](research/final-link.md) "q26x", "pa3", "pb2", "pb3";
+- the copied bytes: artwork, and parts of Microsoft's network and voice libraries in versions we do not have;
+- `tools/finallink.py` cut down to the link itself, so that a person can read it.
+
+**Status (2026-12-30):** Phases 0-4 are done. Phase 5, the final link, is **not**: the SHA-1 is right only after our scripts have moved and copied bytes. Phase 6, the PC port, is playable. Live figures are in the top-level `README.md`, the log is `PROGRESS.md`.
 - **Phase 4:** all 4,254 game functions match, and so do RenderWare (1,376) and EA's online library (433), which were added to the scope later.
-- **Phase 5:** the final link gives a file with the original's SHA-1. What is still copied from the original (6.3%) is in `README.md`.
+- **Phase 5:** open, see the goal above. How much is still copied or moved is in `README.md`.
 - **Phase 6:** the port uses Vulkan, not D3D12 ([research/pc-port.md](research/pc-port.md)). It is behind the decompilation at the moment.
 - What goes on now is readability: names, types, comments ([CONTRIBUTING.md](CONTRIBUTING.md)).
 - The rest of this page is the plan as it was written at the start. Each phase ends with a short "Outcome" note on how the work actually went.

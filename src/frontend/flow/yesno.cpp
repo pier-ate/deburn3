@@ -1,4 +1,5 @@
-// Menu-flow state of a yes/no question (CB3NFSConfirmState, g_menuFlow+0x2B0).
+// Menu-flow state of the question whether to leave the game although unsaved progress is lost (CB3NFSConfirmState, g_menuFlow+0x2B0).
+// A state that the game no longer uses.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +25,7 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 #include "core/textbank.h"
 #include "app/feloader.h"
@@ -46,12 +47,12 @@ void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
-        case 2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
             reinterpret_cast<char *>(&g_game)[0x2E21F] = 1;                 // 0x4D53BF
-            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                 // 0x4D5378
+            g_game.quit = true;
             break;
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnoutExtras, 0);
             break;
         }

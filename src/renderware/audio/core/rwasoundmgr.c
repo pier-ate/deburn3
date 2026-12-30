@@ -7,12 +7,13 @@
 #include "renderware/audio/rwasound.h"
 #include "renderware/audio/rwalistener.h"
 
-/* sounds that play or want to, those that are heard least first */
+/* sounds that play, with a voice or without one for now; those that are heard least first */
 // GLOBAL: 0x0041B850
 RwLinkList _rwaActiveSounds = {0};
 /* all others */
 // GLOBAL: 0x0041B858
 RwLinkList _rwaIdleSounds = {0};
+/* one for each of the voices of RwaSoundManagerSetVoices */
 // GLOBAL: 0x0041B860
 static RwaObjectRef **voiceRefs = NULL;
 // GLOBAL: 0x0041B864
@@ -54,6 +55,8 @@ void _rwaSoundManagerClose(void)
     managerOpen = FALSE;
 }
 
+/* Moves the time on by what the processor's clock has counted since the last call, in whole milliseconds: the fraction is lost every time.
+   The first call takes the clock as it stands, since lastTicks is still 0. */
 // FUNCTION: 0x001FBDF0
 void _rwaSoundManagerTick(void)
 {
@@ -84,9 +87,12 @@ typedef struct SoundManagerSizes {
     RwUInt32 refs;                      /* the references to the device and the voices */
     RwUInt32 table;                     /* voiceRefs */
     RwUInt32 device;                    /* the implementation behind the device's reference */
-    RwUInt32 voice;
+    RwUInt32 voice;                     /* the one implementation that the voices' references share; with the size of a RwaInterface in place
+                                           of the smaller RwaImplementation, which only wastes a few bytes */
 } SoundManagerSizes;
 
+/* Makes the references to the device and the voices, all in one block, gives the device the list of its voices, and asks it for its listener,
+   which must be set by now. All voices are of one class: the first one's implementation serves the others too (RwaImplementationCreate). */
 // FUNCTION: 0x001FBE70
 RwBool RwaSoundManagerSetVoices(RwaObject *device, RwaObject **voices, RwUInt32 numVoices)
 {
@@ -199,7 +205,9 @@ static void SoundStop(RwaSoundSource *source)
     }
 }
 
-/* how well the sound is heard, and its place in the list of the active sounds after that */
+/* How well the sound is heard: from its loudness and its priority, weighted by priorityWeight; 0 if it cannot be heard at all, whatever its
+   priority. Then its place in the list of the active sounds, into which this also puts it. A sound without a position counts as full volume as
+   soon as its volume is not 0. */
 // FUNCTION: 0x001FC130
 static void SoundUpdateAudibility(RwaSoundSource *source)
 {
@@ -221,8 +229,8 @@ static void SoundUpdateAudibility(RwaSoundSource *source)
             place.maxDistance = source->maxDistance;
             /* the second argument is meant to be the sound, but the subtraction counts in objects; nobody reads it */
             _rwaListenerFindNearest(physListener, (RwaObject *)source - sizeof(RwaSoundSource), &place, &heard, 0, rwaHEARROLLOFF);
-            source->up = place.position;
-            source->at = place.velocity;
+            source->listenerRelativePos = place.position;
+            source->listenerRelativeVel = place.velocity;
             gain = (RwReal)source->volume * (1.0f / 255.0f);
             gain *= heard.rolloff;
         } else {
@@ -294,6 +302,9 @@ search:
     source->flags |= rwaSOUNDFLAGACTIVE;
 }
 
+/* Once a frame, from the sound heard least to the one heard best: as many sounds as there are voices too few lose theirs, or stay without one;
+   only their play position moves on, and one that comes to its end that way stops. The others get a free voice if they have none; if the
+   device has none free yet, they try again in the next frame. */
 // FUNCTION: 0x001FC3A0
 void _rwaSoundManagerUpdate(void)
 {
@@ -372,6 +383,7 @@ void _rwaSoundManagerUpdate(void)
     }
 }
 
+/* From the beginning, also if it plays already. The voice comes with the next _rwaSoundManagerUpdate. The sound must have its wave. */
 // FUNCTION: 0x001FC640
 static void SoundPlay(RwaSoundSource *source)
 {

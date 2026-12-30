@@ -11,11 +11,11 @@
 #include "common/align.h"
 #include "cg1/wstring.h"
 #include "render/graphicsmgr.h"
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
-void *volatile harness_escape_feHeapLayers = &g_feFade.m_texDict.m_layers;
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
+void *volatile harness_escape_feHeapLayers = &g_frontEndShared.m_spritePool.m_layers;
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-// esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
+// esc676: CFeSpritePool::Free = the real batch2d.cpp body (r2d6 case file).
 
 static void (*volatile g_clob)();
 static volatile int g_sk[16];
@@ -24,14 +24,14 @@ static volatile float g_skf, g_skf2;
 #include "frontend/screenmgr.h"
 #include "frontend/feicons.h"
 #include "frontend/febar.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 
-struct CTexture;
-#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
+class CGtTexture;
+#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, class CGtTexture **)  // 0x00464600
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).
-// esc676: CFeTexDict::Alloc = the real batch2d.cpp body (r2d6 case file).
+// esc676: CFeSpritePool::Alloc = the real batch2d.cpp body (r2d6 case file).
 
 #include "frontend/widgets/fe_setimage.h"
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
@@ -55,10 +55,10 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 // 0xD3060 is the real body in the source now (p472_fe). Its callees:
 // 0x571174, 0x571164
 #include "core/vec4init.h"
-CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4F g_feBarCentreB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4F g_feBarOuterClear;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
+#include "common/textdrawtable.h"
 // 0x1C1B20 CFeSpriteDef::SetupFontText: the real body, in harness/b3_frontend_widgets_C_vt_003AB5C8.fonttext.cpp.
 // 0xB52A0 CFeBarSprite::Setup: the matched body (this=ESI, outer=EDI, the rest on the stack, ret 0x14),
 // in harness/b3_frontend_widgets_C_vt_003AB5C8.febar.cpp.
@@ -69,9 +69,9 @@ void CB3ProgressComponent::UpdateFrame(int arg) {}
 extern float g_meterPosY[];
 extern float g_meterPosX[];
 unsigned short g_minusSign = '-';
-void *volatile harness_escape_tables[] = { &g_feFade.m_strings.m_next, &g_feFade.m_texDict.m_textureId,
+void *volatile harness_escape_tables[] = { &g_frontEndShared.m_strings.m_next, &g_frontEndShared.m_spritePool.m_rootNode,
                                            &g_feSettingsTexture, &g_textBank,       // inside g_carSlots (0x464018)
-                                           &g_hudFontTextDraw, &g_graphicsManager.m_font };           // h6w: 0xD3060 re-reads both, as in the whole-program link
+                                           &g_graphicsManager.m_font };           // h6w: 0xD3060 re-reads it, as in the whole-program link
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
 #include "common/inttowstr_comdat.h"

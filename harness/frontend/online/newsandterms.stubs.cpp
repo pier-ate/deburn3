@@ -6,16 +6,16 @@ static void *volatile g_tosEsc[4];
 static volatile int g_tosSink[4];
 extern "C" {
 ProtoHttpRefT *ProtoHttpCreate(int size) { g_tosLib(size); return (ProtoHttpRefT *)g_tosEsc[0]; }
-int ProtoHttpGet(ProtoHttpRefT *h, const char *url, int mode) { g_tosEsc[1] = (void *)url; g_tosEsc[2] = h; g_tosLib(mode); return 0; }
+int ProtoHttpRequest(ProtoHttpRefT *h, const char *url, int mode) { g_tosEsc[1] = (void *)url; g_tosEsc[2] = h; g_tosLib(mode); return 0; }
 void ProtoHttpDestroy(ProtoHttpRefT *h) { g_tosEsc[2] = h; g_tosLib(1); }
 }
 PIN_FUNC(ProtoHttpCreate);
-PIN_FUNC(ProtoHttpGet);
+PIN_FUNC(ProtoHttpRequest);
 PIN_FUNC(ProtoHttpDestroy);
 
 #include "common/conv.h"
-// 0x1BA710 CLobbyClient::GetConfigUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
-void CLobbyClient::GetConfigUrl(char *buf, int size)
+// 0x1BA710 CLobbyClient::GetNewsUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
+void CLobbyClient::GetNewsUrl(char *buf, int size)
 {
     CONV_STACK(buf);
     CONV_STACK(size);

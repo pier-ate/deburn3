@@ -4,8 +4,8 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
-#include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "net/netsession.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 #include "w4a_align.h"
 
@@ -52,7 +52,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 }
 
 // 0xFE760: kind=EAX; clobbers only EAX.
-int LobbyEventTextId(int kind) { return kind * 7 + 0x70; }
+int LobbyLoginErrorTextId(int kind) { return kind * 7 + 0x70; }
 
 // 0x1B6220: this=ECX (the real one is virtual slot 0 of CXNetLink).
 void CXNetLink::Release()
@@ -63,32 +63,32 @@ void CXNetLink::Release()
 
 CB3OnlineOpenConnectionState g_state610;
 
-void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *state);
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
+void __stdcall ConnectFirstResult(int result, CB3OnlineOpenConnectionState *state);
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state);
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     g_sink[7] = b;
-    FlowState17C_ShowEventPrompt(&g_state610);
+    ShowConnectLinkError(&g_state610);
     g_sink[8] = b + 1;
 }
 static __declspec(noinline) void ExtraCallerB(int b)
 {
     g_sink[9] = b;
-    FlowState17C_ShowEventPrompt(&g_state610);
+    ShowConnectLinkError(&g_state610);
     g_sink[6] = b + 2;
 }
-void ConnectEventPromptResult(int result);
-void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state);
+void ConnectLinkErrorResult(int result);
+void ConnectSecondResult(int result, CB3OnlineOpenConnectionState *state);
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
     CB3OnlineOpenConnectionState *s = &g_state610;
     switch (sel) {
-    case 0: FlowState17C_6EC60(b, s); break;
-    case 1: ConnectEventPromptResult(b); break;
+    case 0: ConnectFirstResult(b, s); break;
+    case 1: ConnectLinkErrorResult(b); break;
     case 2: ExtraCallerA(b); break;
     case 3: ExtraCallerB(b); break;
-    case 4: FlowState17C_6ECC0(b, s); break;
+    case 4: ConnectSecondResult(b, s); break;
     case 5: s->OnMessage(b, 0, sel, b); break;
     }
 }

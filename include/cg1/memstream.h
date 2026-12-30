@@ -1,9 +1,10 @@
-// A bounded memory stream: reads and writes raw blocks at a cursor, padding
-// each block to an alignment. Code: src/cg1/audio/audioengine.cpp; users
-// are a save/replay block at 0x0064B2E8 (0x118410) and 0x18FFB0.
+// A bounded memory stream: reads and writes raw blocks at a cursor, padding each block to an alignment. Code:
+// src/cg1/audio/memstream.cpp. The only one is part of the recording of a race from which the replay is made (g_snapshot + 0x60,
+// vehicle/snapshotbuffer.h): the packets of the players' controls go through it (0x118410, CCarControls::Receive 0x18FFB0).
 #ifndef CG1_MEMSTREAM_H
 #define CG1_MEMSTREAM_H
 
+// It writes into memory that somebody else owns. A block that does not fit is left out and sets m_error; nothing is cut off.
 struct CMemStream
 {
     int   m_error;                      // +0x00 set when a block didn't fit

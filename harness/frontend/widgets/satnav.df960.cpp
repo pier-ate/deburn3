@@ -6,7 +6,7 @@
 #include "frontend/satnav.h"
 #include "assets/events.h"
 #include "camera/tracktables.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "common/pin.h"
 #include "core/conv.h"
 
@@ -28,8 +28,8 @@ int g_pickKindModeStorage[64] = { 0x2F, 0, 0x30 };
 void *volatile g_dfEsc[] = { g_pickReverseStorage, g_pickTitleTextStorage, g_pickKindIdxStorage,
                              g_pickKindModeStorage };
 
-struct CTexture;
-#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
+class CGtTexture;
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, class CGtTexture **)  // 0x00464504
 void *volatile g_dfEscTex[] = { &g_goldTickTexture };   // i1w: inside g_carSlots (+0x4EC), whose address the game takes
 
 // 0x158610: cdecl, the id's two dwords on the stack.

@@ -1,12 +1,13 @@
-// Debug drawing of the physics (0x115FC0-0x116E30): collision skeletons, the entities' boxes and the track mesh near the
-// first racer. Also CEntityTable::ResetRacerSlot, which puts a racer's car back in one piece.
+// Debug drawing of the physics (0x115FC0-0x116E30): collision hulls, the entities' boxes and the track mesh near the
+// first racer. Nothing in the finished game turns them on. Also CEntityTable::ResetRacerSlot, which the game does use: it ends the loose
+// parts of a racer's car.
 #define OWN_g_fxContactCount            // must be here: config/inobject_keep.txt
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/debugdisplay.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "game/racers.h"
 #include "vehicle/vehiclesim.h"
 #include "world/worldstream.h"
@@ -15,6 +16,8 @@
 #include "core/random.h"
 #include "core/colour.h"
 #include "fx/fxtypes.h"
+#include "gamemodes/carparts.h"         // EPartState
+#include "vehicle/surfacetypes.h"
 
 // Contacts: g_fxContacts (0x00731FC4, the +4 view of g_fxContactTable 0x00731FC0) and g_fxContactCount
 // (0x00734FA0), both from fx/fxtypes.h.
@@ -22,14 +25,14 @@
 void DrawEntityBoxes();                 // 0x00116310
 
 #define g_numEntities IN_OBJECT(g_world, 0x59480, int *)  // 0x00667E80 slot count of the entity table
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 #define g_maskA IN_OBJECT(g_world, 0x1265b0, unsigned __int64 *)  // 0x00734FB0
 #define g_maskB IN_OBJECT(g_world, 0x1265a8, unsigned __int64 *)  // 0x00734FA8
 extern int g_maxEntities;               // 0x004A1DAC
 extern int g_maxContacts;                 // 0x004A1DB0
-extern int g_maxSlotsC;                 // 0x004A1DB4
-extern int g_maxMaskA;                  // 0x004A1DB8
-extern int g_maxMaskB;                  // 0x004A1DBC
+extern int g_maxCrashedTraffic;                 // 0x004A1DB4
+extern int g_maxLooseProps;                  // 0x004A1DB8
+extern int g_maxLooseParts;                  // 0x004A1DBC
 void UpdateDebugMaxima();               // 0x00116110
 
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
@@ -54,8 +57,8 @@ bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback)
 
 // FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
-// Resets the loose parts (entities of type 7) that belong to the car in slot `index`, and marks its parts of state 3 as
-// state 4.
+// Resets the loose parts that have come off the car in slot `index`, and marks its parts in the state PART_FLYING as
+// PART_GONE. Called when the car's crash ends (CVehicle::StopCrashing) and when an AI's car leaves the full physics in a Road Rage.
 void CEntityTable::ResetRacerSlot(int index)
 {
     CONV_STACK_THIS();
@@ -64,43 +67,42 @@ void CEntityTable::ResetRacerSlot(int index)
     for (i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
         // must be a bool local
-        bool hit = slots[i].IsCar() && s->type == 7 && s->obj->target == racer;
-        if (hit) {
+        bool ownPart = slots[i].IsBody() && s->type == SLOTTYPE_PART && s->obj->ownerCar == racer;
+        if (ownPart) {
             s->obj->Reset();
             s->dirty = 1;
         }
     }
     for (i = 0; i < racer->model->parts->count; i++) {
         unsigned char *p = (unsigned char *)&racer->partState->state[i];
-        if (*p == 3)
-            *p = 4;
+        if (*p == PART_FLYING)
+            *p = PART_GONE;
     }
 }
 
-
-
 // FUNCTION: 0x00116080
-// Turns nearly every debug display flag off and sets the default sizes.
+// Turns the debug display off and sets its defaults, once at boot. The two flags set to true (looseHitWorldAsBoxes, looseHitEachOtherAsBoxes) are no display: they
+// choose how loose parts and props collide (debugdisplay.h).
 void ResetDebugDisplay(CDebugDisplay *d)
 {
     d->f18 = 1.5f;
     d->f1C = 0.3f;
     d->enabled = false;
-    d->show07 = false;
-    d->show08 = false;
+    d->showHullPass = false;
+    d->showEntityBoxes = false;
     d->b09 = false;
     d->b0B = false;
-    d->show06 = false;
-    d->showTrackMesh = false;
+    d->showTrack = false;
+    d->trackRandomColours = false;
     d->showCollisionTris = false;
     d->b0D = false;
     d->b0E = false;
     d->b0F = false;
     d->showHulls = false;
     d->b11 = false;
-    d->b12 = true;
-    d->b13 = true;
-    d->i14 = 0;
+    d->looseHitWorldAsBoxes = true;
+    d->looseHitEachOtherAsBoxes = true;
+    d->trackColourMode = TRACKFILTER_ALL;
     d->numTriCars = 0;
     d->numHulls = 0;
     d->b01 = false;
@@ -110,7 +112,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->i28 = 0;
     d->i2C = 150;
     d->b03 = false;
-    d->showSkeletons = false;
+    d->showHullNumbers = false;
     d->b05 = false;
     g_debugAlpha = 5.0f / 6.0f;
 }
@@ -118,15 +120,16 @@ void ResetDebugDisplay(CDebugDisplay *d)
 #define COUNT_BIT(mask) { if ((mask) & bit) count++; bit <<= 1; }
 
 // FUNCTION: 0x00116110
-// Debug statistics: remembers the highest entity/slot counts and populated mask bits seen so far.
+// Debug statistics: remembers the most entities, contacts, crashed traffic cars, loose props (g_maskA) and loose car parts
+// (g_maskB) there have been at one time.
 void UpdateDebugMaxima()
 {
     if (g_numEntities > g_maxEntities)
         g_maxEntities = g_numEntities;
     if (g_fxContactCount > g_maxContacts)
         g_maxContacts = g_fxContactCount;
-    if (g_numFlowCars > g_maxSlotsC)
-        g_maxSlotsC = g_numFlowCars;
+    if (g_numCrashedTraffic > g_maxCrashedTraffic)
+        g_maxCrashedTraffic = g_numCrashedTraffic;
 
     int count = 0;
     unsigned __int64 bit = 1;
@@ -136,8 +139,8 @@ void UpdateDebugMaxima()
         COUNT_BIT(g_maskA);
         COUNT_BIT(g_maskA);
     }
-    if (count > g_maxMaskA)
-        g_maxMaskA = count;
+    if (count > g_maxLooseProps)
+        g_maxLooseProps = count;
 
     count = 0;
     bit = 1;
@@ -147,35 +150,35 @@ void UpdateDebugMaxima()
         COUNT_BIT(g_maskB);
         COUNT_BIT(g_maskB);
     }
-    if (count > g_maxMaskB)
-        g_maxMaskB = count;
+    if (count > g_maxLooseParts)
+        g_maxLooseParts = count;
 }
 
 // FUNCTION: 0x00116270
-// Debug pass: draws every car's collision skeleton and mesh normals.
-void CDebugDisplay::DrawSkeletons()
+// Debug pass: draws the collision hull of every body, driving traffic included, and the hull's normals.
+void CDebugDisplay::DrawBodyHulls()
 {
     for (int i = 0; i < g_numEntities; i++) {
         CEntitySlot *s = &g_entitySlots[i];
         CDebugShape *shape;
-        if (s->type == 3) {
+        if (s->type == SLOTTYPE_TRAFFIC) {
             if (!s->obj->body)
                 continue;
             shape = &s->obj->body->shape;
-        } else if (s->IsCar()) {
+        } else if (s->IsBody()) {
             shape = s->obj->shape;
         } else {
             continue;
         }
         if (shape) {
-            ((CSkeleton *)shape)->DrawDebug(s->model, showSkeletons);
-            DrawMeshNormals((CDebugMesh *)shape, s->model, shape->normals, shape->verts, showSkeletons);
+            ((CHull *)shape)->DrawDebug(s->model, showHullNumbers);
+            DrawMeshNormals((CDebugMesh *)shape, s->model, shape->normals, shape->verts, showHullNumbers);
         }
     }
 }
 
 // FUNCTION: 0x00116310
-// Debug pass: outlines each entity's bounding rectangle (white, or magenta when it appears in the
+// Debug pass: outlines each entity's bounding rectangle (magenta, or white when it appears in the
 // contact list).
 void DrawEntityBoxes()
 {
@@ -250,19 +253,19 @@ static __forceinline void SetColourOutOfLine(CRGBA &dst, const CVec4 &col) { dst
 // The callbacks' working copy of a triangle's corners. Must be one struct, not three locals.
 struct STri3 { CVec4 a, b, c; };
 #undef V
-#undef V
-#undef V
-#undef V
 
+// The surface of a triangle of the track.
 struct SDebugSurf
 {
     char           pad00[4];
     unsigned short flags;               // +0x04 low byte = surface type, high byte = attribute bits
 };
 
-// WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's i14): queues a
-// triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
+// WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's trackColourMode): queues a
+// triangle in a colour picked from the surface type (TRACKFILTER_CAMERA: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
+// `mode` is an ETrackFilter; only TRACKFILTER_DRIVING looks at the attribute bit 0x1000. Except with TRACKFILTER_CAMERA, a triangle
+// that faces down is red, and one with the attribute bit 0x8000 purple.
 // FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
 // `type` must be read before `flags`, and the line's two scales must be two floats in their own blocks.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
@@ -271,13 +274,13 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
     const SDebugSurf *surf = tri->surf;
     unsigned int type = surf->flags & 0xFF;
     unsigned short flags = surf->flags;
-    if (mode == 1) {
-        if (type == 0x23 || type == 0x22 || (flags & 0x1000))
+    if (mode == TRACKFILTER_DRIVING) {
+        if (type == SURFACE_SHADOW || type == SURFACE_CAMERA_COLLISION_ONLY || (flags & 0x1000))
             return true;
-    } else if (mode == 2 || mode == 3) {
-        if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+    } else if (mode == TRACKFILTER_CRASHING || mode == TRACKFILTER_CAMERA) {
+        if (type == SURFACE_CAMERA_COLLISION_ONLY || type == SURFACE_SHADOW || type == SURFACE_DRIVE_COLLIDE_ONLY || type == SURFACE_GAME_CHEVRONS)
             return true;
-        if (mode == 3) {
+        if (mode == TRACKFILTER_CAMERA) {
             if (flags & 0x400) {
                 colour.r = 0.45f;
                 colour.g = 0.25f;
@@ -294,31 +297,38 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
                 colour.b = 0.25f;
                 colour.a = 5.0f / 6.0f;
             }
-            goto queue;
+            goto queue;                 // must stay a jump: this mode has its colour, the switch must not touch it
         }
     }
+    // Grey: the road; brown: off the road; light blue: walls; green: chevrons; dark blue: only for driven cars; black: the rest.
     switch (type) {
-    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11:
+    case SURFACE_ROAD_TARMAC: case SURFACE_ROAD_CONCRETE: case SURFACE_ROAD_CHEVRONS: case SURFACE_ROAD_DIRT:
+    case SURFACE_ROAD_GRAVEL: case SURFACE_ROAD_COBBLES: case SURFACE_ROAD_SNOWY_COBBLES: case SURFACE_ROAD_PAVING:
+    case SURFACE_ROAD_RUMBLE_STRIP: case SURFACE_ROAD_METAL_GRILLE: case SURFACE_ROAD_SNOW:
         colour.r = 0.25f;
         colour.g = 0.25f;
         colour.b = 0.25f;
         break;
-    case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
+    case SURFACE_OFFLINE_TARMAC: case SURFACE_OFFLINE_CONCRETE: case SURFACE_OFFLINE_DIRT: case SURFACE_OFFLINE_GRASS:
+    case SURFACE_OFFLINE_GRAVEL: case SURFACE_OFFLINE_PAVEMENT: case SURFACE_OFFLINE_SAND: case SURFACE_OFFLINE_SNOW:
+    case SURFACE_OFFLINE_RUMBLE_STRIP:
         colour.r = 0.45f;
         colour.g = 0.25f;
         colour.b = 0.0f;
         break;
-    case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30: case 31:
+    case SURFACE_WALL_DIRT_BANK: case SURFACE_WALL_RAILINGS: case SURFACE_WALL_ARMCO: case SURFACE_WALL_STONE:
+    case SURFACE_WALL_HEDGE: case SURFACE_WALL_WOOD_FENCE: case SURFACE_WALL_CHAIN_FENCE: case SURFACE_WALL_CORRUGATED_METAL:
+    case SURFACE_WALL_BILLBOARDS: case SURFACE_WALL_BARRIERS: case SURFACE_WALL_TREES:
         colour.r = 0.0f;
         colour.g = 0.25f;
         colour.b = 0.45f;
         break;
-    case 32:
+    case SURFACE_GAME_CHEVRONS:
         colour.r = 0.0f;
         colour.g = 0.5f;
         colour.b = 0.0f;
         break;
-    case 36:
+    case SURFACE_DRIVE_COLLIDE_ONLY:
         colour.r = 0.0f;
         colour.g = 0.0f;
         colour.b = 0.5f;
@@ -374,7 +384,7 @@ queue:
         }
         g_debugVertCount += 3;
         if (g_debugVertCount > 0x3D) {
-            BeginDebugDraw();
+            BeginSimpleDraw();
             BindDrawTexture(0);
             D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
             RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
@@ -466,7 +476,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     n += 3;
     g_debugVertCount = n;
     if (n > 0x3D) {
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
@@ -479,7 +489,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
 static __forceinline void DrawQueuedDebugVerts()
 {
     if (g_debugVertCount > 0) {
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
@@ -489,7 +499,7 @@ static __forceinline void DrawQueuedDebugVerts()
 }
 
 // FUNCTION: 0x00116cb0
-// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (showTrackMesh)
+// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (trackRandomColours)
 // or by the kind of surface.
 void DrawStreamDebug(CDebugDisplay *d)
 {
@@ -498,13 +508,13 @@ void DrawStreamDebug(CDebugDisplay *d)
     pos.x = carPos[0];
     pos.y = carPos[1];
     pos.z = carPos[2];
-    pos.w = 1000.0f;
+    pos.w = 1000.0f;                    // the radius of what WalkMesh looks for: in effect the whole block
     CWorldStream *ws = &g_worldStreams[0];
     g_debugVertCount = 0;
     CVec4 query;
     query = pos;
     int slot = WorldSectionAt(ws, &query);
-    if (d->showTrackMesh) {
+    if (d->trackRandomColours) {
         g_debugLastSurfaceId = 0;
         g_debugColourRandom.b = 0x2B9D6F8;
         g_debugColourRandom.a = 0xFD462907;
@@ -513,7 +523,7 @@ void DrawStreamDebug(CDebugDisplay *d)
             return;
         WalkMesh(blk->collision, &pos, (void *)StreamDebugCallbackTris, 0);
     } else {
-        void *ctx = (void *)d->i14;
+        void *ctx = (void *)d->trackColourMode;
         SStreamBlock *blk = ws->ReadyB(slot);
         if (!blk)
             return;
@@ -524,12 +534,13 @@ void DrawStreamDebug(CDebugDisplay *d)
 
 // ==== data this file owns ====
 CRandom g_debugColourRandom;                                  // 0x00478A38
+int g_unknown4A1DA0 = 0;                                 // 0x004A1DA0 nothing touches it
 int g_debugVertCount = 0;                                // 0x004A1DA4
 int g_debugLastSurfaceId = 0;                               // 0x004A1DA8
 int g_maxEntities = 0;                                   // 0x004A1DAC
 int g_maxContacts = 0;                                   // 0x004A1DB0
-int g_maxSlotsC = 0;                                     // 0x004A1DB4
-int g_maxMaskA = 0;                                      // 0x004A1DB8
-int g_maxMaskB = 0;                                      // 0x004A1DBC
+int g_maxCrashedTraffic = 0;                                     // 0x004A1DB4
+int g_maxLooseProps = 0;                                      // 0x004A1DB8
+int g_maxLooseParts = 0;                                      // 0x004A1DBC
 CVec4 g_debugColour;                                     // 0x005A7F90
 // ==== end of data ====

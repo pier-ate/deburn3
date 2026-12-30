@@ -27,7 +27,7 @@ CState *CStateMachine::FindState(CgsID id)
     return 0;
 }
 
-// 0x146E0 (this and id on the stack, arg=EDI, ret 0xC): harness/race/replaycamerastate.statemachine.cpp's copy.
+// 0x146E0 (this and id on the stack, arg=EDI, ret 0xC): harness/race/introcamerastate.statemachine.cpp's copy.
 void CStateMachine::SetState(CgsID id, int arg)
 {
     CONV_STACK_THIS();
@@ -51,7 +51,7 @@ SEventEntry *FindEvent(const SEventKey *key)
 {
     SEventEntry *e = g_eventList->m_entries;
     for (int i = 0; i < g_eventList->m_count; e++, i++) {
-        if (e->m_track == key->m_track && e->m_event == key->m_event)
+        if (e->m_event == key->m_event && e->m_track == key->m_track)
             return e;
     }
     return 0;

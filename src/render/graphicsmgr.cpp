@@ -26,12 +26,13 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include <xtl.h>
 #include <xgraphics.h>
 #include "render/graphicsmgr.h"
+#include "render/viewrender.h"          // InitCubeProbe
 #include "input/options.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // ---- CGraphicsManager::Construct (0x3C8A0) -------------------------------------------------------------------
 #include "cg1/spheretree.h"             // CPackedTable
-#include "game/locks.h"                 // CLock
+#include "game/memoryblock.h"           // CMemoryBlock
 #include "cg1/rendertarget.h"           // CRenderTarget
 #include "render/bitmapfonts.h"         // g_fontGlobal, g_fontSmall, g_fontHead
 #include <math.h>
@@ -49,7 +50,7 @@ const DWORD g_vsDeclTrackTint[6] = {                        // 0x0038758C
 const DWORD g_vsDeclTrack[6] = {                        // 0x003875A4
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x40220009, 0xFFFFFFFF,
 };
-const DWORD g_vsDeclTrackAdditive[6] = {                        // 0x003875BC
+const DWORD g_vsDeclTrackLine[6] = {                        // 0x003875BC
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x50020000, 0xFFFFFFFF,
 };
 const DWORD g_vsDeclTrackKind9[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
@@ -59,6 +60,7 @@ const DWORD g_vsDeclBlobShadow[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFF
 const DWORD g_vsDeclSkyDome[6] = {                        // 0x00387614
     0x20000000, 0x40320000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
 };
+// B is for the sun itself (m_sunVS), A for the test how much of it is seen (m_sunTestVS).
 const DWORD g_vsDeclFlareB[5] = { 0x20000000, 0x40320000, 0x40400003, 0x40220009, 0xFFFFFFFF }; // 0x0038762C
 const DWORD g_vsDeclFlareA[6] = {                        // 0x00387640
     0x20000000, 0x40420000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
@@ -85,37 +87,36 @@ const float krGammaPower       = 0.95f;                                 // the e
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants77(float r) { return r * krGraphicsScale + r * krGraphicsNearClip + r * krGraphicsFarClip + r * krGraphicsAspect; }
 
-struct SCubeProbe;
-void __stdcall InitBlurEffects(CGraphicsManager *gm);   // 0x2EF90 (render/radialblur.h)
-void __stdcall InitCubeProbe(SCubeProbe *probe);         // 0x40B90 (render/water.h)
+void __stdcall InitViewsAndFonts(CGraphicsManager *gm);   // 0x2EF90 (render/carmeshdraw.h)
 void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
 
 // The packed images of the three linked-in fonts (render/bitmapfonts.h). Construct copies them, back to back, into the block of the
 // lock at 0x3FA64C and registers each resource header of the .data copy against the data of the copied one.
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
+int g_unknown4A1D18[4] = { 0 };                          // 0x004A1D18 nothing touches them
 
 // Vertex shader microcode and pixel shader definitions, and what stands behind them in memory.
 #include "shaderdata.inc"
 unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (nothing reads it)
-float g_3EAD58 = -1.0f;                                  // 0x003EAD58
+float g_unusedCountdown = -1.0f;                         // 0x003EAD58 counts down in CB3Game::Update, 24 per second; nothing starts it
 float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (nothing reads it)
-unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, viewsetup.cpp)
+unsigned long g_debugVSProgram[34] = {                    // 0x003EAD60 (created by InitViewsAndFonts, viewsetup.cpp)
     0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,
     0x00000000, 0x00EE401B, 0x08365800, 0x20B02800, 0x00000000, 0x00EE601B, 0x08367800, 0x20B01800, 0x00000000,
     0x0047401A, 0xC4355800, 0x20B0E800, 0x00000000, 0x0620121B, 0x980013FF, 0x10A8F848, 0x00000000, 0x0060061B,
     0x3800106C, 0xE0A0F818, 0x00000000, 0x0087601A, 0xC400286A, 0xF0B0E801, 0x00000000,
 };
 
-// CLock::TryAcquire (0x18BB0) as the game inlines it here (and at 0x13526D in soundmgr).
-static __forceinline int TryAcquireInline(CLock &lock, int id)
+// CMemoryBlock::TryAcquire (0x18BB0) as the game inlines it here (and at 0x13526D in soundmgr).
+static __forceinline int TryAcquireInline(CMemoryBlock &block, int id)
 {
-    if (lock.owner >= 0 && lock.owner != id)
+    if (block.mode >= 0 && block.mode != id)
         return 0;
-    if (lock.busy != 0)
+    if (block.busy != 0)
         return 0;
-    lock.busy = -1;
-    return lock.value;
+    block.busy = -1;
+    return block.address;
 }
 
 // CPackedTable::Fixup (0x1BEEF0) expanded in place: the game does this for the second and third image and calls
@@ -167,7 +168,7 @@ static __forceinline void CopyResourceImage(CTexDict *dict, unsigned size, char 
 void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 
 // FUNCTION: 0x0003c8a0
-// Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
+// Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the textures of the three fonts, every
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
 void CGraphicsManager::Construct()
 {
@@ -185,7 +186,7 @@ void CGraphicsManager::Construct()
     CopyResourceImage(g_fontHead.dict, g_fontHead.size, block);
     CopyResourceImage(g_fontSmall.dict, g_fontSmall.size, block, true);
 
-    InitBlurEffects(this);
+    InitViewsAndFonts(this);
     GM_VS(g_vsDeclCar, g_vsCarCode, m_carVS);
     GM_VS(g_vsDeclCarSkinned, g_vsCarSkinnedCode, m_carSkinnedVS);
     GM_PS(g_psCarGlassDef, m_carGlassPS);
@@ -213,12 +214,12 @@ void CGraphicsManager::Construct()
     GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, m_blobShadowVS);
     GM_PS(g_psBlobShadowDef, m_blobShadowPS);
     GM_PS(g_psUnusedDef, m_unusedPS);
-    GM_VS(g_vsDeclTrack, g_vsBlurCode, m_blurVS);
-    GM_PS(g_psBlurDef, m_blurPS);
+    GM_VS(g_vsDeclTrack, g_vsMirroredSkyCode, m_mirroredSkyVS);
+    GM_PS(g_psMirroredSkyDef, m_mirroredSkyPS);
     GM_VS(g_vsDeclTrack, g_vsWaterCode, m_waterVS);
     GM_PS(g_psWaterDef, m_waterPS);
-    GM_VS(g_vsDeclTrackAdditive, g_vsTrackAdditiveCode, m_trackAdditiveVS);
-    GM_PS(g_psTrackAdditiveDef, m_trackAdditivePS);
+    GM_VS(g_vsDeclTrackLine, g_vsTrackLineCode, m_trackLineVS);
+    GM_PS(g_psTrackLineDef, m_trackLinePS);
     GM_VS(g_vsDeclSkyDome, g_vsSkyDomeCode, m_skyDomeVS);
     GM_VS(g_vsDeclSkyDome, g_vsSkyDomeMode4Code, m_skyDomeMode4VS);
     GM_PS(g_psSkyDomeDef, m_skyDomePS);
@@ -241,11 +242,11 @@ void CGraphicsManager::Construct()
     GM_PS(g_psTrackScreenSpaceDef, m_trackScreenSpacePS);
     GM_VS(g_vsDeclTrack, g_vsTrackScreenSpaceCode, m_trackScreenSpaceVS);
 
-    m_rsDefault93 = 0x900;
+    m_cullMode = D3DCULL_CW;
     m_netClock = 0;
-    InitCubeProbe((SCubeProbe *)((char *)this + 0x9D0));    // behind the declared members, see render/water.h
-    m_texAnimPhase = 0;
-    m_texAnimTick = 0;
+    InitCubeProbe(&m_cubeProbe);
+    m_waterFrame = 0;
+    m_waterTick = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);
     RwRaster *zRaster = RwRasterCreate(640, 480, 32, 1);
     *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
@@ -315,16 +316,16 @@ void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT forma
     XGSetSurfaceHeader(width, height, format, surface, data, pitch);
 }
 
-// RenderWare engine start-up calls (rwcore.h has no declarations for these yet; RW is plain cdecl).
+// RenderWare's start and end (rw/rwcore.h does not declare them; plain cdecl).
 extern "C" {
 int  RwEngineInit(void *memFuncs, unsigned flags, unsigned resArenaSize);   // 0x1DB200
-void RwEngineFunc_1DD310(int arg);                                          // 0x1DD310
-void RwEngineFunc_1ED200();                                                 // 0x1ED200
+void RwFrameSetStaticPluginsSize(int arg);                                          // 0x1DD310
+void RpWorldPluginAttach();                                                 // 0x1ED200
 void _rwXbGetDefaultVideoMode(void *mode);                                  // 0x1DD490
 int  RwEngineOpen(void *initParams);                                        // 0x1DB150
 int  RwEngineStart();                                                       // 0x1DACF0
-void RwEngineFunc_1DADC0();                                                 // 0x1DADC0
-void RwEngineFunc_1DAE20();                                                 // 0x1DAE20
+void RwEngineClose();                                                 // 0x1DADC0
+void RwEngineTerm();                                                 // 0x1DAE20
 }
 
 // The video mode the engine is started with (0x28 bytes on the stack).
@@ -341,6 +342,7 @@ struct RwXbVideoMode
     int   interval;
 };
 
+// What RenderWare wants to know when it is started: here only the picture's size and rate.
 struct RwXbStartParams
 {
     RwXbVideoMode *mode;
@@ -365,15 +367,15 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     m_safeAreaWidth = 640;
     m_safeAreaHeight = 448;
     RwEngineInit(NULL, 1, 0x4000);
-    RwEngineFunc_1DD310(0);
-    RwEngineFunc_1ED200();
+    RwFrameSetStaticPluginsSize(0);
+    RpWorldPluginAttach();
     RwXbVideoMode videoMode;
     RwXbStartParams startParams;
     _rwXbGetDefaultVideoMode(&videoMode);
     startParams.mode = &videoMode;
-    videoMode.flags = 0x100;
+    videoMode.flags = D3DPRESENTFLAG_10X11PIXELASPECTRATIO;
     if (m_widescreen) {
-        videoMode.flags = 0x110;
+        videoMode.flags = D3DPRESENTFLAG_10X11PIXELASPECTRATIO | D3DPRESENTFLAG_WIDESCREEN;
     }
     if (XC_VIDEO_STANDARD_PAL_I == XGetVideoStandard()) {
         if (XGetVideoFlags() & XC_VIDEO_FLAGS_PAL_60Hz) {
@@ -384,12 +386,12 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
             videoMode.refreshRate = 50;
             g_pal50Hz = true;
         }
-        videoMode.flags |= 0x20;
+        videoMode.flags |= D3DPRESENTFLAG_INTERLACED;
     } else {
         if (!((XGetAVPack() == XC_AV_PACK_HDTV) && (XGetVideoFlags() & XC_VIDEO_FLAGS_HDTV_480p))) {
-            videoMode.flags |= 0x20;
+            videoMode.flags |= D3DPRESENTFLAG_INTERLACED;
         } else {
-            videoMode.flags |= 0x40;
+            videoMode.flags |= D3DPRESENTFLAG_PROGRESSIVE;
             g_progressiveScan = 1;
         }
         videoMode.refreshRate = 60;
@@ -397,20 +399,20 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     videoMode.backBufferCount = 1;
     videoMode.width = m_displayWidth;
     videoMode.height = m_displayHeight;
-    videoMode.format = 0x12;
-    videoMode.depthFormat = 0x2E;
-    videoMode.multiSample = 0x11;
+    videoMode.format = D3DFMT_LIN_A8R8G8B8;
+    videoMode.depthFormat = D3DFMT_LIN_D24S8;
+    videoMode.multiSample = D3DMULTISAMPLE_NONE;
     videoMode.interval = 1;
     RwEngineOpen(&startParams);
     if (!RwEngineStart()) {
-        RwEngineFunc_1DADC0();
-        RwEngineFunc_1DAE20();
+        RwEngineClose();
+        RwEngineTerm();
         return;
     }
     m_bootDepthStencil = D3DDevice_GetDepthStencilSurface2();
-    D3DDevice_Clear(0, NULL, 0xF0, 0, 0.0f, 0);
+    D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET, 0, 0.0f, 0);
     D3DDevice_Swap(0);
-    D3DDevice_Clear(0, NULL, 0xF0, 0, 0.0f, 0);
+    D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET, 0, 0.0f, 0);
     D3DDevice_Swap(0);
 }
 
@@ -427,8 +429,8 @@ void __stdcall CreateBlurTargets(CGraphicsManager *gm)
 
     for (int level = 0; level < 4; level++) {
         D3DDevice_CreateTexture(g_blurTextureSizes[level], g_blurTextureSizes[level], 1, 0, D3DFMT_R5G6B5, 0,
-                                &gm->m_blurTextures[level]);
-        D3DTexture_GetSurfaceLevel(gm->m_blurTextures[level], 0, &gm->m_renderTargets[level]);
+                                &gm->m_targetTextures[level]);
+        D3DTexture_GetSurfaceLevel(gm->m_targetTextures[level], 0, &gm->m_renderTargets[level]);
     }
     gm->m_renderTargetCount = 4;
 }

@@ -5,9 +5,9 @@ extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "audio/musicplayerdata.h"
 #include "audio/soundmgr.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/widgetmgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 char g_path[64];
 extern CMusicEntry g_musicEntries[44];
@@ -20,9 +20,9 @@ char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 CB3Game g_game;
 // PrepareStep (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
-extern "C" char g_specialStorage[sizeof(CStageBase)];    // 0x004D4798 g_special (CStageBase's virtuals stay undefined here)
+extern "C" char g_specialStorage[sizeof(CStageBase)];    // 0x004D4798 g_splitScreenStage (CStageBase's virtuals stay undefined here)
 char g_specialStorage[sizeof(CStageBase)];
-#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_splitScreenStage@@3VCStageBase@@A=_g_specialStorage")
 float g_breakerRandScale;   // the two volume scales are g_sfxScaleA/B (0x3EC928/C), musicplayer.standins.cpp
 void *volatile harness_escape_153be0[] = {&g_currentTask, &g_breakerRandScale};
 
@@ -58,28 +58,28 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     if (p->IsPlaying())               // 0x154BD0 (this=ECX)
         r++;
     r += ((CMusicPlayer *)p)->NextSong();   // 0x153076 (this=EAX)
-    if (p->HandleActive())              // 0x154DF9 (this=EAX)
+    if (p->IsIdentPlaying())              // 0x154DF9 (this=EAX)
         r++;
     p->Pause();                   // 0x154b5e (this=ESI)
     p->Resume();                   // 0x154768 (this=EAX)
     p->Play();                   // 0x15477A
-    p->ReleaseHandle();                 // 0x154998 (this=EDI)
+    p->StopIdent();                 // 0x154998 (this=EDI)
     ((CMusicPlayer *)p)->StopDjStream(); // 0x14AD9 (this pushed)
     ((CMusicPlayer *)p)->ShuffleDjOrder(); // 0x153E05 (this=ECX)
-    BuildTrackBankPath(track, g_path);  // 0x15567D
+    BuildRegionDjBankPath(track, g_path);  // 0x15567D
     if (p->UnloadIdentBank())               // 0x154E0F (this=ESI)
         r++;
     if (p->ResetSongFlags())               // 0x153C50 (this=EAX)
         r++;
     p->SetNextSong(g_path[0]);          // 0x84DBA (this=EAX, song=ESI)
-    if (((CMusicPlayer *)p)->IsReady()) // 0x14A8D (this=ESI)
+    if (((CMusicPlayer *)p)->IsSongAllowed()) // 0x14A8D (this=ESI)
         r++;
     CSoundtrackInfo *st = (CSoundtrackInfo *)p;
     st->GetSong(g_path[1], (CMusicEntry *)g_path, (WCHAR *)g_path, g_path[2]);  // 0x8460B (this=EAX, index=ECX, out=ESI)
-    ((CMusicPlayer *)p)->Restart();     // 0x14A9B (this pushed)
+    ((CMusicPlayer *)p)->ChooseNextSong();     // 0x14A9B (this pushed)
     ((CMusicPlayer *)p)->StopAll(); // 0x14A6C (this=EAX)
     g_musicPlayer.PrepareSong();        // 0x14ABC (this=EAX = &g_musicPlayer)
-    if (((CMusicPlayer *)p)->IsIdle())   // 0x1541CD (this=EAX)
+    if (((CMusicPlayer *)p)->NeedsNewSong())   // 0x1541CD (this=EAX)
         r++;
     if (((CMusicPlayer *)p)->Release())  // 0x13F298 (this=EDI)
         r++;

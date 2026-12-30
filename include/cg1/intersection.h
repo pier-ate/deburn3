@@ -24,32 +24,34 @@ struct CBoxCorners
 // 0x001B0FE0 (a=EAX, b=ECX, c on the stack, return slot ESI): unit normal of the triangle abc.
 CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c);
 
-// A relocatable block header (SStreamBlock's fixup): +0x20 and +0x24 are offsets from the block
-// start turned into pointers; +0x24 points at `count` 16-byte records of two offsets each.
+// An axis-aligned box. The upper corner comes first.
+struct CAabb
+{
+    CVec4 upper;                        // +0x00
+    CVec4 lower;                        // +0x10
+};
+
+// The surfaces that cars can touch in one section of the track: a kd-tree of small triangle meshes. It is loaded and thrown
+// away with the section. In the file the pointers are offsets from the start of this head; Fixup runs once after loading.
+struct CCollMesh
+{
+    CAabb                m_box;         // +0x00 round all its meshes
+    const unsigned char *m_nodes;       // +0x20 the tree's inner nodes, 16 bytes each (SKdNode)
+    const unsigned char *m_leaves;      // +0x24 the meshes, 16 bytes each (SQuantMesh or SFloatMesh)
+    unsigned short       m_numLeaves;   // +0x28 without inner nodes its low byte serves as the kind of the root
+    unsigned short       m_numNodes;    // +0x2A one less than m_numLeaves
+    int                  m_quant;       // +0x2C the meshes are SQuantMesh, else SFloatMesh
+    void Fixup();                       // 0x001B02B0 (this=ECX)
+    int Query(const void *a, void *b);  // 0x001AF980 (this=EDI, ret 8)
+};
+typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
+// A mesh in the file, as Fixup sees it: two offsets from the start of the mesh.
 struct CFixupRecord
 {
-    int a;                              // +0x00 offset relative to the record
+    int a;                              // +0x00
     int b;                              // +0x04
     int c;
     int d;
-};
-struct CFixupHeader
-{
-    char           m_pad00[0x20];
-    int            m_20;                // +0x20
-    CFixupRecord  *m_records;                // +0x24
-    unsigned short m_count;             // +0x28
-    short          m_pad2A;
-    int            m_2C;                // +0x2C
-    void Fixup();                       // 0x001B02B0 (this=ECX)
-};
-
-// An axis-aligned box. The clipper takes the slab bounds (lo, hi) = (b, a) per axis, so +0x10 is
-// the lower bound and +0x00 the upper one.
-struct CAabb
-{
-    CVec4 a;                            // +0x00
-    CVec4 b;                            // +0x10
 };
 
 // 0x001B09C0 (lo=XMM6, hi=XMM7, the rest on the stack): clips the polygon src
@@ -70,7 +72,7 @@ extern CVec4F g_zeroVec4;
 
 // 0x001B0420 (box=ECX, sphere=EAX): true when the sphere (xyz centre, w radius) reaches the box.
 bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere);
-// 0x001B1F90 (sphere=EAX, box=ECX): 0 apart, 1 touching, 2 sphere fully inside the box.
+// 0x001B1F90 (sphere=EAX, box=ECX): how the sphere lies to the box, SPHERETEST_ (cg1/spheretree.h).
 int SphereBoxClass(const CVec4 *sphere, const CAabb *box);
 
 // A quantised mesh header (callers 0x1B24A0, 0x1B26F0, 0x1B2940): vertices are
@@ -81,8 +83,8 @@ struct SQuantMesh
     unsigned short *m_verts;            // +0x04 six bytes per vertex
     char            m_pad08[2];
     signed char     m_origin[3];        // +0x0A
-    unsigned char   m_dimA;             // +0x0D
-    unsigned char   m_dimB;             // +0x0E
+    unsigned char   m_stride;             // +0x0D bytes per index record (SFloatMesh::m_stride)
+    unsigned char   m_count;             // +0x0E number of index records (SFloatMesh::m_count)
 };
 
 // 0x001B0F00 (return slot=EAX, index=EDX, mesh on the stack, ret 4): the vertex `index` in model space.
@@ -111,26 +113,26 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst);
 int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list, CVec4 *outSum);
 
 // 0x001B06E0 (sphere=EAX, frustum=ESI): the sphere (xyz centre, w radius)
-// against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns 0 when fully
-// outside, 1 when it crosses a plane, 2 when fully inside.
+// against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns SPHERETEST_
+// (cg1/spheretree.h).
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum);
 
-// A triangle hit handed to the mesh walkers' callbacks (0x1B1D40, 0x1B26F0): the
-// point and normal of the hit, then the mesh arrays and the triangle's slot in them.
+// A triangle hit: what the segment casts that keep the nearest hit fill in, and what the others and the sphere walks hand to
+// their callback. No function writes all of it.
 struct SMeshHit
 {
-    CVec4                point;         // +0x00 (written by the segment cast only)
+    CVec4                point;         // +0x00 (segment casts only)
     CVec4                normal;        // +0x10
-    CVec4                a;             // +0x20 the triangle (segment cast only)
+    CVec4                a;             // +0x20 the triangle (only by the two that call back for quantised meshes)
     CVec4                b;             // +0x30
     CVec4                c;             // +0x40
-    float                t;             // +0x50 the segment's fraction and barycentrics (segment cast only)
+    float                t;             // +0x50 the segment's fraction and barycentrics (segment casts only)
     float                u;             // +0x54
     float                v;             // +0x58
     char                 m_pad5C[4];
     const unsigned char *indices;       // +0x60 the index record of the triangle
-    int                  triIndex;      // +0x64 0, or 1 for the second triangle of a quad (box walk)
-    const void          *verts;         // +0x68 the vertex array (box walk only)
+    int                  triIndex;      // +0x64 0, or 1 for the second triangle of a quad (always 0 where a, b, c are written)
+    const void          *verts;         // +0x68 the vertex array (not by the segment casts with a callback)
 };
 typedef char CheckSize_SMeshHit[sizeof(SMeshHit) == 0x70 ? 1 : -1];
 typedef bool (*PFN_MeshHit)(const SMeshHit *hit, void *user);
@@ -146,22 +148,22 @@ struct SFloatMesh
     unsigned char        m_count;       // +0x0D
 };
 
-// 0x001B1050 (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop): does the
-// triangle (a, b, c) touch the box; out receives its normal.
+// 0x001B1050 (b=ECX, a=EDX, sphere=EDI, c and out on the stack, caller-pop): does the
+// triangle (a, b, c) touch the sphere (xyz centre, w radius); out receives its normal.
 // Must keep the order of the parameters, for its caller 0x1073E0.
-bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
+bool TriangleSphereTest(const CVec4 *sphere, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
 
 // 0x001B1780 (mesh=EAX, seg, cb and user on the stack, caller-pop): casts the segment against a
 // float-vertex mesh, calling cb for every triangle hit (a quad's second triangle is p2 p1 p3); stops (0) when cb
 // returns false, else returns whether any was hit.
 int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_MeshHit cb, void *user);
 
-// 0x001B1D40 (mesh=EAX, box=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
-// the mesh that touches the box; stops (0) when cb returns false, else returns whether any was hit.
-int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user);
+// 0x001B1D40 (mesh=EAX, sphere=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
+// the mesh that touches the sphere (xyz centre, w radius); stops (0) when cb returns false, else returns whether any was hit.
+int WalkMeshSphere(const SFloatMesh *mesh, const CVec4 *sphere, PFN_MeshHit cb, void *user);
 
 // 0x001B2940 (sphere=EAX, mesh, cb and user on the stack, caller-pop): the
-// quantised-mesh counterpart of WalkMeshBox: calls cb for every triangle that touches the sphere (xyz centre, w radius).
+// quantised-mesh counterpart of WalkMeshSphere: calls cb for every triangle that touches the sphere (xyz centre, w radius).
 int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user);
 
 // 0x001B26F0 (all four on the stack, caller-pop): casts the segment against the quantised mesh,
@@ -174,7 +176,7 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMeshHit *out);
 
 // 0x001B1370 (mesh=ECX, seg and out on the stack, caller-pop): the SFloatMesh counterpart
-// of CastSegmentMeshNearest.
+// of CastSegmentMeshNearest, but it does not look at out->t: it keeps this mesh's nearest hit.
 int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh, SMeshHit *out);
 
 #endif

@@ -3,6 +3,9 @@
 // (o1x) This file is linked in front of the TU: g_2dScratch's number in the program is then given by the names of this file alone, and 0x5C380's two loads
 // at the loop end (view, rng.b) stand in the game's order while (number & 3Fh) is 2Ah..3Fh (now 36h: `python build/agent_n14x/hz.py 0x5C380 now=`, ltcg-matching.md "n14x" 6).
 // With the TU in front every name of its own moved it.
+// The names in the headers below count too: when one of them grows, change the number of members here until 0x5C380 matches
+// again (22 of 64 numbers are right).
+struct SNumberPad { int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15; };
 #include "hud/hudwidget.h"
 #include "common/align.h"
 #include "common/conv.h"
@@ -14,7 +17,7 @@ static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 
 struct CPromptTextView;
-// 0x48680 stand-in (PromptDrawA). esc497: the angle is named in asm so it stays on the stack as in the game
+// 0x48680 stand-in (PromptDrawPlain). esc497: the angle is named in asm so it stays on the stack as in the game
 // (`fld [ebp+8]`; the old opaque stand-in never read it, so LTCG dropped the push at the call site).
 // esc519: a COMDAT like SinCosVec2 (esc516): `extern inline __declspec(noinline)`.
 extern inline __declspec(noinline) CVec4 SinCosVec(float angle)
@@ -63,13 +66,12 @@ static __declspec(noinline) void CallFade()
     DrawFadeQuads(g_gqBase, g_gqFrom, g_gqTo, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqSpan, g_gqDir, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
-
-// ---- StrikeSpriteDraw (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
+// ---- PromptDrawDissolving (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508] (first of this block: see the note at the top)
 CVec4 g_strikeColours[2];
 float g_breakerRandScale;
 CB3HUDManager g_hudManager;
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 D3DPalette *g_2dLastPalette;
@@ -84,15 +86,15 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;
 void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs };
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx);
-void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
+void PromptDrawDissolving(CHudSprite *spr, void *ctx);
+void *volatile g_keepStrike = (void *)&PromptDrawDissolving;
 
-// ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
+// ---- DrawGradientQuads (0x5CA10): called from PromptDrawPlain with its locals; arguments from globals.
 CVec4 g_promptPalette[3][4];
 // g_promptPalette is not escaped: the game never writes it (esc38 NEVER-WRITTEN).
 void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, const CVec2 &dir, const CVec2 &span, int style, float fade);
 volatile int g_ggStyle;
-// esc497: no aligned object here (R11): the game's only caller, PromptDrawA, calls it through an esc44 wrapper.
+// esc497: no aligned object here (R11): the game's only caller, PromptDrawPlain, calls it through an esc44 wrapper.
 static __declspec(noinline) void CallGradient()
 {
     DrawGradientQuads(g_gqBase, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, *g_gqDir, *g_gqSpan, g_ggStyle, g_gqFade);

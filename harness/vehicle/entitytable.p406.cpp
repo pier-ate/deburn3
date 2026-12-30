@@ -4,11 +4,11 @@
 #include "common/align.h"
 #include "core/conv.h"
 #include "core/defs.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "traffic/carview.h"
 #include "vehicle/entitycontacts.h"
-#include "vehicle/crashprops.h"
-#include "physics/carphyscallees.h"
+#include "vehicle/crashdirector.h"
+#include "physics/cardamage.h"
 #include "fx/fxtypes.h"
 
 static int g_p406s;
@@ -40,14 +40,14 @@ bool CB3Game::IsCrashMode()
 // 0x10C550 (x=EAX, caller-pop, leaf). An out-of-line copy of an inline helper (COMDAT, esc225): the game's callers
 // (0x113960) keep nothing in ECX/EDX across the call, as for a standard clobber set; a plain function lets LTCG
 // keep them live.
-inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
+inline __declspec(noinline) bool IsRacerSlot(const unsigned char *kind)
 {
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
 
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C; aligned frame.
 static CgsID g_p406id;
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int c, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {
@@ -60,7 +60,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
 
 // (0x1121F0 is the real body since p570; 0x112E70 since p565.)
 // 0x10E690: rng=ESI (used after an opaque call), hit on the stack, aligned frame.
-void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit)
+void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact *hit)
 {
     CONV_STACK(hit);
     ALIGN_NEED();
@@ -71,7 +71,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
     g_p406t = (int)hit;
 }
 // 0x17DD20: this=EAX, car=ECX, the floats and the other car on the stack, ret 0xC.
-void CBreakerState::ShareContact(char *car, float a, float b, char *other)
+void CB3CrashScore::ShareContact(char *car, float a, float b, char *other)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -84,9 +84,9 @@ extern "C" __declspec(dllexport) void HarnessEntry31(CSlotContact *c, void *worl
 {
     c->CollideAndRespond(world);
 }
-// A call of CrashKindIsLow here, so its out-of-line copy is emitted (an unreferenced inline function is not):
+// A call of IsRacerSlot here, so its out-of-line copy is emitted (an unreferenced inline function is not):
 // kind in EAX, as at 0x113960's sites.
 extern "C" __declspec(dllexport) void HarnessEntry32(const unsigned char *kind)
 {
-    g_p406t = CrashKindIsLow(kind);
+    g_p406t = IsRacerSlot(kind);
 }

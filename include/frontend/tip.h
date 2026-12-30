@@ -5,6 +5,7 @@
 
 #include "frontend/feheap.h"
 
+// Two sprites that belong together: the two lines of the hint, or a bar and its end.
 struct CFeBlockPair
 {
     void *first;
@@ -24,8 +25,17 @@ public:
     CFeBlockPair m_pairs[2];            // +0x20 layer
 };
 
+// ShowHintPanel's kind.
+enum
+{
+    TIP_PLAYED     = 0,                 // one of 14 hints at random, "have you played .."
+    TIP_TRIED      = 1,                 // one of 10 others, "have you tried .."
+    TIP_TITLE_ONLY = 2,                 // only the text `textId`
+    TIP_TEXT       = 3                  // the hint that begins with the text `textId`
+};
+
 // 0xEDDC0 (src/frontend/widgets/tip.cpp; ret 0xC, `this` on the stack): builds the loading
-// hint panel from (kind 0..3, text id); returns true.
+// hint panel from (kind, text id); returns true.
 bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId);
 
 #endif

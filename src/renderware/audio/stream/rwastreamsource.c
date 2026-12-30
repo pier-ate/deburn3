@@ -89,6 +89,8 @@ RwBool _rwaStreamSourceClassClose(void)
     return RwaClassDestroy(&streamSourceClass);
 }
 
+/* Once a frame: asks the file for more buffers and lets it read on. Starved when nothing has been asked for in the first ring, or nothing
+   new is in the second (rwaFILESTREAMENTRYUSED: given on already). It stops by itself at the end of the segment if the stream is not looped. */
 // FUNCTION: 0x00208F20
 static RwaObject *StreamSourceBeginFrame(RwaObject *object)
 {
@@ -106,22 +108,24 @@ static RwaObject *StreamSourceBeginFrame(RwaObject *object)
         if (source->node.state != rwaNODESTATEPLAYING && source->node.state != rwaNODESTATESTARVED) {
             _rwaNodeReset(object);
         }
-        if (file->flags & 0x20000) {
-            source->node.state = (file->entries2[file->current2].flags & 1) || (file->entries2[file->current2].flags & 4)
+        if (file->flags & rwaFILESTREAMFLAGCOPYING) {
+            source->node.state = (file->entries2[file->current2].flags & rwaFILESTREAMENTRYFREE) ||
+                                         (file->entries2[file->current2].flags & rwaFILESTREAMENTRYUSED)
                                      ? rwaNODESTATESTARVED
                                      : rwaNODESTATEPLAYING;
         } else {
-            source->node.state = file->oldestUsed == file->nextAsked && file->entries[file->nextAsked].flags == 1 ? rwaNODESTATESTARVED
-                                                                                                        : rwaNODESTATEPLAYING;
+            source->node.state = file->oldestUsed == file->nextAsked && file->entries[file->nextAsked].flags == rwaFILESTREAMENTRYFREE
+                                     ? rwaNODESTATESTARVED
+                                     : rwaNODESTATEPLAYING;
         }
         /* no break */
     case rwaNODEREQUESTPAUSE:
         status = RwaFileStreamGetStatus(file);
-        if (status == 3 || status == 4) {
+        if (status == rwaFILESTREAMSTATUSWAITING || status == rwaFILESTREAMSTATUSEND) {
             if (source->node.state == rwaNODESTATEFILLING) {
                 _rwaNodeReset(object);
             }
-            if (status == 4 && source->node.request == rwaNODEREQUESTPLAY) {
+            if (status == rwaFILESTREAMSTATUSEND && source->node.request == rwaNODEREQUESTPLAY) {
                 source->node.request = rwaNODEREQUESTSTOP;
                 _rwaNodeReset(object);
             }
@@ -196,8 +200,9 @@ static void *StreamSourceGetBuffer(RwaObject *object, void *data)
             buffer->position->segment.index =
                 ((RwUInt32)entry->segment - (RwUInt32)file->header->segments) / sizeof(RwaStreamSegment);
             buffer->position->offset.samples = RwaFileStreamGetOffset(file, entry, 0);
-            if (!file->cuesLeft && !(file->flags & rwaFILESTREAMFLAGLOOPED)) {
-                /* the last one, and it need not be full */
+            if (!file->segmentBuffersLeft && !(file->flags & rwaFILESTREAMFLAGLOOPED)) {
+                /* The last one, and it need not be full. Its size is worked out from the length in the format, not from that of the
+                   segment. The wave source and the fan-out do not look at it: they take whole buffers. */
                 RwaSubstream *substream = file->header->substreams;
                 RwUInt32      numSamples = RwaWaveGetSamplesFromBytes(substream->format, substream->format->dataSize);
                 RwUInt32      bufferSamples = RwaWaveGetSamplesFromBytes(substream->format, substream->bufferSize);
@@ -251,6 +256,7 @@ void _rwaStreamSourceSetPosition(RwaObject *object, const RwaStreamSourceSeek *s
     RwaFileStreamSeek(file, 0, offset);
 }
 
+/* the place of the buffer that the file fills next, which is not what is heard now */
 // FUNCTION: 0x00209300
 void _rwaStreamSourceGetPosition(RwaObject *object, RwaBufferPosition *position)
 {

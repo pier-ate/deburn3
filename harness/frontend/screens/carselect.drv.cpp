@@ -27,16 +27,16 @@ extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
 // m18w: 0x463B20 is g_eventRequest.m_30, no global of its own (the game takes the request's address)
 CEventRequest g_eventRequest;
-// esc312: re-escaped g_feFade.m_strings.m_next, g_fe_463C63, g_twoPlayerMode, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeHeader[] = { g_playerNames, &g_feFade.m_strings.m_next, &g_fe_463C63, &g_twoPlayerMode, &g_gameMode, &g_eventRequest };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next, g_fe_463C63, g_twoPlayerMode, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeHeader[] = { g_playerNames, &g_frontEndShared.m_strings.m_next, &g_fe_463C63, &g_twoPlayerMode, &g_gameMode, &g_eventRequest };
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
-void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };
+void *volatile g_esc342Fe[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase };
 
-// 0xBCEF0 FeLobbyPageTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/carousel.cpp)
+// 0xBCEF0 FeVehicleClassTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/carousel.cpp)
 // + LEAF_CLOBBER (it was an opaque g_ssClob call).
 #include "common/leafclob.h"
-int FeLobbyPageTextId(int page)
+int FeVehicleClassTextId(int page)
 {
     int id;
     switch (page) {
@@ -57,12 +57,12 @@ int FeLobbyPageTextId(int page)
 // the harness sees one address too (grouped sections concatenate in $-suffix order).
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-typedef char esc527_lobby_fits[sizeof(CCarouselView) <= 0x7640 - 0x61C0 ? 1 : -1];
-const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };
+typedef char esc527_lobby_fits[sizeof(CB3CarouselComponent) <= 0x7640 - 0x61C0 ? 1 : -1];
+const int g_carEarnedTextIds[NUM_CARS] = { 11, 12, 13 };
 void *volatile g_720B0Escape[] = { &g_carousel, &g_textBank, &g_widgetMgr };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CCarouselView::SlotCar(int slot)
+unsigned __int64 CB3CarouselComponent::SlotCar(int slot)
 {
     g_ssSink[0] = slot;
     g_ssSink[5] <<= (int)this;
@@ -141,22 +141,22 @@ void CB3CarouselComponent::BeginStepBack() { g_ssSink[1] = (int)this; g_ssClob()
 void CB3CarouselComponent::BeginStepForward() { g_ssSink[3] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
-// 0xBEB10 SlotIndex: this=ECX, slot=EAX.
+// 0xBEB10 SlotColour: this=ECX, slot=EAX.
 // esc189: kept opaque. The matched leaf body + LEAF_CLOBBER took this=ESI, slot=EDX here (game ECX/EAX):
 // 0x717B0 459->469, 0x71AF0 90->111.
-int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
+int CB3CarouselComponent::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
 // 0xBE140 NextColour: this=ECX.
-void CCarouselView::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
+void CB3CarouselComponent::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
 // esc366 tried: CONV_STACK(id/onlyEnabled) + both id halves read: SAME (stack +4,+8,+c; ours has onlyEnabled in
 // EAX), but 0x717B0 435 -> 440, 0x71AF0 46 -> 44 (total +3): reverted
 // esc527: the real body is in carselect.feidx.cpp (esc510).
-// 0xC0060 SetSlotFlag: this=EAX, v on the stack, ret 4.
-void CB3CarViewComponent::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
+// 0xC0060 SetCarColour: this=EAX, v on the stack, ret 4.
+void CB3CarViewComponent::SetCarColour(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
 // 0x141400 (this=EAX), 0x142450 (this=ESI).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 void CSfxPlayer::PlayPaint() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
 
 // 0xC1530 / 0xBF860: this=ECX.
@@ -192,7 +192,7 @@ bool CB3PromptBarComponent::Refresh()
 }
 // 0xBFCB0: this=EBX, a=AL, b=CL, caller-pop. esc366 tried the moviegains EBX recipe (esc328): this stayed on the
 // stack (ret 4) and 0x717B0 unchanged (435): reverted; the caller's EBX holds its own object here
-// w49t: moviegains.drv.cpp's recipe (esc328): two locals live across the calls take ESI/EDI, so `this` (used after
+// w49t: caraward.drv.cpp's recipe (esc328): two locals live across the calls take ESI/EDI, so `this` (used after
 // every call, never written) arrives in EBX like the game.
 bool CB3CarViewComponent::Prepare(bool a, char b)
 {
@@ -237,7 +237,7 @@ bool CB3CarStatsComponent::Open(bool b)
     g_ssSink[47] = (int)this + b;
     return true;
 }
-void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
+void CFrontEndShared::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
 extern "C" __declspec(dllexport) void HarnessEntryOpen(CB3CarSelectPage *s, int shade, CgsID owner, bool a, bool b, bool c,
                                                        CgsID car, int colour)
 {

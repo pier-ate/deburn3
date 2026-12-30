@@ -6,7 +6,7 @@ int g_eaSink;
 
 extern "C" {
 
-void EaCacheDestroy(EaCacheT *pIdle) { g_eaSink += (int)(long)pIdle + 11; }
+void PingManagerDestroy(PingManagerT *pIdle) { g_eaSink += (int)(long)pIdle + 11; }
 void ProtoAriesDestroy(ProtoAriesT *pProto) { g_eaSink += (int)(long)pProto + 12; }
 void DirtyMemFree(void *pMem) { g_eaSink += (int)(long)pMem + 1; }
 void *DirtyMemAlloc(int iSize) { g_eaSink += iSize + 13; return &g_eaSink; }
@@ -16,20 +16,20 @@ void EaTableDestroy(EaTableT *pQueue) { g_eaSink += (int)(long)pQueue + 4; }
 void *EaTableFindInt(EaTableT *pTable, int iKey) { g_eaSink += (int)(long)pTable + iKey + 14; return &g_eaSink; }
 void EaTableIterReset(EaTableT *pTable) { g_eaSink += (int)(long)pTable + 15; }
 void *EaTableIterNext(EaTableT *pTable, int *pKey) { g_eaSink += (int)(long)pTable + (int)(long)pKey + 16; return &g_eaSink; }
-EaCacheT *EaCacheCreate(int iEntries) { g_eaSink += iEntries + 17; return (EaCacheT *)&g_eaSink; }
-int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1) { g_eaSink += (int)(long)pCache + (int)(long)pKey + iArg0 + iArg1 + 18; return g_eaSink; }
-int EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18) { g_eaSink += (int)(long)pCache + iArg + iArg14 + iArg18 + 19; return g_eaSink; }
-void EaCacheUpdate(EaCacheT *pCache) { g_eaSink += (int)(long)pCache + 20; }
+PingManagerT *PingManagerCreate(int iEntries) { g_eaSink += iEntries + 17; return (PingManagerT *)&g_eaSink; }
+int PingManagerPingAddress(PingManagerT *pCache, const EaKeyT *pKey, int iArg0, int iArg1) { g_eaSink += (int)(long)pCache + (int)(long)pKey + iArg0 + iArg1 + 18; return g_eaSink; }
+int PingManagerPingServer(PingManagerT *pCache, int iArg, int iArg14, int iArg18) { g_eaSink += (int)(long)pCache + iArg + iArg14 + iArg18 + 19; return g_eaSink; }
+void PingManagerUpdate(PingManagerT *pCache) { g_eaSink += (int)(long)pCache + 20; }
 void LobbyListSetUser(LobbyListT *pList, void *pQueue) { g_eaSink += (int)(long)pList + (int)(long)pQueue + 5; }
 void *LobbyListGetUser(LobbyListT *pList) { g_eaSink += (int)(long)pList + 6; return &g_eaSink; }
 LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB) { g_eaSink += iInitial + iGrowA + iGrowB + 7; return 0; }
 void LobbyListDestroy(LobbyListT *pList) { g_eaSink += (int)(long)pList + 8; }
 void *LobbyListRemove(LobbyListT *pList, void **pNode) { g_eaSink += (int)(long)pList + (int)(long)pNode + 9; return &g_eaSink; }
-void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 21; return &g_eaSink; }
+void *LobbyListRecord(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 21; return &g_eaSink; }
 void *LobbyListGet(LobbyListT *pList, int iIndex) { g_eaSink += (int)(long)pList + iIndex + 22; return &g_eaSink; }
 void LobbyListNotify(LobbyListT *pList, int *pPrev, int iNew) { g_eaSink += (int)(long)pList + (int)(long)pPrev + iNew + 23; }
 int LobbyListUpdate(LobbyListT *pList) { g_eaSink += (int)(long)pList + 24; return g_eaSink; }
-int LobbyListSetMode(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 25; return g_eaSink; }
+int LobbyListDirty(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 25; return g_eaSink; }
 ProtoAriesT *ProtoAriesCreate(int iBufSize) { g_eaSink += iBufSize + 26; return (ProtoAriesT *)&g_eaSink; }
 int ProtoAriesDisconnect(ProtoAriesT *pAries) { g_eaSink += (int)(long)pAries + 27; return 0; }
 int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize) { g_eaSink += (int)(long)pAries + iKind + iType + (int)(long)pData + iSize + 28; return 0; }
@@ -55,8 +55,8 @@ int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pD
 int CryptStrCmpI(const char *pA, const char *pB) { g_eaSink += (int)(long)pA + (int)(long)pB + 53; return g_eaSink; }
 int ProtoAriesStatus(ProtoAriesT *pAries, int iSelect) { g_eaSink += (int)(long)pAries + iSelect + 54; return g_eaSink; }
 int ProtoAriesConnect(ProtoAriesT *pAries, const char *pName, int iAddr, int iPort) { g_eaSink += (int)(long)pAries + (int)(long)pName + iAddr + iPort + 55; return 0; }
-void ProtoAriesControl(ProtoAriesT *pAries, int iSelect) { g_eaSink += (int)(long)pAries + iSelect + 56; }
-void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize) { g_eaSink += (int)(long)pAries + (int)(long)pCert + iSize + 57; }
+void ProtoAriesSecure(ProtoAriesT *pAries, int iSelect) { g_eaSink += (int)(long)pAries + iSelect + 56; }
+void ProtoAriesSetKey(ProtoAriesT *pAries, const void *pCert, int iSize) { g_eaSink += (int)(long)pAries + (int)(long)pCert + iSize + 57; }
 int ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, char **ppData) { g_eaSink += (int)(long)pAries + (int)(long)pKind + (int)(long)pType + (int)(long)ppData + 58; return g_eaSink; }
 int ProtoAriesRecv(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, void *pBuf, int iBufSize) { g_eaSink += (int)(long)pAries + (int)(long)pKind + (int)(long)pType + (int)(long)pBuf + iBufSize + 59; return 0; }
 int EaTableInsert(EaTableT *pTable, const char *pKey, void *pValue) { g_eaSink += (int)(long)pTable + (int)(long)pKey + (int)(long)pValue + 60; return 0; }

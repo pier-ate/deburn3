@@ -6,4 +6,4 @@
 
 #include "frontend/feiconuvs.h"
 CFeUVRect g_iconRects[21];
-void *volatile g_tableEsc[] = { &g_feFade.m_text, g_iconRects,&g_graphicsManager.m_fontSmall, g_feArrowTexture };
+void *volatile g_tableEsc[] = { &g_frontEndShared.m_text, g_iconRects,&g_graphicsManager.m_fontSmall, g_feSharedIconTextures };

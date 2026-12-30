@@ -1,4 +1,6 @@
-// The base of the online result boards (CB3OnlineCrashResultsPage): opening, button prompts, table layout, adding a row.
+// What the online result boards share: opening, button prompts, table layout, adding a row. Four classes derive from
+// CResultBoardPage (frontend/screenmgr.h); the shared functions are written as members of one of them,
+// CB3OnlineCrashResultsPage, and the others cast to it. The input is in boardinput.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +33,7 @@ inline float UnplacedConstants239(float r) { return r * krPopupWidth; }
 #include <stdlib.h>
 #include "core/conv.h"
 #include "frontend/fescreen.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "audio/soundmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/afterrace.h"
@@ -52,32 +54,33 @@ bool CB3OnlineCrashResultsPage::Open(unsigned flags)
 {
     m_shownTime = 0.0f;
     m_state = STATE_BOARD;
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 128;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 128;
     m_countdownText = text;
-    m_buttons = 0xFFFFFFFFui64;
+    m_buttons = 0xFFFFFFFFui64;         // no real mask, so that SetMask sees a change
     SetMask(flags);
     SetCurrentScreen(this);
     return true;
 }
 
 // FUNCTION: 0x0008a060
-// Sets the 64-bit mask of button prompts: refreshes the two flags derived from it and the prompt bar.
+// Sets the 64-bit mask of button prompts (HINT_, frontend/widgetmgr.h) and refreshes the prompt bar. The two flags say whether
+// it has any prompt for the button of "back" (back, cancel, no, quit ..) and of "accept" (select, continue, yes, next round ..).
 void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 {
     if (mask != m_buttons) {
         m_buttons = mask;
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        m_canGoBack = (mask & 0x419E9003) != 0;
-        m_canAccept = (mask & 0x000001C00020681Cui64) != 0;
-        g_widgetMgr.m_prompts.Prepare(mask, 3);
+        m_canGoBack = (mask & HINTS_ON_B) != 0;
+        m_canAccept = (mask & HINTS_ON_A) != 0;
+        g_widgetMgr.m_prompts.Prepare(mask, PADARROW_UP_DOWN);
     }
 }
 
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
-// SFeCell, SFeStyle, SFeStep, g_feBoardTracks, g_feBoardStyleTemplate: frontend/online/boardinput.h
-// g_feBoardCells 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
+// SFeBoardTrack, SFeStyle, SFeBoardCell, g_feBoardTracks, g_feBoardStyleTemplate: frontend/online/boardinput.h
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5]): frontend/online/boardinput.h
 extern char    g_feBoardWorkText[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (boardinput.cpp)
 extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D850 the board's text record template
@@ -85,7 +88,7 @@ extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D85
 
 // FUNCTION: 0x0008a0e0
 // Sets up the board's layout tables: the grid (cells, rows and columns empty) and the two text
-// styles (selected colour and the camera target colour, font g_graphicsManager.m_font).
+// styles (white and the selected colour, font g_graphicsManager.m_font).
 void InitBoardLayout()
 {
     SFeGrid *grid = &g_feBoardGrid;
@@ -108,7 +111,7 @@ void InitBoardLayout()
         g_feBoardTracks[i].gap = 0.0f;
     }
 
-    g_feBoardStyleTemplate.colour = g_feFade.m_white;
+    g_feBoardStyleTemplate.colour = g_frontEndShared.m_white;
     g_feBoardStyleTemplate.pivot = CVec2(0.0f, 0.0f);
     g_feBoardStyleTemplate.scale = CVec2(krBoardTextScale, krBoardTextScale);
     g_feBoardStyleTemplate.height = kTwentyFive;
@@ -117,7 +120,7 @@ void InitBoardLayout()
     g_feBoardStyleTemplate.style = 1;
     g_feBoardStyleTemplate.colourStyle = 1;
 
-    g_boardTemplateStyle.colour = g_feFade.m_selected;
+    g_boardTemplateStyle.colour = g_frontEndShared.m_selected;
     g_boardTemplateStyle.pivot = CVec2(0.5f, 0.5f);
     g_boardTemplateStyle.scale = CVec2(krBoardTextScale, krBoardTextScale);
     g_boardTemplateStyle.height = kTwentyFive;
@@ -132,9 +135,9 @@ void InitBoardLayout()
 
 // FUNCTION: 0x0008a2b0
 // Adds a row to the first free place of the board.
-void CB3OnlineCrashResultsPage::StoreRow(int arg)
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *newRow)
 {
-    const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
+    const SOnlineBoardRow *row = newRow;
     for (int i = 0; i < 8; i++) {       // the rows of g_onlineBoard
         if (!g_onlineBoard[i].m_used) {
             g_onlineBoard[i] = *row;
@@ -143,6 +146,6 @@ void CB3OnlineCrashResultsPage::StoreRow(int arg)
         }
     }
 }
-extern SFeStep g_feBoardCells[9][5];
+extern SFeBoardCell g_feBoardCells[9][5];
 extern char g_feBoardWorkText[72];
 extern CFeTextRecord g_feBoardRecordTemplate;

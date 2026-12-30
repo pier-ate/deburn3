@@ -57,6 +57,7 @@ void rwSetHierarchyRoot(RwFrame *frame, RwFrame *root)
     }
 }
 
+/* true when any frame of the hierarchy has moved, not only this one */
 // FUNCTION: 0x001DD060
 RwBool RwFrameDirty(const RwFrame *frame)
 {
@@ -160,6 +161,7 @@ RwFrame *RwFrameRemoveChild(RwFrame *child)
     return child;
 }
 
+/* a limit for the plugins' data in each frame; the game sets it to 0, so no plugin can extend the frames */
 // FUNCTION: 0x001DD310
 RwBool RwFrameSetStaticPluginsSize(RwInt32 size)
 {
@@ -167,6 +169,8 @@ RwBool RwFrameSetStaticPluginsSize(RwInt32 size)
     return _rwPluginRegistrySetStaticPluginsSize(&frameTKList, size);
 }
 
+/* The children lose their parent, but their root stays this frame (RwFrameRemoveChild made it one, if it was none before), which the caller
+   then frees */
 // FUNCTION: 0x001DD330
 void _rwFrameDeInit(RwFrame *frame)
 {

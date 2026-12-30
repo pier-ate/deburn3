@@ -10,10 +10,40 @@
 // SetModeForwarded.
 
 #define g_musicOn IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
-extern float g_menuMusicFadeScale;               // 0x003EC930 (0.455, .data: the normal music fade)
-extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
+extern float g_menuMusicFadeScale;               // 0x003EC930 (0.4 from Init: how loud the music of the menus is)
+extern float g_eventMusicFadeScale;               // 0x003EC934 (0.7 from Init: how loud the music is before and in an event)
 
 struct CMusicPreset;                    // audio/musicpreset.h
+
+// CMusicPlayer::m_mode, what the music is for: the argument of SetMode and PrepareStep.
+enum EMusicMode
+{
+    MUSICMODE_NONE     = 0,
+    MUSICMODE_MENU     = 1,
+    MUSICMODE_MENU_2   = 2,             // treated like 1; nobody sets it
+    MUSICMODE_SILENT   = 3,             // a film or the soundtrack screen has the sound
+    MUSICMODE_PRE_RACE = 4,             // before an event: an ident, then the DJ talks about the event
+    MUSICMODE_RACE     = 5,             // songs, and the DJ between them
+    MUSICMODE_CRASH    = 6              // a crash event: no songs, the idents are only loaded
+};
+
+// CMusicPlayer::m_state, the step of the mode's update.
+enum EMusicState
+{
+    MUSICSTATE_WAIT_SONG    = 0,        // until the song can start
+    MUSICSTATE_START_SONG   = 1,        // when the ident is over
+    MUSICSTATE_SONG         = 2,        // a song plays
+    MUSICSTATE_IDENT        = 3,        // the ident in front of the DJ
+    MUSICSTATE_DJ_STREAM    = 4,        // get a stream for the DJ and choose his bank
+    MUSICSTATE_DJ_BANK      = 5,        // load the bank, then choose the piece
+    MUSICSTATE_DJ_OPEN      = 6,        // open the piece
+    MUSICSTATE_DJ_START     = 7,        // let him speak when the ident is over
+    MUSICSTATE_DJ_TALKS     = 8,
+    MUSICSTATE_NEXT_SONG    = 9,        // another ident, and get the next song ready
+    MUSICSTATE_NO_SONG      = 11,       // the player has switched off every song for this mode
+    MUSICSTATE_NO_SONG_WAIT = 12,       // the same, while the ident still plays
+    MUSICSTATE_OFF          = 13        // stopped, nothing more to do
+};
 
 // The player as the other modules see it.
 class CMusicPlayer
@@ -25,13 +55,13 @@ public:
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
     bool Release();                 // 0x153F80 (this in EDI; CAudioGame::Release)
     void StopAll();                 // 0x155330 (this in EAX)
-    bool IsIdle();                      // 0x153A20 (this in EAX)
-    bool IsReady();                     // 0x153A40 (this in ESI)
+    bool NeedsNewSong();                      // 0x153A20 (this in EAX): another song must be chosen (m_needsNewSong; always so for the player's own)
+    bool IsSongAllowed();                     // 0x153A40 (this in ESI): the current song is switched on for what is on screen
     void Update();                      // 0x153E50 (this in EAX)
-    void Restart();                     // 0x155420 (this on the stack, ret 4)
+    void ChooseNextSong();                     // 0x155420 (this on the stack, ret 4): stops the song and chooses the next one
     void PrepareSong();                 // 0x153230 (this in EAX)
     void StopDjStream();                 // 0x1552E0 (this on the stack, ret 4)
-    bool PrepareStep(int a);            // 0x153BE0 (this=EAX, a on the stack, ret 4)
+    bool PrepareStep(int mode);         // 0x153BE0 (this=EAX, mode on the stack, ret 4)
     void ShuffleDjOrder();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
     void Stop();                        // 0x153310 (this in EBX; CSoundMgr::StopAll)
     int  NextSong();                    // 0x153660 (this in EAX; returns the song index)
@@ -66,80 +96,80 @@ public:
         bool stopB = true;
         bool stopA = stopB;
         float fade;
-        if (mode == 5) {
-            m_paused = 1;
-            fade = g_sfxScaleD;
+        if (mode == MUSICMODE_RACE) {
+            m_inRace = 1;
+            fade = g_eventMusicFadeScale;
         } else {
-            m_paused = 0;
-            if (mode == 4 || mode == 6)
-                fade = g_sfxScaleD;
+            m_inRace = 0;
+            if (mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
+                fade = g_eventMusicFadeScale;
             else
                 fade = g_menuMusicFadeScale;
         }
         m_fade = fade;
-        g_musicOn = (mode == 5 || mode == 6);
+        g_musicOn = (mode == MUSICMODE_RACE || mode == MUSICMODE_CRASH);
         if (kReread ? *(int *)&this->m_mode == mode : old == mode)
             return;
 
         m_mode = mode;
         switch (old) {
-        case 4:
-            if (mode == 5 && m_state != 13) {
-                stopB = false;
+        case MUSICMODE_PRE_RACE:
+            if (mode == MUSICMODE_RACE && m_state != MUSICSTATE_OFF) {
+                stopB = false;          // the DJ may finish his talk while the race begins
                 stopA = false;
             }
             // fall through
-        case 1:
-        case 2:
-        case 3:
-        case 5:
-            if (m_state != 1 || mode == 4) {
+        case MUSICMODE_MENU:
+        case MUSICMODE_MENU_2:
+        case MUSICMODE_SILENT:
+        case MUSICMODE_RACE:
+            if (m_state != MUSICSTATE_START_SONG || mode == MUSICMODE_PRE_RACE) {
                 if (stopA)
                     StopAll();
-                if (m_mode != 3 && stopB) {
-                    if (IsIdle() || !IsReady()) {
-                        Restart();
+                if (m_mode != MUSICMODE_SILENT && stopB) {
+                    if (NeedsNewSong() || !IsSongAllowed()) {
+                        ChooseNextSong();
                         restarted = true;
                     }
                     if (m_noSongForMode)
-                        m_state = 11;
+                        m_state = MUSICSTATE_NO_SONG;
                     else {
                         PrepareSong();
-                        m_state = 0;
+                        m_state = MUSICSTATE_WAIT_SONG;
                     }
                 }
             }
             break;
         }
-        if (m_mode == 4) {
+        if (m_mode == MUSICMODE_PRE_RACE) {
             StopDjStream();
-            if (!restarted && (!m_isBuiltIn || m_isIdle || !IsReady()))
-                Restart();
-            m_state = 0;
+            if (!restarted && (!m_isBuiltIn || m_needsNewSong || !IsSongAllowed()))
+                ChooseNextSong();
+            m_state = MUSICSTATE_WAIT_SONG;
         }
     }
 
     __forceinline void StopTrack(bool &restarted)
     {
-        if (m_state != 1) {
+        if (m_state != MUSICSTATE_START_SONG) {
             StopAll();
-            if (m_mode != 3) {
-                if (IsIdle() || !IsReady()) {
-                    Restart();
+            if (m_mode != MUSICMODE_SILENT) {
+                if (NeedsNewSong() || !IsSongAllowed()) {
+                    ChooseNextSong();
                     restarted = true;
                 }
                 if (m_noSongForMode)
-                    m_state = 11;
+                    m_state = MUSICSTATE_NO_SONG;
                 else {
                     PrepareSong();
-                    m_state = 0;
+                    m_state = MUSICSTATE_WAIT_SONG;
                 }
             }
         }
     }
 
     float          m_volume;            // +0x000 the music option, 0 to 1
-    float          m_fade;              // +0x004
+    float          m_fade;              // +0x004 the mode's factor on the volume
     char           m_pad08[0xd0 - 0x08];
     bool           m_noSongForMode;                // +0x0D0
     char           m_padD1[0x4e8 - 0xd1];
@@ -151,17 +181,17 @@ public:
     char           m_pad539[0x554 - 0x539];
     int            m_song;               // +0x554
     char           m_pad558[0x564 - 0x558];
-    unsigned char  m_564_0  : 1;        // +0x564
+    unsigned char  m_mayPlay  : 1;        // +0x564
     unsigned char  m_564_1  : 1;
-    unsigned char  m_paused : 1;
+    unsigned char  m_inRace : 1;        // the mode is MUSICMODE_RACE (SONGF_IN_RACE)
     unsigned char  m_564_3  : 1;
     unsigned char  m_564_4  : 1;
     unsigned char  m_564_5  : 3;
     char           m_hideSongText;
-    bool           m_isIdle;               // +0x566
+    bool           m_needsNewSong;               // +0x566 the chosen song has been begun, or there is none: choose another next time
     char           m_pad567[0x5f4 - 0x567];
-    int            m_state;             // +0x5F4
-    MATCH_VOLATILE int m_mode;          // +0x5F8 (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
+    int            m_state;             // +0x5F4 EMusicState
+    MATCH_VOLATILE int m_mode;          // +0x5F8 EMusicMode (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
     int            m_djMenuMode;               // +0x5FC 3 and 4 let the DJ talk in the menus
     char           m_pad600[0x62D - 0x600];
     bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus

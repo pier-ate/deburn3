@@ -5,7 +5,7 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
 #include "hud/hudplayer_min.h"
@@ -13,15 +13,15 @@
 #include "vehicle/vehiclemodel.h"
 #include "audio/sound3d.h"
 #include "audio/vehicleaudiomgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "vehicle/playercar.h"
 #include "world/worldstream.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
-#include "gamemodes/modec.h"
-#include "gamemodes/memorytable.h"
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+#include "gamemodes/onlinemodeglobals.h"
+#include "gamemodes/memorymanagerxbox.h"
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -81,7 +81,7 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile harness_escape3[] = { g_loadQueueStorage, g_memoryManager.m_menuCarModels, g_memoryManager.m_crashCarModels, g_memoryManager.m_raceCarModels, g_roadSegs };
+void *volatile harness_escape3[] = { g_loadQueueStorage, g_memoryManager.m_menuCarModels, g_memoryManager.m_splitCarModels, g_memoryManager.m_raceCarModels, g_roadSegs };
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)
 {
@@ -93,7 +93,7 @@ bool CLoadQueue::Cancel(int id)
     return m_finished;
 }
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
-void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
+void SCarPartFx::Reset(SCarDefinition *def, SCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     g_sink = (int)this;
@@ -109,10 +109,10 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint) { CONV_STACK(d
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 extern "C" char g_localSlotAStorage[0x4AD0 * 3];
 char g_localSlotAStorage[0x4AD0 * 3];
-#pragma comment(linker, "/alternatename:?g_localSlotA@@3UCLocalSlot@@A=_g_localSlotAStorage")
+#pragma comment(linker, "/alternatename:?g_firstPlayerCar@@3UCPlayerCarView@@A=_g_firstPlayerCarStorage")
 extern "C" char g_trackerStorage[0x100];
 char g_trackerStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+#pragma comment(linker, "/alternatename:?g_carViewer@@3VCRaceSetup@@A=_g_trackerStorage")
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
@@ -152,13 +152,14 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     return g_sink;
 }
 // ---- p63_hot: callees of CB3PlayerCar::Update (0x18C510) ----
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 extern "C" char g_carMgrStorage[0xE6C90];
 char g_carMgrStorage[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage")
 // 0x17AF50 (fx=EDI)
-void UpdateCrashCombo(char *fx)
+void UpdateCrashCombo(SFxObj *recorder)
 {
+    char *fx = (char *)recorder;
     int t = g_sink;
     g_fp();
     g_sink = t + fx[0x11A];
@@ -213,7 +214,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, 
 {
     g_session = sess;
     g_snapshotReplaying = flag;
-    g_localCountA = id;
+    g_numPlayers = id;
     a->Release();
     a->StartCrashing(0);
     Slot5Calls(a, b, r, id);
@@ -264,9 +265,8 @@ extern "C" __declspec(dllexport) void HarnessEntryDraw(CRacer *m)
 // 0x18D790 keeps this=ECX in the game: it is the family base's own slot 1, virtual in the TU (esc680), so no pin.
 
 // 0x18CBC0: lea eax,[ebp+0x128c74]; call (this-like block in EAX); result tested (test al,al).
-struct SStreamCopy;
-bool CopyWorldStreamIndex(SStreamCopy *self);
-extern "C" __declspec(dllexport) void HarnessEntryArena(SStreamCopy *self)
+bool CopyWorldStreamIndex(SCrashPropTable *self);
+extern "C" __declspec(dllexport) void HarnessEntryArena(SCrashPropTable *self)
 {
     g_sink = CopyWorldStreamIndex(self);
 }

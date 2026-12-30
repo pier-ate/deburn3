@@ -4,7 +4,7 @@
 //
 // The empty slots (3, 4, 5, 6, 7, 9, 12, 13) do something on the PS2 only, whose link has the same interface; the linker
 // folded them into equal functions (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). The interface is CNetTransport
-// below, which the net session holds at +0x7C (net/netsession_min.h).
+// below, which the net session holds at +0x7C (net/netsession.h).
 #ifndef CG1_XNETLINK_H
 #define CG1_XNETLINK_H
 
@@ -15,9 +15,37 @@
 // Results of CXNetLink::UpInterface().
 enum EXNetLinkStatus
 {
-    XNETLINK_CONNECTED = 1,             // a step completed (or the link came up)
-    XNETLINK_READY     = 2,             // already up
+    XNETLINK_BUSY      = 1,             // still coming up: ask again in the next frame
+    XNETLINK_READY     = 2,
     XNETLINK_FAILED    = 3,
+};
+
+// The steps of UpInterface.
+enum EXNetLinkStep
+{
+    XNETSTEP_START       = 0,           // start the network
+    XNETSTEP_ACCOUNTS    = 1,           // wait until the reading of this console's accounts begins (15 s at most)
+    XNETSTEP_SIGN_IN     = 2,           // wait until they are read; with one or more, take over the first one's name
+    XNETSTEP_CONNECTION  = 3,           // wait for the connection and take over our address
+    XNETSTEP_OPEN_SOCKET = 4,           // open the socket of the game; look whether it was started by an invitation
+    XNETSTEP_DONE        = 5
+};
+
+// What XlUserGetState answers. The library's own names for the same numbers are XLUSERSTATE_ (eaonline/xluserxbox.h).
+enum EXlUserState
+{
+    XLUSER_STARTING    = 1,
+    XLUSER_READING     = 2,             // reading the accounts
+    XLUSER_CHOOSE      = 3,             // the player must choose an account
+    XLUSER_PASS_CODE   = 4,             // its pass code is wanted
+    XLUSER_SIGNED_IN   = 5
+};
+// What XlUserGetError answers for the state that is asked about; the library's own names are XLUSERSTATUS_.
+enum EXlUserError
+{
+    XLUSERERROR_NONE        = 0,
+    XLUSERERROR_FAILED      = 3,        // the state went wrong
+    XLUSERERROR_OTHER_STATE = 4         // it isn't the current state any more
 };
 
 // The signed-in user list handed to UpdateUsers: a count and that many name pointers.
@@ -51,7 +79,7 @@ public:
     virtual void ClearSendBuffer() = 0;           // slot 13: called by CNetSession::ResetMessages
 };
 
-// The link.
+// The console's connection to the internet. All game messages between the players go through its one UDP socket.
 class CXNetLink : public CNetTransport
 {
 public:
@@ -81,17 +109,17 @@ public:
     int         m_recvBufSize;                   // +0x08 -1
     int         m_recvSize;             // +0x0C -1
     int         m_pollClock;                   // +0x10 the net clock's low 16 bits at the last poll (0x57BC38)
-    int         m_status;                   // +0x14 link status, 2 once connected (1 busy, 3 failed; 0x57BC3C)
+    int         m_status;                   // +0x14 EXNetLinkStatus (0x57BC3C)
     int         m_errorKind;                   // +0x18
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
-    int         m_2c[4];                // +0x2C
+    int         m_2c[4];                // +0x2C no reader found
     SendHook    m_sendHook;             // +0x3C
     bool        m_connected;                   // +0x40 set by CNetSession once UpInterface is done
     char        m_pad41[3];
     XNKID       m_keyId;                // +0x44 registered with XNetRegisterKey
     XNKEY       m_key;                  // +0x4C
     XNADDR      m_xnAddr;               // +0x5C
-    int         m_state;                // +0x80 UpInterface() step
+    int         m_state;                // +0x80 EXNetLinkStep, the next step of UpInterface
     char        m_pad84[0x9c - 0x84];
     XlUserRefT *m_users;                // +0x9C
     char        m_gamertag[0x18];       // +0xA0
@@ -101,14 +129,10 @@ public:
     bool        m_keyRegistered;        // +0xC4
     bool        m_startedByInvite;               // +0xC5
     bool        m_invitePending;               // +0xC6
-    bool        m_liveC7;               // +0xC7
+    bool        m_liveC7;               // +0xC7 set and cleared with the two in front of it; no reader found
     int         m_port;                 // +0xC8
     DWORD       m_addr;                 // +0xCC host order
     SOCKET      m_socket;               // +0xD0
-
-private:
-    // The recvfrom half of ReceiveFrom, expanded there.
-    int  ReadDatagram(void **buf, DWORD *addr, DWORD *port);
 };
 typedef char CheckSize_CXNetLink[sizeof(CXNetLink) == 0xD4 ? 1 : -1];
 

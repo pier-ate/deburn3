@@ -18,14 +18,14 @@ extern const float g_k3A7950 = 20.0f;
 #define FE_FREEROOT_FUNC
 #include "widget_standins.h"
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "game/savegame.h"
 #include "frontend/scrollbar.h"
 #include "frontend/barsprites.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "app/feloader.h"
 #include "frontend/femisc.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/align.h"
 #include "audio/sfxplayer.h"
 #include "camera/screenlayout.h"
@@ -33,12 +33,12 @@ extern const float g_k3A7950 = 20.0f;
 #include "game/eventrequest.h"
 
 SProfileRecord *g_profile;
-void *volatile g_drvEscapeLayers = &g_feFade.m_texDict.m_layers;
+void *volatile g_drvEscapeLayers = &g_frontEndShared.m_spritePool.m_layers;
   
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5717A8, g_fe_571570, g_fe_5715F8, g_fe_5716D8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscape[] = { &g_feFade.m_selected,                                 &g_feFade.m_white, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_profile };
+void *volatile g_drvEscape[] = { &g_frontEndShared.m_selected,                                 &g_frontEndShared.m_white, &g_frontEndShared.m_spritePool.m_rootNode, &g_textBank, &g_profile };
 static volatile int g_sink[8];
 
 // c1x: GetRegionCourseStatus 0x158400 is the real events.cpp body (.d80e0.cpp).
@@ -110,7 +110,7 @@ static __declspec(noinline) void CallD8530(int i)
  
 extern void *g_junctionMovieSprite;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_junctionMovieSprite
-void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_feFade.m_progress, &g_feFade.m_phase, &g_feFade.m_texDict };
+void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_frontEndShared.m_progress, &g_frontEndShared.m_phase, &g_frontEndShared.m_spritePool };
 // 0x154A0: this=EDI (kept), calls out.
 void CB3FrontEnd::CloseMovie()
 {
@@ -121,9 +121,9 @@ void CB3FrontEnd::CloseMovie()
     p[0x61] = ((char *)this)[0x235];
 }
 // 0x152E0: this on the stack, ret 4.
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
 // 0x151D0: this=ESI (used twice after the call), returns AL.
-bool CB3FrontEnd::StreamReady()
+bool CB3FrontEnd::OpenMovieFile()
 {
     g_feClob();
     g_sink[0] = (int)this;
@@ -132,7 +132,7 @@ bool CB3FrontEnd::StreamReady()
     return g_sink[2] != 0;
 }
 // 0x1C68C0: mem=EAX, layer=ECX, this on the stack, ret 4.
-// esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
+// esc676: CFeSpritePool::Free = the real batch2d.cpp body (r2d6 case file).
 CB3SatNavComponent g_picker;
 // The layout table is const data in the game; raw storage keeps LTCG from folding the index (R: 0xE1AF0).
 extern "C" short g_layoutPointsStorage[64];
@@ -164,7 +164,7 @@ extern float g_fe4A1D68;
 
 CB3Game g_game;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5715B0
-void *volatile g_drvEscapeDAC70[] = { &g_game, &g_feFade.m_texDict };
+void *volatile g_drvEscapeDAC70[] = { &g_game, &g_frontEndShared.m_spritePool };
 // esc236: g_fe4A1D68 is written once in the game (0xDD850) and never read or address-taken; escaping it here
 // let the store alias this+0x252 (ours stored before the loop-guard compare, the game after it).
 void *volatile g_drvEscapeDD850[] = { &g_sfx };
@@ -177,11 +177,11 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x1C0520 SUiPanel::Init: the real body, satnav.uipanel.cpp (i4w).
-SPickList5 g_crashEventPaths[4];
-SPickList2 g_eventPaths[32];
+SCrashEventPath g_crashEventPaths[4];
+SLocationPath g_locationPaths[32];
 float g_trackOutlineSides[8];
 CCarSlots g_carSlots;
-void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_eventPaths };
+void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_locationPaths };
 static __declspec(noinline) void CallE1CA0(float t)
 {
     CVec4 al;
@@ -228,7 +228,7 @@ static __declspec(noinline) void CallE0E80()
     ALIGN_PROVIDER();
     g_picker.LeaveLocation();
 }
-// 0xD6670 (FeSlotSlideTo) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
+// 0xD6670 (FeOpenNamePanel) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
 static __declspec(noinline) void CallE0080(float t)
 {
     CVec2 al(t, t);
@@ -326,7 +326,7 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_drvEscape4[] = { g_menuFlowStorage };
 
-void *volatile g_drvEscapeInit[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+void *volatile g_drvEscapeInit[] = { &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 // ---- the driver of widgets_006.cpp until q2x (tools/filemerge.py) ----
 const CgsID g_ev0[2] = { 5, 6 };
 
@@ -343,7 +343,7 @@ extern "C" __declspec(dllexport) int HarnessEntry_widgets_006()
     g_feSink[5] = (int)(a + b);
     CVec2 aligned(1.0f, 2.0f);
     g_feSink[3] = (int)&aligned;
-    g_feSink[4] = (int)&g_feFade.m_texDict.m_textureId;
+    g_feSink[4] = (int)&g_frontEndShared.m_spritePool.m_rootNode;
     if (w->IsSelectedLocked())       // 0x7480C: test al,al
         g_feClob();
     return 0;

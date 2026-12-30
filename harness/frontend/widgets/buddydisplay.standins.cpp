@@ -4,7 +4,7 @@
 #include <string.h>
 #include "frontend/buddydisplay.h"
 #include "cg1/buddyclient.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -26,7 +26,7 @@ bool CInput::MenuUp(char player) { g_s560Sink[16] = player; MenuSink560(2, (int)
 bool CInput::MenuDown(char player) { g_s560Sink[16] = player; MenuSink560(3, (int)this); return g_s560Sink[19] != 0; }
 
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_s560Clob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_s560Clob(); }
 // 0xCBDC0 (this=EAX).
 bool CFeListPos::Next() { g_s560Sink[1] = pos; g_s560Clob(); return g_s560Sink[2] != 0; }
 bool CFeListPos::Prev() { g_s560Sink[3] = pos; g_s560Clob(); return g_s560Sink[4] != 0; }
@@ -51,6 +51,21 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
         }
     }
     return 5;
+}
+// The body of src/cg1/online/buddyclient.cpp, which the game expands into 0xBBB90.
+extern inline int CBuddyClient::GetPresenceText(const char *name, char *text)
+{
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
+    if (entry == 0)
+        return 5;
+    BuddyRosterStatusText(entry, text);
+    int state;
+    int err = GetBuddyState(name, &state);
+    if (err != 0) {
+        strncpy(text, "Offline", 0x64);
+        return err;
+    }
+    return text[0] ? 0 : 0x11;
 }
 // 0x141010 (channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18).
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
@@ -78,10 +93,10 @@ void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->dra
 extern CVec2 g_buddyPanelSize, g_buddyListPosition;
 CFeUVRect g_iconRects[8];                                   // 0x5576B0
 CCarSlots g_carSlots;                                       // 0x464018
-void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_iconRects, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_carSlots,
+void *volatile g_s560Esc3[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_black, g_iconRects, g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_carSlots,
                                 /* esc284: g_buddyPanelSize unescaped (game W0 A0) */ &g_buddyListPosition };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);
@@ -99,15 +114,15 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
 }
 // Draw callbacks stored in the cell table (their addresses only).
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_s560Sink[27] = a + b; }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { ASM_OPAQUE(); g_s560Sink[1] = (int)out + (int)data; }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { ASM_OPAQUE(); g_s560Sink[1] = (int)out + (int)data; }
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const CFeIconXform *, CFeStyledCell *) { ASM_OPAQUE(); g_s560Sink[2] = 1; }
-void FeDrawCellText(CVec2 *out, int, CFeStyledCell *) { ASM_OPAQUE(); g_s560Sink[3] = (int)out; }
+void FeGetCellTextSize(CVec2 *out, int, CFeStyledCell *) { ASM_OPAQUE(); g_s560Sink[3] = (int)out; }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_s560Sink[10] = (int)spr + (int)ctx; }
 
 // 0x1C3380 / 0x1C34A0 text metrics (render2d/sprites): both hold an 8-aligned frame in the game.
 // 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out.
-CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
+CVec2 * __stdcall FeGridLinePos(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);
     CONV_STACK(out);
@@ -120,7 +135,7 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
     return out;
 }
 // 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
-CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+CVec2 * __stdcall FeGridLineSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);
     ALIGN_NEED();

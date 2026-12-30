@@ -23,12 +23,14 @@
 #include "core/maths.h"
 #include "rw/rwcore.h"
 #include "cg1/spheretree.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
 
 // FUNCTION: 0x001cbf00
+// Cuts the memory from `base` on into the slots, `stride` bytes each, all free. CSoundMgr::OpenEngine calls it for the memory of the
+// streamed files; CFeVoicePool::Acquire hands the slots out. Always true.
 bool CSlotTable::Layout(int base, int stride)
 {
     m_base = base;

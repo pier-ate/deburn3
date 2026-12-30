@@ -1,4 +1,4 @@
-// Two small helpers of the AI drivers. Names are placeholders.
+// Two small helpers of the AI drivers. Their names are ours.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -17,32 +17,34 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
+#include "game/racers.h"
 
-// How many places a human player may be ahead of an AI racer, per game mode. The only reader is 0x1734C0 in b3aidriver.cpp.
+// How many places a human player may be ahead of an AI racer and still count as just ahead of it, by the category of the first
+// player's car. The only reader is HumanJustAhead in b3aidriver.cpp (inlined in 0x1734C0).
 extern const int kiRankSlack[7] = { 1, 1, 2, 2, 3, 3, 1 };              // 0x003A29EC
 
 // FUNCTION: 0x001717b0
-// How far b is ahead of a along a's horizontal direction of travel (a's facing when it is
-// standing still).
-float CarGapAhead(const CCarEntity *a, const CCarEntity *b)
+// How many metres b is ahead of a along the road at a (along a's own direction when it has no road); below 0 when it is behind.
+float CarGapAhead(const CRacer *a, const CRacer *b)
 {
-    CVec4 diff = Vec4Sub(a->m_world.row[3], b->m_world.row[3]);
-    CVec4 dir = a->m_velocity;
+    CVec4 diff = Vec4Sub(a->Position(), b->Position());
+    CVec4 dir = a->progress.RoadDirection();
     dir.y = 0.0f;
     diff.y = 0.0f;
     if (!(LengthSq(dir) < kVec4ZeroLenSq))
         dir.Normalise();
     else
-        dir = a->m_world.row[2];
+        dir = a->At();
     return 0.0f - diff.Dot(dir);
 }
 
 // FUNCTION: 0x00171880
-// Whether the driver has a car with flag +0x1550 set (asked by the car's update, 0x170951).
-bool CAIDriver::IsCarFlag1550()
+// Whether the racer has a car that is simulated in full (asked by the AI car's update, 0x170951, which looks after the cars out
+// of the player's range only if this is false).
+bool CRacer::HasFullPhysics()
 {
-    if (m_car)
-        return m_car->m_fullPhysics;
+    if (progress.car)
+        return progress.car->m_fullPhysics;
     return false;
 }

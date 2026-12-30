@@ -1,6 +1,6 @@
 // The screen after an event: the results and statistics with a small menu (g_screenMgr.m_postEvent, CB3PostEventPage,
-// 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x89950). Its members are those of its base
-// CMaskScreenView (screenmgr.h).
+// 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x88890). Its members are those of its base
+// CPostEventView (screenmgr.h).
 #ifndef FRONTEND_POSTEVENTPAGE_H
 #define FRONTEND_POSTEVENTPAGE_H
 
@@ -8,49 +8,44 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 
-inline CMaskScreenView *View(CB3PostEventPage *s) { return s; }
+inline CPostEventView *View(CB3PostEventPage *s) { return s; }
 
-// 0x87830 (no arguments): reset of the widgets of the screen.
+// 0x87830 (no arguments): fills in results that came after the screen was opened.
 void RefreshLateResults();
 
-// Functions of other files called from here.
+// The contents of the page, which the widget CB3PostEventComponent shows (widgets/postevent.cpp; for a Grand Prix its
+// PrepareSeriesStandings). The three Show functions return true; nobody looks at it.
 class CB3PostEventComponent;
-void __stdcall RefreshMissingResults(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
-bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
-bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
-// 0xE54F0 is the member CB3PostEventComponent::PrepareSeriesStandings (this=EDI).
-bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4) texts that were missing
+bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX) the figures of the event
+bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX) how many events each of two players has won
+bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX) the standings of a match
 #include "frontend/frontendrequest.h"
-void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/loadscreen.cpp)
-void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
+void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/raceresults.cpp)
+void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI) `value`: HEADING_ (widgetmgr.h)
 
-// 0x892F0: sort comparator of two list records (a flag byte at +0x00, a float key at +0x08).
-struct SSortRecord
+// 0x892F0 (screens/lapboard.cpp): the order of the results of an online race: the rows in use first, then the shortest total time.
+struct SOnlineBoardRow;                 // frontend/online/crashboard.h
+int __cdecl CompareSortRecords(const SOnlineBoardRow *a, const SOnlineBoardRow *b);
+
+// 0x88170 (this on the stack, ret 4): the answer to "are you sure you want to quit?" (PROMPT_QUIT).
+void __stdcall PollQuitEventPrompt(CPostEventView *view);
+
+// 0x88230 (the view on the stack, ret 4; the argument is unused): the answer to "not all racers have finished" (PROMPT_LEAVE).
+// Must stay a one-member struct by value: a plain unused parameter would be dropped.
+struct SPostEventViewArg
 {
-    bool  m_valid;
-    char  m_pad01[7];
-    float m_key;
+    CPostEventView *view;
 };
-int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
-
-// 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
-void __stdcall PollSelectPrompt(CMaskScreenView *view);
-
-// 0x88230 (the view on the stack, ret 4; the argument is unused). Must stay a one-member struct
-// by value: a plain unused parameter would be dropped.
-struct SMaskViewArg
+static __forceinline SPostEventViewArg PostEventViewArg(CPostEventView *view)
 {
-    CMaskScreenView *view;
-};
-static __forceinline SMaskViewArg MaskViewArg(CMaskScreenView *view)
-{
-    SMaskViewArg arg;
+    SPostEventViewArg arg;
     arg.view = view;
     return arg;
 }
-void __stdcall PollConfirmPrompt(SMaskViewArg view);
+void __stdcall PollLeavePagePrompt(SPostEventViewArg view);
 
-// 0x88720: leaves the screen (phase 3), sound once.
+// 0x88720: leaves the screen for the lobby (RESULT_TO_LOBBY).
 void LeavePostEventPage();
 
 #endif

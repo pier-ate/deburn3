@@ -2,8 +2,8 @@
 #include "frontend/online/playerstats.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "net/netsession.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -72,7 +72,7 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell) { g_aeSink[0] = 1; g_aeClob(); }
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell) { g_aeSink[1] = (int)out + unused + (int)cell; g_aeClob(); }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_aeSink[2] = (int)pos + (int)size + a + b + (int)row; g_aeClob(); }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_aeSink[3] = (int)out + unused + (int)data; g_aeClob(); }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_aeSink[3] = (int)out + unused + (int)data; g_aeClob(); }
 // 0x7CC90 FormatTextArgs: args=EAX, out/format/rest on the stack, caller-pop.
 void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *format, const int *rest)
 {
@@ -84,7 +84,7 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
     g_aeSink[5] = (int)out + (int)format;
 }
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_aeSink[6] = (int)name;

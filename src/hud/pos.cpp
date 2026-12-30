@@ -35,23 +35,23 @@ const float krPositionCompactBarWidth = 148.0f;
 inline float UnplacedConstants110(float r) { return r * krHudScaleC + r * krHudGap + r * krHudTextScale; }
 
 // FUNCTION: 0x00053ed0
-// Makes the sprites: the label, the bar behind it, the position and "/n". flashLead = flash while the player is last (see
-// Refresh), useSlot = show another number of the progress record than the rank, compact = everything on one line.
+// Makes the sprites: the label, the bar behind it, the position and "/n". flashWhenLast = flash while the player is last (see
+// Refresh), byTakedowns = show the place by takedowns instead of the rank (no mode asks for it), compact = everything on one line.
 // Must stay as written: `number` and totalPivot.x set in both arms of the m_compact test.
-bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
+bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool byTakedowns,
                            bool compact)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = &g_raceState.racerPool[player].progress;
     m_pulse = 0.0f;
-    m_flashLead = flashLead;
-    m_leadFlash = 0.0f;
-    m_useSlot = useSlot;
+    m_flashWhenLast = flashWhenLast;
+    m_flashTime = 0.0f;
+    m_byTakedowns = byTakedowns;
     m_compact = compact;
     for (int i = NUM_SPRITES - 1; i >= 0; i--) {
         CHudSprite *root = m_root;
@@ -66,7 +66,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         // Must stay a block, with CFeSprite::SetText called directly and not through CHudSprite.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, krHudTextTop - 22.0f);
-        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
+        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], FETEXT_OUTLINE | FETEXT_ONE_COLOUR, FLT_MAX);
     }
 
     float width;
@@ -76,13 +76,14 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         width = krPositionBarWidth;
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, krHudPanelGap);
+    // A right end in its own shape and none at the left, where the bar touches the edge of the screen (DrawSplitBar).
     float texScale = 19.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float *uv = &bar->u;
     uv[0] = 0.0f;
     uv[1] = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hudManager.barColour;
+    bar->colour = g_hudManager.white;
     bar->draw = DrawSplitBar;
     Refresh();
 
@@ -103,8 +104,8 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         CVec2 *lp = &m_sprites[LABEL]->pos;
         *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, 1, FLT_MAX);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
+    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.orange, krSubtitleRowHeight, krHudScaleA, m_totalText, FETEXT_OUTLINE, FLT_MAX);
     return true;
 }
 
@@ -116,7 +117,7 @@ void CB3HUDPos::Update(float dt)
     bool countChanged = false;
     if (m_shownCount != g_raceState.numActiveRacers)
         countChanged = true;
-    if (m_useSlot) {
+    if (m_byTakedowns) {
         if (m_shownPos != m_progress->takedownRank)
             goto changed;
     } else {
@@ -138,45 +139,46 @@ done:
     Refresh();
 }
 
-// Must stay a wrapper: a direct call from Refresh changes how FindSound 0x1C9E50 takes its arguments.
-static __forceinline void LeadFlashTick()
+// The tick that warns the player in the last place. Must stay a wrapper: a direct call from Refresh
+// changes how FindSound 0x1C9E50 takes its arguments.
+static __forceinline void LastPlaceTick()
 {
     g_sfx.PlayTimerTick(0.9f);
 }
 
 // FUNCTION: 0x000542d0
-// Writes both texts and sets the number's place, size and colour. With m_flashLead set and the player in the last place it
+// Writes both texts and sets the number's place, size and colour. With m_flashWhenLast set and the player in the last place it
 // flashes once a second, with a tick of the timer. The pointers ps and sz at the end must stay.
 void CB3HUDPos::Refresh()
 {
     CONV_STACK_THIS();
     float scale = m_pulse * 2.5f;
     CVec4 colour;
-    colour = g_hudManager.colourLo;
-    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-    if (m_useSlot)
+    colour = g_hudManager.yellow;
+    CVec4 colour2 = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
+    if (m_byTakedowns)
         m_shownPos = m_progress->takedownRank;
     else
         m_shownPos = m_progress->rank;
     CRaceProgress *progress = m_progress;
     m_shownCount = g_raceState.numActiveRacers;
-    if (m_flashLead && progress->rank == g_raceState.numActiveRacers) {
+    if (m_flashWhenLast && progress->rank == g_raceState.numActiveRacers) {
         float f = 0.0f;
         float t;
-        if (m_leadFlash <= 0.0f) {
+        if (m_flashTime <= 0.0f) {
             t = 1.0f;
         } else {
-            if (m_leadFlash <= 0.5f) {
-                f = m_leadFlash * 2.0f;
+            if (m_flashTime <= 0.5f) {
+                f = m_flashTime * 2.0f;
                 if (f > 0.95f)
-                    LeadFlashTick();
+                    LastPlaceTick();
             }
-            t = m_leadFlash - g_frameTime;
+            t = m_flashTime - g_frameTime;
         }
-        m_leadFlash = t;
+        m_flashTime = t;
         scale = f * f * 0.25f;
-        colour = LerpCall(colour, g_hudManager.colourHi, f);
-        colour2 = LerpCall(colour2, g_hudManager.colourMid, f);
+        colour = LerpCall(colour, g_hudManager.orange, f);
+        colour2 = LerpCall(colour2, g_hudManager.red, f);
     }
     m_posText[0] = (wchar_t)(m_shownPos + '0');
     m_totalText[1] = (wchar_t)(m_shownCount + '0');
@@ -197,7 +199,7 @@ void CB3HUDPos::Refresh()
         pivot.y = g_graphicsManager.m_font->baseline;
         height = krHudIconHeight;
     }
-    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, krHudScaleB, m_posText, 0x41, FLT_MAX);
+    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, krHudScaleB, m_posText, FETEXT_OUTLINE | FETEXT_KEEP_OFFSET, FLT_MAX);
 
     CVec2 *ps = &m_sprites[POSITION]->pos;
     *ps = m_sprites[POSITION]->pos -m_sprites[POSITION]->size * scale * 0.5f;

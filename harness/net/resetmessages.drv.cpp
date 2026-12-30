@@ -1,6 +1,6 @@
 // Harness driver for src/net/resetmessages.cpp. CNetSession::ResetMessages: this=ESI (0xFD6BC: session
 // in EAX moved to ESI; 0x1B7A6A). CNetPlayer::ResetMessages is only called from it.
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 class CTransportStub : public CNetTransport
 {

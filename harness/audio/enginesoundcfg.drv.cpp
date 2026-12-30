@@ -7,7 +7,7 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 CEngineAudioParams g_params;
 float g_sink;
 
-void UseParams(const CEngineAudioParams *p) { g_sink = p->rpm + p->f18; }
+void UseParams(const CEngineAudioParams *p) { g_sink = p->rpm + p->turboLevel; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(char *base, int *offsets, int n,
                                                    CEngineAudioSource *src, float f)

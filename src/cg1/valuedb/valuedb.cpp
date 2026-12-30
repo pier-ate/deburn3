@@ -25,6 +25,14 @@
 #include "core/valuedb.h"
 #include "cg1/hddfile.h"
 CValueDB *g_valueDB = 0;                                 // 0x004A1E94 (game/gameobj.cpp sets it)
+
+// Data of files whose code is gone; they stood between world/entitymgr and cg1/fs/filedevice. The PS2 version has g_appCallback as
+// CGtPerfMon::mfpDisplayCallback. Nothing in the game touches the memory without a name.
+int g_unknown4A1E98[3] = { 0 };                          // 0x004A1E98
+char g_unknown499D28[0x120];                             // 0x00499D28
+int g_499E48;                                            // 0x00499E48 only cleared, by CB3Game::Init
+void (__cdecl *g_appCallback)(const char *, float, float, float, bool); // 0x00499E4C (app/appstate.cpp sets it to DebugReadout; nothing reads it)
+char g_unknown499E50[0x228C];                            // 0x00499E50
 int g_valueDBCrcTable[256] = {                           // 0x003F7700 (must not be const)
     0, 1996959894, -301047508, -1727442502, 124634137, 1886057615, -379345611, -1637575261, 249268274, 2044508324,
     -522852066, -1747789432, 162941995, 2125561021, -407360249, -1866523247, 498536548, 1789927666, -205950648,
@@ -59,7 +67,7 @@ int g_valueDBCrcTable[256] = {                           // 0x003F7700 (must not
 
 
 // FUNCTION: 0x001aed70
-// Ring search for a free slot, starting at the cursor.
+// Ring search for a free slot, starting at the cursor. It never ends when all VALUEDB_CAPACITY slots are taken.
 int CValueRegistry::FindFreeSlot()
 {
     int i = m_cursor;
@@ -90,7 +98,8 @@ CValueEntry *CValueRegistry::Register(const char *name, const char *group, const
 }
 
 // FUNCTION: 0x001aee20
-// Registers a tuning value: `var` gets its value from the tuning file `cfg` under `group` and `name`.
+// Registers a tuning value: `var` gets its value from Data/vdb.xml, where it stands under the names of `cfg`, `group` and `name`, and
+// keeps its own if there is none. The entry is dropped at once when IsFileEnabled says no.
 // The order of the parameters must stay: with it the callers load flags before name, as the game does
 // (rumbletuning 0x1F7C0, aituning 0x16AFD0).
 void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
@@ -114,7 +123,7 @@ void CValueRegistry::RegisterFloat(const char *name, const char *group, float *v
 }
 
 // FUNCTION: 0x001aeeb0
-// The key: CRC of name + group + "/" + cfg path.
+// The key: CRC of name + group + "/" + cfg path; no "/" of its own when the group ends with one.
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
 {
     char buf[512];
@@ -170,6 +179,7 @@ CValueRec *CValueRegistry::FindValue(int hash)
 }
 
 // FUNCTION: 0x001af040
+// Gives a registered variable the value from the disc, if the disc has one for its key.
 void CValueRegistry::Apply(CValueEntry *e)
 {
     CValueRec *r = FindValue(e->hash);

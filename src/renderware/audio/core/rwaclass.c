@@ -6,7 +6,7 @@
 // RWMATCH-FLAGS: /O2 /G6
 #include "renderware/audio/rwaobject.h"
 
-/* RwaClass.heap of a class that has at most one object at a time */
+/* RwaClass.heap of a class without a heap (one object in a block): its objects come one by one from RwaMalloc */
 #define rwaNOHEAP ((void *)1)
 
 /* what ClassHasInterface takes */
@@ -104,7 +104,7 @@ void _rwaClassFreeObject(RwaObject *object, void *callBack, void *data)
     if (object->flags & rwaOBJECTFLAGMEMORYBEFORE) {
         memory = ((void **)object)[-1];
     } else if (object->flags & rwaOBJECTFLAGMEMORYBEHIND) {
-        RwUInt32 size = _rwaObjectGetSize(cls, object->flags & (rwaOBJECTFLAGPINS | rwaOBJECTFLAGUSERWORD | rwaOBJECTFLAG4), &offset);
+        RwUInt32 size = _rwaObjectGetSize(cls, object->flags & (rwaOBJECTFLAGPINS | rwaOBJECTFLAGREFCOUNT | rwaOBJECTFLAG4), &offset);
 
         memory = *(void **)((RwUInt8 *)object + size);
     }
@@ -367,7 +367,7 @@ static void ClassInitAttributes(RwaClass *cls, RwInt32 kind)
     RwaAttribute *table;
     RwUInt16      i, n;
 
-    if (kind == 1) {
+    if (kind == rwaATTRIBUTESET) {
         table = cls->attributes->setTable;
         n = cls->attributes->numSet;
         for (i = 0; i < n; i++) {
@@ -403,8 +403,8 @@ void _rwaClassClose(void)
 static void ClassInitialize(RwaClass *cls)
 {
     if (cls->flags & rwaCLASSFLAGHASATTRIBUTES) {
-        ClassInitAttributes(cls, 1);
-        ClassInitAttributes(cls, 2);
+        ClassInitAttributes(cls, rwaATTRIBUTESET);
+        ClassInitAttributes(cls, rwaATTRIBUTEGET);
     }
     RwaUniqueIDInitialize(&cls->id);
     if (cls->flags & rwaCLASSFLAGHASATTRIBUTES) {

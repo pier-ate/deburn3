@@ -1,5 +1,5 @@
-// The helpers for track ids as inline functions. The game has each of these twice, as a plain function that is called and as
-// an inline that is expanded, so both must stay. The region is the first letter of a track variant's name
+// The helpers for track ids as inline functions. The game has the first five twice, as a plain function that is called (its address
+// stands with each) and as an inline that is expanded, so both must stay. The region is the first letter of a track variant's name
 // ("US_C1_V1", "EU_C2_V1", "AS_C1_V1"): 'U' 0, 'E' 1, 'A' 2, anything else 3 (ETrackRegion).
 //
 // Must be used step by step with named locals (`CgsID track = EventTrackOf(ev); int index = TrackIndexOf(track);

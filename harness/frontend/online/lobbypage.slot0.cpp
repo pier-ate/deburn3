@@ -2,7 +2,7 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -13,16 +13,16 @@ static volatile int g_s0Dyn = 1;
 // Never-stored globals the game reads (dynamic initialisers so LTCG cannot fold them).
 
 // 0x1BD870 CLobbyClient::UnlockGame: this=ESI (kept), calls out.
-int CLobbyClient::UnlockGame() { g_s0Clob(); g_s0Sink[0] = m_error; g_s0Sink[1] = m_busy; return 1; }
+int CLobbyClient::UnlockGame() { g_s0Clob(); g_s0Sink[0] = m_loginState; g_s0Sink[1] = m_busy; return 1; }
 // 0x1BB920 CLobbyClient::StartGame (slot 25): this=ECX, calls out.
 struct S0Pinned { void Touch(); };
 void S0Pinned::Touch() { g_s0Clob(); }
 typedef void (S0Pinned::*PFN_S0Touch)();
 PFN_S0Touch volatile g_s0PinTouch = &S0Pinned::Touch;
 void CLobbyClient::StartGame() { ((S0Pinned *)this)->Touch(); g_s0Sink[2] = 5; }
-// 0x1BC480 CLobbyClient::CreateGame (slot 43): this=ECX, params on the stack, ret 4.
+// 0x1BC480 CLobbyClient::ChangeGame (slot 43): this=ECX, params on the stack, ret 4.
 static const void *volatile g_s0CreateEsc;
-int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
+int CLobbyClient::ChangeGame(const SLobbyCreateParams *params)
 {
     CONV_STACK(params);
     ((S0Pinned *)this)->Touch();
@@ -32,7 +32,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
 typedef void (CLobbyClient::*PFN_S0Start)();
 typedef int (CLobbyClient::*PFN_S0Create)(const SLobbyCreateParams *);
 PIN_METHOD(CLobbyClient, StartGame, PFN_S0Start);
-PIN_METHOD(CLobbyClient, CreateGame, PFN_S0Create);
+PIN_METHOD(CLobbyClient, ChangeGame, PFN_S0Create);
 // esc359: a live static CLobbyClient (esc357's ECX lever) does not link here: 49 of its virtuals have no
 // stand-in in this TU (LNK1120). Left as it was.
 // esc364: not needed. With all 53 virtuals defined and a live static instance (it links), the TU scores
@@ -43,7 +43,7 @@ void CSfxPlayer::PlayGameStart() { g_s0Sink[2] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayGameShut() { g_s0Sink[3] = (int)this + 1; g_s0Clob(); }
 
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out (as saveprofile.kb.cpp).
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_s0Sink[0] = (int)fade;
     g_s0Sink[1] = result;
@@ -51,8 +51,8 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     g_s0Clob();
 }
 
-// 0xFEEA0 FewerThanHalfFlagged (ctx=ECX, id=EDX): the real body, with its lobby query stood in.
-#include "../../../src/net/votecount.cpp"
+// 0xFEEA0 RedTeamIsSmaller (ctx=ECX, id=EDX): the real body, with its lobby query stood in.
+#include "../../../src/net/redteamcount.cpp"
 static void (*volatile g_s0Fp)();
 static volatile int g_s0LobbySink;
 void CLobbyClient::ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)

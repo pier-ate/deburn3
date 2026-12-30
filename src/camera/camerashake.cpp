@@ -1,5 +1,6 @@
-// Shakes and sways the camera (vtable 0x3AA118): each mode adds up some decaying sine waves and turns and shifts the pose of
-// the current camera by them.
+// Shakes the camera (vtable 0x3AA118): each kind of shake adds up some sine waves (those of the crashbreaker and the
+// boost die away) and turns and shifts the pose of the current camera by them. The states of the player's camera start it: on a crashbreaker
+// (race/crashmodecamerastate.cpp), and for a picture of a signature takedown and when the boost comes on (race/incamerastate.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,100 +31,102 @@
 // FUNCTION: 0x0015b670 ?Reset@CB3BehaviourEffect@@
 void CB3BehaviourEffect::Reset()
 {
-    m_04 = false;
+    m_posed = false;
     m_owner = 0;
-    m_mode = 2;
-    m_clockKind = 0;
+    m_mode = SHAKE_TREMBLE;
+    m_clockKind = SHAKECLOCK_GAME;
 }
 
 // FUNCTION: 0x0015b690 ?Start@CB3BehaviourEffect@@
-void CB3BehaviourEffect::Start(int mode, int a)
+// Starts a shake (SHAKE_, SHAKECLOCK_) on top of the current camera; a running one begins again.
+void CB3BehaviourEffect::Start(int mode, int clock)
 {
-    SFlowView *owner = m_owner;
+    CB3PlayerCameraManager *owner = m_owner;
     m_mode = mode;
-    m_clockKind = a;
+    m_clockKind = clock;
     if (owner->m_live)
-        owner->m_shakeState->Prepare(owner->m_pose);
-    owner->m_flags |= 0x8000;
+        owner->m_states[CAMVIEW_SHAKE]->Enter(owner->m_context);
+    owner->m_flags |= 1 << CAMVIEW_SHAKE;
 }
 
 // FUNCTION: 0x0015b6d0 ?Begin@CB3BehaviourEffect@@
+// Sets how long the shake lasts. For a boost the caller then sets m_strength again, by the boost's own strength.
 bool CB3BehaviourEffect::Begin(float t)
 {
     m_time = 0.0f;
     switch (m_mode) {
-    case 0:
-        m_from = g_blendFrom0;
-        m_to = 1.0f;
+    case SHAKE_CRASHBREAKER:
+        m_duration = g_crashbreakerShakeTime;
+        m_strength = 1.0f;
         break;
-    case 1:
-        m_from = g_blendWaves[2].m_duration;            // the shake ends with its longest wave
-        m_to = 1.0f;
+    case SHAKE_PICTURE:
+        m_duration = g_blendWaves[2].m_duration;            // the shake ends with its only wave
+        m_strength = 1.0f;
         break;
-    case 2:
-        m_from = -1.0f;
-        m_to = 0.0f;
+    case SHAKE_TREMBLE:
+        m_duration = -1.0f;
+        m_strength = 0.0f;
         return true;
-    case 3:
-        m_from = g_blendWaves[6].m_duration;
-        m_to = 1.0f;
+    case SHAKE_BOOST:
+        m_duration = g_blendWaves[6].m_duration;
+        m_strength = 1.0f;
         break;
     }
     return true;
 }
 
 // FUNCTION: 0x0015b750 ?Update@CB3BehaviourEffect@@
-// Advances the blend clock (frame time, or the audio clock in mode 1 of m_clockKind), leaves the flow's
-// sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
-// turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
-// to the object's pose. A sixth value is added to m_fov, the camera's field of view.
-// Must stay: the order of the locals and of the products with m_to, shiftZ as a new local, and every matrix product through r.
+// Moves the shake on by a frame and adds it to the pose of the current camera, until its time is over.
+// Must stay: the order of the locals and of the products with m_strength, shiftZ as a new local, and every matrix product through r.
 void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
 {
-    float a14 = 0.0f;
-    float a28 = 0.0f;
-    float a20 = 0.0f;
-    float a24 = 0.0f;
-    float a18 = 0.0f;
-    float a1c = 0.0f;
-    if (m_clockKind == 0) {
+    float tilt = 0.0f;                  // degrees, up and down
+    float roll = 0.0f;
+    float shiftX = 0.0f;
+    float shiftY = 0.0f;
+    float forward = 0.0f;
+    float fovChange = 0.0f;
+    // The clock; at the end the shake switches itself off.
+    if (m_clockKind == SHAKECLOCK_GAME) {
         m_time = dt + m_time;
-    } else if (m_clockKind == 1) {
+    } else if (m_clockKind == SHAKECLOCK_REAL) {
         dt = (float)g_lastStepFrames * g_timeStep;
         m_time = dt + m_time;
     }
-    if (m_mode != 2 && m_time >= m_from) {
-        ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(0xF);
+    if (m_mode != SHAKE_TREMBLE && m_time >= m_duration) {
+        ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(CAMVIEW_SHAKE);
         return;
     }
+    // What each kind of shake moves.
     switch (m_mode) {
-    case 0:
-        a14 = BlendWaveValue(&g_blendWaves[0], m_time);
-        a28 = BlendWaveValue(&g_blendWaves[1], m_time);
-        a20 = BlendWaveValue(&g_blendWavesB[0], m_time);
-        a24 = BlendWaveValue(&g_blendWavesB[1], m_time);
-        a1c = BlendWaveValue(&g_blendWavesB[2], m_time);
+    case SHAKE_CRASHBREAKER:
+        tilt = BlendWaveValue(&g_blendWaves[0], m_time);
+        roll = BlendWaveValue(&g_blendWaves[1], m_time);
+        shiftX = BlendWaveValue(&g_crashbreakerShiftXWave, m_time);
+        shiftY = BlendWaveValue(&g_crashbreakerShiftYWave, m_time);
+        fovChange = BlendWaveValue(&g_crashbreakerFovWave, m_time);
         break;
-    case 1:
-        a1c = BlendWaveValue(&g_blendWaves[2], m_time);
+    case SHAKE_PICTURE:
+        fovChange = BlendWaveValue(&g_blendWaves[2], m_time);
         break;
-    case 2:
-        a14 = BlendWaveValue(&g_blendWaves[3], m_time);
-        a20 = BlendWaveValue(&g_blendWaves[4], m_time);
-        a18 = BlendWaveValue(&g_blendWaves[5], m_time);
+    case SHAKE_TREMBLE:
+        tilt = BlendWaveValue(&g_blendWaves[3], m_time);
+        shiftX = BlendWaveValue(&g_blendWaves[4], m_time);
+        forward = BlendWaveValue(&g_blendWaves[5], m_time);
         break;
-    case 3:
-        a28 = BlendWaveValue(&g_blendWaves[7], m_time);
-        a18 = BlendWaveValue(&g_blendWaves[6], m_time);
+    case SHAKE_BOOST:
+        roll = BlendWaveValue(&g_blendWaves[7], m_time);
+        forward = BlendWaveValue(&g_blendWaves[6], m_time);
         break;
     }
-    float rx = m_to * a14;
-    float ry = m_to * 0.0f;
-    float rz = m_to * a28;
-    a20 *= m_to;
-    a24 *= m_to;
-    float shiftZ = m_to * a18;
-    a1c *= m_to;
+    float rx = m_strength * tilt;
+    float ry = m_strength * 0.0f;
+    float rz = m_strength * roll;
+    shiftX *= m_strength;
+    shiftY *= m_strength;
+    float shiftZ = m_strength * forward;
+    fovChange *= m_strength;
+    // The turns and the shift as a matrix, put in front of the camera's own.
     CMatrix m;
     m.row[0] = g_vecX;
     m.row[1] = g_vecY;
@@ -145,20 +148,20 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
         CMatrix r = m * rot;
         m = r;
     }
-    m.row[3].x = a20;
-    m.row[3].y = a24;
+    m.row[3].x = shiftX;
+    m.row[3].y = shiftY;
     m.row[3].z = shiftZ;
-    CMatrix q;
-    q = obj->m_pose.ToMatrix();
-    CMatrix r = m * q;
-    q = r;
-    obj->m_fov += a1c;
-    obj->m_pose.FromMatrix(q);
+    CMatrix pose;
+    pose = obj->m_pose.ToMatrix();
+    CMatrix r = m * pose;
+    pose = r;
+    obj->m_fov += fovChange;
+    obj->m_pose.FromMatrix(pose);
 }
 
 // FUNCTION: 0x0015bc50
-// sin(pi f t), scaled by an amplitude that decays to 0 over m_duration and optionally modulated
-// by a second sine; 0 before m_start.
+// sin(pi f t) times an amplitude and, if m_freq2 is set, times a second sine; 0 before m_start. The amplitude falls to 0 over
+// m_duration, by the power m_decayPower of the time left; it stays the same if either of the two is 0.
 float BlendWaveValue(const CBlendWave *wave, float t)
 {
     if (wave->m_start > t)
@@ -175,11 +178,17 @@ float BlendWaveValue(const CBlendWave *wave, float t)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// The waves by their use in Update: 0 and 1 the crashbreaker's tilt and roll, 2 a picture's field of view, 3 to 5 the tremble's tilt,
+// sideways and forward shift, 6 and 7 the boost's forward shift and roll. The crashbreaker's shifts and field of view are three
+// objects of their own (an array of 0x48 bytes would stand on a multiple of 8): all zero, so they do nothing.
 CBlendWave g_blendWaves[8] = {                           // 0x003F7140
     { 0.0f, 0.5f, 7.0f, 6.0f, 17.0f, 1.0f }, { 0.1f, 0.4f, 12.0f, 3.0f, 17.0f, 1.0f }, { 0.0f, 0.25f, 60.0f, 8.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.25f, 57.0f, 23.0f, 0.0f }, { 0.0f, 0.0f, 0.01f, 23.0f, 27.0f, 0.0f },
     { 0.0f, 0.0f, 0.01f, 7.0f, 23.0f, 0.0f }, { 0.0f, 1.0f, -1.0f, 1.0f, 0.0f, 3.0f }, { 0.0f, 1.0f, 1.0f, 53.0f, 27.0f, 1.0f },
 };
-float g_blendFrom0 = 0.5f;                               // 0x003F7200
-CBlendWave g_blendWavesB[3] = { 0 };                     // 0x004A1DDC
+float g_crashbreakerShakeTime = 0.5f;                               // 0x003F7200
+int g_unknown4A1DD4[2] = { 0 };                          // 0x004A1DD4 nothing touches it
+CBlendWave g_crashbreakerShiftXWave = { 0 };             // 0x004A1DDC
+CBlendWave g_crashbreakerShiftYWave = { 0 };             // 0x004A1DF4
+CBlendWave g_crashbreakerFovWave = { 0 };                // 0x004A1E0C
 // ==== end of data ====

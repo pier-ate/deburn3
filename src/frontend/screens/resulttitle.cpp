@@ -25,15 +25,16 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/posteventpage.h"
 #include "frontend/feheap.h"
 #include "frontend/online/lobbypage.h"
-#include "gamemodes/modec.h"
+#include "frontend/backgroundstart.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
 #include "core/conv.h"
@@ -43,30 +44,22 @@ const float krTwoPlayerWaitSeconds = 5.0f;
 const float krOnlineWaitSeconds    = 3.0f;
 const float krShowDelaySeconds     = 1.0f;
 
-// The screen's layout: two timestamps (0 / negative = unarmed).
-struct CTimedScreenView
-{
-    void *vptr;                         // +0x00
-    float m_leaveTime;                         // +0x04 time at which the screen leaves (0x76270 second branch)
-    float m_commitTime;                         // +0x08 time at which the race result is committed
-};
-
 // 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h).
 
 // FUNCTION: 0x00076010
-// Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
-// the mode, either schedules the result commit or runs ShowResult at once.
+// Becomes the current screen and shows the result at once; after an online race a second later (m_commitTime), probably
+// so that the others' finish times can arrive, which decide the player's place.
 bool CB3EventFinishedPage::Activate()
 {
-    CTimedScreenView *view = (CTimedScreenView *)this;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    CB3EventFinishedPage *view = this;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 0;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_START;
 
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -81,7 +74,7 @@ bool CB3EventFinishedPage::Activate()
     }
 
     CB3StageLogic *mode = g_session->mode;
-    if (mode->GetOnlineGameModeType() == 0) {
+    if (mode->GetOnlineGameModeType() == ONLINETYPE_RACE) {
         view->m_commitTime = g_audioTime + krShowDelaySeconds;
         return true;
     }
@@ -92,10 +85,10 @@ bool CB3EventFinishedPage::Activate()
 
 // FUNCTION: 0x00076110 ?ShowResult@CB3EventFinishedPage@@QAEXXZ
 // Arms the leave timer, shows the result's title with the medal and opens the widgets; with two players or
-// teams it only sets the timer. The layers must be read from g_widgetMgr.m_background, not through `fader`.
+// teams it only sets the timer.
 void CB3EventFinishedPage::ShowResult()
 {
-    CTimedScreenView *view = (CTimedScreenView *)this;
+    CB3EventFinishedPage *view = this;
     if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_teams) {
         view->m_leaveTime = g_audioTime + krTwoPlayerWaitSeconds;
         return;
@@ -107,17 +100,17 @@ void CB3EventFinishedPage::ShowResult()
 
     int style;
     switch (g_frontEndRequest.m_medal) {
-    case 0:
-        style = 0;
+    case REQUESTMEDAL_GOLD:
+        style = HEADING_GOLD;
         break;
-    case 1:
-        style = 1;
+    case REQUESTMEDAL_SILVER:
+        style = HEADING_SILVER;
         break;
-    case 2:
-        style = 2;
+    case REQUESTMEDAL_BRONZE:
+        style = HEADING_BRONZE;
         break;
     default:
-        style = 5;
+        style = HEADING_PLAIN;
         break;
     }
     const unsigned short *text = g_frontEndRequest.m_title;
@@ -130,36 +123,26 @@ void CB3EventFinishedPage::ShowResult()
 
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING: 16-aligns the stack
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = 8;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    fader.BeginOpen(CB3BackgroundComponent::STYLE_LOADING);
     if (fader.m_loadingShown) {
-        fader.Start(0);
+        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
     }
     g_widgetMgr.m_promptBar.Refresh();
 }
 
 // FUNCTION: 0x00076270
-// While waiting: commits the race result when the commit time has passed (the local player's
-// place, then the next front-end request), leaves when the leave timer runs out, or on accept.
+// After an online race first waits a moment, then works out the local player's place and fills in the results. Leaves when the
+// leave timer runs out, or on accept; an accept while the numbers still count only hurries them to their end.
 void CB3EventFinishedPage::Update()
 {
-    CTimedScreenView *view = (CTimedScreenView *)this;
+    CB3EventFinishedPage *view = this;
     if (view->m_commitTime > 0.0f) {
         if (!(g_audioTime >= view->m_commitTime))
             return;
         // ONLY-MATCHING: volatile
         CB3StageLogic *MATCH_VOLATILE mode = g_session->mode;
-        short place = (short)PlaceByScoreF(g_localFinishTime, g_netSession.m_localPlayerId) + 1;
+        short place = (short)PlaceByFinishTime(g_localFinishTime, g_netSession.m_localPlayerId) + 1;
         g_raceState.racerPool[0].progress.rank = place;
         *(short *)&g_localFinishedScore = place;
         OnRaceFinished(&g_frontEndRequest);
@@ -168,23 +151,23 @@ void CB3EventFinishedPage::Update()
         return;
     }
     if (view->m_leaveTime > 0.0f) {
-        if (g_feFade.m_phase != 5)
+        if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
             return;
         if (g_audioTime > view->m_leaveTime)
             BeginScreenExit(false);
         return;
     }
-    switch (g_feFade.m_phase) {
-    case 2:
-    case 5:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_SHOWN:
         if (g_widgetMgr.m_postEvent.m_finished) {
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);
             } else if (!g_widgetMgr.m_prompts.m_active) {
-                g_widgetMgr.m_prompts.Prepare(0x10, 3);
+                g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
             }
         } else if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
+            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;     // any time past the end of the counting
         }
         break;
     }

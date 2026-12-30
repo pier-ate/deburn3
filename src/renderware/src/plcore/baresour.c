@@ -2,7 +2,8 @@
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/src/plcore/baresour.c: the resource arena.
  *
  * Instanced geometry lives in an arena of fixed size. Entries of the current frame are on the used list, older ones on the free
- * list; a new entry pushes out the oldest ones until there is room.
+ * list: they are still valid, but a new entry pushes them out, the oldest first, until there is room. When that is not enough, the
+ * oldest entries of the current frame go too, and reusageSize counts their bytes. A frame ends with RwRasterShowRaster.
  */
 #include "renderware/rwcore.h"
 #include "renderware/rwresmem.h"
@@ -56,6 +57,7 @@ void *_rwResourcesOpen(void *instance, RwInt32 offset, RwInt32 size)
     return instance;
 }
 
+/* an entry that is on no list is not in the arena but a block of the heap (geometry that was instanced for good) */
 // FUNCTION: 0x001E1C70
 RwBool RwResourcesFreeResEntry(RwResEntry *entry)
 {

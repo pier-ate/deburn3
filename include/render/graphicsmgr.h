@@ -16,6 +16,20 @@ struct RwCamera;
 struct RwFrame;
 struct RwRaster;
 
+struct D3DCubeTexture;
+
+// The surroundings that the cars' paint reflects: the track drawn in six directions, with a 90 degree projection, a 128x128 cube
+// texture, a depth surface and the six face surfaces.
+struct SCubeProbe
+{
+    float           proj[16];                   // +0x00 XGMatrixPerspectiveFovLH(pi/2, 1, 0.2, 10000)
+    float           view[16];                   // +0x40 the view of the current face
+    float           camera[16];                 // +0x80 and its camera matrix
+    D3DCubeTexture *cube;                       // +0xC0
+    D3DSurface     *depth;                      // +0xC4
+    D3DSurface     *faces[6];                   // +0xC8
+};
+
 // One of the three views of the manager. CRenderTarget (cg1/rendertarget.h) creates it and CViewCamera (cg1/viewcamera.h)
 // moves it: both are this object. No constructors here: the manager must stay without start-up code.
 struct SRenderView
@@ -42,76 +56,86 @@ struct SRenderView
     char        pad94[0xA0 - 0x94];
 };
 
+// What is drawn into (CGraphicsManager::StartView, BeginView, SetView).
+enum EViewNumber
+{
+    VIEW_SCREEN  = 0,                   // the whole screen, for menus and HUD
+    VIEW_PLAYER1 = 1,
+    VIEW_PLAYER2 = 2
+};
+
 // The graphics manager; there is one.
 class CGraphicsManager
 {
 public:
     void Construct();                           // 0x3C8A0 (this in EAX)
     void PushRenderTarget(int target);          // 0x3C810 (this in EDI, ret 4)
-    void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (radialblur; this in EAX, ret 8)
-    void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
-    void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
-    void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
-    void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
+    void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (viewsetup; this in EAX, ret 8)
+    void SetView(int view);                     // 0x2F380 (viewsetup; this in EDI, ret 4)
+    void BeginView(int view);                   // 0x2F330 (viewsetup; this in EAX, view in ECX)
+    void SetSplitViews();                       // 0x2F480 (viewsetup; this in ESI)
+    void StartView(int pass);                 // 0x3D9E0 (viewrender; this in ESI, pass in EDI)
     void FreeViewTargets();                          // 0x2EE70 (this in ESI)
-    void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
-    void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
+    void ReflectView(float height);             // 0x40500 (viewrender; this in ESI, height on the stack, ret 4)
+    void CompositeView(const float *view);      // 0x3DA90 (viewrender; this in EAX, view record on the stack, ret 4)
     void OpenRenderWare(int videoFlags, int widescreen);   // 0x3D690 (this in ESI; neither parameter is read)
 
     int         m_width;                        // +0x000 640
     int         m_height;                       // +0x004 480
     int         m_bitsPerPixel;                 // +0x008 32
-    unsigned char m_mirrored;                   // +0x00C the picture is mirrored, so the steering is turned round (probably)
+    unsigned char m_mirrored;                   // +0x00C the steering is turned round, so probably a mirrored picture; nothing sets it
     bool        m_widescreen;                  // +0x00D set by Construct (0x3C8A0)
     bool        m_pal50;                        // +0x00E PAL console at 50 Hz
-    bool        m_hudWideBar;                   // +0x00F
+    bool        m_splitSideBySide;                   // +0x00F split the screen into left and right, not top and bottom; nothing sets it
     CFont      *m_font;                         // +0x010 the game's bitmap fonts
     CFont      *m_fontTitle;                    // +0x014
     CFont      *m_fontSmall;                    // +0x018
-    float       m_screenAccumX;                 // +0x01C running sum of the screen adjustment's changes
-    float       m_screenAccumY;                 // +0x020
+    float       m_screenAccumX;                 // +0x01C running sum of the screen adjustment's changes (CB3Game::RenderCurrent);
+    float       m_screenAccumY;                 // +0x020 nothing else reads the two
     char        _pad024[4];
     CVec2       m_screenOffset;                 // +0x028 the options screen's TV alignment
     CVec2       m_screenLast;                   // +0x030 its last value
-    struct CTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
-    struct CTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
-    unsigned char m_48;                         // +0x048 cleared by InitGlassOverlay
-    unsigned char m_pad49;                         // +0x049 cleared by InitBlurEffects
+    class CGtTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
+    class CGtTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
+    unsigned char m_48;                         // +0x048 cleared by InitCarTexturesAndSwitches, no reader found
+    unsigned char m_pad49;                         // +0x049 cleared by InitViewsAndFonts
     char        _pad04A[2];
-    int         m_4c;                           // +0x04C cleared by InitGlassOverlay
-    int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
-    bool        m_viewHasWorld;                 // +0x054
-    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
-    unsigned char m_farLightChainsOn;           // +0x057 switches: what RenderStreamCube and its neighbours draw (debug/entitymgr.cpp)
-    unsigned char m_nearLightChainsOn;          // +0x058
-    unsigned char m_sceneryOn;                  // +0x059 the instanced scenery
-    unsigned char m_meshInstancesOn;            // +0x05A
+    int         m_4c;                           // +0x04C cleared by InitCarTexturesAndSwitches, no reader found
+    int         m_splitMode;                    // +0x050 0 or 1: the view of this player has the whole screen (SetView), 2: both share it
+    // Switches of the picture's parts. InitCarTexturesAndSwitches turns them on, and only m_hudOn is changed afterwards.
+    bool        m_viewHasWorld;                 // +0x054 the signs over the cars in a race
+    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 lists of single meshes of the track and the water; +0x056 the
+                                                                     // list that is left out while the player crashes (RenderBlurredSection)
+    unsigned char m_trackMeshesOn;           // +0x057 the streamed part of the track in the picture (world/entitymgr.cpp),
+    unsigned char m_cubeTrackMeshesOn;          // +0x058 and in the environment cube map
+    unsigned char m_sceneryOn;                  // +0x059 the instanced scenery in the picture,
+    unsigned char m_meshInstancesOn;            // +0x05A and in the cube map
     unsigned char m_crashPropsOn;               // +0x05B
-    unsigned char m_5c;                         // +0x05C (the one that starts at 0)
+    unsigned char m_5c;                         // +0x05C (the one that starts at 0), no reader found
     unsigned char m_trafficDrawOn;              // +0x05D
     unsigned char m_carsDrawOn;                 // +0x05E DrawModel (vehicle/vehiclemodel.cpp)
     unsigned char m_blobShadowsOn;              // +0x05F the shadows under the cars (DrawBlobShadows)
-    unsigned char m_60, m_61;                   // +0x060
-    bool        m_feViewPasses;                 // +0x062 the blur at speed
+    unsigned char m_60, m_61;                   // +0x060 no reader found
+    bool        m_screenBlurOn;                 // +0x062 the blur at speed and the zoom blur
     unsigned char m_hudOn;                      // +0x063 the display in a race
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[3];
     float       m_carLodDistances[3];           // +0x068 15, 30, 60: up to here a car has its finest, second, third model
-    float       m_trafficLodFar;                // +0x074
-    float       m_trafficLodNear;               // +0x078
-    int         m_7c;                           // +0x07C cleared by InitGlassOverlay
-    int         m_setupStage;                           // +0x080 1, then 0x17 (InitGlassOverlay)
+    float       m_trafficLodNear;                // +0x074 20: up to here a traffic car has its finest model (level 2)
+    float       m_trafficLodFar;               // +0x078 80: up to here the second (1), beyond it the coarsest (0)
+    int         m_7c;                           // +0x07C cleared by InitCarTexturesAndSwitches, no reader found
+    int         m_setupStage;                           // +0x080 1, then 0x17 (InitCarTexturesAndSwitches)
     char        _pad084[0x90 - 0x84];
     SRenderView m_halfViews[2];                 // +0x090 player 1 (or the one view of the race), player 2
-    char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/radialblur.h) of each
+    char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/blurview.h) of each
     SRenderView m_fullView;                     // +0x310 the whole screen (the front end)
     CViewCamera *m_currentView;                 // +0x3B0
-    void       *m_currentView2;                 // +0x3B4 the view's effect record (CFeViewRecord, CBoostEffectView), 0 = none
-    int         m_3b8;                          // +0x3B8 cleared by Construct
+    void       *m_currentBlurView;                 // +0x3B4 the view's effects, a SBlurView, 0 = none
+    int         m_3b8;                          // +0x3B8 cleared by Construct, never read
     int         m_displayWidth;                 // +0x3BC 640
     int         m_displayHeight;                // +0x3C0 480
     char        _pad3C4[0x3D0 - 0x3C4];
-    // Shader handles, made by Construct. For the track, "kind" is that of CLightVolume::SetType (trackmesh.cpp).
+    // Shader handles, made by Construct. For the track, "kind" is that of CInstancedMesh::SetType (trackmesh.cpp).
     DWORD       m_carVS;                        // +0x3D0
     DWORD       m_carSkinnedVS;                 // +0x3D4 with a palette of matrices
     DWORD       m_carGlassPS;                   // +0x3D8 parts drawn twice: the first pass,
@@ -119,7 +143,7 @@ public:
     DWORD       m_carOpaquePS;                  // +0x3E0 all other parts,
     DWORD       m_carBlendedPS;                 // +0x3E4 with alpha blending
     DWORD       m_carPassMask02PS;              // +0x3E8 parts with bit 2 of the pass mask
-    DWORD       m_carPassMaskFCPS;              // +0x3EC parts with one of the bits 0xFC of the pass being drawn
+    DWORD       m_carPassMaskFCPS;              // +0x3EC lamps that are lit: parts that share one of the bits 0xFC with the car's lights (DrawPart)
     DWORD       m_trackVS;                      // +0x3F0 the plain kinds
     DWORD       m_trackTintVS;                  // +0x3F4 kinds 1 and 7: tinted by the light
     DWORD       m_trackTintFlag40VS;            // +0x3F8 the same with flag 0x40
@@ -130,8 +154,8 @@ public:
     DWORD       m_trackKind7PS;                 // +0x40C
     DWORD       m_trackKind10PS;                // +0x410
     DWORD       m_trackCameraTintPS;            // +0x414 kind 2
-    DWORD       m_trackAdditiveVS;              // +0x418 kind 4
-    DWORD       m_trackAdditivePS;              // +0x41C
+    DWORD       m_trackLineVS;              // +0x418 kind 4: thin dark lines, nothing is added
+    DWORD       m_trackLinePS;              // +0x41C
     DWORD       m_trackKind9VS;                 // +0x420
     DWORD       m_trackKind8VS;                 // +0x424
     DWORD       m_trackKind8PS;                 // +0x428
@@ -144,12 +168,12 @@ public:
     DWORD       m_skyDomeVS;                    // +0x444
     DWORD       m_skyDomeMode4VS;               // +0x448 (DrawSkyDome 0x32580)
     DWORD       m_skyDomePS;                    // +0x44C
-    DWORD       m_sunVS;                        // +0x450 the sun itself (FlushFlareB)
+    DWORD       m_sunVS;                        // +0x450 the sun itself (DrawSunForReflections)
     DWORD       m_sunPS;                        // +0x454
-    DWORD       m_sunTestVS;                    // +0x458 the test how much of the sun is seen (FlushFlareA)
+    DWORD       m_sunTestVS;                    // +0x458 the test how much of the sun is seen (TestSunSeen)
     DWORD       m_sunTestPS;                    // +0x45C
-    DWORD       m_blurVS;                       // +0x460 (0x004D65D0) vertex shader of the blur quads (0x39D60)
-    DWORD       m_blurPS;                       // +0x464 (0x004D65D4)
+    DWORD       m_mirroredSkyVS;                       // +0x460 (0x004D65D0) the water's first pass, the mirrored sky (0x39D60)
+    DWORD       m_mirroredSkyPS;                       // +0x464 (0x004D65D4)
     DWORD       m_waterVS;                      // +0x468 (SetWaterPassStates 0x39F60: the pass with the water's bump maps)
     DWORD       m_waterPS;                      // +0x46C
     DWORD       m_shapeParticleVS;             // +0x470 (0x004D65E0)
@@ -166,9 +190,9 @@ public:
     DWORD       m_bloomBlurVPS;                 // +0x49C
     DWORD       m_bloomBlurHPS;                 // +0x4A0
     DWORD       m_compositePS;                  // +0x4A4 (CompositeView)
-    struct CTexture *m_waterTextures[18];       // +0x4A8 "WaterFresnel" and the 17 bump maps (LoadWaterTextures 0x40820)
-    int         m_texAnimPhase;                 // +0x4F0 0..16, the bump map of this moment
-    int         m_texAnimTick;                  // +0x4F4
+    class CGtTexture *m_waterTextures[18];       // +0x4A8 "WaterFresnel" and the 17 bump maps (LoadWaterTextures 0x40820)
+    int         m_waterFrame;                 // +0x4F0 0..16, the bump map of this moment
+    int         m_waterTick;                  // +0x4F4
     int         m_blurSourceWidth;              // +0x4F8 640 (the blur passes draw into half of this)
     int         m_blurSourceHeight;             // +0x4FC 480
     // The view block: matrices and constants of the view being drawn (UpdateViewBlock 0x40660).
@@ -188,10 +212,12 @@ public:
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
     D3DSurface *m_bootDepthStencil;             // +0x868 (0x3D690: the depth-stencil surface after RwEngineStart)
-    D3DTexture *m_blurTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5)
-    D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each blur texture
+    D3DTexture *m_targetTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5). Only [1] is used: the mirrored sky that
+                                                //        the water shows, not a blur
+    D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each of these textures, for PushRenderTarget
     int         m_renderTargetCount;            // +0x88C
-    char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890)
+    char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890): [0] the picture of the scene before the bloom,
+                                                //        640x480; [1] 320x240, [2] and [3] 160x120 for bloom and speed blur
     char        m_sceneTarget[0xA0];            // +0x8F0 a CRenderTarget (cg1/rendertarget.h) on m_blurSurfaces[0]
     int         m_viewX;                        // +0x990 the rectangle of the view being drawn
     int         m_viewY;                        // +0x994
@@ -204,18 +230,23 @@ public:
     int         m_safeAreaLeft;                 // +0x9B0
     int         m_safeAreaRight;                // +0x9B4
     int         m_safeAreaTop;                  // +0x9B8 16
-    int         m_netClock;                     // +0x9BC the clock CB3Game::Update copies to g_frameCountNext
-    bool        m_feClearedFlag;                // +0x9C0
-    DWORD       m_rsDefault93;                  // +0x9C4 value of render state 0x93 outside the passes that change it
+    int         m_netClock;                     // +0x9BC CB3Game::Update copies it to g_frameCountNext and the online session measures its
+                                                //        clock by it, but Construct clears it and nothing moves it on
+    bool        m_feClearedFlag;                // +0x9C0 set by the menus and the loading screen: the next picture of the world also
+                                                //        clears the colours (RenderWorldView)
+    DWORD       m_cullMode;                     // +0x9C4 which triangles are left out (render state 0x93, D3DRS_CULLMODE): 0x900 =
+                                                //        D3DCULL_CW, 0x901 = D3DCULL_CCW while a mirrored view or the cube map is drawn
+    char        _pad9C8[0x9D0 - 0x9C8];
+    SCubeProbe  m_cubeProbe;                    // +0x9D0 (InitCubeProbe 0x40B90); the cars reflect its cube map (BeginVehicleRendering)
 };
-typedef char CheckSize_CGraphicsManager[sizeof(CGraphicsManager) == 0x9C8 ? 1 : -1];     // ReflectView 0x40500 reaches +0x9C7
+typedef char CheckSize_CGraphicsManager[sizeof(CGraphicsManager) == 0xAB0 ? 1 : -1];
 typedef char CheckOff_gm_view[(int)&((CGraphicsManager *)0)->m_currentView == 0x3B0 ? 1 : -1];
 typedef char CheckOff_gm_carVS[(int)&((CGraphicsManager *)0)->m_carVS == 0x3D0 ? 1 : -1];
-typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_blurVS == 0x460 ? 1 : -1];
+typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_mirroredSkyVS == 0x460 ? 1 : -1];
 typedef char CheckOff_gm_eye[(int)&((CGraphicsManager *)0)->m_eye == 0x660 ? 1 : -1];
 typedef char CheckOff_gm_viewWidth[(int)&((CGraphicsManager *)0)->m_viewWidth == 0x998 ? 1 : -1];
 typedef char CheckOff_gm_shadow[(int)&((CGraphicsManager *)0)->m_viewProjMatrix == 0x580 ? 1 : -1];
-typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_blurTextures == 0x86C ? 1 : -1];
+typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_targetTextures == 0x86C ? 1 : -1];
 typedef char CheckOff_gm_bloomPS[(int)&((CGraphicsManager *)0)->m_bloomBrightPS == 0x498 ? 1 : -1];
 typedef char CheckOff_gm_viewport[(int)&((CGraphicsManager *)0)->m_viewport == 0x600 ? 1 : -1];
 

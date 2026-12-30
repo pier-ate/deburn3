@@ -6,9 +6,9 @@ static volatile int g_facSink[4];
 void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
 {
     g_facClob();
-    g_facSink[0] = account->m_spamA;
+    g_facSink[0] = account->m_contactMe;
     g_facClob();
-    g_facSink[1] = account->m_spamB + m_error;
+    g_facSink[1] = account->m_shareInfo + m_loginState;
     g_facClob();
-    g_facSink[2] = m_error + m_busy;
+    g_facSink[2] = m_loginState + m_busy;
 }

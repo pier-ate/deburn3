@@ -1,9 +1,9 @@
-// Draws the normals of a collision mesh, for debugging.
+// Draws the normals of a collision hull, for debugging.
 #include <stdio.h>
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "core/matrix.h"                    // TransformPointsInline
 
-// A triangle mesh, as far as this file uses it.
+// The triangles of a CHull (assets/hull.h), as far as this file uses it.
 struct CDebugMesh
 {
     unsigned char *tris;                // +0x00 three vertex indices per triangle
@@ -12,8 +12,8 @@ struct CDebugMesh
 };
 
 // FUNCTION: 0x00156f20
-// Draws each triangle's normal from its centre (with the triangle number when `labels` is set),
-// when the camera is within 50 units.
+// Draws each triangle's normal, half a metre long, from its centre (with the triangle number when `labels` is set),
+// when the camera is within 50 m.
 void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
                                const CVec4 *verts, bool labels)
 {
@@ -26,12 +26,12 @@ void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVe
         for (unsigned char t = 0; t < mesh->numTris; t++) {
             CVec4 ends[2];
             ends[0] = CVec4(_mm_setzero_ps());
-            CVec4 n;
-            n.v = normals[t].v;
+            CVec4 normal;
+            normal.v = normals[t].v;
             for (int k = 0; k < 3; k++)
                 ends[0] += verts[mesh->tris[t * 3 + k]];
             ends[0] = ends[0] * (1.0f / 3.0f);
-            ends[1] = Vec4Add(ends[0], n * 0.5f);
+            ends[1] = Vec4Add(ends[0], normal * 0.5f);
             TransformPointsInline(model, ends, ends, 2);
             CLine3D line;
             line.a = ends[0];

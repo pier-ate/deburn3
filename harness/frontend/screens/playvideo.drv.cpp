@@ -17,23 +17,23 @@
 static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
 float g_feBackgroundWidth;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBackgroundWidth
-void *volatile g_ac06cEscape[] = { &g_movieNumber, (void *)&krBackgroundMenuExtentY,&g_feFade.m_black, &g_frontEnd };
+void *volatile g_ac06cEscape[] = { &g_movieNumber, (void *)&krBackgroundMenuExtentY,&g_frontEndShared.m_black, &g_frontEnd };
 
 // 0x1C57C0 CFeCamera::Setup: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,
 // anchor/colour on the stack, ret 8). Unresolved, the call took the default all-stack convention (esc209).
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                             const CVec2 *size, const CFeCamera *camera)
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                             const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
-    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->vehicleId = camera;
+    const CMovieFrame *vp = movie->Picture();
+    out->invSize = CVec2((float)vp->m_width, (float)vp->m_height) / CVec2((float)vp->m_width, (float)vp->m_height);
+    out->source = movie;
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 
 // 0x154A0 CB3FrontEnd::CloseMovie: this=EDI, calls out.
@@ -46,8 +46,8 @@ void CB3FrontEnd::CloseMovie()
     g_ssClob();
     p[0x61] = ((char *)this)[0x235];
 }
-// 0x152E0 CB3FrontEnd::StopMovie: this on the stack.
-void CB3FrontEnd::StopMovie()
+// 0x152E0 CB3FrontEnd::StopMovieSound: this on the stack.
+void CB3FrontEnd::StopMovieSound()
 {
     CONV_STACK_THIS();
     g_ssClob();

@@ -71,7 +71,7 @@
   "src/frontend/widgets/buddydisplay.cpp",
   "src/frontend/widgets/voptionsselect.cpp",
   "src/frontend/widgets/onscreenkeyboard.cpp",
-  "src/frontend/flow/driverdetails.cpp",
+  "src/frontend/flow/stats.cpp",
   "src/frontend/flow/soundtrack.cpp",
   "src/frontend/flow/enterfromgame.cpp",
   "src/frontend/flow/newsandterms.cpp",
@@ -106,7 +106,7 @@
  "render": [
   "src/render/eatrax.cpp",
   "src/render/zoomblur.cpp",
-  "src/render/sparks.cpp",
+  "src/render/scrapes.cpp",
   "src/render/glowsprites.cpp",
   "src/render/meshinstances.cpp",
   "src/render/graphicsmgr.cpp",
@@ -115,7 +115,7 @@
   "src/render/hudboostbar.cpp"
  ],
  "net": [
-  "src/frontend/render/metersprite.cpp",
+  "src/frontend/render/medalpilesprite.cpp",
   "src/frontend/render/barsprite.cpp",
   "src/frontend/render/panelexsprite.cpp",
   "src/frontend/render/panelsprite.cpp",
@@ -146,8 +146,8 @@
  "ai": [
   "src/ai/aituning.cpp",
   "src/ai/ai_004.cpp",
-  "src/race/watchotherstate.cpp",
-  "src/race/replaycamerastate.cpp"
+  "src/race/replaycamerastate.cpp",
+  "src/race/introcamerastate.cpp"
  ],
  "world": [
   "src/world/world_010.cpp",
@@ -155,7 +155,7 @@
   "src/world/markerboard.cpp",
   "src/world/trafficaxle.cpp",
   "src/world/trafficjunction.cpp",
-  "src/world/trackbloom.cpp",
+  "src/world/statictrack.cpp",
   "src/world/eventdata.cpp",
   "src/world/vehiclefire.cpp",
   "src/world/worldstream.cpp"
@@ -169,15 +169,15 @@
   "src/score/score_005.cpp",
   "src/score/score_003.cpp",
   "src/score/score_006.cpp",
-  "src/score/scoreshadow.cpp"
+  "src/render/carshadow.cpp"
  ],
  "input": [
   "src/input/options.cpp"
  ],
  "hud": [
   "src/hud/timer.cpp",
-  "src/hud/awards.cpp",
-  "src/hud/hudsigns.cpp",
+  "src/hud/takedowns.cpp",
+  "src/hud/hudcomponent.cpp",
   "src/hud/scorelist.cpp",
   "src/hud/messagewidget.cpp",
   "src/hud/crashtimer.cpp",
@@ -197,7 +197,7 @@
  ],
  "online": [
   "src/online/uploadresults.cpp",
-  "src/online/statkeys.cpp"
+  "src/online/lobbyerrorbox.cpp"
  ],
  "app": [
   "src/app/discerror.cpp",

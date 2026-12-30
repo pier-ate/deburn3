@@ -37,13 +37,13 @@ void *volatile g_onlEscape6[] = { &g_graphicsManager.m_fontSmall };   // the gam
 #include "frontend/online/boardinput.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/chatdisplay.h"
-void *volatile g_onlEscape5[] = { &g_feFade.m_strings.m_next };
+void *volatile g_onlEscape5[] = { &g_frontEndShared.m_strings.m_next };
 // 0xA86D0 is the real body in src/frontend/online/lobbyroom.cpp (p465_mix); its callbacks and font:
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct CFeIconXform *, CFeStyledCell *) { g_onlClob(); }
 // esc330: the two had identical bodies, so both callback pointers were one folded address (tools/foldaudit.py).
 static volatile int g_onlCellSink;
-void FeDrawCellText(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlClob(); }
+void FeGetCellTextSize(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlClob(); }
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
@@ -51,13 +51,13 @@ void CB3ChatDisplayComponent::Prepare(int mode) { CONV_STACK(mode); g_onlSink[15
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Prepare() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
 // 0x9F790: the lobby's buddy callback (its address is stored).
-bool OnPlayerName(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
+bool ChatMessageCallback(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
 // The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
 // and the sound cues (this=EAX).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_onlSink[24] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_onlSink[25] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_onlSink[28] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_onlSink[29] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_onlSink[24] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_onlSink[25] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_onlSink[28] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_onlSink[29] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_onlSink[0] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_onlSink[1] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_onlSink[2] = (int)this; g_onlClob(); }
@@ -67,26 +67,26 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_onlSink[4] = (int)this;
     g_onlClob();
-    g_onlSink[5] = page.type + page.index;
+    g_onlSink[5] = page.row + page.column;
 }
 void CSfxPlayer::PlayKbMove() { g_onlSink[6] = (int)this; g_onlClob(); }
 void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
 void CB3OnlineOpenLobbyPage::Release() {}    // 0x20CD0, the shared empty function
-CB3OnlineOpenLobbyPage g_onlVtable;        // (b6x) g_screenBDF4 is a place in g_screenMgr now: this one keeps the class's vtable alive
+CB3OnlineOpenLobbyPage g_onlVtable;        // (b6x) g_lobbyRoomScreen is a place in g_screenMgr now: this one keeps the class's vtable alive
 void *volatile g_onlEscape4[] = { &g_widgetMgr.m_tableSelect.Raw<void *>(0x14) };
 
 // Callees in this TU that are not decompiled yet.
 // 0xA71E0, 0xA8F80: this=EAX, calls out (0xA7A00 and 0xA76D0 are real now).
 // 0xA7410: this on the stack (ret 4).
 // 0x1BD5F0 CLobbyClient::MoveToLobby: this=ESI (kept), calls out.
-int CLobbyClient::MoveToLobby() { g_onlClob(); g_onlSink[13] = m_error; return m_busy; }
+int CLobbyClient::MoveToLobby() { g_onlClob(); g_onlSink[13] = m_loginState; return m_busy; }
 // 0x141440 CSfxPlayer::PlaySelect (this=EAX): the real body.
 void CSfxPlayer::PlaySelect()
 {
-    if (!m_started) {
-        m_started = true;
-        if (m_enabled)
+    if (!m_selectStarted) {
+        m_selectStarted = true;
+        if (m_inGame)
             Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
         else
             Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
@@ -99,28 +99,28 @@ typedef bool (*PFN_RowCb)(const char *, int, bool, int, int, int, int, int, CB3O
 PFN_NameCb volatile g_pinNameCb = &OnlineMenuNameCallback;
 PFN_RowCb volatile g_pinRowCb = &OnlineMenuRowCallback;
 void (*volatile g_pinCloseMenuWidget)() = &CloseMenuWidget;
-void (*volatile g_pinCloseEntry)() = &CloseEntryWidgets;
+void (*volatile g_pinCloseEntry)() = &ClosePlayerList;
 
 // Callers with aligned frames (the real callees hold aligned locals: SetPromptTexts, D4700; the
 // recipe is wave3-frontend-2 rule 4).
 void AlignedCaller(int n)
 {
     ONL_ALIGNED_FRAME();
-    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_lobbyRoomScreen;
     menu->PollFriendPrompt();
     menu->PollMailSentPrompt();
-    menu->LeaveState();
+    menu->StartChat();
     menu->PollLobbyRequest();
 }
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_lobbyRoomScreen;
     g_widgetMgr.m_prompts.Prepare((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollFriendPrompt();
     menu->PollMailSentPrompt();
-    menu->LeaveState();
+    menu->StartChat();
     menu->PollLobbyRequest();
 }
 
@@ -129,11 +129,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
-    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_lobbyRoomScreen;
     CScreen *s = menu;
     s->Update();
     menu->ResetMenu();
-    menu->RestoreState();
+    menu->LeaveKeyboard();
     menu->OnKeyboardDone();
     menu->UpdateMenu();
     menu->ShowPlayerMenu();
@@ -160,5 +160,5 @@ extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt
 extern "C" __declspec(dllexport) void HarnessOpen()
 {
     ALIGN_PROVIDER();
-    g_screenBDF4.Open();
+    g_lobbyRoomScreen.Open();
 }

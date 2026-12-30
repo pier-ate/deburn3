@@ -6,7 +6,7 @@ usage:
   python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [--jobs N] [--apply]
   python tools/permuter.py --list-mutations
 
-  <tu>  src/world/trafficmodels.cpp, world/trafficmodels or just trafficmodels (if unique)
+  <tu>  src/world/trafficsystem.cpp, world/trafficsystem or just trafficmodels (if unique)
   <va>  the function's `// FUNCTION:` address
 
 In the spirit of decomp-permuter (github.com/simonlindholm/decomp-permuter). The generic core (C/C++ statement

@@ -75,6 +75,7 @@ typedef struct RxXboxResEntry {
 typedef RwBool (*RxXboxAllInOneInstanceCallBack)(void *object, RxXboxResEntryHeader *header, RwBool reinstance);
 typedef RwBool (*RxXboxAllInOneReinstanceCallBack)(void *object, RxXboxResEntryHeader *header);
 typedef void (*RxXboxAllInOneLightingCallBack)(void *object);
+/* type: rpATOMIC, or 0xFF for a world sector */
 typedef void (*RxXboxAllInOneRenderCallBack)(RxXboxResEntryHeader *header, void *object, RwUInt8 type, RwUInt32 flags);
 
 typedef struct RxXboxAllInOneData {
@@ -124,17 +125,17 @@ RwBool _rpXbInstanceVertices(RpXbVertexFormat *format, RwUInt32 flags, RxXboxRes
 
 /* ---- lights (xblights.c) ------------------------------------------------------------------------------------------- */
 
-/* the ambient colour and the directional lights that have one of the flags; TRUE: there was a light */
+/* the ambient colour and, if `directional`, the directional lights that have one of the flags; TRUE: there was a light */
 // EXTERN: 0x001F3D40
 RwBool _rpXbLightsSetGlobal(RwInt32 *numLights, RwUInt32 lightFlags, RwBool directional);
-/* one light with a place */
+/* one light with a place; FALSE: of an unknown kind */
 // EXTERN: 0x001F3FC0
 RwBool _rpXbLightSetLocal(RpLight *light, RwInt32 *numLights);
-/* turns the device's lights on or off until numLights of them are on */
+/* turns the device's lights on or off until numLights of them are on; enable FALSE: all off, and D3DRS_LIGHTING too */
 // EXTERN: 0x001F4150
 void _rwXbLightsEnable(RwInt32 numLights, RwBool enable);
 
-/* ---- drawing (the object behind xbpipe.c) and materials' pixel shaders (xbpixelshader.c) --------------------------- */
+/* ---- drawing (xbrender.c) and materials' pixel shaders (xbpixelshader.c) ------------------------------------------- */
 
 /* GLOBAL: 0x0041B3E8 */
 extern RwInt32 _rpXbMaterialPixelShaderOffset;

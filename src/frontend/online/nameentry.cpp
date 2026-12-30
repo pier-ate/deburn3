@@ -1,4 +1,4 @@
-// The online screen that asks for a player name (CB3OnlineDupNameMenuPageStorage): five names from the lobby server and an entry that opens
+// The online screen that asks for a player name (CB3OnlineDupNameMenuPage): five names from the lobby server and an entry that opens
 // the on-screen keyboard. The name typed there registers the account.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -32,14 +32,14 @@
 #include "core/conv.h"
 #include "frontend/fescreen.h"
 #include "frontend/felist.h"
-#include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "net/netsession.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/screenmgr.h"
 #include "frontend/textpanel.h"
 #include "frontend/scrollbar.h"
 #include "frontend/fesprite.h"          // Draw2DImage
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                 // brings frontend/online/onlinefe.h: FeSetPrompt
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
@@ -62,7 +62,7 @@ extern const float krScrollBarClearance;  // 0x00571950
 extern const float krScrollListMenuExtentX;     // 0x005718C8 (scrollvselect.cpp's copy of the screen width)
 extern CVec2 g_nameEntryPanelPivot;               // 0x004A2ED0 (0, 0)
 
-// CFeTexDict::Alloc (0x1C6850) written out. Both forms must stay: the block taken through the layer (for the rows), or
+// CFeSpritePool::Alloc (0x1C6850) written out. Both forms must stay: the block taken through the layer (for the rows), or
 // through the layer's block list.
 static __forceinline CFeBlock *TakeLayerBlock(CFeHeapLayer *l)
 {
@@ -105,7 +105,7 @@ static __forceinline CFeBlock *TakeListBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
 {
-    CFeTexDict &dict = g_feFade.m_texDict;  // must be a reference, here and in NewSprite
+    CFeSpritePool &dict = g_frontEndShared.m_spritePool;  // must be a reference, here and in NewSprite
     CFeSpriteDef *spr = (CFeSpriteDef *)(TakeLayerBlock(&dict.m_layers[layer]) + 1);
     *(int *)spr->nodeBytes = parent;
     return spr;
@@ -113,7 +113,7 @@ static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
 
 static __forceinline CFeSpriteDef *NewSprite(int parent, int layer)
 {
-    CFeTexDict &dict = g_feFade.m_texDict;
+    CFeSpritePool &dict = g_frontEndShared.m_spritePool;
     CFeSpriteDef *spr = (CFeSpriteDef *)(TakeListBlock(&dict.m_layers[layer].blocks) + 1);
     *(int *)spr->nodeBytes = parent;
     return spr;
@@ -133,7 +133,7 @@ static __forceinline void SetItem(CB3OnlineDupNameMenuPage::SItem *item, const u
 
 // CFeSprite::SetImage with the Draw2DImage callback, expanded in place (as in src/frontend/screens/crashselect.cpp).
 static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
-                                       const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+                                       const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)spr->context;
     ctx->texture = texture;
@@ -179,7 +179,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     float a = w->m_x;
     a -= w->m_pivotX * rowTop;
     SetupBarHere((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, diff + 640.0f, a, slid,
-                 &g_feFade.m_white);       // 0x557990
+                 &g_frontEndShared.m_white);       // 0x557990
 }
 
 // CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/profilemessagebox.cpp).
@@ -191,7 +191,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
     *(int *)&p->drawParam = b;
     p->pos = *anchor - *size * *pivot;
     p->size = *size;
-    p->colour = g_feFade.m_white;
+    p->colour = g_frontEndShared.m_white;
     p->draw = DrawFePanelEx;
 }
 
@@ -200,17 +200,16 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
 static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                           const unsigned short *text, float height, float width, int a, int b)
 {
-    w->m_active = true;
-    w->m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    w->CFeWidget::Prepare();
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.font = g_graphicsManager.m_font;
-    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.size = height;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.firstLine = -1;
+    g_feTextBoxParams.lastLine = -1;
     w->m_text = NewSprite(root, w->m_layer + 1);
-    w->m_text->SetupTextBox(width, textPos, textPivot, &g_feFade, text, &g_feTextBoxParams, a, b);
+    w->m_text->SetupTextBox(width, textPos, textPivot, &g_frontEndShared, text, &g_feTextBoxParams, a, b);
     w->m_panel = 0;
     return true;
 }
@@ -219,7 +218,7 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
                                         const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                         const unsigned short *text, float height)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     bool ok = BuildPromptText(w, textPos, textPivot, text, height, size->x, 3, 0);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)NewSprite(root, w->m_layer);
     w->m_panel = panel;
@@ -229,55 +228,55 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
 
 // FUNCTION: 0x00090fc0 ?Activate@CB3OnlineDupNameMenuPage@@
 // Makes this the current screen: the five names from the lobby, the list widget over them and the text box on its panel.
-// `a`: an account is being made, the name starts as the account form's; `b` picks the text of the box.
+// `newAccount`: an account is being made, the name starts as the account form's; `personaExists` picks the text of the box.
 // The do loop and `rowSprites` must stay as they are.
-bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
+bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     int n = 0;
     do {
-        unsigned short *p = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *p = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_text[n++] = p;
-    } while (n < 5);
-    unsigned short *p = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    } while (n < NAMES);
+    unsigned short *p = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_name = p;
-    if (a) {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3DA]);
+    if (newAccount) {
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
         Utf8ToUnicode(g_menuFlow.m_onlineCreateAccount.m_name, m_name, 0x20);
     } else {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x40B]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_EA_PERSONA]);
     }
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < NAMES; i++)
         Utf8ToUnicode(g_netSession.m_lobby.m_alternateNames[i], m_text[i], 0x20);
 
-    SetListPos((CFeListPos *)&m_pos, 0, 6);
+    // The list: the names that the server offers, then "choose a new name".
+    SetListPos((CFeListPos *)&m_pos, 0, ROWS);
     SetItem(&m_items[0], m_text[0], false);
     SetItem(&m_items[1], m_text[1], false);
     SetItem(&m_items[2], m_text[2], false);
     SetItem(&m_items[3], m_text[3], false);
     SetItem(&m_items[4], m_text[4], false);
-    SetItem(&m_items[5], g_textBank->strings[0x3FC], false);
+    SetItem(&m_items[ROW_NEW_NAME], g_textBank->strings[TEXT_CHOOSE_NEW_NAME], false);
 
     // CB3ScrollVSelectComponent::Setup (0xE2D80, frontend/widgets/scrollvselect.cpp) written out: five rows, the third
     // selected, centred labels.
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     CFeListPos *list = (CFeListPos *)&m_pos;
-    int tex = g_feFade.m_texDict.m_textureId;
-    w->m_active = true;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int layer = w->m_layer;
     int rowLayer = layer + 1;
     w->m_maxTextWidth = width;
@@ -297,77 +296,79 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
         rowSprites[i] = NewRowSprite(tex, rowLayer);
         w->LayoutLabel(i);
     }
+    // The arrows above and below the list, dimmed at its ends, and the bar behind the selected row.
     w->m_upArrow = NewSprite(tex, layer);
     w->m_downArrow = NewSprite(tex, layer);
     CVec4 colour;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     float y = (float)(w->m_rows - 1) * krRowPitch * 0.0f + w->m_top - krVSelectScrollArrowOffset;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_highlight;
+        colour = g_frontEndShared.m_dimmed;
     SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour, g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
-    colour2 = g_feFade.colour;
+    colour2 = g_frontEndShared.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_highlight;
+        colour2 = g_frontEndShared.m_dimmed;
     SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour2, g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = NewSprite(tex, layer);
     SlideBarHere(w, 0.0f);
 
-    if (b)
+    // The box that says why another name is needed.
+    if (personaExists)
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
-                      g_textBank->strings[0x415], krMessageTextHeight);
+                      g_textBank->strings[TEXT_PERSONA_EXISTS], krMessageTextHeight);
     else
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
-                      g_textBank->strings[0x3FB], krMessageTextHeight);
-    m_state = 0;
-    m_flag = a;
+                      g_textBank->strings[TEXT_ACCOUNT_NAME_EXISTS], krMessageTextHeight);
+    m_state = STATE_LIST;
+    m_newAccount = newAccount;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 
 // FUNCTION: 0x000919f0 ?Update@CB3OnlineDupNameMenuPage@@UAEXXZ
-// Per-frame update in phase 5. State 0: the keyboard cursor (up/down move, accept on the last entry opens
-// the keyboard, back leaves); 1: the keyboard (d-pad moves, accept selects, the shoulder buttons change
-// page, back closes it); 2: waits for the lobby request (success leaves, failure shows the error prompt);
-// 3: the error prompt.
+// Per-frame update while the screen is shown. The list: up/down move, accept on the last entry opens the keyboard but does
+// nothing on the five names, back leaves. The keyboard: d-pad moves, accept presses the key, the triggers are shift and
+// caps lock, Black and White change page, back closes it. Then it waits for the lobby request: success leaves, and so does
+// error -7 with RESULT_NAME_TAKEN; any other failure shows its message.
 void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_state) {
-    case 3:
-        if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
+    case STATE_FAILED:
+        if (g_widgetMgr.m_messageBox.Poll(0, true) != ANSWER_OK)
             return;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
-        m_state = 0;
+        m_state = STATE_LIST;
         return;
-    case 0:
+    case STATE_LIST:
         if (g_game.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
             return;
         if (g_game.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())
             return;
         if (g_game.input.MenuAccept(0)) {
-            if (m_pos != 5)
+            if (m_pos != ROW_NEW_NAME)
                 return;
-            m_state = 1;
+            m_state = STATE_KEYBOARD;
             w.Show(true, 0);
-            w.SetAllowableCharacters(0x280);
+            w.SetAllowableCharacters(TEXT_LETTERS_NAME);
             w.SetText(m_name, false);
             w.m_maxLength = 0x11;
             return;
         }
         if (g_game.input.MenuBack(0))
-            OnlineScreenBack(3);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
-    case 1: {
+    case STATE_KEYBOARD: {
         if (g_game.input.MenuLeft(0)) {
             w.SelectNextLeft();
             g_sfx.PlayKbMove();
@@ -389,18 +390,18 @@ void CB3OnlineDupNameMenuPage::Update()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.PressKey(w.m_page);
+            w.PressKey(w.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            w.SelectShift();
+            w.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectCapsLock();
+            w.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -409,10 +410,10 @@ void CB3OnlineDupNameMenuPage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+                pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectSymbols();
+                w.PressSymbols();
                 return;
             }
         }
@@ -421,51 +422,51 @@ void CB3OnlineDupNameMenuPage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+                pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                w.PressAccents();
                 return;
             }
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
-            CloseCursor();
+            CloseKeyboard();
         }
         return;
     }
-    case 2:
+    case STATE_WAITING:
         CLobbyClient *lobby = &g_netSession.m_lobby;    // must be called through a pointer (a virtual call)
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2:
+        case LOBBYREQ_DONE:
             OnlineScreenAccept();
             return;
-        case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+        case LOBBYREQ_FAILED: {
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             if (code != -7) {
-                m_state = 3;
+                m_state = STATE_FAILED;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
                 const unsigned short **strings = g_textBank->strings;
                 const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
                 const unsigned short *button1 = 0;
                 const unsigned short *button2 = 0;
-                if (g_promptButtons[2].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-                if (g_promptButtons[2].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-                g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+                if (g_promptButtons[MSGBOX_OK].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+                if (g_promptButtons[MSGBOX_OK].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+                g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
                 return;
             }
-            g_feFade.m_result = 0x22;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_NAME_TAKEN;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -475,12 +476,11 @@ void CB3OnlineDupNameMenuPage::Update()
 }
 
 // FUNCTION: 0x00091f10 ?ConfirmName@CB3OnlineDupNameMenuPage@@
-// The name was typed (state 1): converts it, checks its length (4..16) and that it does not start with
-// a digit, then registers the account (when the form was filled in) and waits (state 2), or shows the
-// error prompt (state 3).
+// The name was typed: converts it, checks its length (4..16; `name` holds only 15) and that it does not start with
+// a digit, then registers the account and waits, or shows what is wrong. Without a new account it sends nothing but waits too.
 void CB3OnlineDupNameMenuPage::ConfirmName()
 {
-    if (m_state != 1)
+    if (m_state != STATE_KEYBOARD)
         return;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     char gender[2];
@@ -489,18 +489,18 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, name, 0x10);
     Utf8ToUnicode(name, m_name, 0x20);
     if (strlen(name) > 0x10 || strlen(name) < 4) {
-        m_state = 3;
+        m_state = STATE_FAILED;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        FeSetPrompt(2, g_textBank->strings[0x3D4], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_ACCOUNT_NAME_LENGTH], ANSWER_OK, false);
         return;
     }
     if (name[0] >= '0' && name[0] <= '9') {
-        m_state = 3;
+        m_state = STATE_FAILED;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        FeSetPrompt(2, g_textBank->strings[0x3D5], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_ACCOUNT_NAME_INVALID], ANSWER_OK, false);
         return;
     }
-    if (m_flag) {
+    if (m_newAccount) {
         CB3OnlineCreateAccountState *form = &g_menuFlow.m_onlineCreateAccount;
         _snprintf(born, 9, "%4d%02d%02d", form->m_year, form->m_month, form->m_day);
         *(short *)gender = form->m_male ? 0x4D : 0x46;       // 'M' or 'F'; must be ints
@@ -512,22 +512,22 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
         account.m_parentMail = form->m_parentEmail;
         account.m_born = born;
         account.m_gender = gender;
-        account.m_spamA = *(bool *)&form->m_spamA;
-        account.m_spamB = *(bool *)&form->m_spamB;
+        account.m_contactMe = *(bool *)&form->m_contactMe;
+        account.m_shareInfo = *(bool *)&form->m_shareInfo;
         account.m_from = form->m_country;
         account.m_lang = form->m_language;
         g_netSession.m_lobby.RegisterAccount(&account);
     }
-    m_state = 2;
-    FeSetPrompt(0, g_textBank->strings[0xA2], 0xF, false);
+    m_state = STATE_WAITING;
+    FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS], ANSWER_NONE, false);
 }
 
-// FUNCTION: 0x00092140 ?CloseCursor@CB3OnlineDupNameMenuPage@@
+// FUNCTION: 0x00092140 ?CloseKeyboard@CB3OnlineDupNameMenuPage@@
 // Closes the keyboard. Called by Update and the flow state (0x6CC60).
-void CB3OnlineDupNameMenuPage::CloseCursor()
+void CB3OnlineDupNameMenuPage::CloseKeyboard()
 {
-    if (m_state == 1) {
-        m_state = 0;
+    if (m_state == STATE_KEYBOARD) {
+        m_state = STATE_LIST;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     }
 }

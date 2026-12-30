@@ -3,11 +3,12 @@
 #include "render/graphicsmgr.h"
 
 void SetScreenBlurStates();
-void DrawScreenBlur(const float *p);
-void DrawScreenBlur2(const float *p);
+struct SBlurParams;                             // render/blurview.h
+void DrawScreenBlur(const SBlurParams *blur);
+void DrawScreenBlur2(const SBlurParams *blur);
 
 CGraphicsManager g_graphicsManager;
-static const float *volatile g_blurParams;      // the view's blur block (g_graphicsManager.m_currentView2+0x60)
+static const SBlurParams *volatile g_blurParams;      // the view's blur block (g_graphicsManager.m_currentBlurView+0x60)
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

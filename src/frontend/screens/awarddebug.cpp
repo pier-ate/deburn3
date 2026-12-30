@@ -1,5 +1,5 @@
-// A debug menu left in the game (CB3MyBurnoutDevelopmentPage): unlocks or locks everything, shows all awards, and changes the points,
-// the money and single goals of the profile.
+// A debug menu left in the game (CB3MyBurnoutDevelopmentPage): unlocks or locks everything, shows all awards, and changes the
+// points, the crash damage, single takedown targets and signature takedowns of the profile.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,7 +41,7 @@ inline float UnplacedConstants211(float r) { return r * krPopupWidth; }
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
 #include "frontend/online/lobbypage.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "profile/calculateddata.h"
 
@@ -54,30 +54,30 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
     SetCurrentScreen(this);
     CFeListPos *list = &m_list;
     list->pos = m_startPos;
-    list->count = 9;
+    list->count = NUM_ROWS;
     int item = 0;
     do {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 64;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 64;
         m_texts[item] = text;
         item++;
-    } while (item < 9);
-    Utf8ToUnicode("Unlock All", m_texts[0], 0x40);
-    Utf8ToUnicode("Lock All", m_texts[1], 0x40);
-    Utf8ToUnicode("Show All Race Awards", m_texts[2], 0x40);
-    Utf8ToUnicode("Show All Crash Awards", m_texts[3], 0x40);
+    } while (item < NUM_ROWS);
+    Utf8ToUnicode("Unlock All", m_texts[ROW_UNLOCK_ALL], 0x40);
+    Utf8ToUnicode("Lock All", m_texts[ROW_LOCK_ALL], 0x40);
+    Utf8ToUnicode("Show All Race Awards", m_texts[ROW_RACE_AWARDS], 0x40);
+    Utf8ToUnicode("Show All Crash Awards", m_texts[ROW_CRASH_AWARDS], 0x40);
     BuildItems();
     m_10 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_menu, false, krMenuTotalWidth, false);
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0xCE]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_DRIVER_DETAILS]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 extern unsigned g_dnasError;            // 0x004A1D88 (next to g_netClock)
 
-extern bool g_showAllAwards;                // 0x004A1D44 (the HUD flag next to g_hudMaxPools)
+extern bool g_showAllAwards;                // 0x004A1D44: the award screens after an event show everything there is
 void UnlockEverything(SProfileRecord *record);     // 0x0001BFD0: unlock everything
 void LockEverything(SProfileRecord *record);     // 0x0001C1D0: fresh profile
 void RaiseGoalCounter(int goal);
@@ -87,174 +87,176 @@ void RaiseGoalCounter(int goal);
 static __forceinline void StartForward(int result, bool flag)
 {
     float restart = g_feFadeDuration;
-    g_feFade.m_result = result;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = restart;
-    g_feFade.m_phase = 3;
-    if (result < 3)
-        g_feFade.m_pad = g_game.input.acceptPad;
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+    g_frontEndShared.m_result = result;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = restart;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    if (result < CFrontEndShared::RESULT_BACK)
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
 static __forceinline void StartBack(int result, bool flag)
 {
     float restart = g_feFadeDuration;
-    g_feFade.m_result = result;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = restart;
-    g_feFade.m_phase = 4;
+    g_frontEndShared.m_result = result;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = restart;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        if (g_sfx.m_inGame)
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
 // FUNCTION: 0x0007af50 ?Update@CB3MyBurnoutDevelopmentPage@@UAEXXZ
 // Per-frame input of the debug unlock menu: accept runs the chosen row, back leaves, up/down move the cursor and
-// left/right change the row's value. The rows: unlock all, lock all, show all awards of a race, show all awards of a
-// crash event, Burnout points, crash damage, a takedown target (accept raises its count to the target), a signature
-// takedown (accept turns it on or off), the DNAS error.
+// left/right change the row's value. On a takedown target accept raises its count to the target, on a signature
+// takedown it turns it on or off.
 void CB3MyBurnoutDevelopmentPage::Update()
 {
-    if (g_feFade.m_phase != 5) {
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN) {
         return;
     }
-    COnlinePlayerInput *input = (g_onlinePlayers + g_onlineActivePlayer);
-    if (input->m_accept) {
+    CPad *input = (g_pads + g_padOfPlayer1);
+    // A runs the row.
+    if (input->menu.rep[kMenuAccept].pressed) {
         m_startPos = m_list.pos;
         switch (m_list.pos) {
-        case 0 :
+        case ROW_UNLOCK_ALL :
             UnlockEverything(g_profile);
-            StartForward(2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
-        case 1 :
+        case ROW_LOCK_ALL :
             LockEverything(g_profile);
-            StartForward(2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
-        case 2 :
+        case ROW_RACE_AWARDS :
             g_showAllAwards = true;
-            StartForward(2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
-        case 3 :
+        case ROW_CRASH_AWARDS :
             g_showAllAwards = true;
-            StartForward(2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
-        case 6 :
+        case ROW_TAKEDOWN_TARGET :
             RaiseGoalCounter(m_target);
             BuildItems();
             break;
-        case 7 :
+        case ROW_SIGNATURE :
             {
                 SProfileRecord *profile = g_profile;    // must stay
-                profile->goalDone[m_goal] = !profile->goalDone[m_goal];
+                profile->signatureDone[m_signature] = !profile->signatureDone[m_signature];
                 BuildItems();
                 break;
             }
         }
         return;
     }
-    if (input->m_back) {
-        StartBack(3, false);
+    if (input->menu.rep[kMenuBack].pressed) {
+        StartBack(CFrontEndShared::RESULT_BACK, false);
         return;
     }
-    if (input->m_up) {
+    // Up and down move the cursor.
+    if (input->menu.rep[kMenuUp].pressed) {
         if (m_list.pos) {
             m_list.pos -= 1;
             return;
         }
     }
-    if (input->m_down) {
+    if (input->menu.rep[kMenuDown].pressed) {
         if (m_list.Next()) {
             return;
         }
     }
-    unsigned short left = input->m_left;
+    // Left and right change the value of the row.
+    unsigned short left = input->menu.rep[kMenuLeft].pressed;
     if (!left) {
-        if (!input->m_right) {
+        if (!input->menu.rep[kMenuRight].pressed) {
             return;
         }
     }
     SProfileRecord *profile = g_profile;
     switch (m_list.pos) {
-    case 4 :
+    case ROW_BURNOUT_POINTS :
         if (left && *(unsigned *)&profile->burnoutPoints > 0)
             ((CAwardCounter *)&profile->burnoutPoints)->Adjust(-1);
-        else if (input->m_right && ((CAwardCounter *)&profile->burnoutPoints)->m_value < 0xFFFFFFFF)
+        else if (input->menu.rep[kMenuRight].pressed && ((CAwardCounter *)&profile->burnoutPoints)->m_value < 0xFFFFFFFF)
             ((CAwardCounter *)&profile->burnoutPoints)->Adjust(1);
         BuildItems();
         break;
-    case 5 :
+    case ROW_CRASH_DAMAGE :
         if (left && *(unsigned *)&profile->crashDamage > 0)
             ((CAwardCounter *)&profile->crashDamage)->Adjust(-1);
-        else if (input->m_right && ((CAwardCounter *)&profile->crashDamage)->m_value < 0xFFFFFFFF)
+        else if (input->menu.rep[kMenuRight].pressed && ((CAwardCounter *)&profile->crashDamage)->m_value < 0xFFFFFFFF)
             ((CAwardCounter *)&profile->crashDamage)->Adjust(1);
         BuildItems();
         break;
-    case 6 :
+    case ROW_TAKEDOWN_TARGET :
         if (left && m_target > 0)
             m_target--;
-        else if (input->m_right && m_target < 19)
+        else if (input->menu.rep[kMenuRight].pressed && m_target < 19)
             m_target++;
         BuildItems();
         break;
-    case 7 :
-        if (left && m_goal > 0)
-            m_goal--;
-        else if (input->m_right && m_goal < 19)
-            m_goal++;
+    case ROW_SIGNATURE :
+        if (left && m_signature > 0)
+            m_signature--;
+        else if (input->menu.rep[kMenuRight].pressed && m_signature < 19)
+            m_signature++;
         BuildItems();
         break;
-    case 8 :
+    case ROW_DNAS_ERROR :
         if (left && g_dnasError > 0)
             --g_dnasError;
-        else if (input->m_right && g_dnasError < 1000)
+        else if (input->menu.rep[kMenuRight].pressed && g_dnasError < 1000)
             g_dnasError++;
         BuildItems();
         break;
     }
 }
 
-extern const int g_modeTextIds3[];      // 0x0039FB60 text id per mode
-extern const int g_goalTextIds[];       // 0x0039EA18 text id per goal
+extern const int g_takedownTargetTextIds[];      // 0x0039FB60 text id per takedown target
+extern const int g_signatureShortTextIds[];       // 0x0039EA18 text id per signature takedown
 
-static __forceinline void Fill(CMenuItem *m, unsigned short *t)
+static __forceinline void Fill(CMenuItem *item, unsigned short *text)
 {
-    m->disabled = false;
-    m->isNew = false;
-    m->text = t;
+    item->disabled = false;
+    item->isNew = false;
+    item->text = text;
 }
 
 // FUNCTION: 0x0007b320 ?BuildItems@CB3MyBurnoutDevelopmentPage@@QAEXXZ
-// Fills the debug menu's text lines (two profile counters, the mode and goal descriptions with
-// their locked/unlocked tag, the DNAS error) and copies the nine texts into the menu items.
+// Fills the debug menu's text lines (two profile counters, the takedown target and signature takedown with "UL" for won or
+// "L", the DNAS error) and copies the nine texts into the menu items.
 void CB3MyBurnoutDevelopmentPage::BuildItems()
 {
     char text[0x40];
     SProfileRecord *profile = g_profile;
-    unsigned bonusPoints = profile->burnoutPoints;
-    unsigned cash = profile->crashDamage;
-    _snprintf(text, 0x40, "BPs : %u", bonusPoints);
-    Utf8ToUnicode(text, m_texts[4], 0x40);
-    _snprintf(text, 0x40, "C$s: %u", cash);
-    Utf8ToUnicode(text, m_texts[5], 0x40);
+    unsigned burnoutPoints = profile->burnoutPoints;
+    unsigned crashDamage = profile->crashDamage;
+    _snprintf(text, 0x40, "BPs : %u", burnoutPoints);
+    Utf8ToUnicode(text, m_texts[ROW_BURNOUT_POINTS], 0x40);
+    _snprintf(text, 0x40, "C$s: %u", crashDamage);
+    Utf8ToUnicode(text, m_texts[ROW_CRASH_DAMAGE], 0x40);
     _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_target] ? "UL" : "L");
-    Utf8ToUnicode(text, m_texts[6], 0xA);
-    WStrNCat(m_texts[6], 0x36, g_textBank->strings[g_modeTextIds3[m_target]]);
-    _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_goal] ? "UL" : "L");
-    Utf8ToUnicode(text, m_texts[7], 0xA);
-    WStrNCat(m_texts[7], 0x36, g_textBank->strings[g_goalTextIds[m_goal]]);
+    Utf8ToUnicode(text, m_texts[ROW_TAKEDOWN_TARGET], 0xA);
+    WStrNCat(m_texts[ROW_TAKEDOWN_TARGET], 0x36, g_textBank->strings[g_takedownTargetTextIds[m_target]]);
+    _snprintf(text, 0x36, "[%s] ", profile->signatureDone[m_signature] ? "UL" : "L");
+    Utf8ToUnicode(text, m_texts[ROW_SIGNATURE], 0xA);
+    WStrNCat(m_texts[ROW_SIGNATURE], 0x36, g_textBank->strings[g_signatureShortTextIds[m_signature]]);
     _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);
-    Utf8ToUnicode(text, m_texts[8], 0x40);
-    for (int i = 0; i < 9; i++) {
+    Utf8ToUnicode(text, m_texts[ROW_DNAS_ERROR], 0x40);
+    for (int i = 0; i < NUM_ROWS; i++) {
         CMenuItem *item = &m_menu[i];
         item->text = m_texts[i];
         item->disabled = false;
@@ -266,8 +268,8 @@ extern const int g_goalTypes[20];       // 0x0039FBB0 profile counter picked by 
 extern const int g_goalTargets[20];     // 0x0039FC00
 
 // FUNCTION: 0x0007b4d0 ?RaiseGoalCounter@@YAXH@Z
-// Debug unlock of one goal: raises the profile counter the goal tests to at least its target
-// (unless the saved goal flag is already set), re-applies the profile and refreshes the copy.
+// Debug unlock of one takedown target: raises the profile counter it tests to at least the target
+// (unless it is met already), re-applies the profile and refreshes the copy.
 #pragma inline_depth(0)             // must stay: Max (0x11510) is a call here
 void RaiseGoalCounter(int goal)
 {
@@ -276,21 +278,21 @@ void RaiseGoalCounter(int goal)
         return;
     int target = g_goalTargets[goal];
     switch (g_goalTypes[goal]) {
-    case 0:  rec->goalCounts[5]  = Max(rec->goalCounts[5], target);  break;
-    case 1:  rec->goalCounts[0]  = Max(rec->goalCounts[0], target);  break;
-    case 3:  rec->goalCounts[1]  = Max(rec->goalCounts[1], target);  break;
-    case 2:  rec->goalCounts[3]  = Max(rec->goalCounts[3], target);  break;
-    case 5:  rec->goalCounts[4]  = Max(rec->goalCounts[4], target);  break;
-    case 4:  rec->goalCounts[2]  = Max(rec->goalCounts[2], target);  break;
-    case 6:  rec->goalCounts[9]  = Max(rec->goalCounts[9], target);  break;
-    case 7:  rec->goalCounts[10] = Max(rec->goalCounts[10], target); break;
-    case 8:  rec->goalCounts[11] = Max(rec->goalCounts[11], target); break;
-    case 9:  rec->goalCounts[12] = Max(rec->goalCounts[12], target); break;
-    case 10: rec->goalCounts[6]  = Max(rec->goalCounts[6], target);  break;
-    case 11: rec->goalCounts[13] = Max(rec->goalCounts[13], target); break;
-    case 12: rec->goalCounts[14] = Max(rec->goalCounts[14], target); break;
-    case 13: rec->goalCounts[7]  = Max(rec->goalCounts[7], target);  break;
-    case 14: rec->takedownsPerClass[0] = Max(rec->takedownsPerClass[0], target); break;
+    case GOALTYPE_WALL:       rec->goalCounts[TDCOUNT_WALL]       = Max(rec->goalCounts[TDCOUNT_WALL], target);       break;
+    case GOALTYPE_CAR:        rec->goalCounts[TDCOUNT_CAR]        = Max(rec->goalCounts[TDCOUNT_CAR], target);        break;
+    case GOALTYPE_BUS:        rec->goalCounts[TDCOUNT_BUS]        = Max(rec->goalCounts[TDCOUNT_BUS], target);        break;
+    case GOALTYPE_BIG_RIG:    rec->goalCounts[TDCOUNT_BIG_RIG]    = Max(rec->goalCounts[TDCOUNT_BIG_RIG], target);    break;
+    case GOALTYPE_TRAILER:    rec->goalCounts[TDCOUNT_TRAILER]    = Max(rec->goalCounts[TDCOUNT_TRAILER], target);    break;
+    case GOALTYPE_TRAM:       rec->goalCounts[TDCOUNT_TRAM]       = Max(rec->goalCounts[TDCOUNT_TRAM], target);       break;
+    case GOALTYPE_RACE:       rec->goalCounts[TDCOUNT_RACE]       = Max(rec->goalCounts[TDCOUNT_RACE], target);       break;
+    case GOALTYPE_ROAD_RAGE:  rec->goalCounts[TDCOUNT_ROAD_RAGE]  = Max(rec->goalCounts[TDCOUNT_ROAD_RAGE], target);  break;
+    case GOALTYPE_DOUBLE:     rec->goalCounts[TDCOUNT_DOUBLE]     = Max(rec->goalCounts[TDCOUNT_DOUBLE], target);     break;
+    case GOALTYPE_TRIPLE:     rec->goalCounts[TDCOUNT_TRIPLE]     = Max(rec->goalCounts[TDCOUNT_TRIPLE], target);     break;
+    case GOALTYPE_AFTERTOUCH: rec->goalCounts[TDCOUNT_AFTERTOUCH] = Max(rec->goalCounts[TDCOUNT_AFTERTOUCH], target); break;
+    case GOALTYPE_RAMPAGE:    rec->goalCounts[TDCOUNT_RAMPAGE]    = Max(rec->goalCounts[TDCOUNT_RAMPAGE], target);    break;
+    case GOALTYPE_REVENGE:    rec->goalCounts[TDCOUNT_REVENGE]    = Max(rec->goalCounts[TDCOUNT_REVENGE], target);    break;
+    case GOALTYPE_PSYCHE_OUT: rec->goalCounts[TDCOUNT_PSYCHE_OUT] = Max(rec->goalCounts[TDCOUNT_PSYCHE_OUT], target); break;
+    case GOALTYPE_TOTAL:      rec->takedownsPerClass[0] = Max(rec->takedownsPerClass[0], target); break;
     }
     ApplyProfile(rec);
     memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));

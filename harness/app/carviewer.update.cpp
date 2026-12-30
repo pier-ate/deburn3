@@ -1,6 +1,6 @@
 // Stand-ins for CCarViewer::Update (0x12AC0, src/app/carviewer.cpp): the out-of-line header-inline copies
-// (Min, Max, QuatRight, QuatUp, Rotation, operator*, operator*=, GetQuat, Normalise: the game calls them out of
-// line from Update), ImpactVehicleDeform, CPartDyn::Update and the globals Update touches.
+// (Min, Max, QuatLeft, QuatUp, Rotation, operator*, operator*=, GetQuat, Normalise: the game calls them out of
+// line from Update), ImpactVehicleDeform, SCarPartFx::Update and the globals Update touches.
 #pragma inline_depth(0)
 #include "../../src/core/vec4.cpp"
 #pragma inline_depth()
@@ -10,23 +10,23 @@
 #include "common/align.h"
 #include "app/racetask.h"
 #include "app/feloadtask.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "physics/partfx.h"
 #include "traffic/carview.h"
 #include "cg1/viewcamera.h"
 
 CB3Game g_game;                        // 0x004A71A0
-CVec4 g_bootAxisX = CVec4(_mm_set_ps(0, 0, 0, 1));      // 0x003F7F70
-CVec4 g_bootAxisY = CVec4(_mm_set_ps(0, 0, 1, 0));      // 0x003F7F80
-void *volatile harness_escape_update[] = { &g_game, &g_frontEnd, &g_bootAxisX, &g_bootAxisY };
+CVec4 g_viewerAxisX = CVec4(_mm_set_ps(0, 0, 0, 1));      // 0x003F7F70
+CVec4 g_viewerAxisY = CVec4(_mm_set_ps(0, 0, 1, 0));      // 0x003F7F80
+void *volatile harness_escape_update[] = { &g_game, &g_frontEnd, &g_viewerAxisX, &g_viewerAxisY };
 
 static void (*volatile g_buOp)();
 static volatile int g_buSink;
 static volatile int g_buShift, g_buK;
 
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int c, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {
@@ -43,7 +43,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
 
 // 0x12F820: this=EDI; holds an aligned frame.
 static volatile int g_buA, g_buB, g_buC;
-void CPartDyn::Update()
+void SCarPartFx::Update()
 {
     ALIGN_NEED();
     int n = g_buA;

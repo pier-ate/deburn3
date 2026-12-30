@@ -80,7 +80,7 @@ static void ObjectInitialize(RwaObject *object, RwaClass *cls, RwUInt32 flags, R
             rwLinkListInitialize(&getPin[i].connections);
         }
     }
-    if (object->flags & rwaOBJECTFLAGUSERWORD) {
+    if (object->flags & rwaOBJECTFLAGREFCOUNT) {
         *(RwUInt32 *)RwaObjectGetEnd(object) = 0;
     }
     rwLinkListInitialize(&object->children);
@@ -186,7 +186,7 @@ RwaObject *_rwaObjectDisconnect(RwaObject *object, RwUInt32 index, RwInt32 kind)
     RwLLLink      *cur, *last;
 
     /* the last connection of a list stays: the loops end at it, not at the terminator */
-    if (kind == 1) {
+    if (kind == rwaATTRIBUTESET) {
         RwaSetPin *pin = &pins->setPins[index];
 
         cur = pin->connections.link.next;
@@ -242,7 +242,7 @@ RwUInt32 _rwaObjectGetSize(RwaClass *cls, RwUInt32 flags, RwUInt32 *offset)
     } else {
         *offset = 0;
     }
-    if (flags & rwaOBJECTFLAGUSERWORD) {
+    if (flags & rwaOBJECTFLAGREFCOUNT) {
         size += sizeof(RwUInt32);
     }
     if (flags & rwaOBJECTFLAGPINS) {
@@ -275,7 +275,7 @@ void RwaObjectDestroy(RwaObject *object, void *callBack, void *data)
         rwLinkListRemoveLLLink(&object->sibling);
         rwLLLinkInitialize(&object->sibling);
     }
-    /* the children stay, without a parent */
+    /* The children stay, and leave the list. But their own links and parent pointers still lead to the old places. */
     cur = rwLinkListGetFirstLLLink(&object->children);
     while (cur != rwLinkListGetTerminator(&object->children)) {
         next = rwLLLinkGetNext(cur);
@@ -285,11 +285,11 @@ void RwaObjectDestroy(RwaObject *object, void *callBack, void *data)
     if (object->flags & rwaOBJECTFLAGPINS) {
         n = object->cls->attributes->numSet;
         for (i = 0; i < n; i++) {
-            _rwaObjectDisconnect(object, i, 1);
+            _rwaObjectDisconnect(object, i, rwaATTRIBUTESET);
         }
         n = object->cls->attributes->numGet;
         for (i = 0; i < n; i++) {
-            _rwaObjectDisconnect(object, i, 2);
+            _rwaObjectDisconnect(object, i, rwaATTRIBUTEGET);
         }
     }
     rwLinkListRemoveLLLink(&object->link);
@@ -306,6 +306,8 @@ void _rwaObjectClose(void)
     objectsOpen = FALSE;
 }
 
+/* Makes an object of a class under a parent (NULL: the root object), which must be of a class that may have such children. params NULL: the
+   class's defaults. The memory comes from alloc, or from the class if there is no alloc or it gives NULL. */
 // FUNCTION: 0x001F6050
 RwaObject *RwaObjectCreate(RwaClass *cls, RwaObject *parent, RwUInt32 flags, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -315,7 +317,7 @@ RwaObject *RwaObjectCreate(RwaClass *cls, RwaObject *parent, RwUInt32 flags, voi
     RwUInt32   size;
     RwUInt8    buffer[rwaOBJECTPARAMSBUFFER];
 
-    flags &= rwaOBJECTFLAGPINS | rwaOBJECTFLAGUSERWORD | rwaOBJECTFLAG4;
+    flags &= rwaOBJECTFLAGPINS | rwaOBJECTFLAGREFCOUNT | rwaOBJECTFLAG4;
     if (rootObject) {
         if (!parent) {
             parent = rootObject;

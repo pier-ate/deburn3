@@ -7,13 +7,12 @@
 #include "vehicle/vehiclesim.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "vehicle/playercar.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/slottables.h"
 #include "audio/sound3d.h"
 #include "../net/voip_standins.h"
 
-struct CSlotEase;
-void StepRevEase(CSlotEase *s);
+void StepRevEase(CSlotRecord *s);
 char       *g_text;
 static bool TalkCb(int id, char talking, void *user) { g_text = (char *)user + id + talking; return id != 0; }
 // 0x104840 / 0x104CA0 are reached through other TUs (several callers): keep them out of line.
@@ -37,13 +36,13 @@ PIN_METHOD(CAICarSlots, Update, PFN_104A90);
 typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, InitRacerSlotBase, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
-extern float g_slotValue[];             // 0x00478934
-extern CSlotRecord g_slotRec[];               // 0x00478950
-extern int g_slotFlagA[];             // 0x004789F8
-extern CRandom g_slotRand;                 // 0x00478A10
-extern int g_slotFlagB[];             // 0x00478A18
+extern float _grPatternDelay[];             // 0x00478934
+extern CSlotRecord _grSpikeGen[];               // 0x00478950
+extern int _gnRepeatCount[];             // 0x004789F8
+extern CRandom _gRandom;                 // 0x00478A10
+extern int _gnPatternIndex[];             // 0x00478A18
 // esc329: re-escaped g_slotTables (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_slotRec, (void *)&CPlayerCar::GetPreRaceDrivingControls };
+void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, _grSpikeGen, (void *)&CPlayerCar::GetPreRaceDrivingControls };
 
 void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best);     // aicarphysics.p289.cpp
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
@@ -58,10 +57,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     g_text = SkipBlockHeader(text);
     ((CVehicle *)car)->InitRacerSlotBase(user);
     car->EnterFullPhysics();
-    car->SetSpeedAlongRoad();
+    car->SetSpeedAlongVelocity();
     car->UpdatePlayerPlace();
     car->LeaveFullPhysics();
     ((CAICarSlots *)car)->Update((int)user);
-    StepRevEase((CSlotEase *)&g_slotRec[(int)v]);
+    StepRevEase(&_grSpikeGen[(int)v]);
     CPlayerCar::GetPreRaceDrivingControls(car);
 }

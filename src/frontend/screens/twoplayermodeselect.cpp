@@ -1,5 +1,5 @@
 // A menu screen whose entries may need more than one controller (CB3MultiplayerModeSelectPage, g_screenMgr+0x30D0); it also shows the
-// two teams' crash totals when there are any. Its Activate is that of CB3GenericVSelectPage (screens/modeselect) with those added.
+// two sides' wins when there are any. Its Activate is that of CB3GenericVSelectPage (screens/modeselect) with those added.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,11 +29,11 @@
 inline float UnplacedConstants208(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
-#include "game/teamcrashtally.h"
+#include "game/twoplayerwins.h"
 
 extern const CVec2 kBarBox;  // 0x00407888 (480, 32)
 extern const CVec2 kBarPos;  // 0x00570D40 (0, 0)
-// The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h.
+// The two team-crash tally numbers (0x004D4960): game/twoplayerwins.h.
 
 // FUNCTION: 0x0007a030
 // Counts the controllers, fills in the entries (those for several players are off with one controller), and lays the
@@ -63,12 +63,12 @@ bool CB3MultiplayerModeSelectPage::Activate()
     list->pos = cursor;
     list->count = itemCount;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krMenuTotalWidth, false);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[m_titleId]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x80000105, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[m_titleId]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_CHANGE_NAMES, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
-        if (TeamCrashTally().m_numbers[i] > 0) {
+        if (g_twoPlayerWins[i] > 0) {
             g_widgetMgr.m_multiplayerWins.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32)
             return true;
         }
@@ -81,13 +81,12 @@ bool CB3MultiplayerModeSelectPage::Activate()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 // ==== end datadefs ====
 
-enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
-
 // FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
 // handles the menu input while idle.
 void CB3MultiplayerModeSelectPage::Update()
 {
+    // Entries for several players go off with one controller and come back with two.
     char active = 0;
     CPad *pad = g_game.input.pads;
     {
@@ -109,20 +108,21 @@ void CB3MultiplayerModeSelectPage::Update()
                 else
                     disabled = 1;
                 g_widgetMgr.m_vSelect.Items()[i].disabled = disabled;
-                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
+                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.X());
             }
         }
     }
-    if (g_feFade.m_phase == 5) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
+        // The names, accept, back, another entry.
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             if (pads[i]) {
-                if (pads[i]->menu.rep[PAD_BUTTON_MENU20].pressed) {
-                    g_feFade.m_result = 0x3E;
-                    g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = 3;
+                if (pads[i]->menu.rep[kMenuXAgain].pressed) {        // "Change Names"
+                    g_frontEndShared.m_result = CFrontEndShared::RESULT_EDIT_NAMES;
+                    g_frontEndShared.m_startFlag = false;
+                    g_frontEndShared.m_timer = g_feFadeDuration;
+                    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                     PlayFeStartSound();
                     return;
                 }
@@ -133,21 +133,21 @@ void CB3MultiplayerModeSelectPage::Update()
             if (!m_items[pos].disabled) {
                 if (!m_items[pos].disabled && (!m_singlePad || !m_multiOnly[pos])) {
                     m_cursor = pos;
-                    g_feFade.m_pad = g_game.input.acceptPad;
-                    g_feFade.m_result = 0;
-                    g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = 3;
+                    g_frontEndShared.m_pad = g_game.input.acceptPad;
+                    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+                    g_frontEndShared.m_startFlag = false;
+                    g_frontEndShared.m_timer = g_feFadeDuration;
+                    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                     PlayFeStartSound();
                 }
             }
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }

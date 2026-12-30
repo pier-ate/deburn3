@@ -1,24 +1,24 @@
 // p289_vehi stand-ins for 0x18CBC0.
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/feloadtask.h"
 #include "cg1/audioengine.h"
 #include "world/worldstream.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_fp289)();
 CFeStreamBuffer *g_memHookOwner;        // 0x004A1ED8
 SOnlineMemHooks g_defaultMemHooks;      // 0x004A1BC0
 
 // 0x18BB0: this=ECX, id=EDX.
-// esc77: the game's leaf body (src/game/locks.cpp, MATCH); the old g_fp289 stand-in took this=EAX/id=ESI.
-int CLock::TryAcquire(int id)
+// esc77: the game's leaf body (src/game/memorymanager.cpp, MATCH); the old g_fp289 stand-in took this=EAX/id=ESI.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 // 0x1C9600: this=ESI.
 // esc357: the game body's shape (cg1/audio/audioengine.cpp: owner compare, free, field stores through this);
@@ -58,4 +58,4 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 // run-list stores instead of re-reading the global (ours rematerialised it from 0x7397B4 when unescaped).
 // esc653: g_memoryManager.mode escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
 // unescaped one is CSE'd into EBX for the whole function (199 -> 280 without it).
-void *volatile harness_escape289[] = { &g_memoryManager.m_crashSharedCarData, &g_memoryManager.m_raceSharedCarData, &g_streamIndex, &g_memoryManager.mode };
+void *volatile harness_escape289[] = { &g_memoryManager.m_splitPropTable, &g_memoryManager.m_racePropTable, &g_streamIndex, &g_memoryManager.mode };

@@ -72,39 +72,42 @@ static int __cdecl compareTriangles(const void *a, const void *b)
 {
     const RxVertexIndex *triA = (const RxVertexIndex *)a;
     const RxVertexIndex *triB = (const RxVertexIndex *)b;
-    RwUInt32 a0 = triA[0], a1 = triA[1], a2 = triA[2];
-    RwUInt32 b0, b1, b2;
+    RwUInt32 lowA = triA[0], midA = triA[1], highA = triA[2];
+    RwUInt32 lowB, midB, highB;
 
-    SWAPIFGREATER(a0, a1);
-    if (a1 > a2) {
-        RwUInt32 t = a1;
+    SWAPIFGREATER(lowA, midA);
+    if (midA > highA) {
+        RwUInt32 t = midA;
 
-        a1 = a2;
-        a2 = t;
-        SWAPIFGREATER(a0, a1);
+        midA = highA;
+        highA = t;
+        SWAPIFGREATER(lowA, midA);
     }
 
-    b0 = triB[0];
-    b1 = triB[1];
-    b2 = triB[2];
-    SWAPIFGREATER(b0, b1);
-    if (b1 > b2) {
-        RwUInt32 t = b1;
+    lowB = triB[0];
+    midB = triB[1];
+    highB = triB[2];
+    SWAPIFGREATER(lowB, midB);
+    if (midB > highB) {
+        RwUInt32 t = midB;
 
-        b1 = b2;
-        b2 = t;
-        SWAPIFGREATER(b0, b1);
+        midB = highB;
+        highB = t;
+        SWAPIFGREATER(lowB, midB);
     }
 
-    if (a0 == b0) {
-        if (a1 == b1) {
-            return a2 - b2;
+    if (lowA == lowB) {
+        if (midA == midB) {
+            return highA - highB;
         }
-        return a1 - b1;
+        return midA - midB;
     }
-    return a0 - b0;
+    return lowA - lowB;
 }
 
+/* makes the resource entry for the meshes, in the arena or (ownMemory) from the heap: a piece with its own copy of the indices for
+   each mesh, triangle lists sorted by vertex numbers (probably for the vertex cache); the callback then makes the vertex buffer.
+   NULL if the callback fails */
 // FUNCTION: 0x001F4B40
 RxXboxResEntry *_rxXbInstance(void *object, void *owner, RwResEntry **ownerRef, RpMeshHeader *mesh, RwInt32 numVertices,
                               RxXboxAllInOneInstanceCallBack instance, RwBool ownMemory)
@@ -156,7 +159,8 @@ RxXboxResEntry *_rxXbInstance(void *object, void *owner, RwResEntry **ownerRef, 
     header->vertexBuffer = NULL;
     header->numVertices = numVertices;
 
-    /* a triangle strip that takes more indices than the triangles do in a list becomes a list */
+    /* a triangle strip that takes more indices than the triangles do in a list becomes a list. 0x55555555 is a third of the largest
+       number, for an owner of another type; there is none */
     primType = RPMESHGLOBAL(meshFlagsToPrimType[mesh->flags & rpMESHHEADERPRIMMASK]);
     stripToList = FALSE;
     if (primType == rwPRIMTYPETRISTRIP) {

@@ -22,7 +22,7 @@
 #include "game/input.h"
 
 // The file's own constants, in the game's order.
-extern const float g_k384A80 = 0.15f; // 0x00384A80: the dead zone of the sticks, the only one the code reads
+extern const float g_k384A80 = 0.15f; // 0x00384A80: the dead zone of every input (kPadDeadZone); all pad code reads this one
 
 // FUNCTION: 0x00021030
 float CPad::LeftThumbButton()
@@ -52,6 +52,7 @@ float CPad::ButtonX()
 }
 
 // FUNCTION: 0x00021140
+// Unlike the others only in the frame in which the button goes down.
 float CPad::ButtonYPress()
 {
     float v = PressValue(kPadY, true);

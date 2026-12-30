@@ -8,7 +8,7 @@ struct CPlayerView { char pad[0x13f4]; CRacer *racer; };
 extern "C" __declspec(dllexport) void HarnessEntry(CRacer *racer, int event, int k)
 {
     // 0x29E68: push esi; lea esi,[edi+0x11f4]; call
-    ((CScoreCombo *)((char *)racer + 0x11F4))->PostAwardC3();
+    ((CScoreCombo *)((char *)racer + 0x11F4))->PostBoostLocked();
     // 0x17BF8E: tail jump, ecx = racer+0x11f4, eax = event
     if (k)
         ((CScoreCombo *)((char *)racer + 0x11F4))->ScoreEvent(event);
@@ -32,5 +32,5 @@ extern "C" __declspec(dllexport) void HarnessEntry_score_005(char *p, int type)
 // 0x18f4f9: lea eax,[ebx+0x11f4]; call
 extern "C" __declspec(dllexport) void HarnessEntry_score_006(char *racer)
 {
-    g_sink = ((CScoreCombo *)(racer + 0x11F4))->CurrentEvent();
+    g_sink = ((CScoreCombo *)(racer + 0x11F4))->ComboVictim();
 }

@@ -43,14 +43,14 @@ inline float UnplacedConstants300(float r) { return r * krEntryTop + r * krShado
 // Slot 0: shows the name of the chosen entry, centred at (320, 120), whenever the choice has changed.
 void CB3ItemNameComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         int pos = m_list->pos;
         if (pos != m_shown) {
             CFeSpriteDef *spr = m_sprite;
             m_shown = pos;
             CVec2 pivot(0.5f, 0.5f);
             CVec2 anchor(krTextX, k120);
-            spr->SetupFontText(krEntryTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, m_entries[pos].text, g_2dTextDraw[1]);
+            spr->SetupFontText(krEntryTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_caption, m_entries[pos].text, g_2dTextDraw[1]);
             CFeTextScale scale = { 2.0f / spr->size.x, 2.0f / spr->size.y };
             spr->textScale = scale;
         }
@@ -61,5 +61,5 @@ void CB3ItemNameComponent::UpdateFrame(int arg)
 void CB3ItemNameComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer, m_sprite);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_sprite);
 }

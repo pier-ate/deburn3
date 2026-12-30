@@ -1,5 +1,5 @@
-// Draws the spark pools (render/sparkpool.h) as point sprites. The caller at 0x17F83A runs BeginSparks, DrawSparks for each
-// of the 4 pools, then EndSparks. The points go straight into the GPU's push buffer (Xbox only).
+// Draws the spark pools (render/sparkpool.h) as point sprites. CoronaFxDraw 0x17F7E0 runs BeginSparks, DrawSparks for each
+// of the 4 pools, then EndSparks, only while the view's player is crashing. The points go straight into the GPU's push buffer (Xbox only).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,36 +31,15 @@
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 
 
-// The pool as DrawSparkList sees it: 400 blocks (render/sparkpool.h declares only 100), then the
-// config and the two end colours of the colour ramp.
-struct CSparkConfigFull                     // CSparkConfig (render/sparkpool.h) plus the life time
-{
-    char  _pad0[0x0C];
-    float life;                             // +0x0C seconds a spark is drawn for
-    char  _pad10[0x48 - 0x10];
-    float gravity;                          // +0x48
-};
-
-struct CSparkPoolFull
-{
-    char         _pad0[0x10];
-    CSparkBlock  blocks[400];               // +0x0010
-    CSparkConfigFull *config;               // +0xE110
-    char         _padE114[0xE11C - 0xE114];
-    float        fadeHeight;                // +0xE11C
-    char         _padE120[0xE130 - 0xE120];
-    CVec4        colourA;                   // +0xE130
-    CVec4        colourB;                   // +0xE140
-};
-
 // FUNCTION: 0x00044170 DrawSparkList
 // Writes every live spark as a point (x y z, packed ARGB) straight into the push buffer, in four
-// chunks of 100 blocks.
+// chunks of 100 blocks. The numbers are commands of the graphics chip: 0x417FC begins (1 = points) and ends (0) the drawing, 0x40001818
+// with the number of dwords in the upper bits starts a run of vertex data; it is filled in once the chunk's sparks are counted.
 // Must stay: the point copied before its colour is made, the tests written as !(a >= b), startTime and gravity read twice, np
 // built in place, the blocks reached by index, and the mask at the end.
 void DrawSparkList(CSparkPool *poolIn)
 {
-    CSparkPoolFull *pool = (CSparkPoolFull *)poolIn;
+    CSparkPool *pool = poolIn;
     float now = g_worldTime;
     DWORD *p = D3DDevice_BeginPush(0x1908);
     *p++ = 0x417FC;
@@ -95,14 +74,14 @@ void DrawSparkList(CSparkPool *poolIn)
                     CVec4 pt;
                     pt = np;
                     CVec4 col = Lerp(pool->colourA, pool->colourB, t);
-                    float fade = 1.0f - pt.z / pool->fadeHeight;
+                    float fade = 1.0f - pt.z / pool->fadeDistance;
                     *(RwV3d *)p = *(RwV3d *)&pt;
                     p += 3;
-                    int a = FloatToInt(fade * col.w);
-                    int r = FloatToInt(col.x);
-                    int g = FloatToInt(col.y);
-                    int bl = FloatToInt(col.z);
-                    *p++ = (((((a << 8) | (r & 0xFF)) << 8) | (g & 0xFF)) << 8) | (bl & 0xFF);
+                    int alpha = FloatToInt(fade * col.w);
+                    int red = FloatToInt(col.x);
+                    int green = FloatToInt(col.y);
+                    int blue = FloatToInt(col.z);
+                    *p++ = (((((alpha << 8) | (red & 0xFF)) << 8) | (green & 0xFF)) << 8) | (blue & 0xFF);
                     count++;
                 }
             }
@@ -119,7 +98,7 @@ void DrawSparkList(CSparkPool *poolIn)
 
 // FUNCTION: 0x00044470
 // Point sprites on stage 3: texture * diffuse with alpha kill, blending on, z-test LESS without
-// writes, point scaling with only the constant term, identity world, FVF xyz|diffuse.
+// writes, points that shrink with the distance (only the linear term B, set by DrawSparks), identity world, FVF xyz|diffuse.
 void BeginSparks()
 {
     DWORD zero = FtoDW(0.0f);
@@ -163,12 +142,12 @@ static __forceinline void SparkListDrawInline(CSparkPool *pool)
 void DrawSparks(CSparkPool *pool)
 {
     switch (pool->blendMode) {
-    case 0:
+    case SPARKBLEND_ALPHA:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
-    case 1:
+    case SPARKBLEND_ADD:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);

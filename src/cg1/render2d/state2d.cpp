@@ -8,10 +8,13 @@
 #include "cg1/twod.h"
 #include "core/conv.h"
 
-// RenderWare Xbox driver render-state slot 0x8F (value at 0x75D6DC). Its D3D meaning isn't known.
+// RenderWare Xbox driver render-state slot 0x8F (value at 0x75D6DC). It is D3DRS_ZENABLE (143), the z test.
 enum { RWXB_RS_ZENABLE = 0x8F };
 
-bool g_2dZTest;                       // 0x004A1B98 (extern in cg1/twod.h; read by vehicle/cartags and render2d/batch2d)
+bool g_2dZTest;                       // 0x004A1B98 (extern in cg1/twod.h; also switched by vehicle/cartags.cpp and frontend/render/fe3d.cpp)
+unsigned int g_2dBatchCount;                             // 0x004A1B9C
+char g_unknown4A1BA0[0x20];                              // 0x004A1BA0 nothing touches it (perhaps of a file behind this one)
+
 
 // FUNCTION: 0x001c8690
 // Flushes the queued 2D vertices before switching the state, so they draw with the old one.

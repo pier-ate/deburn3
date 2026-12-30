@@ -3,7 +3,9 @@
 
 #include <windows.h>
 
+#ifdef __cplusplus
 extern "C" {
+#endif
 
 // memory
 LPVOID WINAPI XPhysicalAlloc(SIZE_T dwSize, ULONG_PTR ulPhysicalAddress, ULONG_PTR ulAlignment, DWORD flProtect);
@@ -13,6 +15,11 @@ VOID WINAPI XPhysicalFree(LPVOID lpAddress);
 #define MAX_LAUNCH_DATA_SIZE 3072
 typedef struct _LAUNCH_DATA { BYTE Data[MAX_LAUNCH_DATA_SIZE]; } LAUNCH_DATA, *PLAUNCH_DATA;
 DWORD WINAPI XLaunchNewImageA(LPCSTR lpImagePath, PLAUNCH_DATA pLaunchData);
+// the dashboard's pages (the first number of the launch data)
+#define XLD_LAUNCH_DASHBOARD_MEMORY 2
+#define XLD_LAUNCH_DASHBOARD_NETWORK_CONFIGURATION 6
+#define XLD_LAUNCH_DASHBOARD_NEW_ACCOUNT_SIGNUP 7
+#define XLD_LAUNCH_DASHBOARD_ONLINE_MENU 9
 
 // disks and save games
 DWORD WINAPI XGetDiskSectorSizeA(LPCSTR lpRootPathName);
@@ -120,7 +127,9 @@ int WINAPI PortWideCharToMultiByte(UINT CodePage, DWORD dwFlags, LPCWCH lpWideCh
 int WINAPI PortMultiByteToWideChar(UINT CodePage, DWORD dwFlags, LPCCH lpMultiByteStr, int cbMultiByte,
                                    LPWSTR lpWideCharStr, int cchWideChar);
 
+#ifdef __cplusplus
 }  // extern "C"
+#endif
 
 #undef QueryPerformanceCounter
 #define QueryPerformanceCounter PortQueryPerformanceCounter

@@ -2,9 +2,9 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/vehiclesim.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -29,8 +29,8 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 
 
 // 0x40AE0 (ret 4).
-void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_escape = m; g_clob(3); }
-PIN_FUNC(NormaliseLook);
+void __stdcall InvertRigid(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_escape = m; g_clob(3); }
+PIN_FUNC(InvertRigid);
 
 // 0x109EA0: this=ECX, aligned frame.
 void CVehicleBaseView::CollideWithWorld()
@@ -70,4 +70,4 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = dir->NormaliseLength();
 }
 
-// 0x1B1050 TriangleBoxTest: esc541 moved the real body to rigidbody.tbt.cpp (was a register-shaped stand-in).
+// 0x1B1050 TriangleSphereTest: esc541 moved the real body to rigidbody.tbt.cpp (was a register-shaped stand-in).

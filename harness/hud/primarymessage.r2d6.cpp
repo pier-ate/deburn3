@@ -1,3 +1,3 @@
-// The harness of src/hud/strikeout.cpp, which this file was part of (q2x, tools/filesplit.py).
+// The harness of src/hud/awardmessage.cpp, which this file was part of (q2x, tools/filesplit.py).
 // HARNESS-LINK: /FORCE:UNRESOLVED
-#include "strikeout.r2d6.cpp"
+#include "awardmessage.r2d6.cpp"

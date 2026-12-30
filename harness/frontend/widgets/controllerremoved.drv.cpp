@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/widgets/controllerremoved.cpp.
 #include "frontend/controllerremoved.h"
 #include "frontend/fecommon.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -9,7 +9,7 @@
 #include "common/align.h"
 #include "common/leafclob.h"
 #include "core/textbank.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "frontend/online/terms.h"
 #include "render/graphicsmgr.h"
 
@@ -25,20 +25,20 @@ CVec2 g_controllerMessageMargin;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570394
 void *volatile g_escB[] = { &g_textBank, &g_graphicsManager.m_font };
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3Game      g_game;
-void *volatile g_escape4B8[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_texDict.m_textureId, &g_game };
+void *volatile g_escape4B8[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets, &g_frontEndShared.m_spritePool.m_rootNode, &g_game };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(int layer, void *mem)
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf like the real one.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;

@@ -28,54 +28,55 @@
 #include "render/flare.h"
 #include "render/graphicsmgr.h"
 #include "game/gameobj.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 #include "world/skytexture.h"           // krSkyDomeStart 0x004D920C, krSkyTop 0x004D93E4, krMirrorV0 0x004D93F4, krLowerSkyV1 0x004D93FC
 const float krFlarePixelCentre = 0.53125f;                              // half a pixel and a 32nd
 
-const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078 our reading of 0.196078; nothing reads it
+const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078; nothing reads it, and 50 / 255 is our reading
 
-// The types of particles: smoke, fire, dust, glass, debris (read by CStreak::Init; render/trails.h lists them). The
+// The types of particles: smoke, fire, dust, glass, debris (read by CParticleType::Init; render/trails.h lists them). The
 // compiler does not fold a product with krUnitScale, so everything behind the first one is filled at start-up (0x25EE20).
 #include "render/trails.h"
-CStreakDef g_streakDefs[24] = {                                         // 0x004182A0
+CParticleDef g_particleDefs[24] = {                                         // 0x004182A0
 #include "streakdefs.inc"
 };
 
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
+// A place in the flare's texture; not a CVec2, for the bytes (see g_flareVerts' set-up below).
 struct CFlareUV { float u, v; };
 
 extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"
 
 #include "world/environment.h"
-#include "debug/entitymgr.h"                // SVehicleFlags::EmptyConstructor, the folded empty constructor
+#include "world/entitymgr.h"                // SEmptyRecord::EmptyConstructor, the folded empty constructor
 
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/trails.h"
 #include "render/sparkpool.h"
 #include "render/glowpool.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "vehicle/vehiclesim.h"             // CVehicle
+#include "game/b3game.h"
 #include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
 #include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
 #include "core/normaliseone.h"
 #define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/offlinemodes.h; a blue screen tint when set)
 
-// ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
-// of SpawnSparkBurst through CTrail::AddPoint 0x365D0) ----
-// Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
-// shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
-// times, each seen through that time's camera (motion-blurred streaks).
+// ---- the flying sparks (CTrailSparkType, six types in CB3EffectsManager::sparkTypes; type 0 gets those of SpawnSparkBurst) ----
+// Per view a history of 18 camera matrices (g_graphicsManager.m_viewMatrix) with the time each was taken. BeginTrailParticles shifts it
+// every 1/96 s; DrawLightTrails draws each spark as quads between its places at two times of the history, each seen through that time's
+// camera, so that it looks like a line drawn by its movement.
 #include "render/trailcamhist.h"        // g_trailCamHist (0x17EE00 uses it too)
 
 
 // FUNCTION: 0x00032930
 // In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)).
 // The elements must be read through GetX() .. GetZ(): only then the products are formed in the written order.
-extern inline void MatrixInverse(CMatrix *m)     // must stay `extern inline`: FlushFlareA 0x33130 depends on it
+extern inline void MatrixInverse(CMatrix *m)     // must stay `extern inline`: TestSunSeen 0x33130 depends on it
 {
     CVec4 sp, sn;
     CVec4 a(m->row[0]);
@@ -175,13 +176,13 @@ static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
 }
 
 // FUNCTION: 0x00032ca0
-// Texture coordinates of the flare's rectangles and an empty state.
+// Texture coordinates of the flare's rectangles and an empty state, once at the start.
 // The pairs must be plain CFlareUVs, not CVec2s: with CVec2 the caller, CB3World::Construct 0x1A9C50, changes. The two zero
 // stores must come first.
 void InitFlareQuad()
 {
-    g_flareTex = 0;
-    g_flareArg = 0;
+    CB3SunRenderer::mpBlobTexture = 0;
+    CB3SunRenderer::mpCoronaTexture = 0;
     *(CFlareUV *)&g_flareVerts[0].u = FlareUV(0.0f, 0.0f);
     *(CFlareUV *)&g_flareVerts[1].u = FlareUV(1.0f, 0.0f);
     *(CFlareUV *)&g_flareVerts[2].u = FlareUV(1.0f, 1.0f);
@@ -190,19 +191,20 @@ void InitFlareQuad()
     g_flareCorners[1].x = 1.0f; g_flareCorners[1].y = 0.0f;
     g_flareCorners[2].x = 1.0f; g_flareCorners[2].y = 1.0f;
     g_flareCorners[3].x = 0.0f; g_flareCorners[3].y = 1.0f;
-    g_flareFrame = 0;
+    CB3SunRenderer::mnWriteQuery = 0;
 }
 
 // FUNCTION: 0x00032d80
-bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
+// The textures of a track's sun, when its environment has been loaded: the spot for TestSunSeen, the flare and the sky.
+bool SetFlareTextures(CGtTexture *sunBlob, int flare, void *sky)
 {
-    CONV_STACK(tex2);
-    g_flareTex = (C2DTexture *)tex;
-    g_flareArg = arg;
-    g_flareTex2 = tex2;
-    g_flareQueryIdx = 0;
-    g_flareFrame = 0;
-    g_flareSunTex = g_hudTextures->Find("envmapsun");
+    CONV_STACK(sky);
+    CB3SunRenderer::mpBlobTexture = (C2DTexture *)sunBlob;
+    CB3SunRenderer::mpCoronaTexture = (CGtTexture *)flare;
+    CB3SunRenderer::mpSkyTexture = sky;
+    CB3SunRenderer::mnReadQuery = 0;
+    CB3SunRenderer::mnWriteQuery = 0;
+    CB3SunRenderer::mpEnvmapSunTexture = g_hudTextures->Find("envmapsun");
     return true;
 }
 
@@ -212,22 +214,16 @@ extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 
-// The 4 vertices drawn by FlushFlareB (0x4D9198, stride 0x18); g_flareCorners is a view of their u, v.
+// The 4 vertices drawn by DrawSunForReflections (0x4D9198, stride 0x18); g_flareCorners is a view of their u, v.
 // The type is in render/flare.h; the vertices, g_flareVerts and g_flareSunVerts are defined in flarevertices.cpp.
 
-// Written by SetupFlareA.
-extern bool  g_flareBehind;             // 0x0045D168 (the sun is behind the camera)
-extern float g_flareSizeX;              // 0x0045D16C
-extern int   g_flareWidth;              // 0x0045D12C
-extern int   g_flareHeight;             // 0x0045D130
-extern float g_flareSizeY;              // 0x0045D134
-extern float g_flareAspect;             // 0x0045D178
-extern float g_flareInvFov;             // 0x0045D17C
+// Written by SetupSunFlare.
 extern CVec2 g_flareScreen;             // 0x004D9200 the screen's size
 extern CVec4 g_flareSunA;               // 0x004D9220
 extern CVec4 g_flareSunB;               // 0x004D9300
 extern CVec2 g_flareProj;               // 0x004D9408 the sun's place on it (0..1)
 
+// The first three floats of a position, copied together.
 struct CFlareXYZ { float x, y, z; };
 static __forceinline void SetFlareXYZ(CFlareQuadVertex &q, const CVec4 &v)
 {
@@ -245,85 +241,82 @@ static __forceinline CVec4 FlareRight(const CVec4 &p)
     return right;
 }
 
-// Stores one value of the flare's screen projection. ONLY-MATCHING: stored directly, `*a` is loaded later in SetupFlareA.
+// Stores one value of the flare's screen projection. ONLY-MATCHING: stored directly, `*a` is loaded later in SetupSunFlare.
 static __forceinline void SetFlareValue(float &out, float value) { out = value; }
 static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 
-// FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z
-// Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
-// screen-size globals and builds the four corner positions (right/up from p, far-plane offsets). a: the sun's colour.
-// p and a have the same type: do not exchange them, the sun turns blood red.
-void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
+// FUNCTION: 0x00032dc0 ?SetupSunFlare@@YAXPBUCVec4@@0MM@Z
+// Sets up the sun for TestSunSeen, DrawSunFlare and DrawSunForReflections: projects the sun's direction into the view, fills the
+// screen-size globals and builds the four corner positions (right and down from the direction, far-plane offsets).
+// testSize: half the width of TestSunSeen's test rectangle (CB3SunRenderer::mrBlobRadius, before the field of view); flareSize: CB3SunRenderer::mrCoronaRadius / 2.
+// The first two parameters have the same type: do not exchange them, the sun turns blood red.
+void SetupSunFlare(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, float flareSize)
 {
     CVec4 r;
-    r = TransformDirection(*(const CMatrix *)g_graphicsManager.m_texProjMatrix, *p);
+    r = TransformDirection(*(const CMatrix *)g_graphicsManager.m_texProjMatrix, *sunDir);
     if (r.z <= 0.01f) {
-        g_flareBehind = true;
+        CB3SunRenderer::mbBehind = true;
     } else {
-        g_flareSizeX = size * 2.0f;
-        g_flareSunA = *a * 128.0f;
-        g_flareSunB = *a * 128.0f;
+        CB3SunRenderer::mrCoronaRadius = flareSize * 2.0f;
+        g_flareSunA = *sunColour * 128.0f;
+        g_flareSunB = *sunColour * 128.0f;
         int w = g_graphicsManager.m_viewWidth;
         int h = g_graphicsManager.m_viewHeight;
         SetFlareValue(g_flareScreen.x, (float) w);
         SetFlareValue(g_flareScreen.y, (float) h);
         float aspect = g_flareScreen.y / g_flareScreen.x;
         aspect *= (1.0f / g_graphicsManager.m_viewWindowY);
-        SetFlareValue(g_flareAspect, aspect * g_graphicsManager.m_viewWindowX);
-        SetFlareValue(g_flareInvFov, 1.0f / g_graphicsManager.m_viewWindowX);
-        SetFlareValue(g_flareSizeY, g_flareInvFov * height);
+        SetFlareValue(CB3SunRenderer::mrAspectRatio, aspect * g_graphicsManager.m_viewWindowX);
+        SetFlareValue(CB3SunRenderer::mrFOVScale, 1.0f / g_graphicsManager.m_viewWindowX);
+        SetFlareValue(CB3SunRenderer::mrBlobRadius, CB3SunRenderer::mrFOVScale * testSize);
         SetFlareValue(g_flareProj.x, (1.0f / r.z) * r.x);
-        g_flareBehind = false;
-        SetFlareValue(g_flareWidth, w);
-        SetFlareValue(g_flareHeight, h);
+        CB3SunRenderer::mbBehind = false;
+        SetFlareValue(CB3SunRenderer::mnScreenSizeX, w);
+        SetFlareValue(CB3SunRenderer::mnScreenSizeY, h);
         r.z = 1.0f / r.z;           // must be stored in r.z, not in a new local
         SetFlareValue(g_flareProj.y, r.y * r.z);
     }
     {
-        CVec4 right = FlareRight(*p);
-        CVec4 upv = Vec4Cross(*p, right);
-        upv.Normalise();
-        CVec4 c = *(const CVec4 *)g_graphicsManager.m_eye;
-        CVec4 far8 = *p * 8000.0f;
+        CVec4 right = FlareRight(*sunDir);
+        CVec4 down = Vec4Cross(*sunDir, right);
+        down.Normalise();
+        CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
+        CVec4 far8 = *sunDir * 8000.0f;
         right *= 6000.0f;
-        upv *= 6000.0f;
-        SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, upv), c), far8));
-        SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, upv), c), far8));
-        SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, upv), c), far8));
-        SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, upv), c), far8));
+        down *= 6000.0f;
+        SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, down), eye), far8));
+        SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, down), eye), far8));
+        SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, down), eye), far8));
+        SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, down), eye), far8));
     }
 }
 
-extern float g_flareFade;               // 0x0045D180 (fade, scaled by the visible fraction)
-extern bool  g_flareNoZ;                // 0x0045D188
-extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
+extern CGtTexture *g_rwXbStageTexture1;   // 0x0075DB74
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
-class __single_inheritance Unk;
-void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());  // `vector constructor iterator'
 
 // FUNCTION: 0x00033130
-// The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
-// depth inside a visibility test, textured with the sky texture at the sun's direction, and turns the
-// visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which FlushFlareC 0x33740
+// The sun's occlusion test: draws the sun's screen rectangle (set up by SetupSunFlare 0x32DC0) at the far
+// depth inside a visibility test, with the sun's spot as first texture and the sky's, at the sun's direction, as second, and turns the
+// visible-pixel count of an earlier frame's test into CB3SunRenderer::mrVisibility (0x45D180), which DrawSunFlare 0x33740
 // then uses for the flare's strength. Query indices cycle mod 10.
-void FlushFlareA()
+void TestSunSeen()
 {
-    if (g_flareBehind)
+    if (CB3SunRenderer::mbBehind)
         return;
-    float hw = g_flareSizeY;
+    float hw = CB3SunRenderer::mrBlobRadius;
     float cx = g_flareProj.x * g_flareScreen.x;     // the order of the factors must stay
-    float hh = g_flareAspect * hw;
+    float hh = CB3SunRenderer::mrAspectRatio * hw;
     float cy = g_flareProj.y * g_flareScreen.y;
     float left = cx - hw;
     float right = cx + hw;
     float top = cy - hh;
     float bottom = cy + hh;
-    if (right <= 0.0f || left >= (float)g_flareWidth || bottom <= 0.0f || top >= (float)g_flareHeight)
+    if (right <= 0.0f || left >= (float)CB3SunRenderer::mnScreenSizeX || bottom <= 0.0f || top >= (float)CB3SunRenderer::mnScreenSizeY)
         return;
     const float o = krFlarePixelCentre;
     const float z = 16775537.0f;
-    g_2dBoundTexture = g_flareTex;
-    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    g_2dBoundTexture = CB3SunRenderer::mpBlobTexture;
+    g_rwXbStageTexture1 = (CGtTexture *)CB3SunRenderer::mpSkyTexture;
     int red = (int)g_flareSunA.x;
     int green = (int)g_flareSunA.y;
     int blue;
@@ -345,10 +338,10 @@ void FlushFlareA()
     // Unused, but must stay: the game constructs these four vectors too (0x33305).
     CVec2 unusedUV[4];
     float angle[4], radial[4];
-    dir[0].x = 1.0f / (float)g_flareWidth * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)g_flareHeight * g_flareVerts[0].y;  dir[0].z = 1.0f;
-    dir[1].x = 1.0f / (float)g_flareWidth * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)g_flareHeight * g_flareVerts[1].y;  dir[1].z = 1.0f;
-    dir[2].x = 1.0f / (float)g_flareWidth * g_flareVerts[2].x;  dir[2].y = 1.0f / (float)g_flareHeight * g_flareVerts[2].y;  dir[2].z = 1.0f;
-    dir[3].x = 1.0f / (float)g_flareWidth * g_flareVerts[3].x;  dir[3].y = 1.0f / (float)g_flareHeight * g_flareVerts[3].y;  dir[3].z = 1.0f;
+    dir[0].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[0].y;  dir[0].z = 1.0f;
+    dir[1].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[1].y;  dir[1].z = 1.0f;
+    dir[2].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[2].x;  dir[2].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[2].y;  dir[2].z = 1.0f;
+    dir[3].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[3].x;  dir[3].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[3].y;  dir[3].z = 1.0f;
     CMatrix m;
     m = *(const CMatrix *)g_graphicsManager.m_texProjMatrix;
     MatrixInverse(&m);
@@ -367,44 +360,44 @@ void FlushFlareA()
     g_flareVerts[1].u2 = (angle[1] + skyU) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[1].y;
     g_flareVerts[2].u2 = (angle[2] + skyU) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[2].y;
     g_flareVerts[3].u2 = (angle[3] + skyU) * 2.0f;  g_flareVerts[3].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[3].y;
-    RwXbSetRenderStateOOL(0x3b, 1);
-    RwXbSetRenderStateOOL(0x3c, 1);
-    RwXbSetRenderStateOOL(0x3a, 0x204);
-    RwXbSetRenderStateOOL(0x3d, 0x35);
-    RwXbSetRenderStateOOL(0x40, 0);
-    RwXbSetRenderStateOOL(0x8f, 1);
-    RwXbSetRenderStateOOL(0x42, 0x1d01);
-    RwXbSetRenderStateOOL(0x93, 0);
-    BlurSlotSet(0, 0xb, 0);
-    BlurSlotSet(0, 1, 3);
-    BlurSlotSet(1, 1, 3);
+    RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHATESTENABLE, TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+    RwXbSetRenderStateOOL(D3DRS_ALPHAREF, 0x35);
+    RwXbSetRenderStateOOL(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderStateOOL(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
+    RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_NONE);
+    SetCarStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    SetCarStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    SetCarStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     RwXbSetVertexShader(g_graphicsManager.m_sunTestVS);
     RwXbSetPixelShader(g_graphicsManager.m_sunTestPS);
+    // Draw it counted, then read the oldest count that has not been read yet.
     D3DDevice_BeginVisibilityTest();
-    RwXbDrawWithState(8, 4, (int)g_flareVerts, 0x30);
-    g_flareFrame = g_flareFrame % 10;
-    D3DDevice_EndVisibilityTest(g_flareFrame);
-    g_flareQueryIdx = g_flareQueryIdx % 10;
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareVerts, 0x30);
+    CB3SunRenderer::mnWriteQuery = CB3SunRenderer::mnWriteQuery % 10;
+    D3DDevice_EndVisibilityTest(CB3SunRenderer::mnWriteQuery);
+    CB3SunRenderer::mnReadQuery = CB3SunRenderer::mnReadQuery % 10;
     UINT visible;
-    HRESULT hr = D3DDevice_GetVisibilityTestResult(g_flareQueryIdx, &visible, 0);
+    HRESULT hr = D3DDevice_GetVisibilityTestResult(CB3SunRenderer::mnReadQuery, &visible, 0);
     if (hr == 0) {
-        g_flareFade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
-        g_flareQueryIdx++;
-        g_flareNoZ = true;
-    } else if (hr == (HRESULT)0x88760828) {
-        g_flareFade = 1.0f;
-        g_flareNoZ = false;
+        CB3SunRenderer::mrVisibility = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
+        CB3SunRenderer::mnReadQuery++;
+        CB3SunRenderer::mbSeenThisFrame = true;
+    } else if (hr == D3DERR_TESTINCOMPLETE) {
+        CB3SunRenderer::mrVisibility = 1.0f;             // not counted yet: at full strength, but behind whatever covers it
+        CB3SunRenderer::mbSeenThisFrame = false;
     }
-    g_flareFrame++;
-    BlurSlotSet(0, 0xb, 0);
-    BlurSlotSet(0, 1, 1);
-    BlurSlotSet(1, 1, 1);
+    CB3SunRenderer::mnWriteQuery++;
+    SetCarStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    SetCarStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    SetCarStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
 }
-extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
-#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (world/entitymgr.h)
 // 0x0034C750, an internal function of the Direct3D library. The name must be the library's own.
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
@@ -423,32 +416,35 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
 
 // FUNCTION: 0x00033740
 // Draws the sun's flare and its 12 ghosts (the coloured spots on the line through the screen's centre), called from
-// RenderWorldView 0x1AE5F7. The strength is FlushFlareA's visible part of the sun, less where the sun leaves the screen; the
+// RenderWorldView 0x1AE5F7. The strength is TestSunSeen's visible part of the sun, less where the sun leaves the screen; the
 // ghosts flicker at random with the world's time.
-void FlushFlareC()
+void DrawSunFlare()
 {
-    if (g_flareBehind)
+    if (CB3SunRenderer::mbBehind)
         return;
-    CVec2 c(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
-    float halfW = g_flareSizeX * g_flareInvFov;
-    float halfH = g_flareAspect * halfW;
-    float left = c.x - halfW;
-    float right = c.x + halfW;
-    float top = c.y - halfH;
-    float bottom = c.y + halfH;
-    if ((-6.5f) >= c.x || (-6.5f) >= c.y || c.x >= (float)g_flareWidth + 6.5f || c.y >= (float)g_flareHeight + 6.5f)
+    CVec2 sun(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
+    float halfW = CB3SunRenderer::mrCoronaRadius * CB3SunRenderer::mrFOVScale;
+    float halfH = CB3SunRenderer::mrAspectRatio * halfW;
+    float left = sun.x - halfW;
+    float right = sun.x + halfW;
+    float top = sun.y - halfH;
+    float bottom = sun.y + halfH;
+    if ((-6.5f) >= sun.x || (-6.5f) >= sun.y || sun.x >= (float)CB3SunRenderer::mnScreenSizeX + 6.5f || sun.y >= (float)CB3SunRenderer::mnScreenSizeY + 6.5f)
         return;
-    int x0 = (int)(c.x - 7.0f);
-    int x1 = (int)(c.x + 7.0f);
-    int y0 = (int)(c.y - 7.0f);
-    int y1 = (int)(c.y + 7.0f);
-    if (x0 < 0) x0 = 0;
-    if (x1 > g_flareWidth) x1 = g_flareWidth;
-    if (y0 < 0) y0 = 0;
-    if (y1 > g_flareHeight) y1 = g_flareHeight;
-    float vis = (float)((y1 - y0) * (x1 - x0)) * 0.0051020407f;
+    // How much of a square of 14 x 14 pixels round the sun is on the screen (1/196).
+    int seenLeft = (int)(sun.x - 7.0f);
+    int seenRight = (int)(sun.x + 7.0f);
+    int seenTop = (int)(sun.y - 7.0f);
+    int seenBottom = (int)(sun.y + 7.0f);
+    if (seenLeft < 0) seenLeft = 0;
+    if (seenRight > CB3SunRenderer::mnScreenSizeX) seenRight = CB3SunRenderer::mnScreenSizeX;
+    if (seenTop < 0) seenTop = 0;
+    if (seenBottom > CB3SunRenderer::mnScreenSizeY) seenBottom = CB3SunRenderer::mnScreenSizeY;
+    float vis = (float)((seenBottom - seenTop) * (seenRight - seenLeft)) * 0.0051020407f;
     vis = MinF(vis, kUnity);
-    C2DTexture *tex = (C2DTexture *)g_flareArg;
+
+    // The flare itself, the upper half of the texture, round the sun.
+    C2DTexture *tex = (C2DTexture *)CB3SunRenderer::mpCoronaTexture;
     if (tex) {
         g_2dBoundTexture = tex;
         D3DDevice_SetPalette(0, tex->palette);
@@ -463,37 +459,39 @@ void FlushFlareC()
     FlareUV(g_flareSunVerts[2], kUnity, 0.5f);
     FlareUV(g_flareSunVerts[3], 0.0f, 0.5f);
     CVec4 col(g_flareSunB.v);
-    g_flareFade = vis * g_flareFade;
-    col *= g_flareFade;
+    CB3SunRenderer::mrVisibility = vis * CB3SunRenderer::mrVisibility;
+    col *= CB3SunRenderer::mrVisibility;
     unsigned int r = (unsigned int)col.x;
     unsigned int g = (unsigned int)col.y;
     unsigned int b = (unsigned int)col.z;
-    int a = (int)(unsigned int)(g_flareFade * 255.0f);
+    int a = (int)(unsigned int)(CB3SunRenderer::mrVisibility * 255.0f);
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
     g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = colour;
-    if (g_flareNoZ)
-        RwXbSetRenderStateOOL(0x8f, D3DZB_FALSE);
+    if (CB3SunRenderer::mbSeenThisFrame)
+        RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_FALSE);
     else
-        RwXbSetRenderStateOOL(0x8f, D3DZB_TRUE);
-    RwXbSetRenderStateOOL(0x3b, 1);
-    RwXbSetRenderStateOOL(0x3c, 0);
-    RwXbSetRenderStateOOL(0x3e, 1);
-    RwXbSetRenderStateOOL(0x3f, 1);
-    RwXbSetRenderStateOOL(0x93, 0);
-    BlurSlotSet(0, 0xc, 5);
-    BlurSlotSet(0, 0xe, 2);
-    BlurSlotSet(0, 0xf, 0);
-    BlurSlotSet(0, 0x10, 2);
-    BlurSlotSet(0, 0x12, 0);
-    RwXbSetVertexShader(0x144);
+        RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderStateOOL(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    RwXbSetRenderStateOOL(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_NONE);
+    SetCarStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    SetCarStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    SetCarStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    SetCarStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    SetCarStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    RwXbSetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
     RwXbSetPixelShader(0);
-    RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareSunVerts, 0x30);
+
+    // The ghosts: each flickers between 3/4 and all of its strength.
     static bool g_flareGhosts = true;   // 0x0041A4A4 (nothing writes it)
     if (g_flareGhosts) {
         float seed = g_worldTime * g_worldTime * 0.93456787f;
         seed = seed - (float)(int)seed;
-        BlurSlotSet(0, 0xe, 2);
-        BlurSlotSet(0, 0xf, 0);
+        SetCarStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        SetCarStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         for (int i = 0; i < 12; i++) {
             const SFlareGhost *gh = &g_flareGhostTab[i];
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
@@ -501,140 +499,150 @@ void FlushFlareC()
             int flicker = 0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff);
             int scale = flicker << 6;
             float one = 1.0f;               // ONLY-MATCHING: gives no instruction, only orders the product's factors
-            float px = (c.x - (float)(g_flareWidth / 2)) * (gh->pos * one) + (float)(g_flareWidth / 2);
-            float py = (c.y - (float)(g_flareHeight / 2)) * gh->pos + (float)(g_flareHeight / 2);
-            CVec2 s(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f);
+            // On the line through the sun and the screen's centre: pos 1 is at the sun, 0 at the centre.
+            float px = (sun.x - (float)(CB3SunRenderer::mnScreenSizeX / 2)) * (gh->pos * one) + (float)(CB3SunRenderer::mnScreenSizeX / 2);
+            float py = (sun.y - (float)(CB3SunRenderer::mnScreenSizeY / 2)) * gh->pos + (float)(CB3SunRenderer::mnScreenSizeY / 2);
+            CVec2 half(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f);
             // ONLY-MATCHING: equal arms on r, volatile reads of g and b (and of z and w below)
             int cr = (int)((float)((int)((r ? r : r) * scale) / 0xff00) * gh->r);
             int cg = (int)((float)((int)(*(MATCH_VOLATILE unsigned int *)&g * scale) / 0xff00) * gh->g);
             int cb = (int)((float)((int)(*(MATCH_VOLATILE unsigned int *)&b * scale) / 0xff00) * gh->b);
-            float left = px - s.x;
+            float left = px - half.x;
             g_flareSunVerts[0].x = left;
-            float top = py - s.y;
+            float top = py - half.y;
             int uvSet = gh->uvSet;
             float z = *(MATCH_VOLATILE const float *)&kPoint9;          // 0.9f
             float w = *(MATCH_VOLATILE const float *)&kUnity;           // 1.0f
-            FlareCorners(g_flareSunVerts, left, top, px + s.x, py + s.y, z, w);
+            FlareCorners(g_flareSunVerts, left, top, px + half.x, py + half.y, z, w);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
-            unsigned int ghost = g_flareAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
+            unsigned int ghost = CB3SunRenderer::mnGhostAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
             g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = ghost;
-            RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+            RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareSunVerts, 0x30);
         }
     }
-    BlurSlotSet(0, 0xc, 1);
-    BlurSlotSet(1, 0xc, 1);
-    BlurSlotSet(1, 0x10, 1);
-    RwXbSetRenderStateOOL(0x8f, 1);
-    RwXbSetRenderStateOOL(0x93, 0x900);
-    RwXbSetRenderStateOOL(0x3e, 0x302);
-    RwXbSetRenderStateOOL(0x3f, 0x303);
+
+    // The usual states again, and no index buffer: the library's SetIndices(0), expanded (its own reference count is in bits
+    // 19 to 22).
+    SetCarStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    SetCarStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    SetCarStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_CW);
+    RwXbSetRenderStateOOL(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderStateOOL(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
     SD3DDeviceIndices *dev = (SD3DDeviceIndices *)D3D__pDevice;         // 0x0035FB48
-    unsigned int *res = dev->indexBuffer;
-    if (res) {
-        res[2] = dev->time;
-        unsigned int *r2 = dev->indexBuffer;
-        if (((*r2 -= 0x80000) & 0x78ffff) == 0)
-            D3D::DestroyResource((D3DResource *)r2);
+    unsigned int *buffer = dev->indexBuffer;
+    if (buffer) {
+        buffer[2] = dev->time;
+        unsigned int *same = dev->indexBuffer;
+        if (((*same -= 0x80000) & 0x78ffff) == 0)
+            D3D::DestroyResource((D3DResource *)same);
     }
     dev->indexBuffer = 0;
 }
 
 #define QUEUE_RS(id)     if (!g_rsQueuedTab[id]) { g_rsList[g_rsCount] = (id); g_rsQueuedTab[id] = 1; g_rsCount++; }
 
-void FlushFlareB();                     // 0x00033F20 (include/world/envlight.h)
+void DrawSunForReflections();                     // 0x00033F20 (include/world/envlight.h)
 
 // FUNCTION: 0x00033f20
-// Draws the sun flare quad with the sun texture: additive-style render states, then restores blend states.
-void FlushFlareB()
+// Draws the sun itself (the quad with the sun texture, added to the picture) into the cube map that the cars reflect and into the
+// mirrored sky of the water, then restores the blend states.
+void DrawSunForReflections()
 {
-    g_2dBoundTexture = (C2DTexture *)g_flareSunTex;
+    g_2dBoundTexture = (C2DTexture *)CB3SunRenderer::mpEnvmapSunTexture;
     g_flareQuad[0].colour = -1;
     g_flareQuad[1].colour = -1;
     g_flareQuad[2].colour = -1;
     g_flareQuad[3].colour = -1;
-    QUEUE_RS(0x8f);
-    g_rsValueTab[0x8f] = 1;
-    QUEUE_RS(0x3b);
-    g_rsValueTab[0x3b] = 1;
-    QUEUE_RS(0x3c);
-    g_rsValueTab[0x3c] = 0;
-    QUEUE_RS(0x3e);
-    g_rsValueTab[0x3e] = 1;
-    QUEUE_RS(0x3f);
-    g_rsValueTab[0x3f] = 1;
+    QUEUE_RS(D3DRS_ZENABLE);
+    g_rsValueTab[D3DRS_ZENABLE] = D3DZB_TRUE;
+    QUEUE_RS(D3DRS_ALPHABLENDENABLE);
+    g_rsValueTab[D3DRS_ALPHABLENDENABLE] = TRUE;
+    QUEUE_RS(D3DRS_ALPHATESTENABLE);
+    g_rsValueTab[D3DRS_ALPHATESTENABLE] = FALSE;
+    QUEUE_RS(D3DRS_SRCBLEND);
+    g_rsValueTab[D3DRS_SRCBLEND] = D3DBLEND_ONE;
+    QUEUE_RS(D3DRS_DESTBLEND);
+    g_rsValueTab[D3DRS_DESTBLEND] = D3DBLEND_ONE;
     RwXbSetVertexShader(g_graphicsManager.m_sunVS);
     RwXbSetPixelShader(g_graphicsManager.m_sunPS);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-    RwXbDrawWithState(8, 4, (int)g_flareQuad, 0x18);
-    QUEUE_RS(0x4a);
-    g_rsValueTab[0x4a] = 0x8006;
-    QUEUE_RS(0x3e);
-    g_rsValueTab[0x3e] = 0x302;
-    QUEUE_RS(0x3f);
-    g_rsValueTab[0x3f] = 0x303;
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareQuad, 0x18);
+    QUEUE_RS(D3DRS_BLENDOP);
+    g_rsValueTab[D3DRS_BLENDOP] = D3DBLENDOP_ADD;
+    QUEUE_RS(D3DRS_SRCBLEND);
+    g_rsValueTab[D3DRS_SRCBLEND] = D3DBLEND_SRCALPHA;
+    QUEUE_RS(D3DRS_DESTBLEND);
+    g_rsValueTab[D3DRS_DESTBLEND] = D3DBLEND_INVSRCALPHA;
 }
-static bool s_trailSparksOn;            // 0x0045D192
+static bool s_trailCrashing;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (g_game+0x2E210)
 #define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
-#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
-extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
-void BeginTrailParticles(int view, bool sparksOn)
+#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 CB3PlayerCameraManager::m_flags of a view, 0xC50 bytes each: bit n = camera state n (ECameraView) is active; [0x26] = m_cutThisFrame
+extern const CVec4 g_trailZeroVec;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
+
+// 0x38200 (its address line stands at the declaration above CoronaFxDraw). Brings the view's camera history up to date and sets the
+// states for the sparks. A cut of the camera fills the history with the new camera, so that no spark is drawn across the cut. In a
+// paused game only the free camera (bit 0) changes it: then all 18 get its matrix, a frame apart. While the world stands still, the
+// older times fall back by half a frame each frame.
+void BeginTrailParticles(int view, bool crashing)
 {
-    CONV_STACK(sparksOn);
+    CONV_STACK(crashing);
     const CVec4 *cam = (const CVec4 *)g_graphicsManager.m_viewMatrix;
     float dt = g_raceFrameTime;
-    __m128 c2 = cam[2].v;
+    __m128 camRow2 = cam[2].v;
     float now = g_worldTime;
-    __m128 c0 = cam[0].v;
-    __m128 c1 = cam[1].v;
-    __m128 c3 = cam[3].v;
+    __m128 camRow0 = cam[0].v;
+    __m128 camRow1 = cam[1].v;
+    __m128 camRow3 = cam[3].v;
     char reset = (char)g_flowFlagsC20[view * 0xC50 + 0x26];
-    float facing = g_549280.Dot(cam[2]);
+    float facing = g_trailZeroVec.Dot(cam[2]);
     (void)facing;
-    s_trailSparksOn = sparksOn;
+    s_trailCrashing = crashing;
     s_trailView = view;
     if (g_pausedBy != -1) {
         if (*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 1) {
             for (int i = 0; i < 18; i++) {
-                CVec4 *r = g_trailCamHist[view][i].row;
-                r[0].v = c0;
-                r[1].v = c1;
-                r[2].v = c2;
-                r[3].v = c3;
+                CVec4 *row = g_trailCamHist[view][i].row;
+                row[0].v = camRow0;
+                row[1].v = camRow1;
+                row[2].v = camRow2;
+                row[3].v = camRow3;
                 g_trailCamHist[view][i].time = now;
                 now = now - dt;
             }
         }
     } else if (reset) {
         for (int i = 0; i < 18; i++) {
-            STrailCamHist *e = &g_trailCamHist[view][i];
-            e->row[0].v = c0;
-            e->row[1].v = c1;
-            e->row[2].v = c2;
-            e->row[3].v = c3;
-            e->time = now;
+            STrailCamHist *hist = &g_trailCamHist[view][i];
+            hist->row[0].v = camRow0;
+            hist->row[1].v = camRow1;
+            hist->row[2].v = camRow2;
+            hist->row[3].v = camRow3;
+            hist->time = now;
         }
     } else {
         if (now - g_trailCamHist[view][1].time >= 0.010416667f) {
             for (int i = 17; i > 0; i--) {
-                STrailCamHist *d = &g_trailCamHist[view][i];
-                const STrailCamHist *s = &g_trailCamHist[view][i - 1];
-                d->row[0].v = s->row[0].v;
-                d->row[1].v = s->row[1].v;
-                d->row[2].v = s->row[2].v;
-                d->row[3].v = s->row[3].v;
-                d->time = s->time;
+                STrailCamHist *older = &g_trailCamHist[view][i];
+                const STrailCamHist *newer = &g_trailCamHist[view][i - 1];
+                older->row[0].v = newer->row[0].v;
+                older->row[1].v = newer->row[1].v;
+                older->row[2].v = newer->row[2].v;
+                older->row[3].v = newer->row[3].v;
+                older->time = newer->time;
             }
         }
-        g_trailCamHist[view][0].row[0].v = c0;
-        g_trailCamHist[view][0].row[1].v = c1;
-        g_trailCamHist[view][0].row[2].v = c2;
-        g_trailCamHist[view][0].row[3].v = c3;
+        g_trailCamHist[view][0].row[0].v = camRow0;
+        g_trailCamHist[view][0].row[1].v = camRow1;
+        g_trailCamHist[view][0].row[2].v = camRow2;
+        g_trailCamHist[view][0].row[3].v = camRow3;
         g_trailCamHist[view][0].time = now;
         if (!g_worldRunning || !g_gameRunning) {
             float half = dt * 0.5f;
@@ -670,7 +678,6 @@ void BeginTrailParticles(int view, bool sparksOn)
     D3DDevice_SetPixelShader(0);
 }
 
-// A trail point at `age`: pos + vel*age + g*age^2 (w carries the bounce height), y no lower than w.
 // CVec4 / scalar: divps by a splat (0x36BBD..0x36BD1; core/vec4.h has no operator/).
 static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
 {
@@ -680,15 +687,17 @@ static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
     return r;
 }
 
-// Packed SSE in the game (0x36D5B..0x36DB6): g*age*age first, then pos + vel*age + that; y = MaxF(y, w).
-// q is the caller's scratch vector: one for every call in both pools (see DrawLightTrails).
-static __forceinline void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, CVec4 &out, CVec4 &q)
+// A trail point at `age`: pos + vel*age + halfGravity*age^2, where w is a second height, that of the spark after its bounce
+// (CTrailSparkType::AddSpark works it out in advance): the higher of the two counts.
+// Packed SSE in the game (0x36D5B..0x36DB6): halfGravity*age*age first, then pos + vel*age + that; y = MaxF(y, w).
+// scratch is the caller's: one for every call in both pools (see DrawLightTrails).
+static __forceinline void TrailPointAt(const CTrailSpark &spark, float age, const CVec4 &halfGravity, CVec4 &out, CVec4 &scratch)
 {
-    q = Vec4Add(Vec4Add(p.pos, p.vel * age), g * age * age);
-    float y = MaxF(q.y, q.w);           // the max comes before the x store (0x36DE1..0x36E2F)
-    out.x = q.x;
+    scratch = Vec4Add(Vec4Add(spark.pos, spark.vel * age), halfGravity * age * age);
+    float y = MaxF(scratch.y, scratch.w);       // the max comes before the x store (0x36DE1..0x36E2F)
+    out.x = scratch.x;
     out.y = y;
-    out.z = q.z;
+    out.z = scratch.z;
 }
 
 // 1/|n.xyz| * n: the squared length's sqrt goes through a CVec4 local (0x36FFD..0x37013).
@@ -707,56 +716,58 @@ static __forceinline CVec4 TrailNormalised(const CVec4 &n)
     return r;
 }
 
-// One ring's live points for history interval k (cameras h[k], h[k+1]) as quads: the side vector is
-// p0 x (p1 - p0), normalised and scaled by the def's width; uv (ua,1) (ua,0) (ub,0) (ub,1).
+// One ring's live points for one interval of the camera history (from its newer end to its older one) as quads, in the frame of the
+// view: head is the spark at the newer end, tail at the older; the side vector is head x (tail - head), normalised and scaled by the
+// def's width.
 // The cameras are re-indexed from s_trailView per point (0x36F2B..0x36F3E); the group count is re-read
 // per group (0x3756F cdq/sar).
 template <bool big>
-static __forceinline void DrawTrailRing(const CTrailRing &ring, float life, int k, float ta, float tb,
-                          const CVec4 &g, float minAge, const CTrail *trail, D3DCOLOR col, float ua, float ub,
-                          CVec4 &c, CVec4 &p0, CVec4 &p1, CVec4 &n, CVec4 &v0, CVec4 &v1, CVec4 &v2,
-                          CVec4 &v3, CVec2 &uv0, CVec2 &uv1, CVec2 &uv2, CVec2 &uv3, CVec4 &q,
-                          int &gi, int &j, const CTrailGroup *&grp)
+static __forceinline void DrawTrailRing(const CTrailSparkRing &ring, float life, int interval, float newerTime, float olderTime,
+                          const CVec4 &halfGravity, float minAge, const CTrailSparkType *trail, D3DCOLOR col, float newerU, float olderU,
+                          CVec4 &colour, CVec4 &head, CVec4 &tail, CVec4 &side, CVec4 &corner0, CVec4 &corner1, CVec4 &corner2,
+                          CVec4 &corner3, CVec2 &uv0, CVec2 &uv1, CVec2 &uv2, CVec2 &uv3, CVec4 &scratch,
+                          int &groupIndex, int &j, const CTrailSparkGroup *&group)
 {
-    for (gi = 0; gi < ring.count / 4; gi++) {
-        grp = &ring.groups[gi];
+    for (groupIndex = 0; groupIndex < ring.count / 4; groupIndex++) {
+        group = &ring.groups[groupIndex];
         for (j = 0; j < 4; j++) {
-            float age = ta - grp->time[j];
+            float age = newerTime - group->time[j];
             if (age >= life || minAge >= age)
                 continue;
-            TrailPointAt(grp->points[j], age, g, p0, q);
-            TrailPointAt(grp->points[j], tb - grp->time[j], g, p1, q);
-            p0 = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][k], p0);
-            p1 = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][k + 1], p1);
+            // Each end is seen by the camera of its own time, so that the line also shows the camera's movement.
+            TrailPointAt(group->points[j], age, halfGravity, head, scratch);
+            TrailPointAt(group->points[j], olderTime - group->time[j], halfGravity, tail, scratch);
+            head = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][interval], head);
+            tail = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][interval + 1], tail);
             // width re-read from the def per point (0x370BB..0x370C1); the vectors must be constructed in place
-            n.CVec4::CVec4(TrailNormalised(Vec4Cross(p0, Vec4Sub(p1, p0))) *
-                           trail->def->width);
-            v0.CVec4::CVec4(Vec4Add(p0, n));
-            v1.CVec4::CVec4(Vec4Sub(p0, n));
-            v2.CVec4::CVec4(Vec4Sub(p1, n));
-            v3.CVec4::CVec4(Vec4Add(p1, n));
+            side.CVec4::CVec4(TrailNormalised(Vec4Cross(head, Vec4Sub(tail, head))) *
+                              trail->def->width);
+            corner0.CVec4::CVec4(Vec4Add(head, side));
+            corner1.CVec4::CVec4(Vec4Sub(head, side));
+            corner2.CVec4::CVec4(Vec4Sub(tail, side));
+            corner3.CVec4::CVec4(Vec4Add(tail, side));
             // uvs built through CVec2 temporaries (float store, dword copy: 0x37148..0x371F0)
-            uv0 = CVec2(ua, 1.0f);
-            uv1 = CVec2(ua, 0.0f);
-            uv2 = CVec2(ub, 0.0f);
-            uv3 = CVec2(ub, 1.0f);
+            uv0 = CVec2(newerU, 1.0f);
+            uv1 = CVec2(newerU, 0.0f);
+            uv2 = CVec2(olderU, 0.0f);
+            uv3 = CVec2(olderU, 1.0f);
             // The game divides the big pool's colour by 128 again for every point (0x37C8D), but never uses the result.
             // `big` must be a template flag, not a parameter.
             if (big)
-                c = TrailVec4Div(c, 128.0f);
+                colour = TrailVec4Div(colour, 128.0f);
             // The positions go to register 0 (D3DVSDE_POSITION), not to D3DVSDE_VERTEX (0x372B6).
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv0.x, uv0.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v0.x, v0.y, v0.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner0.x, corner0.y, corner0.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv1.x, uv1.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v1.x, v1.y, v1.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner1.x, corner1.y, corner1.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv2.x, uv2.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v2.x, v2.y, v2.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner2.x, corner2.y, corner2.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv3.x, uv3.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v3.x, v3.y, v3.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner3.x, corner3.y, corner3.z, 1.0f);
         }
     }
 }
@@ -783,82 +794,86 @@ static __forceinline void TrailClamp255(CVec4 &v)
 }
 
 // FUNCTION: 0x000367c0 DrawLightTrails
-// Draws one trail of the current view. Normal pool: one quad list over every history interval younger than the
-// def's length, rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
-// (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.
-void __stdcall DrawLightTrails(CTrail *trail)
+// Draws the sparks of one type in the current view. Normal pool: one quad list over every history interval younger than the
+// def's length, only rings that still have live sparks, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
+// (only while the view's player is crashing): one quad list per interval, colour bytes as stored, every ring.
+void __stdcall DrawLightTrails(CTrailSparkType *trail)
 {
-    const CTrailDef *def = trail->def;
-    CVec4 g;
-    g.x = 0.0f;
-    g.y = def->gravity * 0.5f;
-    g.z = 0.0f;
-    g.w = g.y;
+    const CTrailSparkDef *def = trail->def;
+    CVec4 halfGravity;                  // in w for the height after the bounce
+    halfGravity.x = 0.0f;
+    halfGravity.y = def->gravity * 0.5f;
+    halfGravity.z = 0.0f;
+    halfGravity.w = halfGravity.y;
     float now = g_worldTime;
     float minAge = g_frameTime * 2.0f;
     g_rwXbStageTexture[0] = trail->texture;
     RwXbFlushRenderStates();
-    const CTrailDef *d2 = trail->def;
-    int n = 0;
-    while (n < 17) {
-        if (g_trailCamHist[s_trailView][0].time - g_trailCamHist[s_trailView][n].time >=
-                d2->length ||
-            g_trailCamHist[s_trailView][n].time == g_trailCamHist[s_trailView][n + 1].time)
+    // How many intervals to draw: as far back as the def's length, and not into the part of the history that BeginTrailParticles
+    // has reset to one time.
+    const CTrailSparkDef *sameDef = trail->def;
+    int numIntervals = 0;
+    while (numIntervals < 17) {
+        if (g_trailCamHist[s_trailView][0].time - g_trailCamHist[s_trailView][numIntervals].time >=
+                sameDef->length ||
+            g_trailCamHist[s_trailView][numIntervals].time == g_trailCamHist[s_trailView][numIntervals + 1].time)
             break;
-        n++;
+        numIntervals++;
     }
-    float maxAge = d2->length;
-    float t0 = g_trailCamHist[s_trailView][0].time;
+    float maxAge = sameDef->length;
+    float newestTime = g_trailCamHist[s_trailView][0].time;
     float invMax = 1.0f / maxAge;
     // ONLY-MATCHING: all locals of DrawTrailRing and of the two loops below are declared once, here, and shared by both pools:
     // the game keeps both pools' values in the same places on the stack.
-    CVec4 p0, p1, nrm, v0, v1, v2, v3, q;
+    CVec4 head, tail, side, corner0, corner1, corner2, corner3, scratch;    // see DrawTrailRing
     CVec2 uv0, uv1, uv2, uv3;
-    CVec4 c;
-    float ta, tb, ua, ub;               // one interval's times / u range
-    int gi, j, k;
-    const CTrailGroup *grp;
+    CVec4 colour;
+    float newerTime, olderTime, newerU, olderU;     // one interval's times and its u range
+    int groupIndex, j, interval;        // j: the point in the group
+    const CTrailSparkGroup *group;
     float life;
     D3DCOLOR col;
+    // The normal pool.
     D3DDevice_Begin(D3DPT_QUADLIST);
-    for (k = 0; k < n; k++) {
-        ta = g_trailCamHist[s_trailView][k].time;
-        tb = g_trailCamHist[s_trailView][k + 1].time;
-        ua = (t0 - ta) * invMax;
-        ub = (t0 - tb) * invMax;
-        for (int r = 0; r < 4; r++) {
-            const CTrailRing &ring = trail->pools[0].ring[r];
+    for (interval = 0; interval < numIntervals; interval++) {
+        newerTime = g_trailCamHist[s_trailView][interval].time;
+        olderTime = g_trailCamHist[s_trailView][interval + 1].time;
+        newerU = (newestTime - newerTime) * invMax;
+        olderU = (newestTime - olderTime) * invMax;
+        for (int ringIndex = 0; ringIndex < 4; ringIndex++) {
+            const CTrailSparkRing &ring = trail->pools[0].ring[ringIndex];
             if (now - ring.lastTime >= ring.life)
                 continue;
             life = ring.life;           // must be copied before the colour (0x36BAF..0x36BB4)
             // colour / 128 scaled by its own alpha (w * 128 after the divide), clamped to 255 per lane
             // (0x36BD1 divps, 0x36BFB mulps, 0x36C4D minps); alpha 255.
-            c = TrailVec4Div(trail->colour[r], 128.0f);
-            c = c * (c.w * 128.0f);
-            TrailClamp255(c);
-            col = TrailPackColour(255.0f, c);
-            DrawTrailRing<false>(ring, life, k, ta, tb, g, minAge, trail, col, ua, ub, c,
-                                 p0, p1, nrm, v0, v1, v2, v3, uv0, uv1, uv2, uv3, q, gi, j, grp);
+            colour = TrailVec4Div(trail->colour[ringIndex], 128.0f);
+            colour = colour * (colour.w * 128.0f);
+            TrailClamp255(colour);
+            col = TrailPackColour(255.0f, colour);
+            DrawTrailRing<false>(ring, life, interval, newerTime, olderTime, halfGravity, minAge, trail, col, newerU, olderU, colour,
+                                 head, tail, side, corner0, corner1, corner2, corner3, uv0, uv1, uv2, uv3, scratch, groupIndex, j, group);
         }
     }
     D3DDevice_End();
-    if (!s_trailSparksOn)
+    // The big pool.
+    if (!s_trailCrashing)
         return;
-    for (k = 0; k < n; k++) {
+    for (interval = 0; interval < numIntervals; interval++) {
         D3DDevice_Begin(D3DPT_QUADLIST);
-        ta = g_trailCamHist[s_trailView][k].time;
-        tb = g_trailCamHist[s_trailView][k + 1].time;
-        ua = (t0 - ta) * invMax;
-        ub = (t0 - tb) * invMax;
-        const CVec4 *colour = trail->colour;    // must be a pointer that steps at the end of the loop's body
-        for (int r = 0; r < 4; r++) {
-            const CTrailRing &ring = trail->pools[1].ring[r];
+        newerTime = g_trailCamHist[s_trailView][interval].time;
+        olderTime = g_trailCamHist[s_trailView][interval + 1].time;
+        newerU = (newestTime - newerTime) * invMax;
+        olderU = (newestTime - olderTime) * invMax;
+        const CVec4 *ringColour = trail->colour;    // must be a pointer that steps at the end of the loop's body
+        for (int ringIndex = 0; ringIndex < 4; ringIndex++) {
+            const CTrailSparkRing &ring = trail->pools[1].ring[ringIndex];
             life = ring.life;
-            c = *colour;
-            col = TrailPackColour(c.w, c);
-            DrawTrailRing<true>(ring, life, k, ta, tb, g, minAge, trail, col, ua, ub, c,
-                                p0, p1, nrm, v0, v1, v2, v3, uv0, uv1, uv2, uv3, q, gi, j, grp);
-            colour++;
+            colour = *ringColour;
+            col = TrailPackColour(colour.w, colour);
+            DrawTrailRing<true>(ring, life, interval, newerTime, olderTime, halfGravity, minAge, trail, col, newerU, olderU, colour,
+                                head, tail, side, corner0, corner1, corner2, corner3, uv0, uv1, uv2, uv3, scratch, groupIndex, j, group);
+            ringColour++;
         }
         D3DDevice_End();
     }
@@ -872,52 +887,50 @@ void ResetEffectStates();               // 0x000389E0 (trailend.cpp)
 // Updates the camera history, then the trail pass's states:
 // texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
 // FVF xyz|diffuse|tex1, no pixel shader.
-void __fastcall BeginTrailParticles(int view, int, bool sparksOn);
+void __fastcall BeginTrailParticles(int view, int, bool crashing);
 
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
-struct CCarEntity;
-#define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610 (the first racer's car; stride 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
 
-// When the view's player car last started the screen flash (0 = no flash).
-static __forceinline float PlayerFlashTime(int view)
+// When the wreck of the view's player last exploded (-1 = never).
+static __forceinline float PlayerExplosionTime(int view)
 {
-    return *(const float *)(*(char **)((char *)&g_playerCar + view * 0x27E0) + 0x3A74);
+    return static_cast<const CVehicle *>(g_raceState.racerPool[view].progress.car)->m_lastExplosionTime;
 }
 
 // FUNCTION: 0x0017f7e0 CoronaFxDraw
 // Draws all effects of one view after CB3EffectsManager::Render: the small debris of a crash (only while the view's player is
 // crashing), the 24 types of smoke, fire, dust and glass, the glows of the lamps, the flying sparks, then full-screen tints: a
-// short flash after the player's car started one, and blue while g_aftermathTint is set.
+// short flash when the player's wreck explodes, and blue while g_aftermathTint is set.
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     CB3EffectsManager *f = fx;          // must stay: without the copy other functions change in the whole-program link
     if (!g_graphicsManager.m_coronaPassOn)
         return;
-    bool sparksOn = (&g_hudHidden)[view * 0x27E0];
-    bool flag10 = true;
+    bool crashing = (&g_player1Crashing)[view * 0x27E0];
+    bool lookingBack = true;
     if (!(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x10))
-        flag10 = false;
-    if (sparksOn) {
+        lookingBack = false;
+    if (crashing) {
         BeginSparks();
         for (int i = 0; i < 4; i++)
-            DrawSparks((CSparkPool *)&fx->sparks[i]);
+            DrawSparks(&fx->sparks[i]);
         EndSparks();
     }
-    BeginTrails(sparksOn, flag10);
+    BeginTrails(crashing, lookingBack);
     for (int i = 0; i < 0x18; i++) {
-        CStreak *s = (CStreak *)fx->streaks[i];
+        CParticleType *s = &fx->particleTypes[i];
         CVec4 dir;
         {
             CVec4 env = g_environment.m_entries[g_environment.m_entry].m_sunDir;
             dir = -env;
         }
         s->Update(f->m_ambient, dir);
-        if (s->Style()->f5D || !g_trailsPassA) {
+        if (s->def->drawLookingBack || !g_trailsLookingBack) {
             float now = g_worldTime;
-            if (now - s->lists[0].lastTime < s->lists[0].interval)
+            if (now - s->lists[0].lastTime < s->lists[0].life)
                 s->DrawList(&s->lists[0]);
-            if (g_trailsPassB && now - s->lists[1].lastTime < s->lists[1].interval)
+            if (g_trailsCrashing && now - s->lists[1].lastTime < s->lists[1].life)
                 s->DrawList(&s->lists[1]);
         }
     }
@@ -926,14 +939,14 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     for (int i = 0; i < 3; i++)
         DrawGlowPool((CGlowPool *)&fx->lists[i], (C2DTexture *)f->m_listTextures[i]);
     EndGlowSprites();
-    BeginTrailParticles(view, sparksOn);
+    BeginTrailParticles(view, crashing);
     for (int i = 0; i < 6; i++)
-        DrawLightTrails((CTrail *)&fx->trails[i]);
+        DrawLightTrails(&fx->sparkTypes[i]);
     ResetEffectStates();
-    if (sparksOn && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
-        // The flash's time must be read twice, not kept in a local.
-        if (PlayerFlashTime(view) > 0.0f) {
-            float d = g_worldTime - PlayerFlashTime(view) - 0.025f;
+    if (crashing && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
+        // The explosion's time must be read twice, not kept in a local.
+        if (PlayerExplosionTime(view) > 0.0f) {
+            float d = g_worldTime - PlayerExplosionTime(view) - 0.025f;
             if (!(0.0f > d) && !(d >= 0.12f)) {
                 float a = (0.12f - d) * 8.333334f;
                 CVec4 col;
@@ -953,15 +966,8 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         col.w = 0.1f;
         g_graphicsManager.DrawScreenQuad(&col, 1);
     }
-    ((CScreenFade *)fx)->Update();
+    fx->m_flash.Update();
 }
-
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-int g_flareArg;                                          // 0x0045d138
-void *g_flareTex2;                                       // 0x0045d164
-// ==== end datadefs ====
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // The texture coordinates of the four kinds of ghosts. Must be vectors with their constructor and not const.
@@ -971,20 +977,23 @@ SFlareUVSet g_flareGhostUV[4] = {                        // 0x003FB9E0
     { CVec2(0.0f, 0.75f), CVec2(0.5f, 0.75f), CVec2(0.5f, 1.0f), CVec2(0.0f, 1.0f) },
     { CVec2(0.5f, 0.75f), CVec2(1.0f, 0.75f), CVec2(1.0f, 1.0f), CVec2(0.5f, 1.0f) },
 };
-const CVec4 g_549280;                                    // 0x00549280
+const CVec4 g_trailZeroVec;                                    // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
-C2DTexture *g_flareTex;                                  // 0x0045D128
-int g_flareWidth;                                        // 0x0045D12C
-int g_flareHeight;                                       // 0x0045D130
-float g_flareSizeY;                                      // 0x0045D134
-bool g_flareBehind;                                      // 0x0045D168
-float g_flareSizeX;                                      // 0x0045D16C
-int g_flareAlpha;                                        // 0x0045D170
-int g_flareQueryIdx;                                     // 0x0045D174
-float g_flareAspect;                                     // 0x0045D178
-float g_flareInvFov;                                     // 0x0045D17C
-float g_flareFade;                                       // 0x0045D180
-CTexture *g_flareSunTex;                                 // 0x0045D184
-bool g_flareNoZ;                                         // 0x0045D188
-int g_flareFrame;                                        // 0x0045D18C
+CGtTexture *CB3SunRenderer::mpCoronaTexture;                       // 0x0045D138
+void *CB3SunRenderer::mpSkyTexture;                                // 0x0045D164
+CGtTexture *CB3SunRenderer::mpBlobTexture;                                  // 0x0045D128
+int CB3SunRenderer::mnScreenSizeX;                                        // 0x0045D12C
+int CB3SunRenderer::mnScreenSizeY;                                       // 0x0045D130
+float CB3SunRenderer::mrBlobRadius;                                      // 0x0045D134
+int g_unknown45D13C[10];                                 // 0x0045D13C nothing touches them (the PS2 version's B3SunRenderer has more numbers of this kind)
+bool CB3SunRenderer::mbBehind;                                      // 0x0045D168
+float CB3SunRenderer::mrCoronaRadius;                                      // 0x0045D16C
+int CB3SunRenderer::mnGhostAlpha;                                        // 0x0045D170
+int CB3SunRenderer::mnReadQuery;                                     // 0x0045D174
+float CB3SunRenderer::mrAspectRatio;                                     // 0x0045D178
+float CB3SunRenderer::mrFOVScale;                                     // 0x0045D17C
+float CB3SunRenderer::mrVisibility;                                       // 0x0045D180
+CGtTexture *CB3SunRenderer::mpEnvmapSunTexture;                                 // 0x0045D184
+bool CB3SunRenderer::mbSeenThisFrame;                                         // 0x0045D188
+int CB3SunRenderer::mnWriteQuery;                                        // 0x0045D18C
 // ==== end of data ====

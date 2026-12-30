@@ -4,7 +4,8 @@
  * The transformations are written from the disassembly.
  *
  * Square roots are SSE instructions, so the tables of 3.7 are gone. The module's globals hold the four transformations the
- * platform could replace; the public functions for one point and for lists of vectors do not go through them any more.
+ * platform could replace. In the game only RwV3dTransformPoints goes through them: RwV3dTransformPoint has SSE code of its own, and
+ * nothing calls the other three.
  */
 #include "renderware/rwmath.h"
 #include "renderware/rwmodule.h"
@@ -165,6 +166,7 @@ static RwV3d *VectorMultVector(RwV3d *vectorOut, const RwV3d *vectorIn, const Rw
     return vectorOut;
 }
 
+/* returns the length before; a vector without length becomes zero and sets an error */
 // FUNCTION: 0x001DBA70
 RwReal RwV3dNormalize(RwV3d *out, const RwV3d *in)
 {

@@ -2,13 +2,13 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
 #include "vehicle/vehiclesim.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "fx/fxtypes.h"
 #include "race/playerflow.h"
 #include "traffic/carbody.h"
@@ -31,11 +31,11 @@ void *volatile harness_escape_fc60b[] = { &g_rumbleCrashCrashJoltAmount00To10, &
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_fc60[] = { &g_breakerState, &g_noFrontEndReturn, &g_feFade.m_screen, &g_rumbleCrashCrashJoltType0Samll1Large, g_playerFlowsStorage };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_fc60[] = { &g_crashScore, &g_replayPlaying, &g_frontEndShared.m_screen, &g_rumbleCrashCrashJoltType0Samll1Large, g_playerFlowsStorage };
 
 // 0x17D980: state=EAX, car=EBX (both live across an opaque call).
-void BreakerAddCar(CBreakerState *state, char *car)
+void CrashScoreAddCar(CB3CrashScore *state, char *car)
 {
     g_s = (int)state;
     g_clob(0);

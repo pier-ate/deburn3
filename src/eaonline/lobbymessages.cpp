@@ -1,5 +1,5 @@
 // EA online SDK: the messages of the lobby. It must be a file of its own: its table and its strings, .rdata 0x36F228-0x36F7E1, stand between those
-// of xlusermessages.cpp and xluserxbox.cpp.
+// of xlusermessages.cpp and xluserxbox.cpp. The texts stand in the order of the server's error codes in g_aLobbyErr (lobbyapi.cpp).
 #include "eaonline/onlinemessage.h"
 
 extern "C" {

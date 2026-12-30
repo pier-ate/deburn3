@@ -1,24 +1,24 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/audio/sfxplayer.cpp (CSfxPlayer::Play and the cue tail).
 #include "core/inobject.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
 #include "core/rdataconst.h"
 extern const float g_k387C04 = 0.06f;       // (q37x: no longer defined in sfxplayer.cpp)
 extern const float g_k3A69BC = 0.05f;
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/carentity.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/audiogame.h"
 #include "audio/listener.h"
 #include "cg1/audioengine.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "frontend/carview.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "audio/vehicleaudiomgr.h"
 extern CB3SoundListener g_listenerCtl[2];
@@ -65,7 +65,7 @@ void CSfxPlayer::PlayCountdownTick10(float left) { CONV_STACK(left); int v = (in
 extern float g_streamNearDist;
 #define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
 CAudioGame *volatile g_audioPtr;
-void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_raceClockHeld, &g_racePaused, &g_optionMusicVolume};
+void *volatile harness_escape_mask[] = {&g_session, &g_carViewer, &g_frontEnd, &g_raceState, &g_firstPlayerCar, &g_numPlayers, g_feShowCars, &g_clockState, &g_raceClockHeld, &g_waitsForTrack, &g_optionMusicVolume};
 
 // 0x54a9c: the caller (0x54700) is a realigning provider; PlayAward gets an aligned entry (R7d: its params stay on the stack).
 // esc59: 0x54700 realigns to 8 (`and esp,-8`), so the provider holds a double, not a CVec4: a 16-aligned
@@ -166,16 +166,16 @@ extern "C" __declspec(dllexport) void HarnessEntry_audio_008(int k)
 {
     g_sfx.PlayTallySwoosh(1.0f, 1.0f);      // 0xB5DF3: mov esi,0x411560
     g_sfx.PlayTallySwoosh(g_vol, g_pitch);
-    g_sfx.PlayCountLoop();
+    g_sfx.PlayTallyCount();
     g_sink++;
 }
 
 // ---- the driver of audio_009.cpp before the merge (tools/filemerge.py) ----
 extern const CgsID kStaticLoopSound;
 void *volatile harness_escape2 = &g_audioRandom;
-extern "C" __declspec(dllexport) void HarnessEntry_audio_009(CSfxVoiceOwner *o)
+extern "C" __declspec(dllexport) void HarnessEntry_audio_009(CSfxPlayer *o)
 {
-    o->PlayStart();                     // 0xC07CF
+    o->PlayStaticNoise();                     // 0xC07CF
     g_sink++;
 }
 

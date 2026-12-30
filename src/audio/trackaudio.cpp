@@ -1,6 +1,7 @@
 // Track (world) audio: crash, scrape and prop sounds, the crash streams and the loops that run while a car crashes.
-// The object is g_trackAudio (0x0040F270, audio/trackaudio.h). A cue has a window of two values (a time or an impulse) with
-// a volume and a pitch at each end, and a counter that keeps it from starting again too soon.
+// The object is g_trackAudio (0x0040F270, audio/trackaudio.h). A cue has a window of two strengths of the hit (min and max)
+// with a volume and a pitch at each end: weaker hits than min are silent, and the harder the hit, the more the sound goes
+// towards the second volume and pitch. A counter keeps the cue from starting again too soon.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,9 +33,9 @@
 #include <string.h>
 #include <stdio.h>
 #include "cg1/cgsid.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/matrix.h"
 #include "core/maths.h"
 #include "cg1/audioengine.h"
@@ -43,24 +44,25 @@
 #include "core/valuedb.h"
 
 #include "core/random.h"                 // CRandom::Int (0x14F690's in-line steps on the pair at +0x520)
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "race/playerflow.h"
+#include "vehicle/looseobjects.h"       // CCollidingBody
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krCueRepeatTime     = 3.0f;
+const float krCueMinImpulse     = 3.0f;
 const float krSoundRange40      = 40.0f;
-const CgsID kAirRamSound = 0x4ED677740EA40000ui64;  // the car alarm started at a place, 0x0039CB28
-const CgsID kCrashHornSound = 0xA3A389300F680000ui64;  // generic bank: +0x84C, the second car alarm, 0x0039CB30
+const CgsID kAirRamSound = 0x4ED677740EA40000ui64;  // "AIRRAM", 0x0039CB28
+const CgsID kCrashHornSound = 0xA3A389300F680000ui64;  // generic bank: +0x84C, "P1HORN", 0x0039CB30
 const CgsID kRadiatorSteamSound = 0xB929D7BEAFAEFA00ui64;  // 0x0039CB38
-const CgsID kAtmosSound = 0x506B883E31600000ui64;  // track bank -> +0x848, 0x0039CB40
-const CgsID kCreakSound = 0x5BBD7A38F6600000ui64;  // track bank -> +0x844, 0x0039CB48
-const CgsID kCarFireSound = 0x6BF0BC91E1000000ui64;  // track bank -> +0x858, "FIRE", 0x0039CB50
+const CgsID kAtmosSound = 0x506B883E31600000ui64;  // crash bank -> +0x848, "ATMOS", 0x0039CB40
+const CgsID kCreakSound = 0x5BBD7A38F6600000ui64;  // crash bank -> +0x844, "CREAK", 0x0039CB48
+const CgsID kCarFireSound = 0x6BF0BC91E1000000ui64;  // crash bank -> +0x858, "FIRE", 0x0039CB50
 const CgsID kKerbBounceSound = 0x8ACA4A6DD9FD3040ui64;  // 0x0039CB58
-const CgsID kHeartSound = 0x76F072305A000000ui64;  // track bank -> +0x85C, 0x0039CB60
+const CgsID kHeartSound = 0x76F072305A000000ui64;  // crash bank -> +0x85C, "HEART", 0x0039CB60
 const CgsID kImpactWorldSound = 0x7DFA26669FBC1200ui64;  // 0x0039CB68
 const CgsID kImpactFatalSound = 0x7DFA266635D86140ui64;  // 0x0039CB70
 const CgsID kImpactNudgeSound = 0x7DFA266669AA26C0ui64;  // 0x0039CB78
-const CgsID kGlassDebrisSound = 0x72231F8981A32F40ui64;  // track bank, looped -> +0x854, the scrape loop, 0x0039CB80
+const CgsID kGlassDebrisSound = 0x72231F8981A32F40ui64;  // crash bank, looped -> +0x854, the falling glass, 0x0039CB80
 const CgsID kGlassFrontSound = 0x72231F8BBB3BDC00ui64;  // 0x0039CB88
 const CgsID kGlassSidesSound = 0x72231F97E86ADBC0ui64;  // 0x0039CB90
 const CgsID kGlassWindscreenSound = 0x72231F9BBA8081C0ui64;  // 0x0039CB98
@@ -76,40 +78,42 @@ const CgsID kLooseWheelSound = 0x5950A10FDA1B4380ui64;  // 0x0039CBE0
 extern const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;  // "CARALARMLP", 0x0039CBE8 (read by 0x151EC0 in caralarms.cpp)
 const float krTrackHalf         = 0.5f;
 const float krVolumeStep        = 0.01f;
-const float krAlarmRange        = 15.0f;
+const float krAlarmMinSpeed        = 15.0f;
 const float krTrackThree        = 3.0f;
 extern const float g_k39CC00    = 0.85f;                 // 0x0039CC00 (the copy all code reads)
-#define krPropVolumeShare g_k39CC00
+#define krCrashEventVolumeShare g_k39CC00
 const float krSoundRange50      = 50.0f;
 const float krCarAlarmVolume    = 0.55f;
+// In a crash event the track's sounds carry about three times as far, but are a little quieter.
+static __forceinline float CrashEventVolume(float volume) { return volume * krCrashEventVolumeShare; }
 static const CgsID kCratePayloadSounds[17] = {
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0x0000000000000000ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0x941C524F385610A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0x9643AE7D4DB8A626ui64,
-    0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
-    0x5B568999817AD900ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    0x0000000000000000ui64, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_METALBOXHT13,
+    SOUND_WOODENBOXH13, SOUND_MTLBARRIER13,
+    SOUND_CONTAINERH, SOUND_CONTAINERH,
+    SOUND_CONTAINERH, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13,
 };   // 0x0039CC10
 static const CgsID kBarrelPayloadSounds[17] = {
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0x0000000000000000ui64, 0x941C524F385610A6ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0x0000000000000000ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    0x0000000000000000ui64, SOUND_METALBOXHT13,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    0x0000000000000000ui64, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT,
 };   // 0x0039CC98
 static const CgsID kBoatPayloadSounds[17] = {
-    0x557852A3504B0A00ui64, 0x557852A3504B0A00ui64,
-    0x557852A3504B0A00ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x557852A3504B0A00ui64,
+    SOUND_BOATPAYHIT, SOUND_BOATPAYHIT,
+    SOUND_BOATPAYHIT, 0x0000000000000000ui64,
+    0x0000000000000000ui64, SOUND_BOATPAYHIT,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x557852A3504B0A00ui64,
+    0x0000000000000000ui64, SOUND_BOATPAYHIT,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -117,9 +121,9 @@ static const CgsID kBoatPayloadSounds[17] = {
 };   // 0x0039CD20
 static const CgsID kLogPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
+    SOUND_WOODLOGHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
+    SOUND_WOODLOGHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -128,9 +132,9 @@ static const CgsID kLogPayloadSounds[17] = {
 };   // 0x0039CDA8
 static const CgsID kHayBalePayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x767167278D650A00ui64, 0x0000000000000000ui64,
+    SOUND_HAYBALEHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x767167278D650A00ui64, 0x0000000000000000ui64,
+    SOUND_HAYBALEHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -149,26 +153,26 @@ static const CgsID kHayDrumPayloadSounds[17] = {
     0x0000000000000000ui64,
 };   // 0x0039CEB8
 static const CgsID kCableDrumPayloadSounds[17] = {
-    0x537E906654C18AA6ui64, 0x5941A311061CF700ui64,
-    0x0000000000000000ui64, 0x5941A311061CF700ui64,
-    0x5941A311061CF700ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x5941A311061CF700ui64,
+    SOUND_BARRIERHIT13, SOUND_CABLEDRUMH,
+    0x0000000000000000ui64, SOUND_CABLEDRUMH,
+    SOUND_CABLEDRUMH, 0x0000000000000000ui64,
+    0x0000000000000000ui64, SOUND_CABLEDRUMH,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x5941A311061CF700ui64, 0x5941A311061CF700ui64,
-    0x5941A311061CF700ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0x5941A311061CF700ui64,
+    SOUND_CABLEDRUMH, SOUND_CABLEDRUMH,
+    SOUND_CABLEDRUMH, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    SOUND_CABLEDRUMH,
 };   // 0x0039CF40
 static const CgsID kContainerPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x5B568999817AD900ui64,
-    0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
-    0x0000000000000000ui64, 0x5B568999817AD900ui64,
-    0x941C524F385610A6ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, SOUND_CONTAINERH,
+    SOUND_CONTAINERH, SOUND_CONTAINERH,
+    0x0000000000000000ui64, SOUND_CONTAINERH,
+    SOUND_METALBOXHT13, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0x5B568999817AD900ui64,
+    0x0000000000000000ui64, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_CONTAINERH,
 };   // 0x0039CFC8
 const float krCrashStreamFront  = 0.71f;
 const float krCrashStreamRear   = 0.6f;
@@ -230,16 +234,16 @@ const char *g_crash3StreamName = "crash3.rws";        // 0x003EC3C8
 float g_crashSoundTuning[14] = {                         // 0x003EC3CC (nothing reads them)
     1.0f, 7.0f, 15.0f, 0.8f, 7.0f, 35.0f, 2.0f, 0.01f, 0.99f, 0.01f, 15.0f, 0.01f, 0.3f, 0.5f,
 };
-unsigned int g_hornOdds = 12;                         // 0x003EC404
-float g_hornLoopVolume = 0.48f;                             // 0x003EC408
-float g_radiatorSteamVolume = 0.4f;                              // 0x003EC40C volume of the alarm loop
-float g_carFireVolume = 0.8f;                              // 0x003EC410 volume of the track loops
+unsigned int g_hornOdds = 12;                         // 0x003EC404 the horn sticks in one crash of 12
+float g_hornLoopVolume = 0.48f;                             // 0x003EC408 volume of the horn that sticks after a crash
+float g_radiatorSteamVolume = 0.4f;                              // 0x003EC40C volume of the radiator's steam
+float g_carFireVolume = 0.8f;                              // 0x003EC410 volume of the burning car
 float g_trackAudioConeCos = 0.17364818f;                 // 0x003EC414
 float g_crashStreamScale = 0.7f;                              // 0x003EC418
 float g_crashStreamScaleStart = 2.0f;                              // 0x003EC41C
 float g_audio3EC420 = 1.0f;                              // 0x003EC420 (nothing reads it)
 float g_sfxGainCScale = 0.3f;                            // 0x003EC424
-int g_audio3EC428 = 1;                                   // 0x003EC428
+int g_audio3EC428 = 1;                                   // 0x003EC428 (nothing reads it)
 int g_crashSoundMonitorId = -1;                                  // 0x003EC42C
 
 // FUNCTION: 0x0014a6a0
@@ -254,7 +258,7 @@ extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
 // FUNCTION: 0x0014a6b0
-// A random factor around 1: 1 +- amount (the generator is the alarm picker's).
+// A random factor around 1: 1 +- amount.
 // Must step the generator through an `int *`: the callers then read params.m_sound again after the call, as in the game.
 float CTrackAudio::Jitter(float amount)
 {
@@ -270,7 +274,7 @@ float CTrackAudio::Jitter(float amount)
 #define LOOP_PARAMS(bytes) ((CSoundParams *)(bytes))
 #define SFX_VOICE(slot) (*(CSfxVoice **)&(slot))
 
-extern int g_crashSoundMonitorId;               // 0x003EC42C (data, placeholder name): reset to 0 when still -1
+extern int g_crashSoundMonitorId;               // 0x003EC42C set to 0 when still -1; nothing else reads it
 extern const char *g_payloadBarrelGroup;   // 0x3EC3A4 (.data pointer to the value group name)
 extern const char *g_payloadCrateGroup;   // 0x3EC3A8 (.data pointer to the value group name)
 extern const char *g_payloadBoatGroup;   // 0x3EC3AC (.data pointer to the value group name)
@@ -279,15 +283,15 @@ extern const char *g_payloadHayDrumGroup;   // 0x3EC3B4 (.data pointer to the va
 extern const char *g_payloadCableDrumGroup;   // 0x3EC3B8 (.data pointer to the value group name)
 extern const char *g_payloadContainerGroup;   // 0x3EC3BC (.data pointer to the value group name)
 extern const char *g_payloadLogGroup;   // 0x3EC3C0 (.data pointer to the value group name)
-extern const char *g_payloadSoundCfg;         // 0x003EC32C (.data pointer to the Sound/Tracks cfg path format)
-extern float g_crashStreamScale;             // 0x003EC418 (.data float, placeholder name)
-extern float g_crashStreamScaleStart;             // 0x003EC41C (.data float 2.0, placeholder name)
+extern const char *g_payloadSoundCfg;         // 0x003EC32C (.data pointer to the path of Sound/Payload.cfg)
+extern float g_crashStreamScale;             // 0x003EC418 factor on the volume of the crash streams
+extern float g_crashStreamScaleStart;             // 0x003EC41C (.data float 2.0) what LoadTuningDefaults sets it to
 
 // FUNCTION: 0x0014a710
-// Loads the track-audio block's tuning defaults (cue distances, volumes, pitch windows) and registers
-// the Max/Min Impulse and Volume values of eight kinds of prop with the value database.
+// Loads the track-audio block's tuning defaults (the strengths, volumes and pitches of the cues) and registers
+// the Max/Min Impulse and Volume values of the eight kinds of load a truck can carry with the value database.
 // The order of the stores must stay: it decides which register holds each constant.
-void CAudioGame1150::LoadTuningDefaults()
+void CTrackAudioPlace::LoadTuningDefaults()
 {
     CTrackAudio *t = (CTrackAudio *)this;
     t->m_glassSidesMax = 0.4f;
@@ -372,8 +376,8 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_largeBodyPart.minVolume = 0.2f;
     t->m_largeBodyPart.minPitch = 0.8f;
     t->m_largeBodyPart.maxVolume = 1.0f;
-    t->m_largeBodyPart.flaggedVolume = 0.7f;
-    t->m_largeBodyPart.plainVolume = 0.5f;
+    t->m_largeBodyPart.worldVolume = 0.7f;
+    t->m_largeBodyPart.objectVolume = 0.5f;
 
     t->m_smallBodyPart.min = 8e+02f;
     t->m_smallBodyPart.max = 5e+03f;
@@ -381,8 +385,8 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_smallBodyPart.minVolume = 0.2f;
     t->m_smallBodyPart.minPitch = 0.8f;
     t->m_smallBodyPart.maxVolume = 1.0f;
-    t->m_smallBodyPart.flaggedVolume = 0.7f;
-    t->m_smallBodyPart.plainVolume = 0.5f;
+    t->m_smallBodyPart.worldVolume = 0.7f;
+    t->m_smallBodyPart.objectVolume = 0.5f;
 
     t->m_looseWheel.min = 1e+03f;
     t->m_looseWheel.max = 2.5e+03f;
@@ -390,8 +394,8 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_looseWheel.maxVolume = 1.0f;
     t->m_looseWheel.minPitch = 0.8f;
     t->m_looseWheel.maxPitch = 1.2f;
-    t->m_looseWheel.flaggedVolume = 1.0f;
-    t->m_looseWheel.plainVolume = 1.0f;
+    t->m_looseWheel.worldVolume = 1.0f;
+    t->m_looseWheel.objectVolume = 1.0f;
 
     // The ids are stored in halves, the low one first.
 #define SET_PROP_SOUND(prop, low, high, volume) \
@@ -414,12 +418,12 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_glassDebrisFadeIn = 0.0035f;
     t->m_glassDebrisDecay = 0.7f;
     t->m_glassDebrisFadeOut = 0.04f;
-    t->m_718.min = 15.0f;
-    t->m_718.max = 8e+01f;
-    t->m_718.minVolume = 0.5f;
-    t->m_718.maxVolume = 0.75f;
-    t->m_718.minPitch = 0.9f;
-    t->m_718.maxPitch = 1.1f;
+    t->m_unusedCueWindow.min = 15.0f;
+    t->m_unusedCueWindow.max = 8e+01f;
+    t->m_unusedCueWindow.minVolume = 0.5f;
+    t->m_unusedCueWindow.maxVolume = 0.75f;
+    t->m_unusedCueWindow.minPitch = 0.9f;
+    t->m_unusedCueWindow.maxPitch = 1.1f;
     t->m_trafficWorldHit.min = 5e+03f;
     t->m_trafficWorldHit.max = 1e+04f;
     t->m_trafficWorldHit.minPitch = 0.7f;
@@ -450,9 +454,9 @@ void CAudioGame1150::LoadTuningDefaults()
 
 // FUNCTION: 0x0014b3d0
 // Sets the track audio block to its start-up state: clears the voices and flags, loads the default
-// distances/volumes of the cue windows and the replay listener gain.
+// strengths and volumes of the cue windows and the tuning of the two layers of the scraping loops.
 // The order of the 0x528-0x574 stores must stay: it decides which registers hold the constants.
-void CAudioGame1150::Init()
+void CTrackAudioPlace::Init()
 {
     CTrackAudio *t = (CTrackAudio *)this;
     t->m_7c8 = t->m_7c4 = 0.0f;
@@ -471,26 +475,26 @@ void CAudioGame1150::Init()
     for (int i = 0; i < 6; ++i) {
         t->m_loops[i].m_sounds[1] = t->m_loops[i].m_sounds[0] = 0;
     }
-    t->m_loopFadeInEnd[1] = 55.0f;
-    t->m_loopFadeInStart[1] = 2.5f;
+    t->m_loopPitchEndSpeed[1] = 55.0f;
+    t->m_loopPitchStartSpeed[1] = 2.5f;
     t->m_loopPitchMax[1] = 1.2f;
     t->m_loopPitchMin[1] = 1.0f;
-    t->m_loopBendEnd[1] = 15.0f;
-    t->m_loopBendStart[1] = 5.5f;
+    t->m_loopGainEndSpeed[1] = 15.0f;
+    t->m_loopGainStartSpeed[1] = 5.5f;
     t->m_loopGainMax[1] = 0.2f;
     t->m_loopGainMin[1] = 0.0f;
-    t->m_loopFadeOutGain[1] = 1.0f;
-    t->m_loopFadeInGain[1] = 1.0f;
-    t->m_loopFadeInEnd[0] = 50.0f;
-    t->m_loopFadeInStart[0] = 2.0f;
+    t->m_loopNormalGain[1] = 1.0f;
+    t->m_loopCrashGain[1] = 1.0f;
+    t->m_loopPitchEndSpeed[0] = 50.0f;
+    t->m_loopPitchStartSpeed[0] = 2.0f;
     t->m_loopPitchMax[0] = 0.9f;
     t->m_loopPitchMin[0] = 0.6f;
-    t->m_loopBendEnd[0] = 20.0f;
-    t->m_loopBendStart[0] = 4.0f;
+    t->m_loopGainEndSpeed[0] = 20.0f;
+    t->m_loopGainStartSpeed[0] = 4.0f;
     t->m_loopGainMax[0] = 0.5f;
     t->m_loopGainMin[0] = 0.0f;
-    t->m_loopFadeOutGain[0] = 0.9f;
-    t->m_loopFadeInGain[0] = 1.0f;
+    t->m_loopNormalGain[0] = 0.9f;
+    t->m_loopCrashGain[0] = 1.0f;
     t->m_crashStreamVolume = 1.0f;
     t->m_crashModeStreamVolume = 0.85f;
     t->m_crash3StreamVolume = g_sfxGainCScale;
@@ -502,8 +506,8 @@ void CAudioGame1150::Init()
     t->m_heartbeatVoice = 0;
     LoadTuningDefaults();
     t->m_tuningRegistered = false;
-    t->m_93e = false;
-    t->m_prepareState = 1;
+    t->m_musicOn = false;
+    t->m_prepareState = LOADSTEP_BEGIN;
     if (-1 == g_crashSoundMonitorId) {
         g_crashSoundMonitorId = 0;
     }
@@ -517,19 +521,19 @@ extern const char *g_propSignpostGroup;    // 0x003EC398 "Sound/Prop/Signpost/"
 extern const char *g_propBarrierGroup;    // 0x003EC39C "Sound/Prop/Barrier/"
 extern const char *g_propMetalBarrierGroup;    // 0x003EC3A0 "Sound/Prop/Metal Barrier/"
 extern const char *g_crash3StreamName;   // 0x003EC3C8 "crash3.rws"
-extern const CgsID kCrashHornSound;       // 0x0039CB30 (generic bank: +0x84C, the second car alarm)
-extern const CgsID kCreakSound;       // 0x0039CB48 (track bank -> +0x844)
-extern const CgsID kAtmosSound;       // 0x0039CB40 (track bank -> +0x848)
-extern const CgsID kCarFireSound;       // 0x0039CB50 (track bank -> +0x858)
-extern const CgsID kHeartSound;       // 0x0039CB60 (track bank -> +0x85C)
-extern const CgsID kGlassDebrisSound;        // 0x0039CB80 (track bank, looped -> +0x854, the scrape loop)
+extern const CgsID kCrashHornSound;       // 0x0039CB30 (generic bank: +0x84C, a car's horn)
+extern const CgsID kCreakSound;       // 0x0039CB48 (crash bank -> +0x844)
+extern const CgsID kAtmosSound;       // 0x0039CB40 (crash bank -> +0x848)
+extern const CgsID kCarFireSound;       // 0x0039CB50 (crash bank -> +0x858)
+extern const CgsID kHeartSound;       // 0x0039CB60 (crash bank -> +0x85C)
+extern const CgsID kGlassDebrisSound;        // 0x0039CB80 (crash bank, looped -> +0x854, the falling glass)
 
-// CVoiceList::CountKind1 0x1CC110, expanded inline in 0x14B600.
-static __forceinline int TrkCountKind1(CVoiceList *list)
+// CVoiceList::CountOpening 0x1CC110, expanded inline in 0x14B600.
+static __forceinline int TrkCountOpening(CVoiceList *list)
 {
     int n = 0;
     for (CVoiceNode *v = list->m_head; v; v = v->m_next) {
-        if (v->m_kind == 1)
+        if (v->m_state == STREAMVOICE_OPENING)
             n++;
     }
     return n;
@@ -539,35 +543,33 @@ static __forceinline int TrkCountKind1(CVoiceList *list)
 static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
 {
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
     }
 }
 
 // FUNCTION: 0x0014b600 Prepare
-// Gets the world's sounds ready for an event (g_trackAudio, called until it returns true). State 1, 0x17 or 0x18: loads the bank
-// of crash sounds ("sound\crashmod.awd" in a crash event, "g_crsh04" otherwise), registers how loud each kind of prop is on this
-// track ("Sound/Tracks/<track>.cfg"), finds the sounds, stops the voices and loops of the last event and names the next crash
-// stream ("tracks\crash%d.rws"). State 2: takes a stream for crash3.rws in crash events, offline (type 6) or online (3 to 5);
-// state 3 opens it. Other states return true.
-bool CAudioGame1150::Prepare()
+// Gets the world's sounds ready for an event (g_trackAudio, called until it returns true): the bank of crash sounds, how loud
+// each kind of prop is on this track, the first crash stream, and in crash events crash3.rws.
+bool CTrackAudioPlace::Prepare()
 {
     CONV_STACK_THIS();
     CTrackAudio *t = (CTrackAudio *)this;
     switch (t->m_prepareState) {
-    case 1:
-    case 0x17:
-    case 0x18: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_READY:
+    case LOADSTEP_RELEASED: {
+        // The bank of crash sounds: crash events have their own.
         if (!t->m_bank) {
             if (!t->m_bankLoading) {
                 if (g_game.IsCrashMode()) {
                     strcpy(t->m_bankPath, "sound\\crashmod.awd");
                 } else {
                     char path[0x100];
-                    MakeSoundPath("g_crsh04", "sound\\", ".awd", path, 2);
+                    MakeSoundPath("g_crsh04", "sound\\", ".awd", path, SOUNDVARIANT_RANDOM);
                     strcpy(t->m_bankPath, path);
                 }
             }
@@ -578,6 +580,7 @@ bool CAudioGame1150::Prepare()
             }
             t->m_bankLoading = false;
         }
+        // How loud each kind of prop is on this track, from its own file.
         if (t->m_tuningRegistered) {
 #define TRK_UNREG(prop) \
             UnregisterValue(&t->m_propSounds[prop].maxImpulse); UnregisterValue(&t->m_propSounds[prop].minImpulse); \
@@ -611,7 +614,8 @@ bool CAudioGame1150::Prepare()
 #undef TRK_REG_GROUP
         t->m_tuningRegistered = true;
         t->SelectTrackIndex();
-        int *seed = (int *)((char *)this + 0x520);     // &m_randA, see below
+        // Nothing has sounded yet: the pauses between two cues are over.
+        int *seed = &((CTrackAudio *)this)->m_randA;
         seed[1] = 0x02B9D6F8;
         seed[0] = (int)0xFD462907;
         // The game seeds the same pair twice. Must go through two pointers: the compiler drops the first pair otherwise.
@@ -634,6 +638,7 @@ bool CAudioGame1150::Prepare()
         t->m_payloadCooldown = 0;
         for (int k = 0; k < 8; k++)
             t->m_propCooldown[k] = 0;
+        // Find the sounds, and stop the voices and loops of the last event.
         t->m_hornSound = g_soundMgr.m_banks.FindSound(&kCrashHornSound, 0);
         t->m_creakSound = FindBankSound(t->m_bank, &kCreakSound, 0);
         t->m_atmosSound = FindBankSound(t->m_bank, &kAtmosSound, 0);
@@ -641,8 +646,8 @@ bool CAudioGame1150::Prepare()
         t->m_heartSound = FindBankSound(t->m_bank, &kHeartSound, 0);
         TrkStopSfxVoice(SFX_VOICE(t->m_hornVoice));
         TrkStopSfxVoice(SFX_VOICE(t->m_radiatorSteamVoice));
-        TrkStopSfxVoice(SFX_VOICE(t->m_870));
-        TrkStopSfxVoice(SFX_VOICE(t->m_86c));
+        TrkStopSfxVoice(SFX_VOICE(t->m_unusedVoiceB));
+        TrkStopSfxVoice(SFX_VOICE(t->m_unusedVoiceA));
         CVoice *airRam = t->m_airRamVoice;
         if (airRam && airRam->m_id == t->m_airRamVoiceId && airRam->IsPlaying())
             t->m_airRamVoice->Stop();
@@ -651,17 +656,19 @@ bool CAudioGame1150::Prepare()
         t->m_airRamVoice = 0;
         t->m_hornVoice = 0;
         t->m_radiatorSteamVoice = 0;
-        t->m_870 = 0;
-        t->m_86c = 0;
+        t->m_unusedVoiceB = 0;
+        t->m_unusedVoiceA = 0;
         t->m_carFireVoice = 0;
         t->m_heartbeatVoice = 0;
         t->m_loopStarted = false;
         t->m_8d7 = false;
         for (int i = 0; i < 6; i++)
-            ((CAmbientAudio *)&t->m_loops[i])->Reset();
+            ((CB3SoundScrape *)&t->m_loops[i])->Reset();
         t->m_glassDebrisSound = FindBankSound(t->m_bank, &kGlassDebrisSound, 1);
         TrkStopSfxVoice(SFX_VOICE(t->m_glassDebrisVoice));
         t->m_glassDebrisVoice = 0;
+        // Name the recording for the first crash; there is none with two players on the screen, nor while a crash event is
+        // in its opening flight (g_crashSceneActive).
         if (!g_crashSceneActive) {
             if (g_raceState.numLocal == 1) {
                 CStreamVoice *s = t->m_crashStream;
@@ -681,7 +688,7 @@ bool CAudioGame1150::Prepare()
         t->m_crashStreamOpen = false;
         t->m_crash3StreamPending = false;
         t->m_8e3 = false;
-        t->m_93e = false;
+        t->m_musicOn = false;
         t->m_clockNotNormal = false;
         t->m_crashStreamCount = n + 1;
         t->m_loadTime = g_worldTime;
@@ -694,12 +701,12 @@ bool CAudioGame1150::Prepare()
             t->m_alarmVoices[i] = 0;
             t->m_alarmCars[i] = 0;
         }
-        t->m_prepareState = 2;
+        t->m_prepareState = TRACKAUDIO_CRASH_STREAM;
     }
         // fall through
-    case 2:
+    case TRACKAUDIO_CRASH_STREAM:
         break;
-    case 3:
+    case TRACKAUDIO_OPEN_CRASH_STREAM:
         goto wait_stream;
     default:
         return true;
@@ -707,16 +714,17 @@ bool CAudioGame1150::Prepare()
     {
         CStageBase *cur = g_game.current;
         CB3StageLogic *mode = cur ? cur->mode : 0;
-        if (!mode || !(mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 ||
-                       mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
-            t->m_prepareState = 0x17;
+        if (!mode || !(mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS ||
+                       mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
+            t->m_prepareState = LOADSTEP_READY;
             return true;
         }
+        // A crash event, offline or online: a stream for crash3.rws.
         CStreamVoice *s = t->m_crash3Stream;
         if (s) {
-            if (s->state != 5 && s->state != 4) {
-                s->state = 5;
-                RwStreamSetState(s->handle, 1);
+            if (s->state != STREAMVOICE_STOPPING && s->state != STREAMVOICE_ENDED) {
+                s->state = STREAMVOICE_STOPPING;
+                RwStreamSetState(s->handle, RWSTREAM_STOP);
             }
             s->m_wasPlaying = 0;
             t->m_crash3Stream->Close();
@@ -725,22 +733,23 @@ bool CAudioGame1150::Prepare()
         }
         t->GetTrackSoundDir(t->m_crash3StreamPath);
         strcat(t->m_crash3StreamPath, g_crash3StreamName);
-        t->m_prepareState = 3;
+        t->m_prepareState = TRACKAUDIO_OPEN_CRASH_STREAM;
     }
+    // One stream opens at a time.
 wait_stream:
-    if (t->m_crash3Stream->state != 1 &&
-        TrkCountKind1((CVoiceList *)&g_soundMgr.m_voicePool) != 0)
+    if (t->m_crash3Stream->state != STREAMVOICE_OPENING &&
+        TrkCountOpening((CVoiceList *)&g_soundMgr.m_voicePool) != 0)
         return false;
     if (!((CFeStreamVoice *)t->m_crash3Stream)->Open(t->m_crash3StreamPath, 0, 4, 0))
         return false;
     t->m_crash3StreamPending = true;
-    t->m_prepareState = 0x17;
+    t->m_prepareState = LOADSTEP_READY;
     return true;
 }
 
 // FUNCTION: 0x0014c4e0
-// Selects the track's audio set index (stored at +0x8C1) from the current race's track id: each track
-// has a "_v1" and a "_v2" variant name (us_, eu_ and AS_ regions; c = circuit, m = marathon, p = point-to-point).
+// Sets m_trackIndex, the track's place in the tables of the payload sounds, from the race's track id; the "_v1" and "_v2" of a
+// track share one. us_, eu_ and AS_ are the regions. The tables have all c tracks first (0-9), then the m and p ones (10-16).
 void CTrackAudio::SelectTrackIndex()
 {
     CgsID trackId = *(CgsID *)&g_raceState.trackIdLo;
@@ -843,14 +852,15 @@ static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
 
 // FUNCTION: 0x0014c880
 // Per-frame race audio update: ticks the retrigger counters, refreshes each local player's listener matrix, runs
-// the alarm and loop sounds, and works out whether the crash streams and track loops are active. They are while the
-// byte at racer +0x18FA is set (g_hudHidden: crash, Impact Time, replay), except in mode type 3 with no boost left.
+// the alarm and loop sounds, and works out whether the crash streams and the scraping loops are active. They are while a
+// local player is crashing (the byte at racer +0x18FA), except in a Road Rage (type 3) once the car is wrecked for good:
+// carHealth is used up, and the falling glass, the steam and the fire stop as well.
 void CTrackAudio::Update()
 {
     CStageBase *currentLink = g_game.current;
     bool active = false;
-    bool boostModeActive = false;
-    bool boostEmpty = false;
+    bool roadRage = false;
+    bool carWrecked = false;
     Tick(m_unusedCooldown);
     Tick(m_glassCooldown);
     Tick(m_carHitCooldown);
@@ -876,23 +886,23 @@ void CTrackAudio::Update()
     Tick(m_propCooldown[7]);
     if (currentLink) {
         CB3StageLogic *mode = g_game.current->mode;
-        if (mode && mode->GetOfflineGameModeType() == 3)
-            boostModeActive = true;
+        if (mode && mode->GetOfflineGameModeType() == OFFLINETYPE_ROAD_RAGE)
+            roadRage = true;
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer &racer = g_raceState.racerPool[playerIdx];
         if (racer.progress.crashing)
             active = true;
-        if (boostModeActive && racer.progress.carHealth <= 0.0f) {
+        if (roadRage && racer.progress.carHealth <= 0.0f) {
             active = false;
-            boostEmpty = true;
+            carWrecked = true;
         }
-        const CQuat &cameraQuat = *(const CQuat *)g_playerFlows[playerIdx].m_pose.m_orientation;
-        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraQuat, *(const CVec4 *)(&cameraQuat + 1));   // the pose's m_position; must be read so
+        const CQuatPos &cameraPose = *(const CQuatPos *)g_playerFlows[playerIdx].m_pose.m_orientation;     // and its m_position
+        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraPose.rot, cameraPose.pos);
     }
-    m_clockNotNormal = g_clockState != 1;
+    m_clockNotNormal = g_clockState != CLOCKSTATE_NORMAL;
     UpdateHornLoop();
-    if (boostEmpty) {
+    if (carWrecked) {
         ReleaseVoice(SFX_VOICE(m_glassDebrisVoice));
         ReleaseVoice(SFX_VOICE(m_radiatorSteamVoice));
         ReleaseVoice(SFX_VOICE(m_carFireVoice));
@@ -937,9 +947,9 @@ static __forceinline void ReleaseStream(CStreamVoice *&slot)
 {
     CStreamVoice *s = slot;
     if (s) {
-        if (s->state != 5 && s->state != 4) {
-            s->state = 5;
-            RwStreamSetState(s->handle, 1);
+        if (s->state != STREAMVOICE_STOPPING && s->state != STREAMVOICE_ENDED) {
+            s->state = STREAMVOICE_STOPPING;
+            RwStreamSetState(s->handle, RWSTREAM_STOP);
         }
         s->m_wasPlaying = 0;
         slot->Close();
@@ -958,9 +968,9 @@ void CTrackAudio::ReleaseCrashStreams()
 
 // FUNCTION: 0x0014cec0
 // Releases the track audio object g_trackAudio: fades the six layered loops out and forgets
-// their voices (flags |= 4, fade times 0.1), unloads the per-track bank, stops the car alarm voices.
+// their voices (flags |= 4, fade times 0.1 s), unloads the bank of crash sounds, stops the car alarm voices.
 // The two voices must be written out separately: a helper with a `CVoice *&` changes the order of the loads.
-void CAudioGame1150::Release()
+void CTrackAudioPlace::Release()
 {
     CTrackAudio *track = (CTrackAudio *) this;
     {
@@ -968,13 +978,13 @@ void CAudioGame1150::Release()
         while (layer < 6) {
             CVoice *voice = track->m_loops[layer].m_voices[0];
             if (voice) {
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeA = voice->m_fadeB = kTenth;
                 track->m_loops[layer].m_voices[0] = 0;
             }
             voice = track->m_loops[layer].m_voices[1];
             if (voice) {
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeA = voice->m_fadeB = kTenth;
                 track->m_loops[layer].m_voices[1] = 0;
             }
@@ -990,17 +1000,17 @@ void CAudioGame1150::Release()
     for (unsigned long slot = 0; slot < kMaxCarAlarms; ++slot) {
         CSfxVoice *alarm = (CSfxVoice *) track->m_alarmVoices[slot];
         if (alarm) {
-            RwSoundStop(alarm->sound, 0);
-            RwSoundSetCallback(alarm->sound, 0);
+            RwSoundPlay(alarm->sound, 0);
+            RwSoundSetWave(alarm->sound, 0);
             alarm->active = false;
-            alarm->level = 0.0f;
+            alarm->startDelay = 0.0f;
             alarm->flags &= 1;
         }
         track->m_alarmVoices[slot] = 0;
         track->m_alarmCars[slot] = 0;
     }
     track->ReleaseCrashStreams();
-    track->m_prepareState = 0x18;
+    track->m_prepareState = LOADSTEP_RELEASED;
 }
 
 // Must stay a wrapper without an aligned object: StartCrashStream gets its `this` in another place otherwise.
@@ -1009,13 +1019,13 @@ static __forceinline void CallStartCrashStream(CTrackAudio *ta, const CVec4 *pos
     ta->StartCrashStream(pos);
 }
 
-// Refreshes the layered loop of a racer slot (position, level, volume, life).
-static __forceinline void SetTrackLoop(CTrackAudio *ta, int slot, const CVec4 *pos, float level, float scale)
+// Refreshes the scraping loop of a racer slot (position, the car's speed, volume, life). Nothing calls it.
+static __forceinline void SetTrackLoop(CTrackAudio *ta, int slot, const CVec4 *pos, float speed, float volume)
 {
     CLayeredLoop *loop = &ta->m_loops[slot];
     int life = loop->m_life;
-    loop->m_value = level;
-    loop->m_volume = scale;
+    loop->m_value = speed;
+    loop->m_volume = volume;
     *(int *)loop->pad34 = 0;
     *(CVec4 *)loop = *pos;
     if (life < 25)
@@ -1024,14 +1034,17 @@ static __forceinline void SetTrackLoop(CTrackAudio *ta, int slot, const CVec4 *p
 }
 
 // FUNCTION: 0x0014d0f0
-// Feeds a car that scrapes along something into the track audio: keeps a player's layered loop alive, then starts the
-// impact cues for its state. The other cars' cues get half the strength or less.
-void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
+// The sounds of a racer's car that touches the world. A player's car keeps its scraping loop alive; then the cue of a
+// crashed or a driving car. While the player crashes, the first touch also starts the crash stream, in a crash event only above
+// 15 m/s; there a car that has used the ramp starts the heartbeat first, and makes no other sound in the first second of it.
+// `strength` is the impulse of the hit; the cues get it as a change of speed, divided by the mass: a driving player's car ten
+// times that, any other car half of it.
+void CCarEntity::PlayWorldContact(CTrackAudio *audio, float strength)
 {
     CONV_STACK(audio);
     CVec4 carPos = m_matrix->row[3];
-    if (m_racer->m_kind == 0) {
-        CLayeredLoop *loop = &audio->m_loops[m_racer->m_slot];
+    if (m_racer->progress.kind == RACERKIND_PLAYER) {
+        CLayeredLoop *loop = &audio->m_loops[m_racer->progress.slot];
         int life = loop->m_life;
         // ONLY-MATCHING: volatile makes the compiler copy m_speed as a float, as the game does, not as an int.
         volatile float *value = &loop->m_value;
@@ -1044,7 +1057,7 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
         loop->m_trigger = true;
     }
     if (m_crashed) {
-        if (m_racer->m_kind == 0 && audio->m_crashStreamOpen && !audio->m_crashStreamPlaying) {
+        if (m_racer->progress.kind == RACERKIND_PLAYER && audio->m_crashStreamOpen && !audio->m_crashStreamPlaying) {
             bool play = true;
             if (g_game.IsCrashMode()) {
                 if (m_usedRamp) {
@@ -1052,40 +1065,40 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
                     if (g_worldTime - audio->m_heartbeatTime < 1.0f)
                         return;
                 }
-                play = m_touching && audio->m_playerSpeed > krAlarmRange;
+                play = m_touching && audio->m_playerSpeed > krAlarmMinSpeed;       // 15 m/s
             }
             if (play)
                 CallStartCrashStream(audio, &carPos);
         }
-        if (m_racer->m_kind == 0)
-            audio->PlayWorldCrash(&carPos, dt / m_mass, 0);
+        if (m_racer->progress.kind == RACERKIND_PLAYER)
+            audio->PlayWorldCrash(&carPos, strength / m_mass, 0);
         else
-            audio->PlayWorldCrash(&carPos, dt / m_mass * 0.5f, 0);
+            audio->PlayWorldCrash(&carPos, strength / m_mass * 0.5f, 0);
     } else {
-        if (m_racer->m_kind == 0)
-            audio->PlayWorldNudge(&carPos, dt / m_mass * 10.0f);
+        if (m_racer->progress.kind == RACERKIND_PLAYER)
+            audio->PlayWorldNudge(&carPos, strength / m_mass * 10.0f);
         else
-            audio->PlayWorldNudge(&carPos, dt / m_mass * 0.5f);
+            audio->PlayWorldNudge(&carPos, strength / m_mass * 0.5f);
     }
 }
-extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
+extern float g_trackAudioConeCos;       // 0x003EC414 the listener cone of crash events: 80 degrees to each side
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
-extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
+extern float g_trackAudioConeCos;       // 0x003EC414 the listener cone of crash events: 80 degrees to each side
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
 // FUNCTION: 0x0014d2c0
-// Plays one of two crash-cue variants (picked by the additive generator) at the car once its window
-// (m_trafficWorldHit) has opened (car+0x194 is how hard the hit was). m_trafficHitCooldown gets a
-// random delay of 20..39 frames; the voice gets the highest priority.
+// A traffic car hits the world: plays one of two impact sounds at the car, louder and at another pitch the harder the hit
+// (car+0x194, in the window m_trafficWorldHit). The next one can come 20 to 39 frames later. In a crash event only what
+// lies in front of a player's camera sounds, quieter but heard from farther away.
 void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
 {
     if (m_clockNotNormal)
         return;
     if (m_trafficHitCooldown)
         return;
-    float cueTime = ((CCollidingBody *)car)->m_hitStrength;
-    if (m_trafficWorldHit.min > cueTime)
+    float strength = car->m_hitStrength;
+    if (m_trafficWorldHit.min > strength)
         return;
     CVec4 carPos = car->m_matrix->row[3];
     int *rng = &m_randA;
@@ -1093,7 +1106,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
     rng[0] += rng[1];
     rng[1] += rng[0];
     unsigned retriggerRoll = (unsigned)rng[0] % 20;
-    float blend = (cueTime - m_trafficWorldHit.min) / (m_trafficWorldHit.max - m_trafficWorldHit.min);
+    float blend = (strength - m_trafficWorldHit.min) / (m_trafficWorldHit.max - m_trafficWorldHit.min);
     m_trafficHitCooldown = (unsigned char)(retriggerRoll + 20);
     blend = ClampF(blend, 0.0f, 1.0f);
     float freqScale = (m_trafficWorldHit.maxPitch - m_trafficWorldHit.minPitch) * blend + m_trafficWorldHit.minPitch;
@@ -1113,7 +1126,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         params.m_sound = FindBankSound(m_bank, &kImpactNudgeSound, 1);
     float jit = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1121,7 +1134,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -1134,7 +1147,8 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
 }
 
 // FUNCTION: 0x0014d580
-// Plays one of two scrape cues at the car, picked by the additive generator.
+// Breaks glass at the car: at random the sound of the windscreen or that of the side windows, each at its loudest (the
+// windscreen's largest strength is above that of the sides too). Nothing sets m_glassCooldown: only the sounds' own hold them back.
 void CTrackAudio::PlayGlassSideOrWindscreen(CCarEntity *car)
 {
     if (m_glassCooldown == 0) {
@@ -1148,23 +1162,23 @@ void CTrackAudio::PlayGlassSideOrWindscreen(CCarEntity *car)
     }
 }
 
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
 
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
 // FUNCTION: 0x0014d5f0 ?PlayGlassFront@CTrackAudio@@QAEXPBUCVec4@@M_N@Z
-// Plays the third HUD-hidden cue (window and cooldown in the m_glassFront.. members, sound 0x72231F8BBB3BDC00) at
-// worldPos; cueTime places it in the window. Unlike its twins 0x14D8A0/0x14DB50 it has no re-trigger
-// flag: lowPriority picks the priority.
-void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowPriority)
+// Breaking glass (sound 0x72231F8BBB3BDC00 "GLASSFRONT") at worldPos, only while a local player is crashing. `strength` lies in
+// the window of the m_glassFront.. members. Unlike its twins 0x14D8A0/0x14DB50 it cannot be forced. The glass of an explosion
+// belongs to another group of sounds (1) than that of a hit (3): g_streamGroupDefs has their volumes.
+void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float strength, bool fromExplosion)
 {
     if (m_clockNotNormal)
         return;
-    bool hidden = false;
+    bool anyCrashing = false;
     for (int i = 0; i < g_numLocalRacers; i++)
-        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
-    if (!hidden)
+        anyCrashing = anyCrashing || (&g_player1Crashing)[i * 0x27E0];
+    if (!anyCrashing)
         return;
     if (m_glassFrontCooldown)
         return;
@@ -1175,7 +1189,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowP
     pos.y = worldPos->y;
     pos.z = worldPos->z;
     params.m_pos = pos;
-    float blend = (cueTime - m_glassFrontMin) / (m_glassFrontMax - m_glassFrontMin);
+    float blend = (strength - m_glassFrontMin) / (m_glassFrontMax - m_glassFrontMin);
     blend = ClampF(blend, 0.0f, 1.0f);
     float volume = (m_glassFrontMaxVolume - m_glassFrontMinVolume) * blend + m_glassFrontMinVolume;
     float freqScale = (m_glassFrontMaxPitch - m_glassFrontMinPitch) * blend + m_glassFrontMinPitch;
@@ -1186,7 +1200,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowP
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krPropVolumeShare;
+        volume = CrashEventVolume(volume);
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1194,22 +1208,23 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowP
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kGlassFrontSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
-    params.m_priority = lowPriority ? 1 : 3;
+    params.m_group = fromExplosion ? 1 : 3;
     g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x0014d8a0
-// Plays the HUD-hidden one-shot cue (the m_glassSides.. members, cooldown 30 frames, sound 0x72231F97E86ADBC0), twin of 0x14DB50.
-// Only while some local racer's HUD is hidden; `force` overrides an already active cue. The time arrives as a float's bits in `timeBits`.
-void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
+// The side windows break (sound 0x72231F97E86ADBC0 "GLASSSIDES", the m_glassSides.. members, cooldown 30 frames); twin of
+// 0x14DB50. Only while a local player is crashing; `force` plays it in spite of the cooldown. `strengthBits` holds the bits of
+// a float: the strength of the hit. In a crash event quieter but farther, and only when a player's camera faces pos.
+void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *strengthBits, bool force)
 {
-    float time = *(float *)&timeBits;
+    float strength = *(float *)&strengthBits;
     if (m_clockNotNormal)
         return;
-    bool hidden = false;
+    bool anyCrashing = false;
     for (int i = 0; i < g_numLocalRacers; i++)
-        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
-    if (!hidden)
+        anyCrashing = anyCrashing || (&g_player1Crashing)[i * 0x27E0];
+    if (!anyCrashing)
         return;
     if (m_glassSidesCooldown && !force)
         return;
@@ -1220,7 +1235,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
     p.y = pos->y;
     p.z = pos->z;
     params.m_pos = p;
-    float frac = (time - m_glassSidesMin) / (m_glassSidesMax - m_glassSidesMin);
+    float frac = (strength - m_glassSidesMin) / (m_glassSidesMax - m_glassSidesMin);
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (m_glassSidesMaxVolume - m_glassSidesMinVolume) * frac + m_glassSidesMinVolume;
     float freqScale = (m_glassSidesMaxPitch - m_glassSidesMinPitch) * frac + m_glassSidesMinPitch;
@@ -1231,7 +1246,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krPropVolumeShare;
+        volume = CrashEventVolume(volume);
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1239,23 +1254,23 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kGlassSidesSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x0014db50
-// Starts the one-shot HUD-hidden cue sound at `pos` (sound 0x72231F9BBA8081C0): needs a local racer with the HUD
-// hidden; `timeBits` carries the time as a float's bits. Fades volume and pitch along the window in the m_glassWindscreen.. members;
-// in a replay it is quieter but reaches farther, and only plays when a local racer's listener faces pos.
-void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *timeBits, bool forced)
+// The windscreen breaks at `pos` (sound 0x72231F9BBA8081C0 "GLASSWINDS"), only while a local player is crashing. `strengthBits`
+// holds the bits of a float, the strength of the hit: volume and pitch follow it in the window of the m_glassWindscreen..
+// members. In a crash event it is quieter but reaches farther, and only plays when a player's camera faces pos.
+void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *strengthBits, bool forced)
 {
-    float time = *(float *)&timeBits;
+    float strength = *(float *)&strengthBits;
     if (m_clockNotNormal)
         return;
-    bool anyHudHidden = false;
+    bool anyCrashing = false;
     for (int racer = 0; racer < g_numLocalRacers; racer++)
-        anyHudHidden = anyHudHidden || (&g_hudHidden)[racer * 0x27E0];
-    if (!anyHudHidden)
+        anyCrashing = anyCrashing || (&g_player1Crashing)[racer * 0x27E0];
+    if (!anyCrashing)
         return;
     if (m_glassWindscreenCooldown && !forced)
         return;
@@ -1264,10 +1279,10 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *timeBits, bool for
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    float fade = (time - m_glassWindscreenMin) / (m_glassWindscreenMax - m_glassWindscreenMin);
-    fade = ClampF(fade, 0.0f, 1.0f);
-    float freqScale = (m_glassWindscreenMaxPitch - m_glassWindscreenMinPitch) * fade + m_glassWindscreenMinPitch;
-    float volume = (m_glassWindscreenMaxVolume - m_glassWindscreenMinVolume) * fade + m_glassWindscreenMinVolume;
+    float share = (strength - m_glassWindscreenMin) / (m_glassWindscreenMax - m_glassWindscreenMin);
+    share = ClampF(share, 0.0f, 1.0f);
+    float freqScale = (m_glassWindscreenMaxPitch - m_glassWindscreenMinPitch) * share + m_glassWindscreenMinPitch;
+    float volume = (m_glassWindscreenMaxVolume - m_glassWindscreenMinVolume) * share + m_glassWindscreenMinVolume;
     if (g_game.IsCrashMode()) {
         bool inListenerCone = false;
         for (int racer = 0; racer < g_numLocalRacers; racer++)
@@ -1275,7 +1290,7 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *timeBits, bool for
         if (!inListenerCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krPropVolumeShare;
+        volume = CrashEventVolume(volume);
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1283,7 +1298,7 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *timeBits, bool for
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kGlassWindscreenSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -1300,16 +1315,17 @@ static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVe
 }
 
 // FUNCTION: 0x0014ddf0
-// Starts the impact sound of what a truck carries: the 64-bit id in the car's record picks the sound table (indexed by
+// Starts the impact sound of what a truck carries: the 64-bit id in the piece's record picks the sound table (indexed by
 // the track, +0x8C1, set by SelectTrackIndex) and the impulse window (+0x730..+0x7AC: barrel, crate, boat, hay bale, ..)
-// that gives the volume. Plays at the car, jittered pitch; in a replay only where a local racer's listener faces
-// the car, farther and quieter. An unknown id keeps the constructor's volume (-1).
-void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
+// that gives the volume. Plays at the piece, jittered pitch; in a crash event only where a player's camera faces
+// the piece, farther and quieter. For an unknown id the sound to look for is never set.
+void CTrackAudio::PlayPayloadHit(CCarEntity *car, float impulse)
 {
     CONV_STACK_ASM(car);
-    const SCarPayloadPart *rec = ((CCollidingBody *)car)->m_ownerCar->m_damage->payload->parts + ((CCollidingBody *)car)->m_partIndex;
+    // `car` is the loose piece, not a car.
+    const SCarPayloadPart *rec = ((CLooseBodyPart *)car)->m_ownerCar->m_damage->payload->parts + ((CLooseBodyPart *)car)->m_partIndex;
     unsigned __int64 key = *(const unsigned __int64 *)rec;
-    if (krCueRepeatTime > t || m_payloadCooldown)
+    if (krCueMinImpulse > impulse || m_payloadCooldown)     // 3
         return;
     CgsID id;
     CSoundParams params;
@@ -1319,39 +1335,39 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
     params.m_y = pos->y;
     params.m_z = pos->z;
     switch (key) {
-    case 0x55784E69E8000000ui64:
+    case SOUND_BOAT:
         id = kBoatPayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_BOAT]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_BOAT]);
         break;
-    case 0x537E8FD3B1000000ui64:
+    case SOUND_BARREL:
         id = kBarrelPayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_BARREL]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_BARREL]);
         break;
-    case 0x5970064FC9FA8000ui64:
+    case SOUND_CBLDRUM:
         id = kCableDrumPayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_CABLE_DRUM]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_CABLE_DRUM]);
         break;
-    case 0x5B568999817A5C00ui64:
+    case SOUND_CONTAINER:
         id = kContainerPayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_CONTAINER]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_CONTAINER]);
         break;
-    case 0x5BBA30EB90C68000ui64:
+    case SOUND_CRATE1M:
         id = kCratePayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_CRATE]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_CRATE]);
         break;
-    case 0x8FB24F74B8000000ui64:
+    case SOUND_LOG:
         id = kLogPayloadSounds[m_trackIndex];
-        if (m_payloads[PAYLOAD_LOG].minImpulse >= t)
+        if (m_payloads[PAYLOAD_LOG].minImpulse >= impulse)
             return;
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_LOG]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_LOG]);
         break;
-    case 0x76716724D9535000ui64:
+    case SOUND_HAYBAIL2:
         id = kHayDrumPayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_HAY_DRUM]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_HAY_DRUM]);
         break;
-    case 0x76716724D92C4000ui64:
+    case SOUND_HAYBAIL1:
         id = kHayBalePayloadSounds[m_trackIndex];
-        params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_HAY_BALE]);
+        params.m_volume = ImpactVolume(impulse, m_payloads[PAYLOAD_HAY_BALE]);
         break;
     }
     params.m_pitch = 1.0f;
@@ -1360,7 +1376,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
         return;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_frequency *= Jitter(kTenth);
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1368,7 +1384,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
         if (!inCone)
             return;
         params.m_maxDistance = 1.5e+02f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = 5e+01f;
     }
@@ -1376,36 +1392,37 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 }
 
 // FUNCTION: 0x0014e510
-// Starts a prop's impact sound (idx picks one of the records of LoadTuningDefaults at +0x190) once its window has opened:
-// ramps the level along the window, takes a random share off it and plays it with fixed mix levels.
-void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool one, float f)
+// The sound of a prop that is hit with the impulse `impulse` (idx is an EPropSound; its record at +0x190 comes from
+// LoadTuningDefaults and the track's file): the harder, the louder, less a random share, with fixed mix levels. Half as loud
+// when a loose prop hits the world.
+void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool hitWorld, float impulse)
 {
     CONV_STACK_THIS();
     CSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    float start = m_propSounds[idx].minImpulse, end = m_propSounds[idx].maxImpulse;
-    float a = m_propSounds[idx].minVolume, b = m_propSounds[idx].maxVolume;
+    float minImpulse = m_propSounds[idx].minImpulse, maxImpulse = m_propSounds[idx].maxImpulse;
+    float minVolume = m_propSounds[idx].minVolume, maxVolume = m_propSounds[idx].maxVolume;
     CgsID id = m_propSounds[idx].id;
-    if (start > f) {
+    if (minImpulse > impulse) {
         return;
     }
     if (m_propCooldown[idx]) {
         return;
     }
     m_propCooldown[idx] = 4;
-    float frac = (f - start) / (end - start);
+    float frac = (impulse - minImpulse) / (maxImpulse - minImpulse);
     frac = ClampF(frac, 0.0f, 1.0f);
-    // Must be LerpF: `(b - a) * frac + a` in one expression gives another order.
-    float level = LerpF(a, b, frac);
+    // Must be LerpF: the same written out in one expression gives another order.
+    float level = LerpF(minVolume, maxVolume, frac);
     m_randA = (m_randA << 16) + (m_randA >> 16);
     m_randA += m_randB;
     m_randB += m_randA;
     // Kept as a local: it decides the order of the multiplications.
     float r = (float)(unsigned) m_randA * g_breakerRandScale;
     params.m_volume = (level - r * m_propVolumeSpread * level);
-    if (one) {
+    if (hitWorld) {
         params.m_volume *= 0.5f;
     }
     params.m_pitch = 1.0f;
@@ -1413,7 +1430,7 @@ void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool one, float f)
     if (params.m_sound) {
         params.m_frequency = (float)(unsigned) params.m_sound->m_data->m_sampleRate;
         params.m_frequency = params.m_frequency * Jitter(0.1f);
-        params.m_priority = 3;
+        params.m_group = 3;
         params.m_maxDistance = krSoundRange50;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
@@ -1423,37 +1440,41 @@ void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool one, float f)
 }
 
 // FUNCTION: 0x0014e780
-// Dispatches on the kind of the part (0,1,4,5 one handler; 2,3,6 the other). Must stay a chain of tests: a switch gives a jump table.
-void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t)
+// A loose part of a car hits something, the world (hitWorld) or a car or a prop: the sound of a large (0, 1, 4, 5) or a small
+// part (2, 3, 6). As ECarPartType these are the doors, the bonnet and the boot, and the bumpers; but `part` is the part's
+// number in the car's model (CLooseBodyPart::m_partIndex), not its type. Most models have their parts in the order of the types;
+// in 18 of the 107 on the disc some part gets the wrong sound. Probably a mistake of the game; the same in PlayPartRemove.
+// Must stay a chain of tests: a switch gives a jump table.
+void CTrackAudio::PlayBodyPartHit(char hitWorld, int part, const CVec4 *pos, float impulse)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
-    if (type == 0) {
-        PlayLargeBodyPartHit(pos, t, flag);
+    if (part == 0) {
+        PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 1) {
-        PlayLargeBodyPartHit(pos, t, flag);
+    if (part == 1) {
+        PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 2) {
-        PlaySmallBodyPartHit(pos, t, flag);
+    if (part == 2) {
+        PlaySmallBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 3) {
-        PlaySmallBodyPartHit(pos, t, flag);
+    if (part == 3) {
+        PlaySmallBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 4) {
-        PlayLargeBodyPartHit(pos, t, flag);
+    if (part == 4) {
+        PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 5) {
-        PlayLargeBodyPartHit(pos, t, flag);
+    if (part == 5) {
+        PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 6) {
-        PlaySmallBodyPartHit(pos, t, flag);
+    if (part == 6) {
+        PlaySmallBodyPartHit(pos, impulse, hitWorld);
     }
 }
 
@@ -1469,97 +1490,100 @@ struct CCueCarLoop
 };
 
 // FUNCTION: 0x0014e7d0
-// Starts the layered loop of each car of type 2 in the pair, at the place of the contact, 2.5 times as loud
-// when the other side is of type 0/1/2; then the plain start for a pair of types 3/4.
-void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float t)
+// Two cars touch, or a prop (m_a) and a car. Each local player's car in the pair keeps its scraping loop alive at the place of
+// the contact, 2.5 times as loud when the other side is a racer too (the second of two players' cars 6.25 times), and makes
+// the sound of a nudge, or of a crash once it has crashed. Two traffic cars always make the crash sound; any other pair without
+// a local player's car makes none.
+void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float impulse)
 {
-    float scale = 1.0f;
-    if (pair->m_a->m_type == 2) {
+    float volume = 1.0f;
+    if (pair->m_a->m_type == HITKIND_PLAYER_CAR) {
         CCueCarLoop *car = (CCueCarLoop *)pair->m_a->m_car;
         int slot = car->m_racer->m_slot;
         signed char otherType = pair->m_b->m_type;
-        float level = car->m_speed;
-        if (otherType == 0 || otherType == 1 || otherType == 2)
-            scale *= 2.5f;
+        float speed = car->m_speed;
+        if (otherType == HITKIND_AI_CAR || otherType == HITKIND_NETWORK_CAR || otherType == HITKIND_PLAYER_CAR)
+            volume *= 2.5f;
         CLayeredLoop *loop = &m_loops[slot];
-        loop->m_value = level;
+        loop->m_value = speed;
         *(int *)loop->pad34 = 0;
-        loop->m_volume = scale;
+        loop->m_volume = volume;
         *(CVec4 *)loop = *pos;
         if (loop->m_life < 25)
             loop->m_life = loop->m_life + 2;
         loop->m_trigger = true;
         if (car->m_crashed)
-            PlayCarCrash(pos, t);
+            PlayCarCrash(pos, impulse);
         else
-            PlayCarNudge(pos, t);
+            PlayCarNudge(pos, impulse);
     }
-    if (pair->m_b->m_type == 2) {
+    if (pair->m_b->m_type == HITKIND_PLAYER_CAR) {
         CCueCarLoop *car = (CCueCarLoop *)pair->m_b->m_car;
         int slot = car->m_racer->m_slot;
         signed char otherType = pair->m_a->m_type;
-        float level = car->m_speed;
-        if (otherType == 0 || otherType == 1 || otherType == 2)
-            scale *= 2.5f;
-        else if (otherType == 1 || otherType == 2) {
-            scale *= 2.5f;
+        float speed = car->m_speed;
+        if (otherType == HITKIND_AI_CAR || otherType == HITKIND_NETWORK_CAR || otherType == HITKIND_PLAYER_CAR)
+            volume *= 2.5f;
+        else if (otherType == HITKIND_NETWORK_CAR || otherType == HITKIND_PLAYER_CAR) {
+            volume *= 2.5f;
         }
         CLayeredLoop *loop = &m_loops[slot];
-        loop->m_value = level;
+        loop->m_value = speed;
         *(int *)loop->pad34 = 0;
-        loop->m_volume = scale;
+        loop->m_volume = volume;
         *(CVec4 *)loop = *pos;
         if (loop->m_life < 25)
             loop->m_life += 2;
         loop->m_trigger = true;
         if (car->m_crashed)
-            PlayCarCrash(pos, t);
+            PlayCarCrash(pos, impulse);
         else
-            PlayCarNudge(pos, t);
+            PlayCarNudge(pos, impulse);
     }
     signed char typeA = pair->m_a->m_type;
-    if (typeA == 3 || typeA == 4) {
+    if (typeA == HITKIND_TRAFFIC || typeA == HITKIND_WRECK) {
         signed char typeB = pair->m_b->m_type;
-        if (typeB == 3 || typeB == 4)
-            PlayCarCrash(pos, t);
+        if (typeB == HITKIND_TRAFFIC || typeB == HITKIND_WRECK)
+            PlayCarCrash(pos, impulse);
     }
 }
 
 // CallBodyPartHit and CallPropHit must stay wrappers without an aligned object: called straight from DealWithObjectObjectCollision, which has a
 // CVec4 of its own, the functions below them get other registers.
-static __forceinline void CallBodyPartHit(CTrackAudio *ta, char flag, int type, const CVec4 *pos, float t)
+static __forceinline void CallBodyPartHit(CTrackAudio *ta, char hitWorld, int part, const CVec4 *pos, float impulse)
 {
-    ta->PlayBodyPartHit(flag, type, pos, t);
+    ta->PlayBodyPartHit(hitWorld, part, pos, impulse);
 }
 
-static __forceinline void CallPropHit(CTrackAudio *ta, int idx, const CVec4 *pos, float t)
+static __forceinline void CallPropHit(CTrackAudio *ta, int idx, const CVec4 *pos, float impulse)
 {
-    ta->PlayPropHit(idx, pos, 0, t);
+    ta->PlayPropHit(idx, pos, 0, impulse);
 }
 
 // FUNCTION: 0x0014e960
-// Starts the sound of two objects that touch, by their types (0-4 a car, 5-6 a prop, 7 a loose part of a car).
+// Starts the sound of two objects that touch, by their types. An AI racer's car that hits a prop makes none; neither does a
+// pair whose first side is a loose part.
 void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
 {
     signed char typeA = pair->m_a->m_type;
     CVec4 pos;
     pos = pair->m_pos;
     switch (typeA) {
-    case 0: case 1: case 2: case 3: case 4:
+    case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
         switch (pair->m_b->m_type) {
-        case 0: case 1: case 2: case 3: case 4:
-            PlayCarHit(&pos, pair, pair->m_t);
+        case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
+            PlayCarHit(&pos, pair, pair->m_impulse);
             return;
-        case 5: case 6:
-            if (typeA != 0) {
-                CCollidingBody *carB = pair->m_b->m_car;
-                if (carB->m_prop)
-                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, pair->m_t);
+        case HITKIND_PROP: case HITKIND_LOOSE_PROP:
+            if (typeA != HITKIND_AI_CAR) {
+                const CCrashObj *prop = pair->m_b->m_car->Prop();
+                if (prop->m_prop)
+                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_impulse);
             }
             return;
-        case 7: {
-            CCollidingBody *carB = pair->m_b->m_car;
-            if (!carB->m_partKind)
+        case HITKIND_LOOSE_PART: {
+            const CLooseBodyPart *carB = pair->m_b->m_car->Part();
+            if (carB->m_partKind == LOOSEPART_WHEEL)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
                 CallBodyPartHit(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
@@ -1567,21 +1591,21 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
         }
         }
         break;
-    case 5: case 6:
+    case HITKIND_PROP: case HITKIND_LOOSE_PROP:
         switch (pair->m_b->m_type) {
-        case 0: case 1: case 2: case 3: case 4:
-            PlayCarHit(&pos, pair, pair->m_t);
+        case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
+            PlayCarHit(&pos, pair, pair->m_impulse);
             return;
-        case 5: case 6:
-            if (pair->m_b->m_type != 0) {
-                CCollidingBody *carB = pair->m_b->m_car;
-                if (carB->m_prop)
-                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, pair->m_t);
+        case HITKIND_PROP: case HITKIND_LOOSE_PROP:
+            if (pair->m_b->m_type != HITKIND_AI_CAR) {
+                const CCrashObj *prop = pair->m_b->m_car->Prop();
+                if (prop->m_prop)
+                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_impulse);
             }
             return;
-        case 7: {
-            CCollidingBody *carB = pair->m_b->m_car;
-            if (!carB->m_partKind)
+        case HITKIND_LOOSE_PART: {
+            const CLooseBodyPart *carB = pair->m_b->m_car->Part();
+            if (carB->m_partKind == LOOSEPART_WHEEL)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
                 CallBodyPartHit(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
@@ -1594,24 +1618,25 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
 
 
 // FUNCTION: 0x0014eac0
-void CTrackAudio::PlayBodyDeform(const CVec4 *pos, float t)
+// A car's bonnet is bent: the sound of a large part, and of breaking glass when the hit is hard enough.
+void CTrackAudio::PlayBodyDeform(const CVec4 *pos, float strength)
 {
     if (m_bank) {
-        if (t > m_glassFrontMin)
-            PlayGlassFront(pos, t, 0);
-        PlayLargePartDeform(pos, t);
+        if (strength > m_glassFrontMin)
+            PlayGlassFront(pos, strength, 0);
+        PlayLargePartDeform(pos, strength);
     }
 }
 
 // FUNCTION: 0x0014eb00 ?PlayLargePartDeform@CTrackAudio@@QAEXPBUCVec4@@M@Z
-// Plays the cue whose time window is at +0x5E0 once, at position `pos`: volume and pitch fade
-// across the window as `time` advances; in a replay it is quieter but reaches farther.
+// A large part of a car's body is bent at `pos` (cue at +0x5E0): volume and pitch follow the strength of the hit. In a crash
+// event the sound is quieter but reaches farther.
 // Here and in the functions below, the `rateScale` / `jitter` local must stay: it decides the order of the multiplications.
-void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float time)
+void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float strength)
 {
-    if (m_clockNotNormal || m_largeDeform.min > time || m_largePartCooldown)
+    if (m_clockNotNormal || m_largeDeform.min > strength || m_largePartCooldown)
         return;
-    float progress = (time - m_largeDeform.min) / (m_largeDeform.max - m_largeDeform.min);
+    float progress = (strength - m_largeDeform.min) / (m_largeDeform.max - m_largeDeform.min);
     m_largePartCooldown = 4;
     progress = ClampF(progress, 0.0f, 1.0f);
     float pitch = (m_largeDeform.maxPitch - m_largeDeform.minPitch) * progress + m_largeDeform.minPitch;
@@ -1624,10 +1649,10 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float time)
     params.m_sound = FindBankSound(m_bank, &kLargeDeformSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = 35.0f;
     }
@@ -1635,14 +1660,13 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float time)
 }
 
 // FUNCTION: 0x0014ecb0
-// Starts the one-shot track sound (the pitch-shifted cue) at `pos` when its time window
-// (m_smallDeform) has opened: volume and pitch are interpolated across the window. In a replay
-// it only plays when a local racer's listener faces the position, quieter but farther.
-void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
+// The same for a small part of the body (cue m_smallDeform). In a crash event it only plays when a player's camera faces the
+// position, quieter but farther.
+void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float strength)
 {
-    if (m_clockNotNormal || m_smallDeform.min > time || m_smallPartCooldown)
+    if (m_clockNotNormal || m_smallDeform.min > strength || m_smallPartCooldown)
         return;
-    float windowFrac = (time - m_smallDeform.min) / (m_smallDeform.max - m_smallDeform.min);
+    float windowFrac = (strength - m_smallDeform.min) / (m_smallDeform.max - m_smallDeform.min);
     m_smallPartCooldown = 7;
     windowFrac = ClampF(windowFrac, 0.0f, 1.0f);
     float pitch = (m_smallDeform.maxPitch - m_smallDeform.minPitch) * windowFrac + m_smallDeform.minPitch;
@@ -1655,7 +1679,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
     params.m_sound = FindBankSound(m_bank, &kSmallDeformSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool listenerFacing = false;
         for (int racer = 0; racer < g_numLocalRacers; racer++) {
@@ -1664,7 +1688,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
         if (!listenerFacing)
             return;
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = 35.0f;
     }
@@ -1672,12 +1696,12 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
 }
 
 // FUNCTION: 0x0014eea0
-// Starts the one-shot track cue at `pos` once its time window (0x6A0..0x6A4) has opened and the retrigger
-// counter (0x8C8) is clear; the volume/pitch are interpolated across the window and the next retrigger
-// delay (20..39) is drawn from the random generator. In replays it only plays if a local view sees `pos`.
-void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float time)
+// A car that is still driving knocks against the world at `pos`: volume and pitch follow the strength of the hit (in the
+// window 0x6A0..0x6A4). The next one can come 20 to 39 frames later (counter 0x8C8). Twice as loud in slow motion
+// (m_clockNotNormal). In a crash event it only plays when a player's camera faces `pos`, quieter but farther.
+void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float strength)
 {
-    if (m_worldNudge.min > time)
+    if (m_worldNudge.min > strength)
         return;
     if (m_worldHitCooldown)
         return;
@@ -1685,7 +1709,7 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float time)
     m_randA += m_randB;
     m_randB += m_randA;
     unsigned retriggerDelay = (unsigned)m_randA % 20;
-    float windowFrac = (time - m_worldNudge.min) / (m_worldNudge.max - m_worldNudge.min);
+    float windowFrac = (strength - m_worldNudge.min) / (m_worldNudge.max - m_worldNudge.min);
     m_worldHitCooldown = (unsigned char)(retriggerDelay + 20);
     windowFrac = ClampF(windowFrac, 0.0f, 1.0f);
     float volume = (m_worldNudge.maxVolume - m_worldNudge.minVolume) * windowFrac + m_worldNudge.minVolume;
@@ -1701,15 +1725,15 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float time)
     params.m_sound = FindBankSound(m_bank, &kImpactWorldSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
-        bool visible = false;
+        bool heard = false;
         for (int viewIndex = 0; viewIndex < g_numLocalRacers; viewIndex++)
-            visible = visible || IsInListenerCone(viewIndex, pos, g_trackAudioConeCos);
-        if (!visible)
+            heard = heard || IsInListenerCone(viewIndex, pos, g_trackAudioConeCos);
+        if (!heard)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1717,11 +1741,12 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float time)
 }
 
 // FUNCTION: 0x0014f130 ?PlayWorldCrash@CTrackAudio@@QAEXPBUCVec4@@M_N@Z
-// Starts the one-shot cue of the window m_worldCrash (m_worldHitCooldown = 20) and drops m_heartbeatVoice when
-// m_heartbeatStarted is set; twice as loud when m_clockNotNormal is set, farther but quieter in a replay. `lowPriority` picks the priority.
-void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
+// A crashed car hits the world (cue m_worldCrash, at most every 20 frames). The first hit stops the heartbeat. Twice as loud
+// in slow motion (m_clockNotNormal). In a crash event it only plays when a player's camera faces `pos`, quieter but farther.
+// `fromExplosion` puts it into another group of sounds (1, not 2).
+void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float strength, bool fromExplosion)
 {
-    if (m_worldCrash.min > time)
+    if (m_worldCrash.min > strength)
         return;
     if (m_worldHitCooldown)
         return;
@@ -1732,7 +1757,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
             m_heartbeatVoice = 0;
         }
     }
-    float frac = (time - m_worldCrash.min) / (m_worldCrash.max - m_worldCrash.min);
+    float frac = (strength - m_worldCrash.min) / (m_worldCrash.max - m_worldCrash.min);
     m_worldHitCooldown = 20;
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (m_worldCrash.maxVolume - m_worldCrash.minVolume) * frac + m_worldCrash.minVolume;
@@ -1748,7 +1773,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
     params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
     float jitteredScale = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitteredScale;
-    params.m_priority = lowPriority ? 1 : 2;
+    params.m_group = fromExplosion ? 1 : 2;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1756,7 +1781,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1766,12 +1791,12 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
 }
 
 // FUNCTION: 0x0014f3e0
-// Starts the one-shot cue sound of the window m_carNudge once `time` has reached it (m_carHitCooldown
-// is then set to 20 + a random 0..19). Volume and pitch are faded along the window, volume is doubled
-// when m_clockNotNormal is set. In a replay it only plays where a local racer's listener faces `pos`, quieter but farther.
-void CTrackAudio::PlayCarNudge(const CVec4 *pos, float time)
+// A local player's car that is still driving knocks against another car or a prop (cue m_carNudge). Volume and pitch follow
+// the strength of the hit; the next one can come 20 to 39 frames later. Twice as loud in slow motion (m_clockNotNormal). In a
+// crash event it only plays where a player's camera faces `pos`, quieter but farther.
+void CTrackAudio::PlayCarNudge(const CVec4 *pos, float strength)
 {
-    if (m_carNudge.min > time)
+    if (m_carNudge.min > strength)
         return;
     if (m_carHitCooldown)
         return;
@@ -1779,11 +1804,11 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float time)
     m_randA += m_randB;
     m_randB += m_randA;
     unsigned randomDelay = (unsigned)m_randA % 20;
-    float fade = (time - m_carNudge.min) / (m_carNudge.max - m_carNudge.min);
+    float share = (strength - m_carNudge.min) / (m_carNudge.max - m_carNudge.min);
     m_carHitCooldown = (unsigned char)(randomDelay + 20);
-    fade = ClampF(fade, 0.0f, 1.0f);
-    float volume = (m_carNudge.maxVolume - m_carNudge.minVolume) * fade + m_carNudge.minVolume;
-    float freqScale = (m_carNudge.maxPitch - m_carNudge.minPitch) * fade + m_carNudge.minPitch;
+    share = ClampF(share, 0.0f, 1.0f);
+    float volume = (m_carNudge.maxVolume - m_carNudge.minVolume) * share + m_carNudge.minVolume;
+    float freqScale = (m_carNudge.maxPitch - m_carNudge.minPitch) * share + m_carNudge.minPitch;
     CSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
@@ -1802,30 +1827,33 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float time)
         if (!listenerFacesPos)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 12;
+    params.m_group = 12;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice)
         voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
 }
 
 // FUNCTION: 0x0014f690
-// Starts the one-shot cue of the window m_carCrash (m_carHitCooldown = 20), fading volume and pitch along
-// the window; louder when m_clockNotNormal is set; in a replay it plays only where a local racer's listener faces pos
-// (farther, quieter). Unless m_crashCopyCooldown runs, two jittered copies follow (m_crashCopyPitchA and ..B),
-// each moved in x and z by up to 2 m. Their offsets must stay one operation per statement, with the generator written out.
-void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
+// A local player's crashed car hits a car or a prop, or two traffic cars hit each other, wrecks or not (cue m_carCrash, at
+// most every 20 frames): volume and pitch follow the strength of the hit; twice as loud in slow motion
+// (m_clockNotNormal); in a crash event it plays only where a player's camera faces pos (farther, quieter). It also starts the
+// crash stream if that is open. Unless m_crashCopyCooldown runs, two copies follow at lower pitches (m_crashCopyPitchA and
+// ..B), jittered by up to a fifth. They were meant to be moved in x and z by a random
+// distance of up to 2 m, but the game divides the random number by 2^32 twice: each one is moved by -2 m from the last.
+// Their offsets must stay one operation per statement, with the generator written out.
+void CTrackAudio::PlayCarCrash(const CVec4 *pos, float impulse)
 {
-    if (m_carCrash.min > t)
+    if (m_carCrash.min > impulse)
         return;
     if (m_carHitCooldown)
         return;
     if (m_crashStreamOpen && !m_crashStreamPlaying)
         CallStartCrashStream(this, pos);
-    float frac = (t - m_carCrash.min) / (m_carCrash.max - m_carCrash.min);
+    float frac = (impulse - m_carCrash.min) / (m_carCrash.max - m_carCrash.min);
     m_carHitCooldown = 20;
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (m_carCrash.maxVolume - m_carCrash.minVolume) * frac + m_carCrash.minVolume;
@@ -1841,7 +1869,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
     params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
     float jit = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1849,7 +1877,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1908,43 +1936,44 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
 }
 
 // FUNCTION: 0x0014fc30
-// Dispatches on the crash kind: 0/1/4/5 take one handler, 2/3/6 the other. The gotos must stay: they put each
-// handler after the last test that reaches it, as in the game.
-void CTrackAudio::PlayPartRemove(int type, const CVec4 *pos, float t)
+// A part breaks off a car: the sound of a large (0, 1, 4, 5) or a small part (2, 3, 6), by the part's number instead of its type,
+// as in PlayBodyPartHit. The only caller (DetachPart) passes the strength 100, the top of both windows: always the same loudness.
+// The gotos must stay: they put each handler after the last test that reaches it, as in the game.
+void CTrackAudio::PlayPartRemove(int part, const CVec4 *pos, float strength)
 {
     CONV_STACK(pos);
-    if (type == 0) goto handlerA;
-    if (type == 1) goto handlerA;
-    if (type == 2) goto handlerB;
-    if (type == 3) goto handlerB;
-    if (type == 4) goto handlerA;
-    if (type == 5) {
+    if (part == 0) goto handlerA;
+    if (part == 1) goto handlerA;
+    if (part == 2) goto handlerB;
+    if (part == 3) goto handlerB;
+    if (part == 4) goto handlerA;
+    if (part == 5) {
     handlerA:
-        PlayLargePartRemove(pos, t);
+        PlayLargePartRemove(pos, strength);
         return;
     }
-    if (type == 6) {
+    if (part == 6) {
     handlerB:
-        PlaySmallPartRemove(pos, t);
+        PlaySmallPartRemove(pos, strength);
     }
 }
 
 // FUNCTION: 0x0014fc80
-// Like PlaySmallPartDeform for the cue whose time window is at +0x610: fades its volume and pitch across the window
-// and starts the one-shot sound. The cone flag must stay inside the replay block.
-void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float time)
+// Like PlaySmallPartDeform, for a large part that breaks off (cue at +0x610), or a loose one of a local player's car that swings
+// against its stop (wreckparts.cpp). The cone flag must stay inside the block of the crash events.
+void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float strength)
 {
-    if (m_clockNotNormal || m_largeRemove.min > time || m_largePartCooldown)
+    if (m_clockNotNormal || m_largeRemove.min > strength || m_largePartCooldown)
         return;
-    float fade = (time - m_largeRemove.min) / (m_largeRemove.max - m_largeRemove.min);
+    float share = (strength - m_largeRemove.min) / (m_largeRemove.max - m_largeRemove.min);
     m_largePartCooldown = 4;
-    fade = ClampF(fade, 0.0f, 1.0f);
-    float pitch = (m_largeRemove.maxPitch - m_largeRemove.minPitch) * fade + m_largeRemove.minPitch;
+    share = ClampF(share, 0.0f, 1.0f);
+    float pitch = (m_largeRemove.maxPitch - m_largeRemove.minPitch) * share + m_largeRemove.minPitch;
     CgsSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    params.m_volume = (m_largeRemove.maxVolume - m_largeRemove.minVolume) * fade + m_largeRemove.minVolume;
+    params.m_volume = (m_largeRemove.maxVolume - m_largeRemove.minVolume) * share + m_largeRemove.minVolume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kLargeRemoveSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
@@ -1957,30 +1986,30 @@ void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float time)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x0014fe60
-// Like PlaySmallPartDeform for the cue whose time window is at +0x628: fades its volume and pitch across the window
-// and starts the one-shot sound. The cone flag must stay inside the replay block.
-void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float time)
+// Like PlaySmallPartDeform, for a small part that breaks off (cue at +0x628). The cone flag must stay inside the block of
+// the crash events.
+void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float strength)
 {
-    if (m_clockNotNormal || m_smallRemove.min > time || m_smallPartCooldown)
+    if (m_clockNotNormal || m_smallRemove.min > strength || m_smallPartCooldown)
         return;
-    float fade = (time - m_smallRemove.min) / (m_smallRemove.max - m_smallRemove.min);
+    float share = (strength - m_smallRemove.min) / (m_smallRemove.max - m_smallRemove.min);
     m_smallPartCooldown = 7;
-    fade = ClampF(fade, 0.0f, 1.0f);
-    float pitch = (m_smallRemove.maxPitch - m_smallRemove.minPitch) * fade + m_smallRemove.minPitch;
+    share = ClampF(share, 0.0f, 1.0f);
+    float pitch = (m_smallRemove.maxPitch - m_smallRemove.minPitch) * share + m_smallRemove.minPitch;
     CgsSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    params.m_volume = (m_smallRemove.maxVolume - m_smallRemove.minVolume) * fade + m_smallRemove.minVolume;
+    params.m_volume = (m_smallRemove.maxVolume - m_smallRemove.minVolume) * share + m_smallRemove.minVolume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kSmallRemoveSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
@@ -1993,35 +2022,35 @@ void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float time)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x00150040
-// Starts the one-shot fade sound of the cue window m_largeBodyPart (like 0x150480): once its start time has come
-// ramps the volume and pitch along the window, and plays it at `pos`. In a replay it only plays when a local
-// racer's listener faces the position, quieter but farther.
-void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float time, char useAltVolume)
+// A large loose part hits something at `pos` (cue m_largeBodyPart, like 0x150480): volume and pitch follow the strength of
+// the hit; a hit on the world (hitWorld) is louder than one on a car or a prop. In a crash event it only plays when a player's
+// camera faces the position, quieter but farther.
+void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float strength, char hitWorld)
 {
     if (m_clockNotNormal)
         return;
-    if (m_largeBodyPart.min > time)
+    if (m_largeBodyPart.min > strength)
         return;
     if (m_largeBodyPartCooldown)
         return;
-    float frac = (time - m_largeBodyPart.min) / (m_largeBodyPart.max - m_largeBodyPart.min);
+    float frac = (strength - m_largeBodyPart.min) / (m_largeBodyPart.max - m_largeBodyPart.min);
     m_largeBodyPartCooldown = 15;
     frac = ClampF(frac, 0.0f, 1.0f);
     float level = (m_largeBodyPart.maxVolume - m_largeBodyPart.minVolume) * frac + m_largeBodyPart.minVolume;
     float volume;
-    if (useAltVolume)
-        volume = m_largeBodyPart.flaggedVolume * level;
+    if (hitWorld)
+        volume = m_largeBodyPart.worldVolume * level;
     else
-        volume = m_largeBodyPart.plainVolume * level;
+        volume = m_largeBodyPart.objectVolume * level;
     float pitch = (m_largeBodyPart.maxPitch - m_largeBodyPart.minPitch) * frac + m_largeBodyPart.minPitch;
     if (kTenth > pitch)
         return;
@@ -2041,35 +2070,33 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float time, char useAlt
         if (!listenerFacesPos)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x00150260
-// Starts the one-shot fade sound of the cue window at +0x660 (twin of 0x150040, state byte +0x8CF = 10):
-// once its start time has come, ramps volume and pitch along the window and plays it at `pos`.
-// In a replay it only plays when a local racer's listener faces the position, quieter but farther.
-void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float time, char useAltVolume)
+// The same for a small loose part (cue at +0x660; twin of 0x150040): at most every 10 frames (+0x8CF).
+void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float strength, char hitWorld)
 {
     if (m_clockNotNormal)
         return;
-    if (m_smallBodyPart.min > time)
+    if (m_smallBodyPart.min > strength)
         return;
     if (m_smallBodyPartCooldown)
         return;
-    float frac = (time - m_smallBodyPart.min) / (m_smallBodyPart.max - m_smallBodyPart.min);
+    float frac = (strength - m_smallBodyPart.min) / (m_smallBodyPart.max - m_smallBodyPart.min);
     m_smallBodyPartCooldown = 10;
     frac = ClampF(frac, 0.0f, 1.0f);
     float level = (m_smallBodyPart.maxVolume - m_smallBodyPart.minVolume) * frac + m_smallBodyPart.minVolume;
     float volume;
-    if (useAltVolume)
-        volume = m_smallBodyPart.flaggedVolume * level;
+    if (hitWorld)
+        volume = m_smallBodyPart.worldVolume * level;
     else
-        volume = m_smallBodyPart.plainVolume * level;
+        volume = m_smallBodyPart.objectVolume * level;
     float pitch = (m_smallBodyPart.maxPitch - m_smallBodyPart.minPitch) * frac + m_smallBodyPart.minPitch;
     if (kTenth > pitch)
         return;
@@ -2089,34 +2116,34 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float time, char useAlt
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x00150480
-// Starts the one-shot fade-in voice: once the fade time has come, ramps volume and pitch along the
-// window m_looseWheel. The volume must stay a multiplication in each arm, not `(flag ? a : b) * level`.
-void CTrackAudio::PlayWheelHit(bool useVolumeA, const CVec4 *pos, float time)
+// A wheel that came off hits something: volume and pitch follow the strength of the hit in the window m_looseWheel.
+// The volume must stay a multiplication in each arm, not `(hitWorld ? a : b) * level`.
+void CTrackAudio::PlayWheelHit(bool hitWorld, const CVec4 *pos, float strength)
 {
     if (m_clockNotNormal)
         return;
-    if (m_looseWheel.min > time)
+    if (m_looseWheel.min > strength)
         return;
     if (m_looseWheelCooldown)
         return;
-    float progress = (time - m_looseWheel.min) / (m_looseWheel.max - m_looseWheel.min);
+    float progress = (strength - m_looseWheel.min) / (m_looseWheel.max - m_looseWheel.min);
     m_looseWheelCooldown = 5;
     progress = ClampF(progress, 0.0f, 1.0f);
     float level = (m_looseWheel.maxVolume - m_looseWheel.minVolume) * progress + m_looseWheel.minVolume;
     float volume;
-    if (useVolumeA)
-        volume = m_looseWheel.flaggedVolume * level;
+    if (hitWorld)
+        volume = m_looseWheel.worldVolume * level;
     else
-        volume = m_looseWheel.plainVolume * level;
+        volume = m_looseWheel.objectVolume * level;
     float pitch = (m_looseWheel.maxPitch - m_looseWheel.minPitch) * progress + m_looseWheel.minPitch;
     if (!(kTenth > pitch)) {
     CgsSoundParams params;
@@ -2129,55 +2156,26 @@ void CTrackAudio::PlayWheelHit(bool useVolumeA, const CVec4 *pos, float time)
     float jitter = Jitter(kTenth) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (!m_clockNotNormal) {
-        params.m_priority = 3;
+        params.m_group = 3;
         g_soundMgr.m_player.Play(&params);
     }
     }
 }
 
 // FUNCTION: 0x00150620
-// Stops the voice at +0x864 and forgets it.
+// Stops the loop of the falling glass (voice at +0x864).
 void CTrackAudio::StopGlassDebris()
 {
     CSfxVoice *voice = (CSfxVoice *)m_glassDebrisVoice;
     if (voice) {
-        RwSoundStop(voice->sound, 0);
-        RwSoundSetCallback(voice->sound, 0);
+        RwSoundPlay(voice->sound, 0);
+        RwSoundSetWave(voice->sound, 0);
         voice->active = false;
-        voice->level = 0.0f;
+        voice->startDelay = 0.0f;
         voice->flags &= 1;
         m_glassDebrisVoice = 0;
     }
 }
-
-// The racer fields read by 0x151D30 (TODO(merge): game/racers.h's CRacer).
-struct CRacerCarInfo
-{
-    char          pad00[0xB0];
-    CVec4         m_vel;                // +0xB0
-    char          padC0[0x212 - 0xC0];
-    bool          m_touching;           // +0x212
-    char          pad213[0x820 - 0x213];
-    struct                              // 0xC0 bytes; not where the other headers let the car's wheels begin (+0x870)
-    {
-        CVec3f    m_pos;                // +0x00
-        char      pad0C[0xB2 - 0x0C];
-        bool      m_hitKerb;            // +0xB2
-        bool      m_touching;           // +0xB3
-        char      padB4[0xC0 - 0xB4];
-    }             m_wheels[4];          // +0x820
-    char          padB20[0xCC4 - 0xB20];
-    struct { char pad[0x1016]; unsigned char m_pointMask; } *m_car;     // +0xCC4 an SCarDamage
-};
-struct CRacerTrack
-{
-    char           pad00[0x40];
-    CVec3f         m_pos;               // +0x40
-    char           pad4C[0x18FA - 0x4C];
-    bool           m_crashing;              // +0x18FA his HUD is hidden (crash, Impact Time, replay): g_hudHidden
-    char           pad18FB[0x2440 - 0x18FB];
-    CRacerCarInfo *m_info;              // +0x2440
-};
 
 // A CSoundParams block that leaves its defaults to a later `= CSoundParams()` (one shared frame slot).
 struct CSoundParamsSlot : CSoundParams
@@ -2187,53 +2185,53 @@ struct CSoundParamsSlot : CSoundParams
 
 // FUNCTION: 0x00150670
 // The explicit constructor calls on one object must stay: two locals take twice the stack, `= CSoundParams()` copies.
-// Rumble/scrape loop of the local racers' cars: while a flagged racer's
-// car record shows no active emitter the loop voice (+0x864) is started, ramped up to its ceiling
-// (+0x7D8) and then follows the car; otherwise it ramps down and is stopped. Stops it when no local
-// racer is flagged.
+// The glass that rains down from a local player's car while it flies through the air in a crash. As long as the car touches
+// nothing and no wheel is on the ground, the loop (+0x864) rises to its largest volume (+0x7D8) in about 110 frames and then
+// loses three tenths of it in every frame; when the car lands, the loop fades out within ten frames. It stops when no local
+// player is crashing.
 void CTrackAudio::UpdateGlassDebris()
 {
-    float level_0;
+    float fadedLevel;
     int i;
     CSoundParamsSlot params;
     if (m_clockNotNormal) {
         return;
     }
     {
-        int flagged = 0;
+        int crashingCount = 0;
         for (i = 0; i < g_raceState.numLocal; i++) {
-            CRacerTrack *racer = (CRacerTrack *) & g_raceState.racerPool[i];
-            if (!racer->m_crashing) {
+            CRacer *racer = &g_raceState.racerPool[i];
+            if (!racer->progress.crashing) {
                 continue;
             }
-            flagged++;
-            bool quiet = true;
-            if (racer->m_info->m_touching) {
-                quiet = false;
+            crashingCount++;
+            bool inAir = true;
+            if (racer->progress.car->m_touching) {
+                inAir = false;
             }
-            if (racer->m_info->m_wheels[0].m_touching) {
-                quiet = false;
+            if (racer->progress.car->m_wheels[0].m_onGround) {
+                inAir = false;
             }
-            if (racer->m_info->m_wheels[1].m_touching) {
-                quiet = false;
+            if (racer->progress.car->m_wheels[1].m_onGround) {
+                inAir = false;
             }
-            if (racer->m_info->m_wheels[2].m_touching) {
-                quiet = false;
+            if (racer->progress.car->m_wheels[2].m_onGround) {
+                inAir = false;
             }
-            if (racer->m_info->m_wheels[3].m_touching) {
-                quiet = false;
+            if (racer->progress.car->m_wheels[3].m_onGround) {
+                inAir = false;
             }
-            if (!m_glassDebrisVoice && quiet) {
+            if (!m_glassDebrisVoice && inAir) {
                 m_glassDebrisVolume = 0.0f;
                 params.CSoundParams::CSoundParams();
-                params.m_x = racer->m_pos.x;
-                params.m_y = racer->m_pos.y;
-                params.m_z = racer->m_pos.z;
+                params.m_x = racer->Position().x;
+                params.m_y = racer->Position().y;
+                params.m_z = racer->Position().z;
                 params.m_looped = true;
                 params.m_volume = 0.0f;
                 params.m_sound = m_glassDebrisSound;
                 params.m_frequency = params.m_sound->m_data->m_sampleRate;
-                params.m_priority = 3;
+                params.m_group = 3;
                 CVoice *voice = g_soundMgr.m_player.Play(&params);
                 m_glassDebrisVoice = voice;
                 if (!voice)
@@ -2242,7 +2240,7 @@ void CTrackAudio::UpdateGlassDebris()
                 m_glassDebrisVoiceId = voice->m_id;
                 m_glassDebrisRacer = i;
             } else if (m_glassDebrisVoice && m_glassDebrisRacer == i) {
-                if (quiet) {
+                if (inAir) {
                     float level;
                     if (!m_glassDebrisPeaked) {
                         level = m_glassDebrisFadeIn + m_glassDebrisVolume;
@@ -2255,28 +2253,28 @@ void CTrackAudio::UpdateGlassDebris()
                         m_glassDebrisVolume = m_glassDebrisMaxVolume;
                     }
                 } else {
-                    m_glassDebrisVolume = level_0 = m_glassDebrisVolume - m_glassDebrisFadeOut;
+                    m_glassDebrisVolume = fadedLevel = m_glassDebrisVolume - m_glassDebrisFadeOut;
                     m_glassDebrisPeaked = false;
-                    if (0.0f > level_0) {
+                    if (0.0f > fadedLevel) {
                         StopGlassDebris();
                         continue;
                     }
                 }
                 params.CSoundParams::CSoundParams();
-                params.m_x = racer->m_pos.x;
-                params.m_y = racer->m_pos.y;
-                params.m_z = racer->m_pos.z;
+                params.m_x = racer->Position().x;
+                params.m_y = racer->Position().y;
+                params.m_z = racer->Position().z;
                 params.m_volume = m_glassDebrisVolume;
                 m_glassDebrisVoice->SetParams(&params);
             }
         }
-        if (!flagged) {
+        if (!crashingCount) {
             CSfxVoice *voice = (CSfxVoice *)m_glassDebrisVoice;
             if (voice) {
-                RwSoundStop(voice->sound, 0);
-                RwSoundSetCallback(voice->sound, 0);
+                RwSoundPlay(voice->sound, 0);
+                RwSoundSetWave(voice->sound, 0);
                 voice->active = false;
-                voice->level = 0.0f;
+                voice->startDelay = 0.0f;
                 voice->flags &= 1;
                 m_glassDebrisVoice = 0;
             }
@@ -2285,7 +2283,7 @@ void CTrackAudio::UpdateGlassDebris()
 }
 
 // FUNCTION: 0x001509f0
-// Starts a looped voice at `pos` (the sound's own sample rate as its frequency) unless disabled.
+// Starts a looped voice at `pos` (the sound's own sample rate as its frequency), but not in slow motion.
 void CTrackAudio::StartLoop(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                               CVoice **voiceOut, float *startTimeOut)
 {
@@ -2300,7 +2298,7 @@ void CTrackAudio::StartLoop(const CVec3f *pos, CSound *sound, float volume, CSou
         voiceParams->m_sound = sound;
         params->m_frequency = (float) sound->m_data->m_sampleRate;
         *startTimeOut = g_worldTime;
-        params->m_priority = 3;
+        params->m_group = 3;
         *voiceOut = g_soundMgr.m_player.Play(params);
     }
 }
@@ -2314,10 +2312,10 @@ void CSoundParams::UpdateFade(const CVec3f *pos, CVoice **slot, float start, flo
     m_volume = level;
     if (level <= 0.0f) {
         CSfxVoice *voice = (CSfxVoice *)*slot;
-        RwSoundStop(voice->sound, 0);
-        RwSoundSetCallback(voice->sound, 0);
+        RwSoundPlay(voice->sound, 0);
+        RwSoundSetWave(voice->sound, 0);
         voice->active = false;
-        voice->level = 0.0f;
+        voice->startDelay = 0.0f;
         voice->flags &= 1;
         *slot = 0;
         return;
@@ -2337,11 +2335,11 @@ void CTrackAudio::PlayKerbBounces()
     if (m_clockNotNormal)
         return;
     for (int racerIndex = 0; racerIndex < g_raceState.numLocal; racerIndex++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[racerIndex];
+        CRacer *racer = &g_raceState.racerPool[racerIndex];
         for (int wheel = 0; wheel < 4; wheel++) {
-            if (!racer->m_info->m_wheels[wheel].m_hitKerb)
+            if (!racer->progress.car->m_wheels[wheel].m_bump)
                 continue;
-            const CVec3f *wheelPos = &racer->m_info->m_wheels[wheel].m_pos;
+            const CVec4 *wheelPos = &racer->progress.car->m_wheels[wheel].m_pos;
             CSoundParams params;
             params.m_x = wheelPos->x;
             params.m_y = wheelPos->y;
@@ -2350,15 +2348,15 @@ void CTrackAudio::PlayKerbBounces()
             params.m_volume = 1.0f;
             params.m_sound = FindBankSound(m_bank, &kKerbBounceSound, 1);
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 5;
+            params.m_group = 5;
             g_soundMgr.m_player.Play(&params);
         }
     }
 }
 
 // FUNCTION: 0x00150d40
-// Single-player only: when the sound position is within 50 m of listener 0 (and, in replays, inside the
-// listener's cone; otherwise the camera does not show the end of the race), fades out the crash stream and sets the crash flags.
+// Starts the prepared recording of a crash (one player only) when the crash is within 50 m of the camera. In a crash event
+// the camera must also face it; otherwise it must not be the camera of the end of the race.
 // The callers go through the CallStartCrashStream wrapper.
 void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
 {
@@ -2372,22 +2370,22 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
         CgsID stateId = 0;              // 0 when there is no state (both halves in registers)
         if (state)
             stateId = state->m_id;
-        if (stateId == 0xBA38E7C8878337FFui64)      // "S_PCOUTRO___"
+        if (stateId == CAMSTATE_OUTRO)      // "S_PCOUTRO___"
             return;
     }
     CVec4 offset = Vec4Sub(*soundPos, m_listenerMatrix[0].row[3]);
     if (LengthOf(offset) < 50.0f) {
         m_crashStream->SetMixLevels(-1, krCrashStreamFront, krCrashStreamRear, krCrashStreamCentre, krCrashStreamSub);
         CStreamVoice *crashStream = m_crashStream;
-        if (crashStream->state != 6) {
+        if (crashStream->state != STREAMVOICE_PLAYING) {
             RwaStreamSetLooped(crashStream->handle, 0);
-            RwStreamSetState(crashStream->handle, 2);
-            crashStream->state = 6;
+            RwStreamSetState(crashStream->handle, RWSTREAM_PLAY);
+            crashStream->state = STREAMVOICE_PLAYING;
             crashStream->ApplyVolume();
         }
         crashStream->m_paused = 0;
         m_crashStream->m_streamGroup = 3;
-        m_crashStream->flags18D |= 0x10;
+        m_crashStream->flags18D |= VOICEF_NO_SLOWDOWN;
         m_holdCrashStream = false;
         m_crashStreamPlaying = true;
         m_crashStreamStarted = true;
@@ -2396,8 +2394,11 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
 }
 
 // FUNCTION: 0x00150e80 UpdateCrashStreams
-// Fades and (re)starts the two crash streams: keeps the replay/crash stream levels in step with the clock, restarts
-// the stream file when it stops. The state test near the end must read `state` once for 1 and again for 4 and 0.
+// Keeps the two crash streams (one player only). crash3.rws starts as soon as it is open. The recording of a crash has two
+// levels: one for normal speed and one for slow motion; in a crash event it dies away once the car is slower than 15 m/s. When
+// the crash is over it fades out in half a second. Then the next recording is chosen and opened: one of the 20 common
+// ones, every fifth time one of the track's own (not on a point-to-point track or one with an M as its name's fourth letter).
+// The state test near the end must read `state` once for OPENING and again for ENDED and CLOSED.
 void CTrackAudio::UpdateCrashStreams(bool active)
 {
     CONV_STACK_THIS();
@@ -2407,10 +2408,10 @@ void CTrackAudio::UpdateCrashStreams(bool active)
     if (m_crash3StreamPending) {
         CStreamVoice *s = m_crash3Stream;
         if (s) {
-            if (6 != s->state) {
+            if (STREAMVOICE_PLAYING != s->state) {
                 RwaStreamSetLooped(s->handle, true);
-                RwStreamSetState(s->handle, 2);
-                s->state = 6;
+                RwStreamSetState(s->handle, RWSTREAM_PLAY);
+                s->state = STREAMVOICE_PLAYING;
                 s->ApplyVolume();
             }
             s->m_paused = 0;
@@ -2424,9 +2425,10 @@ void CTrackAudio::UpdateCrashStreams(bool active)
     if (!m_crashStream) {
         return;
     }
+    // While somebody crashes: the level for normal speed or the one for slow motion.
     if (active) {
         if (!g_game.IsCrashMode()) {
-            if (g_clockState != 1) {
+            if (g_clockState != CLOCKSTATE_NORMAL) {
                 ((CChannelLevels *)m_crashStream)->m_level[0] = 0.0f;
                 // g_crashStreamScale starts as 0.7, but LoadTuningDefaults sets it to g_crashStreamScaleStart = 2.0.
                 ((CChannelLevels *)m_crashStream)->m_level[1] = m_crashStreamVolume * g_crashStreamScale;
@@ -2453,12 +2455,13 @@ void CTrackAudio::UpdateCrashStreams(bool active)
             ((CChannelLevels *)m_crashStream)->m_level[0] = m_crashModeStreamVolume * ClampF(m_crashStreamLevel, 0.0f, 1.0f);
             ((CChannelLevels *)m_crashStream)->m_level[1] = 0.0f;
         }
-    } else if (m_crashStream->state == 6) {
+    // Afterwards: fade out in half a second.
+    } else if (m_crashStream->state == STREAMVOICE_PLAYING) {
         if (!m_crashStreamFading) {
             float now = g_worldTime;
             m_fadeOutStart = now;
             m_fadeOutEnd = now + 0.5f;
-            m_fadeOutChannel = g_clockState != 1;
+            m_fadeOutChannel = g_clockState != CLOCKSTATE_NORMAL;
             m_crashStreamFading = 1;
         } else if (g_worldTime > m_fadeOutEnd) {
             m_crashStream->Close();
@@ -2469,15 +2472,16 @@ void CTrackAudio::UpdateCrashStreams(bool active)
             ((CChannelLevels *)m_crashStream)->SetLevel(m_fadeOutChannel, left * (m_crashStreamVolume * g_crashStreamScale));
         }
     }
+    // Open the recording for the next crash, or choose it as soon as this one plays.
     CStreamVoice *s = m_crashStream;
     int state = s->state;
-    if (state == 1 || m_crashStream->state == 4 || m_crashStream->state == 0) {
+    if (state == STREAMVOICE_OPENING || m_crashStream->state == STREAMVOICE_ENDED || m_crashStream->state == STREAMVOICE_CLOSED) {
         if (!m_crashStreamOpen) {
-            if (state == 1 || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() == 0) {
+            if (state == STREAMVOICE_OPENING || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountOpening() == 0) {
                 m_crashStreamOpen = ((CFeStreamVoice *) s)->Open(m_crashStreamPath, 0, 4, 0);
             }
         }
-    } else if (state == 6) {
+    } else if (state == STREAMVOICE_PLAYING) {
         if (m_crashStreamOpen) {
             if (m_crashRestartCount++ % 5 == 0 && !g_raceState.pointToPoint && !g_raceState.trackNameHasM) {
                 char name[20];
@@ -2495,7 +2499,8 @@ void CTrackAudio::UpdateCrashStreams(bool active)
 }
 
 // FUNCTION: 0x001512c0
-// Starts the track's looped sound voice (volume 0.7, priority 2) the first time it is called, and marks it started.
+// Starts the looped heartbeat (volume 0.7, group 2), once per event: a local player's car has used a ramp (m_usedRamp).
+// PlayWorldCrash stops it. The voice is used before the test for 0, so without a free voice the game would crash here.
 void CTrackAudio::StartHeartbeat()
 {
     CONV_STACK_THIS();
@@ -2505,12 +2510,12 @@ void CTrackAudio::StartHeartbeat()
         params.m_sound = m_heartSound;
         params.m_volume = 0.7f;
         params.m_looped = true;
-        params.m_priority = 2;
+        params.m_group = 2;
         CVoice *loopVoice = g_soundMgr.m_player.Play(&params);
         m_heartbeatVoice = loopVoice;
         loopVoice->m_rwSound->m_priority = 0xFF;
         if (m_heartbeatVoice)
-            m_heartbeatVoice->flags37 |= 0x10;
+            m_heartbeatVoice->flags37 |= VOICEF_NO_SLOWDOWN;
     }
     m_heartbeatStarted = true;
 }
@@ -2550,13 +2555,13 @@ static inline float NormaliseFastInline(CVec4 &vec)
 }
 
 // FUNCTION: 0x00151490
-// Starts the car-alarm style one-shot at pos (when flag is set and any local racer's flag is set): volume is
-// interpolated between +0x89C and +0x8A0 by t, pitch is randomised. With one local racer the voice is kept
-// (+0x874, its id at +0x8AC); otherwise it is only started.
-void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
+// A car gets the kick of FireAirRamWithDirection (sound "AIRRAM"), only for a local player's car while one is crashing: the volume
+// goes from +0x89C to +0x8A0 with the strength of the kick (half in slow motion), the pitch is randomised. With one local
+// racer the voice is kept (+0x874, its id at +0x8AC), and none starts while there is one; otherwise it is only started.
+void CTrackAudio::PlayAirRam(const CVec3f *pos, float strength, bool isLocal)
 {
     CONV_STACK_THIS();
-    if (!flag)
+    if (!isLocal)
         return;
     CSoundParams params;
     params.m_x = pos->x;
@@ -2565,13 +2570,13 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
     CSound *sound = FindBankSound(m_bank, &kAirRamSound, 1);
     params.m_sound = sound;
     float volumeMin = m_airRamMinVolume;
-    params.m_volume = (m_airRamMaxVolume - volumeMin) * t + volumeMin;
-    bool anyRacerFlagged = false;
+    params.m_volume = (m_airRamMaxVolume - volumeMin) * strength + volumeMin;
+    bool anyCrashing = false;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        anyRacerFlagged = anyRacerFlagged || racer->m_crashing;
+        CRacer *racer = &g_raceState.racerPool[i];
+        anyCrashing = anyCrashing || racer->progress.crashing;
     }
-    if (!anyRacerFlagged)
+    if (!anyCrashing)
         return;
     if (m_clockNotNormal)
         params.m_volume = params.m_volume * 0.5f;
@@ -2584,14 +2589,14 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
     if (g_raceState.numLocal == 1) {
         if (m_airRamVoice)
             return;
-        params.m_priority = 3;
+        params.m_group = 3;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         m_airRamVoice = voice;
         m_loopStarted = true;
         if (voice)
             m_airRamVoiceId = voice->m_id;
     } else {
-        params.m_priority = 3;
+        params.m_group = 3;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         m_airRamVoice = voice;
         if (voice) {
@@ -2600,18 +2605,18 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
         }
     }
 }
-#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C (g_soundMgr+0x2E1C: until this time the engines are quieter, so that the explosion is heard)
 // Only for the linker, which drops the array: the compiler must see that this global's address is taken.
 __declspec(selectany) void *volatile g_linkEscapeEngineDuck[] = { &g_engineDuckTime };
 
 // FUNCTION: 0x001516c0
-// Plays a positional replay cue at pos if any local player's listener faces it: the louder variant
-// while a local player's HUD is hidden, on a second voice too when surround is off, then
-// forwards pos to the two track-audio cue starters.
+// An explosion at pos, if a local player's camera faces it: twice as loud while a local player is crashing (then the engines
+// are quieter for 0.75 s), and on a second voice too, at 0.5, when surround is off. Breaking glass (only while a local player is
+// crashing) and the sound of a hard hit against the world come with it.
 void CTrackAudio::PlayExplosion(const CVec4 *pos)
 {
     CONV_STACK_THIS();
-    bool hudHidden = false;
+    bool anyCrashing = false;
     bool listenerFacing = false;
     for (int player = 0; player < g_raceState.numLocal; player++)
         listenerFacing = listenerFacing || IsInListenerCone(player, pos, g_trackAudioConeCos);
@@ -2623,11 +2628,11 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     params.m_z = pos->z;
     params.m_pitch = 1.0f;
     for (int player = 0; player < g_raceState.numLocal; player++)
-        if (hudHidden || *((bool *)&g_hudHidden + player * 0x27E0))
-            hudHidden = true;
+        if (anyCrashing || *((bool *)&g_player1Crashing + player * 0x27E0))
+            anyCrashing = true;
     CSound *sound;
     float volume;
-    if (hudHidden) {
+    if (anyCrashing) {
         g_engineDuckTime = g_worldTime + 0.75f;
         sound = FindBankSound(m_bank, &kLoudExplosionSound, 1);
         volume = 1.0f;
@@ -2640,17 +2645,17 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     params.m_sound = sound;
     params.m_minDistance = kHundred;
     params.m_frequency = (float)sound->m_data->m_sampleRate;
-    params.m_priority = 2;
+    params.m_group = 2;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
-        voice->flags37 |= 0x10;
+        voice->flags37 |= VOICEF_NO_SLOWDOWN;
         voice->SetParams(&params);
     }
     if (!g_soundMgr.m_surround) {
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             params.m_volume = 0.5f;
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
             voice->SetParams(&params);
         }
     }
@@ -2673,29 +2678,30 @@ __declspec(noinline) bool CTrackAudio::IsInListenerCone(int idx, const CVec4 *po
 }
 
 extern unsigned int g_hornOdds;                       // 0x003EC404
-extern float g_hornLoopVolume;             // 0x003EC408 (volume of the alarm loop)
+extern float g_hornLoopVolume;             // 0x003EC408 (volume of the stuck horn)
 
 // FUNCTION: 0x00151990
-// Keeps the car-alarm loop voice (+0x868) running: while a local racer's car is flagged, it
-// randomly (one pick in g_hornOdds, additive generator) starts the loop, then follows that
-// car's position and velocity and fades the voice; stops it when no local racer is flagged.
+// The horn that sticks after a crash (voice +0x868): when a local player crashes, one crash in g_hornOdds starts it, at a
+// constant volume. It moves with the car and stops when no local player is crashing any more. A crash that got none sets
+// m_hornSkipped, and Update clears that only after a crash in which the horn, the steam, the fire or the air ram has sounded:
+// until then the following crashes get no horn either.
 void CTrackAudio::UpdateHornLoop()
 {
     if (m_hornSkipped)
         return;
-    int flaggedCount = 0;
+    int crashingCount = 0;
     for (int racerIndex = 0; racerIndex < g_raceState.numLocal; racerIndex++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[racerIndex];
-        const CVec3f *racerPos = &racer->m_pos;
+        CRacer *racer = &g_raceState.racerPool[racerIndex];
+        const CVec4 *racerPos = &racer->Position();
         CVec3f pos;
         pos.x = racerPos->x;
         pos.y = racerPos->y;
         pos.z = racerPos->z;
-        bool flagged = racer->m_crashing;
-        if (flagged)
-            flaggedCount++;
+        bool crashing = racer->progress.crashing;
+        if (crashing)
+            crashingCount++;
         if (!m_hornVoice) {
-            if (flagged) {
+            if (crashing) {
                 m_randA = (m_randA << 16) + (m_randA >> 16);
                 m_randA += m_randB;
                 m_randB += m_randA;
@@ -2709,39 +2715,40 @@ void CTrackAudio::UpdateHornLoop()
                     m_hornSkipped = true;
                 }
             }
-        } else if (flagged && m_hornRacer == racerIndex) {
+        } else if (crashing && m_hornRacer == racerIndex) {
             CVec4 vel;
-            vel = racer->m_info->m_vel;
+            vel = racer->progress.car->Velocity();
             LOOP_PARAMS(m_hornParams)->m_vx = vel.x;
             LOOP_PARAMS(m_hornParams)->m_vy = vel.y;
             LOOP_PARAMS(m_hornParams)->m_vz = vel.z;
             (LOOP_PARAMS(m_hornParams))->UpdateFade(&pos, &m_hornVoice, g_worldTime, 1.0f, g_hornLoopVolume);
         }
     }
-    if (!flaggedCount)
+    if (!crashingCount)
         ReleaseVoice(SFX_VOICE(m_hornVoice));
 }
 
 int g_forceRadiatorSteam = 0;                             // 0x004A1DD0
-extern float g_radiatorSteamVolume;             // 0x003EC40C (volume of the alarm loop; defined at the end of the file)
+extern float g_radiatorSteamVolume;             // 0x003EC40C (volume of the steam)
 
 // FUNCTION: 0x00151b70
-// Like UpdateFireLoop for the second loop voice (+0x860): starts it for the first local racer whose
-// car state asks for it (or while an ambient flag is set), moves and fades it, and stops it when the
-// last racer of the loop does not want it. The place of `active = 0` among the position reads must stay.
+// The hiss of steam from a crashing local player's car (voice +0x860): while one of the car's first four damage points is
+// steaming (or g_forceRadiatorSteam is set) the loop plays and moves with the car. Only the last racer decides whether it stops:
+// with two players on the screen the first one's loop starts and stops in every frame unless the second one's car steams too.
+// Probably a mistake of the game; the fire below has it too. The place of `active = 0` among the position reads must stay.
 void CTrackAudio::UpdateRadiatorSteam()
 {
     int active;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        const CVec3f &p = racer->m_pos;
+        CRacer *racer = &g_raceState.racerPool[i];
+        const CVec4 &p = racer->Position();
         CVec3f pos;
         pos.x = p.x;
         pos.y = p.y;
         active = 0;
         pos.z = p.z;
-        if (racer->m_info &&
-            (((racer->m_info->m_car->m_pointMask & 0x0F) && racer->m_crashing) || g_forceRadiatorSteam)) {
+        if (racer->progress.car &&
+            (((racer->progress.car->m_damage->pointMask & 0x0F) && racer->progress.crashing) || g_forceRadiatorSteam)) {
             active = 1;
             if (!m_radiatorSteamVoice) {
                 float startTime;
@@ -2752,7 +2759,7 @@ void CTrackAudio::UpdateRadiatorSteam()
                 m_loopStarted = active;
             } else if (m_radiatorSteamRacer == i) {
                 CVec4 vel;
-                vel = racer->m_info->m_vel;
+                vel = racer->progress.car->Velocity();
                 LOOP_PARAMS(m_steamParams)->m_vx = vel.x;
                 LOOP_PARAMS(m_steamParams)->m_vy = vel.y;
                 LOOP_PARAMS(m_steamParams)->m_vz = vel.z;
@@ -2765,33 +2772,33 @@ void CTrackAudio::UpdateRadiatorSteam()
             // Must be read again through a reference: the voice then gets a register of its own.
             CSfxVoice *&slot = SFX_VOICE(m_radiatorSteamVoice);
             CSfxVoice *v = slot;
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags &= 1;
             SFX_VOICE(m_radiatorSteamVoice) = 0;
         }
     }
 }
 
-extern float g_carFireVolume;             // 0x003EC410 (volume of the track loops; defined at the end of the file)
+extern float g_carFireVolume;             // 0x003EC410 (volume of the fire)
 
 // FUNCTION: 0x00151d30
-// Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves it with
-// the car and fades it, and stops it when the last racer of the loop does not want it (`active` is cleared per racer).
+// The same for the fire of a crashing local player's car (voice +0x878), when one of the other four damage points burns. It
+// stops when the last racer of the loop does not want it (`active` is cleared per racer).
 void CTrackAudio::UpdateFireLoop()
 {
     int active;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        const CVec3f &p = racer->m_pos;
+        CRacer *racer = &g_raceState.racerPool[i];
+        const CVec4 &p = racer->Position();
         CVec3f pos;
         pos.x = p.x;
         active = 0;
         pos.y = p.y;
         pos.z = p.z;
-        if ((racer->m_info->m_car->m_pointMask & 0xF0) && racer->m_crashing) {
+        if ((racer->progress.car->m_damage->pointMask & 0xF0) && racer->progress.crashing) {
             active = 1;
             if (!m_carFireVoice) {
                 float startTime;
@@ -2801,7 +2808,7 @@ void CTrackAudio::UpdateFireLoop()
                 m_loopStarted = active;
             } else if (m_carFireRacer == i) {
                 CVec4 vel;
-                vel = racer->m_info->m_vel;
+                vel = racer->progress.car->Velocity();
                 LOOP_PARAMS(m_fireParams)->m_vx = vel.x;
                 LOOP_PARAMS(m_fireParams)->m_vy = vel.y;
                 LOOP_PARAMS(m_fireParams)->m_vz = vel.z;
@@ -2814,10 +2821,10 @@ void CTrackAudio::UpdateFireLoop()
             // Must be read again through a reference: the voice then gets a register of its own.
             CSfxVoice *&slot = SFX_VOICE(m_carFireVoice);
             CSfxVoice *voice = slot;
-            RwSoundStop(voice->sound, 0);
-            RwSoundSetCallback(voice->sound, 0);
+            RwSoundPlay(voice->sound, 0);
+            RwSoundSetWave(voice->sound, 0);
             voice->active = false;
-            voice->level = 0.0f;
+            voice->startDelay = 0.0f;
             voice->flags &= 1;
             SFX_VOICE(m_carFireVoice) = 0;
         }

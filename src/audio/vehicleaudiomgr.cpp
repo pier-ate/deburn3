@@ -31,12 +31,14 @@
 #include "cg1/audioengine.h"
 #include "core/loadqueue.h"
 #include "core/valuedb.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
 #include "core/conv.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
+#include "physics/vehiclestats.h"
+#include "vehicle/poolcar.h"
 
 // The file's own constants, in the game's order.
 const float krSoundOptionScale = 0.889f;
@@ -58,23 +60,23 @@ int g_aiCarSoundMonitorId = -1;                           // 0x003EC068 reset to
 // FUNCTION: 0x00134ed0
 // Has nothing to do with sounds: gives a traffic car that becomes a crashed car the mass and the
 // suspension of its model. The first two wheels are the front ones.
-void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params)
+void SetTrafficMassAndSuspension(CPoolCar *car, const CVehicleStats *params)
 {
-    car->m_model = params->m_model;
-    car->m_front[3] = params->m_front[3];
-    car->m_front[2] = params->m_front[1];
-    car->m_front[1] = params->m_front[2];
-    car->m_front[0] = params->m_front[0];
-    car->m_rear[3] = params->m_rear[2];
-    car->m_rear[2] = params->m_rear[0];
-    car->m_rear[1] = params->m_rear[1];
-    car->m_rear[0] = params->m_rear[3];
+    car->m_mass = params->m_springs.mass;
+    car->m_travelFront = params->m_springs.frontSpringLength;
+    car->m_stiffnessFront = params->m_springs.frontSpringForce;
+    car->m_dampingFront = params->m_springs.frontSpringDamping;
+    car->m_attachHeightFront = params->m_springs.frontAttachHeight;
+    car->m_travelRear = params->m_springs.rearSpringLength;
+    car->m_stiffnessRear = params->m_springs.rearSpringForce;
+    car->m_dampingRear = params->m_springs.rearSpringDamping;
+    car->m_attachHeightRear = params->m_springs.rearAttachHeight;
 
     for (int i = 0; i < car->m_numWheels; i++) {
         if (i < 2)
-            car->m_wheels[i].m_param = car->m_front[0];
+            car->m_wheels[i].m_restHeight = car->m_attachHeightFront;
         else
-            car->m_wheels[i].m_param = car->m_rear[0];
+            car->m_wheels[i].m_restHeight = car->m_attachHeightRear;
     }
 }
 
@@ -89,17 +91,17 @@ __declspec(noinline) inline CVehicleAudioSet::CVehicleAudioSet()
 {
 }
 
-extern float g_sfxVolumeStep;           // 0x003EC064 (0.01: a .data float owned elsewhere)
+extern float g_sfxVolumeStep;           // 0x003EC064 (0.01, defined above)
 
-// CLock::TryAcquire (0x18BB0) as the game inlines it in this file.
-static __forceinline int TryAcquireInline(CLock &lock, int id)
+// CMemoryBlock::TryAcquire (0x18BB0) as the game inlines it in this file.
+static __forceinline int TryAcquireInline(CMemoryBlock &block, int id)
 {
-    if (lock.owner >= 0 && lock.owner != id)
+    if (block.mode >= 0 && block.mode != id)
         return 0;
-    if (lock.busy != 0)
+    if (block.busy != 0)
         return 0;
-    lock.busy = -1;
-    return lock.value;
+    block.busy = -1;
+    return block.address;
 }
 
 // CListenerSet::SetCount (0x1CA1E0), inlined here.
@@ -127,7 +129,7 @@ void CSoundMgr::Init()
     config.m_numStreamVoices = 2;
     config.m_streamPieces = 4;
     IN_OBJECT(*this, 0x6910, CEngineDsp *).Init(m_effects);     // g_engineDsp
-    config.m_soundObject = g_soundEngineTable2;
+    config.m_soundObject = g_soundFilterOutputs;
     config.m_mode = 2;
     config.m_surround = m_surround;
     config.m_mix10 = 0x13;
@@ -193,7 +195,7 @@ extern const float g_sfxScaleBc;
 #pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_identVolumeScale@@3MA")
 
 // FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z
-// Applies the player's sound options: the volumes, the DJ on or off (without him the song repeats) and the songs' flags.
+// Applies the player's sound options: the volumes, the DJ on or off (without him the songs follow each other) and the songs' flags.
 // Must stay: g_sfxScaleBc, a second, const name of g_identVolumeScale, and the volatile stores.
 void CSoundMgr::ApplyOptions(const CGameOptions *options)
 {
@@ -202,13 +204,13 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         char  pad00[0x62D8];
         float volume;                   // +0x62D8 (g_musicPlayerVolume)
         char  pad62DC[8];
-        float volume2;                  // +0x62E4 (g_sfxVolume2)
+        float volume2;                  // +0x62E4 (g_musicStreamVolume)
         char  pad62E8[0x63A4 - 0x62E8];
-        unsigned int streamFlags;       // +0x63A4 CMusicStream::m_flags, 8 = the song repeats
+        unsigned int streamFlags;       // +0x63A4 CMusicStream::m_flags, 8 = MUSICF_GO_ON
         char  pad63A8[0x6810 - 0x63A8];
         bool  useStream;                // +0x6810 CMusicPlayer::m_useStream
         char  pad6811[0x683C - 0x6811];
-        unsigned char songFlags;        // +0x683C CMusicPlayer::m_songFlags, 2 = the song repeats
+        unsigned char songFlags;        // +0x683C CMusicPlayer::m_songFlags, 2 = SONGF_GO_ON
         char  pad683D[0x68F8 - 0x683D];
         float levelA;                   // +0x68F8 of the DJ (g_djLineVolume)
         char  pad68FC[4];

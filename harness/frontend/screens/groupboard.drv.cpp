@@ -17,9 +17,8 @@
 #include "frontend/fetext.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
-extern char g_feBoardBars[16];
-// SFeCell, SFeStyle, SFeStep:frontend/online/boardinput.h (esc491)
-SFeCell g_feBoardTracks[14];
+// SFeBoardTrack, SFeStyle, SFeBoardCell:frontend/online/boardinput.h (esc491)
+SFeBoardTrack g_feBoardTracks[14];
 extern CFeTextRecord g_feBoardRecordTemplate;
 extern CFeTextRecord g_feBoardRecords[9][5]; // q33x: boardinput.cpp's
 extern char g_feBoardWorkText[];
@@ -33,13 +32,13 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob(); }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob2(); g_ssSink[12] = 2; }
 // BoardApply's data and callees.
-struct CTexture;
+class CGtTexture;
 SOnlineBoardRow g_onlineBoard[8];
 UTF16 g_feBoardTexts[9][5][35];
-int g_strikePipLayers[17];
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
 UTF16 g_minusSign = '-';
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_strikePipTexture
-void *volatile g_p30Escape2[] = { g_feBoardTexts, &g_feFade.m_caption,&g_feFade.m_selected };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_skullTexture
+void *volatile g_p30Escape2[] = { g_feBoardTexts, &g_frontEndShared.m_caption,&g_frontEndShared.m_selected };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 // w49q: the real 0x1B2C60 body, plain (not COMDAT): LTCG then knows it writes only EAX/ECX/EDX and memory through dst,
 // as the game's callers do (0x8BFF0 keeps the template colour in XMM0 across it).
@@ -95,10 +94,10 @@ void FormatTime(UTF16 *out, float seconds)
     g_ssClob();
     out[0] = 0;
 }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = (int)m_panel; g_ssClob(); }
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first, the aligned local comes after the call: its address in EAX at entry swaps the registers of a and b
@@ -160,16 +159,15 @@ int            g_buttonTextIds[10];
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 // g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
-extern char g_feBoardBars[];
-// SFeStep: frontend/online/boardinput.h (esc491)
+// SFeBoardCell: frontend/online/boardinput.h (esc491)
 extern char g_feBoardWorkText[];
 char g_gapB[64] = { 1 };
 char g_gapA[64] = { 1 };
-extern SFeStep g_feBoardCells[][5];
+extern SFeBoardCell g_feBoardCells[][5];
 extern CFeTextRecord g_feBoardRecordTemplate;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
-void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_feFade.m_caption, &g_raceState,
-                                (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
+void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_frontEndShared.m_caption, &g_raceState,
+                                (void *)DrawFeCellFitA, (void *)FeGetCellTextSizeA };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void *volatile g_crtEsc[8];
@@ -226,10 +224,10 @@ void CB3BackgroundComponent::LayPattern()
     m_fade += m_fadeTime;
     m_fadeTime = 2.0f;
 }
-void MarkPlayersPending2() { g_ssClob(); }
+void SendLeaveNow() { g_ssClob(); }
 // 0x2B100 / 0x2B220 (no arguments, call out), 0xCD190 (this=EAX, text=EDX).
-void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
-void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
+void SendLeaveCountdown() { g_ssClob(); g_ssSink[24] = 1; }
+void SendLeaveCancelled() { g_ssClob(); g_ssSink[24] = 4; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
 void CB3MessageBoxComponent::SetText(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
@@ -263,17 +261,17 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *volatile pos, const CVe
 }
 
 // 0x8AC70: this=EAX, player on the stack, ret 4; calls out.
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);
 extern CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
-void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
-                              g_feBoardGridBytes, g_feBoardBars, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
+void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_frontEndShared.m_strings.m_next,
+                              g_feBoardGridBytes, g_feBoardBars, g_pads, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardShow2();
+    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardLeave();
     g_ssSink[12] = n;
 }
 __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
@@ -292,21 +290,21 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     SS_ALIGNED_FRAME();
     AlignedCallerA(&g_screen, n);
     AlignedCallerB(&g_screen, n);
-    CScreenItemI14 *item = &g_screen;
-    item->AddRow(n);
-    item->ReplaceRow((int)row);
-    s->StoreRow((int)row);
+    CResultBoardBase *item = &g_screen;
+    item->AddRow((const SOnlineBoardRow *)n);
+    item->ReplaceRow(row);
+    s->StoreRow(row);
     s->Open(n);
-    s->PollPrompts();
-    s->PollPromptsReady();
+    s->PollQuitPrompt();
+    s->PollLeaveEarlyPrompt();
     s->PollCountdown();
     s->UpdateAutoLeave();
     InitBoardLayout();
     BoardRowText();
-    UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
-    s->ResetDetail((const COnlinePlayerInput *)row);
+    UpdateOnlineScreen(s, &g_pads[g_padOfPlayer1]);
+    s->UpdateWaitOthers((const CPad *)row);
     FormatTextNumber(dst, n, v);
-    if (!AllPlayersReady())
+    if (!NobodyRacing())
         g_ssSink[10] = 1;
 }
 // 0x8A340: no direct callers (called through a pointer): address taken, args from globals.

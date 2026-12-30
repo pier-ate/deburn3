@@ -17,8 +17,8 @@ static volatile int g_jnSink[16];
 static volatile float g_jnF, g_jnF2;
 static void *volatile g_jnEsc[4];
 
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -42,7 +42,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_jnF = height;
@@ -78,7 +78,7 @@ extern CVec2 g_gameBrowserPanelPivot;
 extern float g_fe_56F024;
 CFeTextBoxParams g_feTextBoxParams;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F024
-void *volatile g_jnEscape[] = { &g_gameBrowserPanelPivot, &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
+void *volatile g_jnEscape[] = { &g_gameBrowserPanelPivot, &g_graphicsManager.m_font, &g_feTextBoxParams, &g_frontEndShared.m_spritePool.m_rootNode };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_jnSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 // k1o: SetupPanelEx needs one caller with a CVec2 of its own (as most of the game's callers have), or its `this`

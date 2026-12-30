@@ -1,4 +1,4 @@
-// The playing time that follows from a sound's format (CSoundFormatHolder).
+// The length of a sound in samples, from its size and format (CSoundFormatHolder).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"
@@ -24,7 +24,7 @@
 #include "core/maths.h"
 #include "rw/rwcore.h"
 #include "cg1/spheretree.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
@@ -38,7 +38,8 @@ const float krSideLevel = 0.125f;
 inline float UnplacedConstants587(float r) { return r * krHalfPower + r * krSilence + r * krSideLevel; }
 
 // FUNCTION: 0x001ce000
-int CSoundFormatHolder::FormatTime()
+// The number of samples of the recording, from its size in bytes; those of all channels together.
+int CSoundFormatHolder::NumSamples()
 {
     CSoundFormat f = m_src->m_format;
     return (int)((float)f.m_size * (8.0f / f.m_bits));

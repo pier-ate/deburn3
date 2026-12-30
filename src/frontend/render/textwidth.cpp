@@ -31,40 +31,41 @@
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000f67b0
-// The width of `text`, 0 if no letter of it can be seen. Flags: 0x20 italic (closer letters), 0x40 count the
-// full advance of the first and last letter instead of only what is drawn. `first`, the sums into `sum`, the
+// The width of `text`, 0 if no letter of it can be seen. Flags: FETEXT_NARROW (0x20) = the letters stand closer,
+// FETEXT_KEEP_OFFSET (0x40) = count the full advance of the first and last letter instead of only what is drawn. `first`, the sums into `sum`, the
 // return inside the last `if` and `visible = visible || ..` must stay as they are.
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CFont *font = g_graphicsManager.m_font;
     float kern = 0.0f;
-    if (flags & 0x20)
+    if (flags & FETEXT_NARROW)
         kern = font->Find(' ')->advance * -0.2f;
-    const CFontGlyph *g = font->Find(*text);
-    bool first = g->uv.x >= 0.0f;
+    const CFontGlyph *glyph = font->Find(*text);
+    bool first = glyph->uv.x >= 0.0f;
     bool visible = first;
     float sum = 0.0f;
-    if (!(flags & 0x40))
-        sum = 0.0f - g->offset.x;
+    if (!(flags & FETEXT_KEEP_OFFSET))
+        sum = 0.0f - glyph->offset.x;
     text++;
     while (*text) {
-        sum = g->advance + sum + kern;
-        g = font->Find(*text);
-        visible = visible || g->uv.x >= 0.0f;
+        sum = glyph->advance + sum + kern;
+        glyph = font->Find(*text);
+        visible = visible || glyph->uv.x >= 0.0f;
         text++;
     }
     if (visible) {
-        if (!(flags & 0x40))
-            sum = g->offset.x + g->uvSize.x + sum;
+        if (!(flags & FETEXT_KEEP_OFFSET))
+            sum = glyph->offset.x + glyph->uvSize.x + sum;
         else
-            sum = g->advance + sum;
+            sum = glyph->advance + sum;
         return CVec2(font->texSize).x * sum;
     }
     return 0.0f;
 }
 #include "core/vec2init.h"
 
-// The offsets of the glow's eight passes, read in textsprites.cpp. It must stand here, right behind the headers' vectors.
+// The offsets of the glow's eight passes, read in textsprites.cpp: a ring, but the last is the sixth again where (-0.8, -0.8) is
+// missing, in the original too. It must stand here, right behind the headers' vectors.
 extern CVec2 g_feGlowOffsets[8];
 CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
     CVec2(0.0f, -1.0f), CVec2(0.8f, -0.8f), CVec2(1.0f, 0.0f), CVec2(0.8f, 0.8f),
@@ -72,13 +73,15 @@ CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
 };
 
 // The file's own constants, in the game's order.
-const float krTextGlowAlpha    = 0.3f;                                  // the same seven numbers as in textsprites.cpp: only the kerning is read here
-const float krTextShadowOffset = 1.2f;
-const float krTextGlowOffset   = 2.5f;
-const float krTextShadowAlpha  = 0.75f;
-const float krItalicKerning    = -0.2f;                                 // the italic text's letters stand closer
-const float krTextGlowStep     = 0.2f;
-const float krTextGlowScale    = 0.06f;
+// The numbers with which textsprites.cpp draws a text (FETEXT_); it has them as plain numbers. Here only the kerning is used, as a plain
+// number too.
+const float krItalicLean        = 0.3f;                                 // how far italic letters lean, as a share of their height
+const float krTextOutlineOffset = 1.2f;                                 // how far the outline stands off, in pixels
+const float krTextShadowOffset  = 2.5f;                                 // the same for the shadow
+const float krTextShadowAlpha   = 0.75f;
+const float krNarrowKerning     = -0.2f;                                // FETEXT_NARROW: added after each letter, as a share of a space's advance
+const float krTextGlowStrength  = 0.2f;
+const float krTextGlowScale     = 0.06f;                                // how far the glow's copies stand off, as a share of the text's height
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants332(float r) { return r * krTextGlowAlpha + r * krTextShadowOffset + r * krTextGlowOffset + r * krTextShadowAlpha + r * krItalicKerning + r * krTextGlowStep + r * krTextGlowScale; }
+inline float UnplacedConstants332(float r) { return r * krItalicLean + r * krTextOutlineOffset + r * krTextShadowOffset + r * krTextShadowAlpha + r * krNarrowKerning + r * krTextGlowStrength + r * krTextGlowScale; }

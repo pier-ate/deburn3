@@ -1,4 +1,4 @@
-// Streamed audio (music): WMA files read from the DVD device into a 256 KB ring, decoded by the
+// Streamed audio (songs, the DJ, the sound of films): WMA files read from the DVD device into a 256 KB ring, decoded by the
 // XDK's in-memory WMA decoder and played on a DirectSound stream. Code: src/cg1/audio/audiostream.cpp.
 // A pool of two CAudioStream objects lives in the audio engine (callers 0x1CA411...).
 #ifndef CG1_AUDIOSTREAM_H
@@ -40,14 +40,13 @@ enum EStreamState
 // CAudioStream::m_flags.
 enum
 {
-    STREAMF_FLUSHED  = 0x01,
-    STREAMF_PAUSE    = 0x02,
-    STREAMF_STOPPED  = 0x08,
-    STREAMF_HELD     = 0x10,
+    STREAMF_FLUSHED  = 0x01,    // the packets of the DirectSound stream have been thrown away, and it may not have finished with them
+    STREAMF_RESUME    = 0x02,    // play on when that flush is over (Resume sets it for a stopped song, Update does it)
+    STREAMF_STOPPED  = 0x08,    // stop as soon as the song is ready to play; never set, as Stop looks for a loading song too late
+    STREAMF_HELD     = 0x10,    // paused by the music player: SetPaused does nothing until Resume
 };
 
-// Bank file header (+0x08 offset of the format block, +0x10 table offset, +0x14 table size,
-// +0x18 entry size, +0x20 data offset) and the per-song entries (+8 offset, +0xC length).
+// The beginning of a bank file.
 struct SStreamBankHeader
 {
     int m_pad00, m_pad04;
@@ -59,6 +58,7 @@ struct SStreamBankHeader
     int m_pad1C;
     int m_dataOffset;       // +0x20
 };
+// The part of a bank's head that says how many songs it has and how large their entries are.
 struct SStreamFormat
 {
     int  m_pad00;
@@ -68,6 +68,7 @@ struct SStreamFormat
     char m_pad1c[4];
     unsigned m_sectorSize;  // +0x20
 };
+// Where one song lies in the bank, in bytes from the start of the bank's data.
 struct SStreamEntry
 {
     int m_pad00, m_pad04;
@@ -84,6 +85,8 @@ struct SStreamGroupVolume
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
 #define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC
 
+// A song played straight from the disc: the file is read into a ring and decoded into packets, which the sound chip plays. One
+// song at a time; it stays allocated while its user needs it: the music player (song, DJ), a film of the menus or the car award.
 class CAudioStream                  // one stream, 0x26C bytes
 {
 public:
@@ -94,7 +97,7 @@ public:
     void SetPaused(bool pause);                     // 0x1CE980 (this=ESI, ret 4)
     void Resume();                                  // 0x1CE9F0 (this=ESI)
     void Stop();                                    // 0x1CEA80 (this=ESI)
-    int  CountQueuedPackets();                      // 0x1CEAD0 (this=ECX)
+    int  CountFreePackets();                      // 0x1CEAD0 (this=ECX): the number of free packets
     int  Update();                                  // 0x1CEB10 (this=EAX)
     void CreateDecoder();                           // 0x1CECE0 (this=ESI)
     void Release();                                 // 0x1CED10 (this=ESI)
@@ -115,7 +118,7 @@ public:
     int                 m_available;        // +0x010
     BYTE               *m_ring;             // +0x014
     BYTE               *m_wrap;             // +0x018 contiguous copy of a wrapping request
-    DWORD               m_1C;               // +0x01C 0x800
+    DWORD               m_wrapSize;         // +0x01C 0x800, probably the size of the buffer behind the ring; no reader found
     int                 m_packetsDone;      // +0x020
     int                 m_state;            // +0x024 EStreamState
     DWORD               m_flags;            // +0x028
@@ -131,13 +134,13 @@ public:
     char                m_path[0x100];      // +0x11C
     float               m_volume;           // +0x21C
     DWORD               m_decoded;          // +0x220
-    DWORD               m_224;              // +0x224 0x800
+    DWORD               m_headerSize;       // +0x224 0x800; written, never read
     int                 m_packetsSize;              // +0x228
     int                 m_dataStart;        // +0x22C
-    int                 m_dataEnd;          // +0x230
-    int                 m_playPos;          // +0x234
-    int                 m_rate;             // +0x238
-    DWORD               m_duration;              // +0x23C
+    int                 m_playStart;          // +0x230 where in the file Play was asked to begin; nothing reads it
+    int                 m_bytesRead;          // +0x234 how many bytes of the song have been read (not played)
+    int                 m_packetTime;             // +0x238 no rate: milliseconds that one packet lasts
+    DWORD               m_duration;              // +0x23C milliseconds
     CFileDevice        *m_device;           // +0x240
     CFile              *m_file;             // +0x244
     LPDIRECTSOUNDSTREAM m_stream;           // +0x248
@@ -152,7 +155,7 @@ public:
 };
 typedef char CheckSize_CAudioStream[sizeof(CAudioStream) == 0x26C ? 1 : -1];
 
-// The two streams.
+// The two streams there are; whoever wants to play something takes one and gives it back.
 class CAudioStreamPool
 {
 public:
@@ -168,7 +171,7 @@ public:
     int          m_count;                           // +0x4D8
 };
 
-void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status);     // 0x1CE260
+void CALLBACK StreamPacketDone(LPVOID context, LPVOID packetContext, DWORD status);     // 0x1CE260
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data); // 0x1CE290
 
 #endif

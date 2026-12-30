@@ -1,58 +1,64 @@
-// EA online SDK: LobbySession (0x21AFE0-0x21B830).
-// A session is the lobby client's state machine record: a small state stack plus the pending request.
+// EA online SDK: LobbySession (0x21AE50-0x21B830): the steps of connecting to the lobby server and signing in.
+// The state on top of a small stack is the step the session is in (LOBBYSESSION_..). The caller does a step with
+// LobbySessionSend.
 #ifndef EAONLINE_LOBBYSESSION_H
 #define EAONLINE_LOBBYSESSION_H
+
+#include "eaonline/sharedvalues.h"      // LOBBYSESSION_, the states
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 struct LobbySessionT;
-// completion callback of a pending request: (session, request state, result 2 = ok / 3 = failed, user)
+struct LobbyApiEventT;      // lobbyapi.h
+
+// how a step is going (LobbySessionT::iStatus, LobbySessionGetResult, the callback)
+enum
+{
+    LOBBYSTEP_WAITS = 0,            // for LobbySessionSend
+    LOBBYSTEP_RUNNING = 1,
+    LOBBYSTEP_FAILED = 2,
+    LOBBYSTEP_DONE = 3              // the session is in another state now; never in iStatus
+};
+
+// called when a step has ended: (session, the step, LOBBYSTEP_DONE or LOBBYSTEP_FAILED, user)
 typedef void (*LobbySessionCbT)(struct LobbySessionT *pSession, int iState, int iResult, void *pUser);
 
 typedef struct LobbySessionT
 {
     void *pApi;                 // +0x00 LobbyApi object (the EA lobby connection)
     int iUnk04;                 // +0x04
-    int iUnk08;                 // +0x08 second argument of LobbySessionCreate: the message table (LobbySessionMessages 0x36F228); never read
+    int iMessages;              // +0x08 second argument of LobbySessionCreate: the message table (LobbySessionMessages 0x36F228); never read
     char aUnk0C[0x10];          // +0x0C
-    int aState[16];             // +0x1C state stack; aState[iDepth] is the current state (index 0 = idle)
+    int aState[16];             // +0x1C state stack; aState[iDepth] is the current state (index 0 = nothing)
     int iDepth;                 // +0x5C top of aState (0..15)
-    int iStatus;                // +0x60 1 = running, 2 = ok, 3 = failed
-    int iUnk64;                 // +0x64 -1 = request finished
-    int hReq68;                 // +0x68 LobbyApi request handle
-    int hReq6C;                 // +0x6C LobbyApi request handle
-    int hReq70;                 // +0x70 LobbyApi request handle (0x21B2A0's send)
-    int iPending;               // +0x74 state the callback waits for (-1 none)
+    int iStatus;                // +0x60 how the current step is going, LOBBYSTEP_..
+    int iError;                 // +0x64 why it failed: -1 = the server refused, 0 = disconnected
+    int iMsgHandler;            // +0x68 the id of the handler LobbySessionOnMsg
+    int iPollHandler;           // +0x6C the id of the handler LobbySessionPoll
+    int iRequest;               // +0x70 id of the last request ('auth' or 'pers')
+    int iPending;               // +0x74 state whose end the callback is to hear of (-1 none)
     LobbySessionCbT pCallback;  // +0x78
     void *pUser;                // +0x7C
-    char aUnk80[0x20C - 0x80];  // +0x80
-    char aGtag[0x294 - 0x20C];  // +0x20C gamer tag sent as GTAG
-    int iInfo294;               // +0x294
-    int iInfo298;               // +0x298
-    char aName[0x200];          // +0x29C
-    char aUnk49C[0x6D4 - 0x49C];
-    char aRequest[0x200];       // +0x6D4 request record buffer (TagField record)
-    char aUnk8D4[0x8F5 - 0x8D4];
-    char cFlag8F5;              // +0x8F5 1 = authenticate on connect
+    char aPersonas[0x20C - 0x80];  // +0x80 the account's personas (LobbyPersonaListT)
+    char aGtag[0x294 - 0x20C];  // +0x20C gamer tag sent as GTAG when cAutoSignIn is 1; nothing here sets it
+    int iInfo294;               // +0x294 always 0
+    int iLastError;             // +0x298 the last message's 4cc error, 0 = none
+    char aLastRecord[0x200];    // +0x29C the last message's record
+    char aAccount[0x6D4 - 0x49C]; // +0x49C the account's name
+    char aRequest[0x200];       // +0x6D4 the 'auth' request; later steps add to it and send it again
+    char aCdev[0x8F5 - 0x8D4]; // +0x8D4 the text sent as CDEV: a hash that the server's CPAT asked for
+    char cAutoSignIn;              // +0x8F5 1 = sign in as soon as connected; nothing here sets it
     char aUnk8F6[0x8F8 - 0x8F6];
 } LobbySessionT;
-
-typedef struct LobbySessionMsgT
-{
-    char aUnk00[8];
-    int iType;                  // +0x08 4cc ('conn', 'disc')
-    int iCode;                  // +0x0C 4cc / result code
-    const char *pText;          // +0x10 optional text
-} LobbySessionMsgT;
 
 typedef struct LobbySessionInfoT
 {
     int aUnk00[2];
     int iInfo294;               // +0x08
-    int iInfo298;               // +0x0C
-    char *pName;                // +0x10 -> LobbySessionT::aName
+    int iLastError;             // +0x0C the last error
+    char *pLastRecord;          // +0x10 the last message's record (LobbySessionT::aLastRecord)
 } LobbySessionInfoT;
 
 void LobbySessionDestroy(LobbySessionT *pSession);                                  // 0x21B0A0
@@ -61,7 +67,7 @@ int  LobbySessionGetState(LobbySessionT *pSession);                             
 void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo);        // 0x21B100
 void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession);                     // 0x21B140
 void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance);       // 0x21B1A0
-void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession);  // 0x21B470 (handler 3)
+void LobbySessionOnMsg(void *pApi, struct LobbyApiEventT *pMsg, LobbySessionT *pSession);  // 0x21B470 (handler 3)
 LobbySessionT *LobbySessionCreate(void *pApi, int iArg);                            // 0x21B560
 int  LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, LobbySessionCbT pCallback, void *pUser);  // 0x21B5D0
 void LobbySessionTransition(LobbySessionT *pSession, int iEvent);                   // 0x21B7D0

@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/debugdisplay.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "common/conv.h"
 #include "debugdraw_standins.h"
 #include "game/racers.h"
@@ -18,24 +18,24 @@
 // g_debugAlpha: defined in src/vehicle/debugdisplay.cpp (tools/datadefs.py)
 int g_fxContactCount;                   // 0x00734FA0
 void DrawEntityBoxes();
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-extern int g_maxSlotsC;
-extern int g_maxMaskB;
-extern int g_maxMaskA;
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+extern int g_maxCrashedTraffic;
+extern int g_maxLooseParts;
+extern int g_maxLooseProps;
 extern int g_maxEntities;
 extern int g_maxContacts;
 #define g_maskB IN_OBJECT(g_world, 0x1265a8, unsigned __int64 *)  // 0x00734FA8
 void UpdateDebugMaxima();
 
 // 0x156D50: this=ESI, model=EAX, labels on the stack (ret 4).
-void CSkeleton::DrawDebug(const CMatrix *model, bool labels)
+void CHull::DrawDebug(const CMatrix *model, bool labels)
 {
     CONV_STACK(labels);
     g_ddSink = (int)model;
     g_ddFp();
-    g_ddSink = numBones;
+    g_ddSink = numVerts;
     g_ddFp();
-    g_ddSink = numLinks;
+    g_ddSink = numEdges;
 }
 
 // 0x156F20: five stack arguments, callee-pop.
@@ -82,7 +82,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)         // 0
     g_wsFp();
 }
 PIN_FUNC(RwXbDrawWithState);
-void BeginDebugDraw()            { g_wsSink = 11; g_wsFp(); }
+void BeginSimpleDraw()            { g_wsSink = 11; g_wsFp(); }
 void BindDrawTexture(void *t)  { g_wsSink = (int)t; g_wsFp(); }
 void ResetAlphaBlend()           { g_wsSink = 12; g_wsFp(); }
 void DrawStreamDebug(CDebugDisplay *d);
@@ -109,7 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *base, CCarObject *car, 
     DrawEntityBoxes();
     DrawStreamDebug((CDebugDisplay *)(base + 0x710));   // 0x13FDC: mov eax,esi
     // 0x13FC2: push esi; call 0x116270 (esi = app + 0x710)
-    ((CDebugDisplay *)(base + 0x710))->DrawSkeletons();
+    ((CDebugDisplay *)(base + 0x710))->DrawBodyHulls();
     ResetSlotSiteA(car);
     ResetSlotSiteB(base);
 }

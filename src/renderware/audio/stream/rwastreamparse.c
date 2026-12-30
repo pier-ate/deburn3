@@ -96,13 +96,13 @@ RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header)
             memory += (_rwaWaveFormatGetStreamSize((RwaWaveFormat *)memory) + _rwaMemoryAlignment - 1) & ~(_rwaMemoryAlignment - 1);
         }
     }
-    /* the files have the numbers of one channel */
+    /* stereo ADPCM in the first substream: these numbers are of one channel, whatever the file says */
     if ((!RwaUUIDCompare(header->substreams->format->codec, &rwaUUIDCodecXboxADPCM) ||
          !RwaUUIDCompare(header->substreams->format->codec, &rwaUUIDCodecIMAADPCM)) &&
         header->substreams->format->numChannels == 2) {
         header->substreams->samplesPerBlock = 64;
         header->substreams->bytesPerBlock = 36;
-        header->substreams->pad18 = 4;
+        header->substreams->pieceSize = 4;
     }
     for (i = 0; i < header->numSubstreams; i++) {
         if (header->substreams[i].id.uuid) {

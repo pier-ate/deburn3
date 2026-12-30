@@ -20,15 +20,15 @@
 #include "core/inobject.h"
 #include "frontend/trackselector.h"
 
-// ---- CRewardsCarView::Show 0x80BD0 (i1d) ----
+// ---- CB3MyBurnoutRewardsCarPage::Show 0x80BD0 (i1d) ----
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in carselect.drv.cpp (esc527).
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_loading,
-                                  &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_white };
+void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_loading,
+                                  &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_white };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CCarouselView::SlotCar(int slot)
+unsigned __int64 CB3CarouselComponent::SlotCar(int slot)
 {
     g_ssSink[32] = slot;
     g_ssSink[33] <<= (int)this;
@@ -36,7 +36,7 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
     return ((unsigned __int64)g_ssSink[34] << 32) | (unsigned)g_ssSink[35];
 }
 // 0xBEB10: this=ECX, slot=EAX.
-int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
+int CB3CarouselComponent::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
 // 0xC9F50: this=ECX.
 void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }
@@ -126,7 +126,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 // The callers (0x69340 and the flow code) pass `this` on the stack.
 extern "C" __declspec(dllexport) bool HarnessEntryShow()
 {
-    return RewardsCarPage().Show();
+    return g_screenMgr.m_myBurnoutRewardsCar.Show();
 }
 
 // ---- the driver of screens_020.cpp until q2x (tools/filemerge.py) ----

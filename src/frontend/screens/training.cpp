@@ -53,19 +53,19 @@ bool CB3MyBurnoutTrainingPage::Activate()
     unsigned short *count = (unsigned short *)&m_list.count;
     *count = 2;
     CMenuItem *items = m_items;
-    items->text = g_textBank->strings[2434];      // +0x2608
+    items->text = g_textBank->strings[TEXT_RACE_TRAINING];      // +0x2608
     items->disabled = false;
     items->isNew = false;
-    m_items[1].text = g_textBank->strings[2435];      // +0x260C
+    m_items[1].text = g_textBank->strings[TEXT_CRASH_TRAINING];      // +0x260C
     int widthBits = *(int *)&krMenuTotalWidth;
     m_items[1].disabled = false;
     m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, *(float *)&widthBits, false);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[220]);     // +0x370
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TRAINING]);     // +0x370
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    const unsigned short *help = g_textBank->strings[225];    // +0x384
+    const unsigned short *help = g_textBank->strings[TEXT_HELP_WHATS_NEW];    // +0x384
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
@@ -77,37 +77,37 @@ bool CB3MyBurnoutTrainingPage::Activate()
 #include "core/startvalue.h"
 // ==== end of data ====
 
-enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
+enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };       // kMenuUp, kMenuDown, kMenuAccept, kMenuBack (game/input.h)
 
 // FUNCTION: 0x00085590
 // Idle input of the pick list: accept stores the highlighted entry, back leaves, up/down move.
 void CB3MyBurnoutTrainingPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed) {
         m_selection = m_list.pos;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
     if (pad->menu.rep[MENU_BACK].pressed) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
     if (pad->menu.rep[MENU_UP].pressed) {
-        unsigned short p = m_list.pos;
-        if (p) {
-            m_list.pos = p - 1;
+        unsigned short pos = m_list.pos;
+        if (pos) {
+            m_list.pos = pos - 1;
             return;
         }
     }

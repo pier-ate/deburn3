@@ -34,11 +34,11 @@ UTF16 g_thousandSep;
 void *volatile g_p394e[] = { g_feBoardGridBytes, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardTexts, g_feBoardCells };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[3] = 3; }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
-void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_ssSink[5] = (int)arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in scoreboard.layout.cpp.
 void CB3TableComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
@@ -73,7 +73,7 @@ void CopyTextRecords()
 volatile int g_drvSink;
 // esc251: AddRow is a vtable slot in the game (address taken: plain thiscall, this=ECX, arg on the stack);
 // without the pin LTCG gave the direct call this-on-stack / arg=EAX.
-typedef void (CB3CrashResultsPage::*PFN_Slot2)(int);
+typedef void (CB3CrashResultsPage::*PFN_Slot2)(const SOnlineBoardRow *);
 PIN_METHOD(CB3CrashResultsPage, AddRow, PFN_Slot2);
 
 #include "common/align.h"
@@ -94,7 +94,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     // 0x755E0: qsort(g_results, 8, 0x38, CompareResultEntries)
     qsort(g_results, 8, 0x38, CompareResultEntries);
-    g_screenMgr.m_crashResults.AddRow(n);
+    g_screenMgr.m_crashResults.AddRow((const SOnlineBoardRow *)n);
     CopyTextRecords();
     CallShow(n);
 }

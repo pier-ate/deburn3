@@ -11,7 +11,7 @@ volatile int g_sink;
 volatile float g_sinkF;
 
 // 0x1A0B00 stand-in: path=EAX, offset=EDX, car=ESI (used twice after the call).
-void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
+void UpdateLaneLink(CTrafficPath *path, int offset, CTrafficCar *car)
 {
     g_sink = *(int *)path + offset;     // the real body reads through path (esc265, from ddc)
     g_fp();

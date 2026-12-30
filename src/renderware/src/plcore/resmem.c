@@ -112,6 +112,7 @@ void _rwResHeapFree(void *memory)
     }
 }
 
+/* takes the first free block that is large enough, and cuts it only when more than a head's length is left behind the new head */
 // FUNCTION: 0x001E87F0
 void *_rwResHeapAlloc(RwResHeap *heap, RwUInt32 size)
 {

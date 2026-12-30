@@ -484,7 +484,7 @@ RwaWaveFormat *_rwaWaveQueueFindFormat(const RwaWaveFormat *source, RwaWaveForma
     range = pins->list.formats;
     do {
         for (i = 0; i < pins->numFormats; i++, range++) {
-            if (RwaWaveFormatIsSame(*range, format)) {
+            if (RwaWaveFormatIsInRange(*range, format)) {
                 return format;
             }
         }
@@ -492,6 +492,8 @@ RwaWaveFormat *_rwaWaveQueueFindFormat(const RwaWaveFormat *source, RwaWaveForma
     return NULL;
 }
 
+/* Makes the voices, each with a wave as long as all buffers together: one with one channel for every channel if the data comes that way
+   (interleave 1), else one voice for all channels. Two voices are left and right. */
 // FUNCTION: 0x001FF840
 RwUInt32 _rwaWaveQueueCreateVoices(RwaNode *node, RwaObject *parent, RwaWaveSourceParams *params, RwaObjectAllocFn alloc,
                                    void *data)
@@ -574,6 +576,8 @@ void _rwaWaveQueueDestroyVoices(RwaNode *node, RwaObjectFreeFn freeFn, void *dat
     source->voices = NULL;
 }
 
+/* Copies the input buffer into the ring, each voice's part into its wave, or silence if there is no input. It stops at a wave that is still
+   busy and goes on with that voice in the next call. TRUE when a buffer has got all its parts; with silence only for the one behind the last. */
 // FUNCTION: 0x001FFB10
 RwBool _rwaWaveQueueFill(RwaWaveSource *source)
 {

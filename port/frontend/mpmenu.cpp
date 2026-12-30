@@ -16,7 +16,7 @@
 //   the notice flag set while the merged menu is up; whether the notice is still due is kept in s_noticeDue and the
 //   ONLINE row shows it, as XBOX LIVE did.
 // - MULTIPLAYER opens the choice screen (CMpChoiceScreen below): the MULTIPLAYER heading (style 0xE with the game's
-//   MULTIPLAYER logo: FeTitleEventTextId 0xC8710 gives 4 for its multiplayer screens), the caption SELECT OPTION
+//   MULTIPLAYER logo: FeTitleMenuNameId 0xC8710 gives 4 for its multiplayer screens), the caption SELECT OPTION
 //   (0xC9), a two-row list (LOCAL: a port string; ONLINE: the game's 0x1C0) with the main menu's help lines for the
 //   two original rows (0xD6 RACE OR CRASH AGAINST ANOTHER PLAYER, 0xD7 PLAY BURNOUT 3 ONLINE), the Back / Select
 //   prompt bar (0x105, as Driver Details > SETTINGS) and the fader. A leaves through the fade with code 0 and
@@ -32,7 +32,7 @@
 #include "frontend/felist.h"
 #include "frontend/helpbar.h"           // CFeHelpText
 #include "frontend/online/onlinefe.h"   // FeSetPrompt
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/textbank.h"
 #include "app/feloader.h"
 #include "audio/musicplayer.h"
@@ -134,13 +134,13 @@ void OpenMergedMainMenu()
     v->list.pos = (unsigned short)pos;
     v->list.count = kMergedRows;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
-    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[0x324 / 4]);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[TEXT_SELECT_OPTION]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
     g_widgetMgr.m_prompts.Prepare(0x104, 3);
     g_widgetMgr.m_promptBar.Refresh();
     v->state = 1;
-    g_frontEnd.StopMovie();
+    g_frontEnd.StopMovieSound();
     g_musicPlayer.SetMode(1);
 }
 
@@ -148,7 +148,7 @@ class CMpChoiceScreen : public CScreen
 {
 public:
     void Update();                       // the per-frame input (the front end's screen tick)
-    void Release() {}                     // release: the widgets are released by CFeFade::Reset
+    void Release() {}                     // release: the widgets are released by CFrontEndShared::Reset
 
     void Open(int cursor);
     void Leave(int code, bool accept);
@@ -177,32 +177,32 @@ void CMpChoiceScreen::Open(int cursor)
         m_items[i].disabled = false;     // (set = greyed)
         m_items[i].isNew = false;
     }
-    m_help[CHOICE_LOCAL] = g_textBank->strings[0x358 / 4];       // RACE OR CRASH AGAINST ANOTHER PLAYER
-    m_help[CHOICE_ONLINE] = g_textBank->strings[0x35C / 4];      // PLAY BURNOUT 3 ONLINE
+    m_help[CHOICE_LOCAL] = g_textBank->strings[TEXT_HELP_MULTIPLAYER];       // RACE OR CRASH AGAINST ANOTHER PLAYER
+    m_help[CHOICE_ONLINE] = g_textBank->strings[TEXT_HELP_ONLINE];      // PLAY BURNOUT 3 ONLINE
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 480.0f, false);
-    // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleEventTextId
+    // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleMenuNameId
     // 0xC8710 picks by the current screen (4 = MULTIPLAYER for g_screenMgr+0x2A08, 0x55BD98): asked as that screen
-    void *self = g_feFade.m_screen;
-    g_feFade.m_screen = (char *)&g_screenMgr + 0x2A08;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x324 / 4]);    // SELECT OPTION
-    g_feFade.m_screen = self;
-    g_widgetMgr.m_background.Open(0);
+    void *self = g_frontEndShared.m_screen;
+    g_frontEndShared.m_screen = (char *)&g_screenMgr + 0x2A08;
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_OPTION]);    // SELECT OPTION
+    g_frontEndShared.m_screen = self;
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)m_help, 80.0f, &m_list, 0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);                            // Back / Select
     g_widgetMgr.m_promptBar.Refresh();
     m_state = 1;
-    g_frontEnd.StopMovie();
+    g_frontEnd.StopMovieSound();
     g_musicPlayer.SetMode(1);
 }
 
 // Leaves through the fade (phase 3 keeps the selected label, as an accept; 4 slides everything out, as a back)
 void CMpChoiceScreen::Leave(int code, bool accept)
 {
-    g_feFade.m_result = code;
-    g_feFade.m_pad = g_game.input.acceptPad;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = accept ? 3 : 4;
+    g_frontEndShared.m_result = code;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = accept ? 3 : 4;
     if (accept)
         PlayFeStartSound();
     else
@@ -212,7 +212,7 @@ void CMpChoiceScreen::Leave(int code, bool accept)
 // As the main menu's Update 0x782C0 / UpdateMenu 0x78160 and the SETTINGS menu's Update 0x852B0
 void CMpChoiceScreen::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (m_state == 0) {
         // the notice box (CB3MainMenuPage::PollPrompt 0x780D0): dismissed -> on into the Xbox Live flow
@@ -226,7 +226,7 @@ void CMpChoiceScreen::Update()
             s_noticeDue = false;
             NoticeShown() = true;
             m_state = 0;
-            FeSetPrompt(2, g_textBank->strings[0x3E20 / 4], 15, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_EUROPEAN_PLAYERS_WARNING], 15, false);
             return;
         }
         Leave(0, true);

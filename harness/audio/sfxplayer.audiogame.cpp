@@ -28,7 +28,7 @@ void CVehicleSoundBanks::Init()
 }
 
 // 0x14B3D0: this=ESI, preserved.
-void CAudioGame1150::Init()
+void CTrackAudioPlace::Init()
 {
     g_agFp();
     g_agSink = m_pad[1];
@@ -37,7 +37,7 @@ void CAudioGame1150::Init()
 }
 
 // 0x1434E0: this=EAX.
-void CAudioGame1A90::Init()
+void CAmbientSlotsPlace::Init()
 {
     g_agSink = m_pad[3];
     g_agFp();
@@ -91,13 +91,13 @@ typedef bool (CSoundHandle::*PFN_IsActive)();
 PIN_METHOD(CSoundHandle, IsActive, PFN_IsActive);
 
 // 0x1CA9A0 (voice, place on the stack, ret 8): the place block escapes (esc21) and is read.
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 static const void *volatile g_escPlaceAg;
-void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
+void __stdcall PlaceVoice(CPlayerChannel *voice, const CSoundParams *place)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(voice);
     CONV_STACK(place);
     g_escPlaceAg = place;
     g_agFp();
-    g_agSink = (int)voice + place->handle + (int)place->volL;
+    g_agSink = (int)voice + place->m_startSample + (int)place->m_volume;
 }

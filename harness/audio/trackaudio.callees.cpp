@@ -22,7 +22,7 @@ PIN_FUNC(EdxSink);
 // ---- r1_audio: the crash streams, the voice pool, RenderWare audio, the clock and the race state.
 #include "audio/soundmgr.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 void *volatile harness_escape_ra[] = {&g_worldTime, &g_raceState};
 
@@ -30,7 +30,7 @@ void *volatile harness_escape_ra[] = {&g_worldTime, &g_raceState};
 void CVoicePool::Release(CStreamVoice *voice)
 {
     CONV_STACK(voice);
-    g_cs1 = m_pad[0];
+    g_cs1 = *(char *)this;
     g_fp();
     g_cs1 = (int)voice;
 }
@@ -101,7 +101,7 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
 }
 
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL), as in harness/audio/caralarms.drv.cpp.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 CB3Game g_game;
 void *volatile harness_escape_race[] = {&g_game};
 int (*volatile g_replayModeSlot)(void *mode);
@@ -148,7 +148,7 @@ void CLayeredLoop::Update(bool up)
 // 0x14F690 is defined in src/audio/trackaudio.cpp.
 // 0x14F3E0 is defined in src/audio/trackaudio.cpp.
 
-// p157_aud: callees of CTrackCar::PlayWorldContact.
+// p157_aud: callees of CCarEntity::PlayWorldContact.
 // 0x14F130 is defined in src/audio/trackaudio.cpp.
 volatile int g_cs16, g_cs17;
 // 0x14EEA0 is defined in src/audio/trackaudio.cpp.

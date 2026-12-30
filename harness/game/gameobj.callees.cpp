@@ -3,29 +3,29 @@
 // opaque cdecl call). Register homes per tools/convprobe.py and RULES "Stand-in recipes": a scratch register (EAX)
 // = the param used first, before any call; ESI = used twice after a call; EDI = a local takes ESI; EBX = recipe 5
 // (used after a call and twice after a loop, never inside it); stack = CONV_STACK. Leaves = the real bodies.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "core/conv.h"
 #include "common/pin.h"
 #include "audio/soundmgr.h"
 #include "input/options.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "app/appstate.h"
 #include "core/loadqueue.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "core/valuedb.h"
-#include "frontend/loadscreen.h"
-#include "game/locks.h"
-#include "camera/relocdata.h"
+#include "frontend/raceresults.h"
+#include "game/memoryblock.h"
+#include "assets/progressiondata.h"
 #include "ai/aituning.h"
 #include "cg1/savedevice.h"
 #include "cg1/spriteview.h"
 #include "cg1/frametimer.h"
 #include "game/input.h"
 #include "render/eatrax.h"
-#include "gamemodes/modec.h"
-#include "debug/entitymgr.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "world/entitymgr.h"
 #include <math.h>
 #include "cg1/raceclock.h"
 #include "core/textbank.h"
@@ -58,7 +58,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *o)
 bool CCarSlots::LoadDirectory() { BODY_EDI(4, this) return g_cS[46] != 0; }
 // 0x63590 (this=ESI)
 // h7d: the real body holds a CVec2 (its panel scale), so it needs an aligned stack and LoadStep 0x15F10 pads its frame.
-bool CFeFade::Restart() { double need = 0.0; (void)need; BODY_ESI(6, this) return g_cS[45] != 0; }
+bool CFrontEndShared::Restart() { double need = 0.0; (void)need; BODY_ESI(6, this) return g_cS[45] != 0; }
 // 0xFC5D0 (this=EAX, a on the stack, ret 4)
 bool CNetSession::Prepare(int a)
 {
@@ -102,7 +102,7 @@ bool CValueDB::Load(CFileDevice *dev, const char *path)
 // 0x21B40 (this=EDI)
 void CInput::OutputRumble() BODY_EDI(20, this)
 // 0x159710 (this=ESI, base=EAX)
-void CRelocSet::Relocate(char *base)
+void CB3ProgressionDataStruct::Relocate(char *base)
 {
     g_cS[22] = (int)base;
     g_cOp();
@@ -139,15 +139,15 @@ BOOL CSaveDevice::Reset()
 }
 // 0x1C66F0 (this=EAX)
 void CSpriteView::Reset() BODY_EAX(24, this)
-// 0x18BB0 (this=ECX, id=EDX): the real leaf body (src/game/locks.cpp).
-int CLock::TryAcquire(int id)
+// 0x18BB0 (this=ECX, id=EDX): the real leaf body (src/game/memorymanager.cpp).
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // ---- Update (0x165F0) ----
@@ -168,7 +168,7 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = true;
         app->showLatched = true;
         app->running = false;
-        app->showA = false;
+        app->camerasRun = false;
     }
     if (g_reqPause) {
         app->pauseLatched = true;
@@ -178,27 +178,27 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = false;
         app->showLatched = false;
         app->running = true;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (g_reqShow) {
         app->showLatched = false;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (app->pauseLatched) {
-        if (g_reqPauseHold) {
+        if (g_reqStepFrame) {
             app->running = true;
-            g_reqPauseState = true;
+            g_heldFrameRuns = true;
         } else {
             app->running = false;
-            g_reqPauseState = false;
+            g_heldFrameRuns = false;
         }
     }
     if (app->showLatched)
-        app->showA = g_reqPauseState != false;
+        app->camerasRun = g_heldFrameRuns != false;
     g_reqPauseOn = false;
     g_reqPause = false;
-    g_reqPauseHold = false;
-    g_reqPauseState = false;
+    g_reqStepFrame = false;
+    g_heldFrameRuns = false;
     g_reqPauseOff = false;
     g_reqShow = false;
 }
@@ -222,7 +222,7 @@ void CSpriteView::Render(int first, int count)
     g_cS[33] = count;
 }
 // 0x3D9E0 (this=ESI, pass=EDI)
-void CGraphicsManager::RenderWater(int pass)
+void CGraphicsManager::StartView(int pass)
 {
     g_cOp();
     g_cS[34] = (int)this + pass;
@@ -236,7 +236,7 @@ void CGraphicsManager::RenderWater(int pass)
 void CInput::StopRumble()
 {
     if (rumbleOff) {
-        SetRumbleEnabled(false);
+        SetRumblePaused(false);
         rumbleOff = false;
     }
     for (char p = 0; p < kNumPlayers; p++)
@@ -271,5 +271,5 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     return g_cS[21];
 }
 // RenderWare (outside LTCG, cdecl): distinct opaque stubs.
-void RwObjectRelease(int obj) { CONV_STACK(obj); g_cS[29] = obj; g_cOp(); }
-void RwCameraSetup(int gm, int a, int b) { CONV_STACK(gm); CONV_STACK(a); CONV_STACK(b); g_cS[11] = gm + a * 2 + b * 4; g_cOp(); g_cOp(); }
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *obj) { CONV_STACK(obj); g_cS[29] = (int)obj; g_cOp(); return (RwCamera *)g_cS[29]; }
+extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 flags) { CONV_STACK(camera); CONV_STACK(dev); CONV_STACK(flags); g_cS[11] = (int)camera + (int)dev * 2 + flags * 4; g_cOp(); g_cOp(); return camera; }

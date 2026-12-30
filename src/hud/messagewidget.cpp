@@ -36,7 +36,7 @@ void CMessageWidget::Update(float dt)
 {
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
-    if (m_racer->progress.finishReason != 0) {
+    if (m_racer->progress.finishReason != FINISH_NONE) {
         if (m_timer == -1.0f)
             m_timer = krMessageDelay;
         if (m_timer > 0.0f) {
@@ -48,7 +48,7 @@ void CMessageWidget::Update(float dt)
                     m_sprite = view->AllocSprite(pool, m_root);
                     CVec2 pos(0.0f, 0.0f);
                     CVec2 pivot = g_hudAnchors[m_anchor];
-                    (*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, 0, krMessageTextHeight, m_text, 0, FLT_MAX);
+                    (*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_hudManager.white, m_style, m_sizeIndex, PROMPTTYPE_STILL, krMessageTextHeight, m_text, 0, FLT_MAX);
                     return;
                 }
                 m_timer += g_timeStep;
@@ -58,47 +58,48 @@ void CMessageWidget::Update(float dt)
 }
 
 // FUNCTION: 0x000508b0
-// Picks the text and its style by the mode hudLayout of the HUD: the text of the racer's place (2), or, once both players have
-// finished, one of three texts by which of the two finished for reason 5 (8). false = nothing to show.
+// Picks the text and its style by the HUD's layout: in a split-screen race "YOU FINISHED 1st" and so on in
+// gold, silver, bronze or red; in a split-screen Road Rage, once both players are done, YOU WON, YOU LOST or, if both or
+// neither won, "Finished". false = nothing to show.
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;
     switch (m_owner->hudLayout) {
-    case 2: {
-        text = g_textBank->strings[m_result->rank + 0x318];
-        m_flag = 1;
-        switch (m_result->rank) {
+    case HUDTYPE_SPLIT_RACE: {
+        text = g_textBank->strings[m_result->rank + TEXT_NO_MEDAL];     // the texts behind that one: YOU FINISHED 1st ..
+        m_sizeIndex = 1;
+        switch (m_result->rank) {       // the place
         case 1:
-            m_style = 1;
+            m_style = PROMPTSTYLE_GOLD;
             break;
         case 2:
-            m_style = 2;
+            m_style = PROMPTSTYLE_SILVER;
             break;
         case 3:
-            m_style = 3;
+            m_style = PROMPTSTYLE_BRONZE;
             break;
         default:
-            m_style = 4;
+            m_style = PROMPTSTYLE_RED;
             break;
         }
         break;
     }
-    case 8: {
+    case HUDTYPE_SPLIT_ROAD_RAGE: {
         int player = m_racer->progress.playerIndex;
         CRacer *other = &g_raceState.racerPool[1 - player];
-        if (other->progress.finishReason == 0)
+        if (other->progress.finishReason == FINISH_NONE)
             return false;
-        bool mine = m_result->finishReason == 5;
-        bool theirs = other->progress.finalScore.finishReason == 5;
+        bool mine = m_result->finishReason == FINISH_WON;
+        bool theirs = other->progress.finalScore.finishReason == FINISH_WON;
         if (mine == theirs) {
-            text = g_textBank->strings[0x259];
-            m_style = 1;
+            text = g_textBank->strings[TEXT_FINISHED];
+            m_style = PROMPTSTYLE_GOLD;
         } else if (mine) {
-            text = g_textBank->strings[0x357];
-            m_style = 1;
+            text = g_textBank->strings[TEXT_YOU_WON];
+            m_style = PROMPTSTYLE_GOLD;
         } else {
-            text = g_textBank->strings[0x358];
-            m_style = 4;
+            text = g_textBank->strings[TEXT_YOU_LOST];
+            m_style = PROMPTSTYLE_RED;
         }
         break;
     }

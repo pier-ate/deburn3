@@ -3,7 +3,7 @@
 // inconsistently"). Storage only, not /GL: the function takes their addresses and never looks inside.
 class CB3StageLogic { char m_storage[0xB0]; };
 CB3StageLogic g_teamCrashLogic;               // 0x004D4CF4
-CB3StageLogic g_crashRules2P;             // 0x004D4DA4
+CB3StageLogic g_crashParty2PLogic;             // 0x004D4DA4
 int         g_nearRampKinds[8];          // 0x007353E8
 // m15v: the same for the two racer tables DoDrivingWorldCollision 0x11AEF0 reads
 char        g_scoreRacers[8 * 4];      // 0x0073A1A8

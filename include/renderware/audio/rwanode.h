@@ -4,8 +4,9 @@
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  *
  * A node is an object that makes, changes or plays buffers: a stream source (reads the file), a WMA source (decodes), a wave source, a
- * mixer. Each has an RwaNodeData as the first private data, which the functions of rwanode.c work on, and implements the node interface
- * (state, output). Two nodes are connected by giving the one the address of the other's RwaNodeOutput.
+ * fan-out (one output for each substream). Each has an RwaNodeData as the first private data, which the functions of rwanode.c work on, and
+ * implements the node interface (state, output, reset). The node that needs data asks the one in front of it: two nodes are connected by
+ * giving the front one the address of the other's RwaNodeOutput, and it writes there which function of its gives a buffer.
  */
 #ifndef RENDERWARE_AUDIO_RWANODE_H
 #define RENDERWARE_AUDIO_RWANODE_H
@@ -45,7 +46,7 @@ typedef struct RwaBufferRelease {
 typedef struct RwaBufferDesc {
     RwUInt32                flags;      /* +0x00, rwaBUFFERFLAG* */
     void                   *data;       /* +0x04 */
-    RwUInt32                size;       /* +0x08, bytes */
+    RwUInt32                size;       /* +0x08, bytes; the wave source does not look at it */
     RwaBufferPosition      *position;   /* +0x0C, of its first sample */
     const RwaBufferRelease *release;    /* +0x10 */
 } RwaBufferDesc;                        /* 0x14 */
@@ -60,7 +61,7 @@ typedef void *(*RwaNodeOutputFn)(RwaObject *object, void *data);
 /* the connected output of the node in front */
 typedef struct RwaNodeOutput {
     RwaObject      *object;             /* +0x00, that node */
-    RwaNodeOutputFn function;           /* +0x04, one that returns 0 while nothing is connected */
+    RwaNodeOutputFn function;           /* +0x04, NULL after construction; a class that gives buffers sets its own when it is connected */
     void           *data;               /* +0x08 */
 } RwaNodeOutput;                        /* 0x0C */
 
@@ -99,11 +100,12 @@ typedef enum RwaNodeState {
 typedef struct RwaNodeData {
     RwaImplementation *implementation;  /* +0x00, of the node interface; W _rwaNodeConstruct */
     RwLLLink           link;            /* +0x04, in a list of the engine that made the node; W 0 */
-    RwInt32            numInputs;       /* +0x0C, 1 if the parameter is negative; meaning not checked */
-    RwaNodeOutput      output;          /* +0x10 */
-    RwInt32            numOutputs;      /* +0x1C, the same */
+    RwInt32            numInputs;       /* +0x0C, 1 if the parameter is negative; nobody reads it. A stream source gives 0 */
+    RwaNodeOutput      output;          /* +0x10, that of the node in front: where this one gets its buffers */
+    RwInt32            numOutputs;      /* +0x1C, the same; a wave source gives 0 */
     RwUInt32           request;         /* +0x20, RwaNodeRequest */
-    RwInt32            frame;           /* +0x24, W ++ _rwaNodeUpdate */
+    RwInt32            frame;           /* +0x24, W ++ _rwaNodeUpdate; the fan-out does nothing while it is 0. While the engine
+                                           builds the graph: the number of the substream; then it sets 1 */
     RwUInt32           state;           /* +0x28, RwaNodeState */
     RwaNodeCallBack   *callBack;        /* +0x2C, called at the end of _rwaNodeUpdate */
 } RwaNodeData;                          /* 0x30 */
@@ -119,7 +121,7 @@ struct RwaStreamHeader;                 /* rwastream.h */
 typedef struct RwaNodeParams {
     RwInt32          numInputs;         /* +0x00, -1 = 1 */
     RwInt32          numOutputs;        /* +0x04, -1 = 1 */
-    struct RwaStreamHeader *header;     /* +0x08, NULL by default; the splitter of stream/rwamixer.c needs it */
+    struct RwaStreamHeader *header;     /* +0x08, NULL by default; the splitter of stream/rwastreamfanout.c needs it */
     RwUInt32         numBuffers;        /* +0x0C, 1 by default */
     RwaNodeCallBack *callBack;          /* +0x10 */
     RwaMallocFn      mallocFn;          /* +0x14, R _rwaNodeConstruct for the implementation */
@@ -144,7 +146,8 @@ typedef struct RwaNodePins {
     } list;                                     /* +0x04 */
     RwUInt32                        numFormats; /* +0x08 */
     RwUInt32                        rateBits;   /* +0x0C, how exactly the class can set a voice's sample rate, 32 for the wave source; 0: not at all */
-    RwUInt32                        cost;       /* +0x10, of a converter: the engine tries the cheapest first (0x2011B0) */
+    RwUInt32                        cost;       /* +0x10, of a class of wave sources: when a converter is needed, the engine means to take the
+                                                   cheapest class (0x2011B0) */
 } RwaNodePins;                                  /* 0x14 */
 
 /* where a node's own memory comes from; the nodes that need more than their private data have a pointer to one in the parameters */
@@ -164,7 +167,7 @@ extern RwaNodeAllocator _rwaNodeAllocator;
 // GLOBAL: 0x0036E8B8
 extern const RwUUID rwaUUIDStreamSourceInterface;
 // GLOBAL: 0x0036E8C8
-extern const RwUUID rwaUUIDStreamSourceSetPosition;     /* RwaBufferPosition */
+extern const RwUUID rwaUUIDStreamSourceSetPosition;     /* RwaStreamSourceSeek */
 // GLOBAL: 0x0036E8D8
 extern const RwUUID rwaUUIDStreamSourceGetPosition;
 // GLOBAL: 0x0036E8E8
@@ -187,9 +190,9 @@ extern const RwUUID rwaUUIDWaveSourceSetVolume;
 // GLOBAL: 0x0036E998
 extern const RwUUID rwaUUIDWaveSourceGetVolume;
 // GLOBAL: 0x0036E9A8
-extern const RwUUID rwaUUIDWaveSourceGetVoice;          /* RwaWaveSourceVoice */
+extern const RwUUID rwaUUIDWaveSourceGetVoice;          /* RwaStreamGetVoiceParams (rwastream.h) */
 // GLOBAL: 0x0036E9B8
-extern const RwUUID rwaUUIDWaveSourceGetPosition;       /* RwaBufferPosition */
+extern const RwUUID rwaUUIDWaveSourceGetPosition;       /* RwaBufferPosition * */
 
 /* the value of rwaUUIDStreamSourceSetPosition */
 typedef struct RwaStreamSourceSeek {
@@ -213,7 +216,7 @@ typedef struct RwaStreamSourceSeek {
 // GLOBAL: 0x0036E898
 extern const RwUUID rwaUUIDWaveSourceClass;
 // GLOBAL: 0x0036E8A8
-extern const RwUUID rwaUUIDMixerClass;
+extern const RwUUID rwaUUIDStreamFanOutClass;
 
 // EXTERN: 0x00208EA0
 RwaInterface *_rwaStreamSourceInterfaceOpen(void);
@@ -249,7 +252,7 @@ void          *_rwaNodeDefaultParams(void *unused, RwaNodeParams *params);
 void           _rwaNodeDeinitialize(RwaObject *object, void *callBack, void *data);
 // EXTERN: 0x00202130
 void          *_rwaNodeGetState(RwaObject *object, RwInt32 index, void *value);
-/* the same through _rwaNodeGetStateWord; stands in the file of the mixer (0x208990..) and is also in the wave source's table */
+/* the same through _rwaNodeGetStateWord; stands in rwastreamfanout.c (0x208990..) and is also in the wave source's table */
 // EXTERN: 0x002089F0
 void          *_rwaNodeAttrGetState(RwaObject *object, RwInt32 index, void *value);
 // EXTERN: 0x00202150
@@ -279,15 +282,15 @@ RwaBufferDesc *_rwaBufferRingAdd(RwaBufferRing *ring);
 void           _rwaBufferRingRemove(RwaBufferRing *ring, RwaBufferDesc *buffer);
 // EXTERN: 0x00202370
 RwUInt32       _rwaNodeGetStateWord(const RwaObject *object);
-/* node's output := target's */
+/* target gets its buffers from node: node fills in target's RwaNodeOutput. data is for node's function there */
 // EXTERN: 0x00202380
 void          *_rwaNodeConnect(RwaNode *node, void *data, RwaNode *target, void *targetData);
 
 /* the classes of nodes that have no header of their own */
 // EXTERN: 0x002086D0
-RwBool         _rwaMixerClassClose(void);
+RwBool         _rwaStreamFanOutClassClose(void);
 // EXTERN: 0x00208E40
-RwaClass      *_rwaMixerClassOpen(void);
+RwaClass      *_rwaStreamFanOutClassOpen(void);
 // EXTERN: 0x00208F00
 RwBool         _rwaStreamSourceClassClose(void);
 // EXTERN: 0x00209910

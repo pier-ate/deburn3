@@ -152,7 +152,7 @@ def table(settings, results):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("tu", help="TU path substring under src/ (e.g. physics/corona) or 0x<va> of one of its functions")
+    ap.add_argument("tu", help="TU path substring under src/ (e.g. fx/effectsmanager) or 0x<va> of one of its functions")
     ap.add_argument("--t", default="56,57,58,60,64", help="comma-separated -inlT values (default 56,57,58,60,64)")
     ap.add_argument("--fcsw", type=int, default=20, help="-inlfcsw passed with every -inlT (default 20, the drivers')")
     ap.add_argument("--extra", default="", help="extra linker flags for every link, e.g. /FORCE:UNRESOLVED")

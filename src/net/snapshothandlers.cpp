@@ -1,32 +1,24 @@
-// Receive handlers of the online session. Each is called with the received message and the session and first finds
-// the sending player by id.
+// Message handlers of the online session. Each is called with the message and the session and first finds the other player by
+// id: the sender of a message that came (senderId), or the one who got ours (receiverId; HandleSnapHeaderDelivered and
+// HandleSnapBlockDelivered, whose first argument is 0 for a refusal; they don't look at it).
 #include "core/inobject.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "core/defs.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/feloader.h"
 #include "cg1/statemachine.h"
 #include "app/racetask.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "fx/fxtypes.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <string.h>
-
-// Message with two 8-word blocks (src/net/netmsgblocks.cpp).
-struct CNetMsgNATData : CNetMsgHeader
-{
-    int ids[8];                   // +0x10
-    int states[8];                   // +0x30
-
-    bool Receive(int *outA, int *outB);
-};
 
 static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 {
@@ -40,21 +32,12 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 
 #include "game/snapshotin.h"        // g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
 
-// Message whose payload sits in a variable-length block (src/net/netmsgdata.cpp).
-struct CNetMsgData : CNetMsgHeader
-{
-    int  size;                  // +0x10
-    int  offset;                // +0x14 (pad14 in netmsgdata.cpp): where the payload goes in the snapshot buffer
-    char data[1];               // +0x18
-
-    bool Receive(void *out);
-};
-
 // FUNCTION: 0x000fe170
-// Copies a snapshot block into the shared buffer, once per newer offset from the sender.
+// Copies a block of the snapshot (the recording of the best crash, sent by the player who had it) into the shared buffer. Only a
+// block that lies behind the last one is taken, which also leaves out one that comes twice.
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 {
-    CNetPlayer *player = FindSender(session, msg->seq);
+    CNetPlayer *player = FindSender(session, msg->senderId);
     char *buf = g_snapshotIn.data;
     if (buf && player) {
         int off = msg->offset;
@@ -65,14 +48,15 @@ void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
     }
 }
 
+// A player confirmed the header of our snapshot: its pieces can follow.
 // FUNCTION: 0x000fe1e0
-void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleSnapHeaderDelivered(int delivered, CNetMsgHeader *msg, CNetSession *session)
 {
-    if (msg->ack != session->m_localPlayerId) {
+    if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
         if (0 < session->m_numPlayers) {
             CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
+            while (*pp == 0 || (*pp)->id != msg->receiverId) {
                 i++;
                 pp++;
                 if (!(i < session->m_numPlayers))
@@ -86,14 +70,15 @@ void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
 }
 
 // FUNCTION: 0x000fe230
-// Remembers the newest stamp seen from a player (16-bit clock, 0xFFFF = none yet).
-void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+// A player confirmed a piece of our snapshot: remembers the newest stamp confirmed (16-bit clock, 0xFFFF = none yet), for
+// which SendSnapshotStep (0x1024C0) waits.
+void HandleSnapBlockDelivered(int delivered, CNetMsgHeader *msg, CNetSession *session)
 {
-    if (msg->ack != session->m_localPlayerId) {
+    if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
         if (0 < session->m_numPlayers) {
             CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
+            while (*pp == 0 || (*pp)->id != msg->receiverId) {
                 i++;
                 pp++;
                 if (!(i < session->m_numPlayers))
@@ -101,23 +86,24 @@ void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
             }
             CNetPlayer *player = session->m_players[i];
             if (player) {
-                unsigned short last = player->m_newestStamp;
+                unsigned short last = player->m_snapAckedStamp;
                 if (last == 0xFFFF
                     || (msg->stamp < 0x5555 && last > 0xAAAA)
                     || ((last >= 0x5555 || msg->stamp <= 0xAAAA) && msg->stamp > last))
-                    player->m_newestStamp = msg->stamp;
+                    player->m_snapAckedStamp = msg->stamp;
             }
         }
     }
 }
 
 // FUNCTION: 0x000fe2c0
-void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session)
+// A player tells how far his console has come with reaching each of the others (ENatState); the lobby reads it from his record.
+void NATDataMessageArrivedCallback(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
-    if (msg->seq != session->m_localPlayerId) {
+    if (msg->senderId != session->m_localPlayerId) {
         for (int i = 0; i < session->m_numPlayers; i++) {
             CNetPlayer *p = session->m_players[i];
-            if (p && p->id == msg->seq) {
+            if (p && p->id == msg->senderId) {
                 if (session->m_players[i] == 0)
                     return;
                 msg->Receive(session->m_players[i]->m_receivedPeerIds, session->m_players[i]->m_receivedPeerStates);

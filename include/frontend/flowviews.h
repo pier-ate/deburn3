@@ -1,5 +1,5 @@
-// The members of some menu screens and menu-flow states, as twoplayer.cpp, screens/savesearch.cpp, flow/resulttitle.cpp and
-// awarddebug.cpp use them: views of classes in screenmgr.h and menuflow.h, reached with a cast.
+// A few functions and globals of the menu flow without a header of their own: the title screen, the pages after an event, the choice
+// of a game for several players, and a counter of the debug menu.
 #ifndef FRONTEND_FLOWVIEWS_H
 #define FRONTEND_FLOWVIEWS_H
 
@@ -8,62 +8,32 @@
 #include "frontend/posteventpage.h"
 #include "frontend/afterrace.h"           // ScreenRefresh
 
-#define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC (mode selector read by 0x6C8B0)
+#define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC MULTI_ (game/gamemodes.h): the kind of game chosen for several players
 
-extern unsigned short *g_postEventScratch[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
+// 0x00467730 Two things that have nothing to do with each other: [0] is no pointer but the CFeListPos of the pages after an event
+// (which one is up, how many there are), [1] the text of the search for saves (screens/savesearch.cpp).
+extern unsigned short *g_postEventScratch[2];
 
-// 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_confirm.
-struct CScreenView0D78
-{
-    void *vptr;
-    int   m_code;                         // +0x04 code (the result passed back to FeStartScreenForward)
-    int   m_textId;                         // +0x08 text id
-    bool  m_loadingShown;                         // +0x0C the prompt is showing
-    bool Show(int code, int textId);    // returns true (mov al,1)
-};
-inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m_confirm; }
-
-// 0x78DD0 (this=EBX, value=EAX): the screen g_screenMgr.m_multiplayerGameOptions.
-struct CScreenView2A08
-{
-    void *vptr;
-    bool Prepare(int value);         // returns true (mov al,1); defined in src/frontend/screens/tracksetup.cpp
-};
-inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_multiplayerGameOptions; }
-
-// 0x76010 (this=ESI): the screen g_screenMgr.m_eventFinished (0x55A0A0) becomes current:
-// CB3EventFinishedPage::Activate (screenmgr.h, src/frontend/screens/resulttitle.cpp).
-struct CScreenView0D10
-{
-    void *vptr;
-    void Activate() { ((CB3EventFinishedPage *)this)->Activate(); }
-};
-inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_eventFinished; }
-
-// 0x8D790 (screen on the stack, ret 4).
+// 0x8D790 (screen on the stack, ret 4): opens the title screen (screens/titlescreen.cpp).
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
 
-// Another name for CPopupView (flowscreens.h).
-typedef CPopupView CPopupViewEx;
+// flow/postevent.cpp: "are you sure?" before the result `code` (CFrontEndShared::RESULT_) is carried out; opens a page (PAGE_).
+void AskToConfirm(CB3PostEventState *self, int code);               // 0x6B7A0 (self=EAX, code=ECX)
+void __stdcall OpenPostEventPage(CB3PostEventState *self, bool fromReplay, signed char page);   // 0x6B830 (self=EAX, fromReplay=ECX, page on the stack)
+// flow/twoplayer.cpp: SELECT MODE (OpenKindMenu), then the menu or the list of junctions for the mode chosen there.
+void OpenEventMenu(CB3TwoPlayerModeSelectState *self);              // 0x6C8B0 (self=ECX)
+void OpenKindMenu(CB3TwoPlayerModeSelectState *self);               // 0x6C720 (self=EAX)
 
-// 0x2D510 CB3ChampionshipChallenge::OnEndOfChallenge (this=ECX) called directly (track/series.h clashes with flowscreens.h).
-struct CSeriesNextView { void OnEndOfChallenge(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
-
-// flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),
-// 0x6C8B0 (self=ECX).
-void FlowStepA(CB3PostEventState *self, int code);
-void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code);
-void FlowStepC(CB3TwoPlayerModeSelectState *self);
-void FlowStepD(CB3TwoPlayerModeSelectState *self);      // 0x6C720 (self=EAX)
-
-// 0x7B6C0 (awarddebug.cpp): a counter the debug menu steps by a signed amount, this=EDI, one stack argument.
+// A figure of the profile (Burnout points, crash damage) that the debug menu changes. Adjust, 0x7B6C0 (screens/awarddebug.cpp;
+// this=EDI, one stack argument): `delta` (1 or -1) counts in the figure's highest digit, so 4000 becomes 5000.
 struct CAwardCounter
 {
     unsigned m_value;
     void Adjust(int delta);
 };
 
-// 0x67330 (no arguments).
-void FlowCheckSessionEnd();
+// 0x67330 (flow/resulttitle.cpp): what follows the title after an event, the results; or the loading screen, when a replay comes
+// first and is still being loaded.
+void FlowGoToResults();
 
 #endif

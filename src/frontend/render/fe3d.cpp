@@ -24,7 +24,7 @@
 #include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
-#include "frontend/feicons.h"           // CFeSpriteDef, g_feFade.m_white
+#include "frontend/feicons.h"           // CFeSpriteDef, g_frontEndShared.m_white
 #include <xtl.h>
 #include <string.h>
 #include <stddef.h>
@@ -37,12 +37,12 @@
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
+#include "assets/idlist.h"              // REGION_
 
 // The file's own constants, in the game's order.
-extern const float g_k39922C    = 0.875f;                               // 0x0039922C the globe's points stop short of the poles, as a share of 90 degrees
-#define krGlobePoleLatitude g_k39922C
+const float krGlobePoleLatitude = 0.875f;                               // 0x0039922C the globe's points stop short of the poles, as a share of 90 degrees
 const float krGlobeWidth        = 260.0f;                               // no reader is known for these three
 const float krGlobeHeight       = 260.0f;
 const float krGlobeDistance     = 500.0f;
@@ -62,7 +62,8 @@ static inline CVec4 MakeVec4(float x, float y, float z, float w)
 #define g_globeHaloTexture IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 
 // FUNCTION: 0x000f2e70
-// Fills the globe's three vertex tables (up vector, direction, flat map position), one vertex per (row, column).
+// Fills the globe's three vertex tables (`up` = the point on the ball, GlobeDirection's direction, the place on the flat map), one
+// vertex per (row, column).
 void CGlobeMesh::Build()
 {
     int row = 0;
@@ -113,7 +114,7 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
     CVec2 s(0.0f, 0.0f);
     spr->pos = p;
     spr->size = s;
-    spr->colour = g_feFade.m_white;
+    spr->colour = g_frontEndShared.m_white;
     spr->draw = DrawGlobe;
     g_globeMesh = (CGlobeMesh *)g_memoryManager.m_globeData.TryAcquire(g_memoryManager.mode);
     if (!g_globeMesh)
@@ -125,12 +126,12 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
 // FUNCTION: 0x000f3170
 // Packs the globe's angles (degrees) into 16 bits: pitch 0..180, yaw 0..360. The two multiplies must stay separate
 // statements: in one expression the compiler folds them.
-void CSprite::SetAngles(float pitch, float yaw)
+void CSprite::SetAngles(float pitchDegrees, float yawDegrees)
 {
-    float p = pitch * (1.0f / 180.0f);
-    float y = yaw * (1.0f / 360.0f);
-    angle0 = (unsigned short)(p * k65535);
-    angle1 = (unsigned short)(y * k65535);
+    float p = pitchDegrees * (1.0f / 180.0f);
+    float y = yawDegrees * (1.0f / 360.0f);
+    pitch = (unsigned short)(p * k65535);
+    yaw = (unsigned short)(y * k65535);
 }
 
 // FUNCTION: 0x000f31b0
@@ -141,7 +142,7 @@ void CSprite::SetScale(float x, float y)
     scale1 = (unsigned short)(y * k65535);
 }
 
-// ---- 0x000F31E0 DrawGlobe: the front-end globe, drawn as line strips (lat/long grid) and textured strips ----
+// ---- 0x000F31E0 DrawGlobe: the front-end globe, drawn as lines (lat/long grid) and textured strips ----
 // The sprite draw callback `ctx` points 0x20 into the sprite: where (x, y, z), then the packed animation words
 // that CSprite::SetAngles / SetScale (0xF3170 / 0xF31B0) store at sprite +0x2C..+0x32, then four state bytes.
 struct SGlobeParams
@@ -149,19 +150,19 @@ struct SGlobeParams
     float          x, y, z;             // +0x00 where the globe is drawn (world units)
     unsigned short pitch;               // +0x0C 0..65535 = 0..180 degrees
     unsigned short yaw;                 // +0x0E 0..65535 = 0..360 degrees
-    unsigned short spin;                // +0x10 0xFFFF = no fade of the sprite colour's alpha
+    unsigned short spin;                // +0x10 0..65535 = a turn by up to 28.1 degrees; the halo is drawn only at 65535
     unsigned short flat;                // +0x12 0..65535: how far the globe is flattened onto the map
-    unsigned char  alpha;               // +0x14
+    unsigned char  alpha;               // +0x14 of the globe
     unsigned char  phase;               // +0x15 0..0x7F reveals the grid, 0x80..0xFF the textured strips
-    unsigned char  alpha2;              // +0x16
-    signed char    mode;                // +0x17 texture/strip set (0, 1, 2)
+    unsigned char  alpha2;              // +0x16 of the region's picture
+    signed char    mode;                // +0x17 the region whose picture is laid over the globe (REGION_)
 };
 typedef char CheckSize_SGlobeParams[sizeof(SGlobeParams) == 0x18 ? 1 : -1];
 
-#define g_worldMapTexture IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0 (g_carSlots + 0x598: the grid's texture)
-#define g_usaTexture IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4 (g_carSlots + 0x59C, mode 0)
-#define g_farEastTexture IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC (g_carSlots + 0x5A4, mode 2)
-#define g_europeTexture IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0 (g_carSlots + 0x5A8, mode 1)
+#define g_worldMapTexture IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0 (g_carSlots + 0x598: the surface of the globe; the grid has no texture)
+#define g_usaTexture IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4 (g_carSlots + 0x59C, REGION_US)
+#define g_farEastTexture IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC (g_carSlots + 0x5A4, REGION_AS)
+#define g_europeTexture IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0 (g_carSlots + 0x5A8, REGION_EU)
 extern unsigned char g_globeTexturedPass;       // 0x004A1D2B (textured pass flag)
 extern unsigned char g_globeGridPass;       // 0x004A1D2C (grid pass flag)
 extern float g_debugQuadAlpha;          // 0x004A1D34
@@ -183,7 +184,7 @@ typedef char CheckSize_CGlobeGrid[sizeof(CGlobeGrid) == sizeof(CGlobeMesh) ? 1 :
 #define g_globeGrid ((CGlobeGrid *)g_globeMesh)
 #define GLOBE_POINT(row, col) g_globeGrid->dir[row][col], g_globeGrid->up[row][col], g_globeGrid->pos[row][col]
 
-// One vertex of the globe: the direction is moved by the latitude offset, lerped to its up vector, put in
+// One vertex of the globe: the direction is moved by the latitude offset, lerped to its point on the ball, put in
 // view space through the globe matrix and lerped (by `flat`) towards its flat-map position.
 static __forceinline void GlobeVertex(int vi, const CVec4 &dir, const CVec4 &up, const CVec4 &flatPos, const CMatrix &m,
                                       CVec4 &tp, CVec4 &tq, CVec4 &ts, CVec4 &tr, const CVec4 &lat, const CVec4 &lon,
@@ -200,7 +201,7 @@ static __forceinline void GlobeVertex(int vi, const CVec4 &dir, const CVec4 &up,
     g_globeMesh->quad[vi].colour = colour;
 }
 
-// A strip vertex of the billboards: just the transformed up vector, with texture coordinates.
+// A strip vertex of a region's picture: just the transformed point on the ball, with texture coordinates.
 static __forceinline void GlobeUpVertex(int vi, const CVec4 &up, const CMatrix &m, CVec4 &tp, CVec4 &tq, CVec4 &ts,
                                         CVec4 &tr, unsigned colour, float u, float v)
 {
@@ -229,6 +230,7 @@ static __forceinline void Flush2DInline(unsigned pending)
     g_2dBatchCount = 0;
 }
 
+// Draws the first `count` vertices of the mesh's buffer. `prim` = D3DPT_, lines or a triangle strip.
 static __forceinline void FlushGlobeStrip(int prim, int count)
 {
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
@@ -240,12 +242,12 @@ struct SUvCorners { CVec2 a, b; };
 
 static inline SUvCorners MakeUvRect(float u0, float v0, float u1, float v1)
 {
-    SUvCorners r;
-    r.a.x = u0;
-    r.a.y = v0;
-    r.b.x = u1;
-    r.b.y = v1;
-    return r;
+    SUvCorners rect;
+    rect.a.x = u0;
+    rect.a.y = v0;
+    rect.b.x = u1;
+    rect.b.y = v1;
+    return rect;
 }
 
 static __forceinline void SetBackdropVertex(int i, const CVec4 &p, unsigned colour, float u, float v)
@@ -264,14 +266,14 @@ static inline void DrawGlobeQuad()
 {
     CGlobeMesh *const mesh = g_globeMesh;
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-    RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
+    RwXbDrawWithState(D3DPT_TRIANGLESTRIP, 4, (int)mesh->quad, 0x20);
 }
 
 #define g_globeHaloTexture IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 
-// DrawGlobeQuads' textured twin (0xF5D50): the quad around `where` is split into four quarters (half extents scaled by
-// 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
-// (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
+// The halo behind the globe (0xF5D50): the quad around `where` is split into four quarters (half extents scaled by
+// 500 / where->z). The two at negative x are drawn only when `angle` >= 180, turned by (angle - 270) degrees about Y (0 from 270
+// on), so that they unfold; the other two are always there and flat. Every vertex is offset by `where`.
 void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
 {
     CONV_EXPOSE(colourArg);             // must stay: the argument is read once, after the texture bind (0xF5D9E)
@@ -408,14 +410,15 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
 }
 
 // FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z
-// Draw callback of the globe's sprite: turns the globe by its angles, draws the grid lines, then (phase 0x80 on) the
-// textured surface and one highlighted region (`mode`), and last the backdrop. `flat` blends every vertex from the
-// globe to the map. The locals' order, scopes and shared use must stay: they decide the stack slots and registers.
+// Draw callback of the globe's sprite: turns the globe by its angles, draws the black quads (DrawGlobeQuads), the grid lines, then
+// (phase 0x80 on) the textured surface and one highlighted region (`mode`), and last the halo. `flat` blends every vertex from
+// the globe to the map; hardly ever seen, for CB3GlobeComponent sets it only when the globe has just become invisible. The locals' order, scopes and shared use must stay: they decide the stack slots and registers.
 void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 {
     SGlobeParams *ctx = (SGlobeParams *)ctxp;
 
-    // Colours: the sprite's with its alpha scaled, with the fade alpha, and a dimmed copy for the grid lines.
+    // Colours: the sprite's with its alpha scaled (A, the surface), for the halo (B, seen only at the full spin), and a dimmed
+    // copy for the grid lines (C).
     CVec4 tp, tq, ts, tr;
     // Must be one variable: the sprite's alpha, the grid lines' brightness and (below) the globe's share of the position.
     float weight = (float)ctx->alpha * 0.003921569f;
@@ -454,12 +457,12 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     if (g_2dZTest != true) {
         if (g_2dBatchCount > 0)
             Flush2D();
-        RwXbSetRenderState(0x8F, 1);
+        RwXbSetRenderState(D3DRS_ZENABLE, TRUE);
         g_2dZTest = true;
     }
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
 
     int n = (int)(lon0 * 0.17777778f);
     lon0 = lon0 - (float)n * 5.625f;
@@ -476,9 +479,9 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     m.row[3].y = ctx->y;
     m.row[3].z = ctx->z;
 
-    BeginDebugDraw();
+    BeginSimpleDraw();
     g_debugQuadAlpha = 0.0f;
-    RwXbSetRenderState(0x3D, 0);
+    RwXbSetRenderState(D3DRS_ALPHAREF, 0);
     int count = 0;                      // must be set here
     DrawGlobeQuads(&m.row[3]);
 
@@ -494,9 +497,9 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     CVec4 lon = g_unitX * (lon0 * (1.0f / 180.0f));
 
     BindDrawTexture(0);
-    RwXbSetRenderState(0x40, 0);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
     g_globeGridPass = 1;
-    RwXbSetRenderState(0x97, 1);        // on for the globe's lines
+    RwXbSetRenderState(D3DRS_EDGEANTIALIAS, TRUE);      // on for the globe's lines
     colC.a = 0x80;
     // The loops must share these two counters, declared before lineColour: i is the column in the three line loops and the
     // row in the textured strips, j the other index.
@@ -519,7 +522,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             GlobeVertex(count++, GLOBE_POINT(j + 1, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
         }
         if (count > 0) {
-            FlushGlobeStrip(2, count);
+            FlushGlobeStrip(D3DPT_LINELIST, count);
             count = 0;
         }
     }
@@ -536,7 +539,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             GlobeVertex(count++, GLOBE_POINT(j + 1, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
         }
         if (count > 0) {
-            FlushGlobeStrip(2, count);
+            FlushGlobeStrip(D3DPT_LINELIST, count);
             count = 0;
         }
     }
@@ -548,30 +551,31 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             GlobeVertex(count++, GLOBE_POINT(j, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
             GlobeVertex(count++, GLOBE_POINT(j, i + 1), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
             if (count >= 0x40) {
-                FlushGlobeStrip(2, count);
+                FlushGlobeStrip(D3DPT_LINELIST, count);
                 count = 0;
             }
         }
         if (count > 0) {
-            FlushGlobeStrip(2, count);
+            FlushGlobeStrip(D3DPT_LINELIST, count);
             count = 0;
         }
     }
 
-    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
     g_globeGridPass = 0;
-    RwXbSetRenderState(0x97, 0);
+    RwXbSetRenderState(D3DRS_EDGEANTIALIAS, FALSE);
     BindDrawTexture(g_worldMapTexture);
     count = 0;
     if (ctx->phase >= 0x80) {
         g_globeTexturedPass = 1;
-        RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
+        RwXbSetRenderState(D3DRS_CULLMODE, g_graphicsManager.m_cullMode);
         int rowLim;
         if (ctx->phase < 0xFF)
             rowLim = ((0x80 - (int)ctx->phase) * 0x21) / 0x7F + 0x21;
         else
             rowLim = 0;
-        // Textured strips of the globe: one strip per column, rows below rowLim skipped.
+        // Textured strips of the globe: one strip per column, rows below rowLim skipped. The 65th strip is one too many: its
+        // column j + 1 is the first one of the next row.
         for (j = 0; j < 65; j++) {
             for (i = 0; i < 33; i++) {
                 if (i < rowLim)
@@ -589,20 +593,22 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                 count++;
             }
             if (count >= 3) {
-                FlushGlobeStrip(6, count);
+                FlushGlobeStrip(D3DPT_TRIANGLESTRIP, count);
                 count = 0;
             }
         }
 
-        cA = g_feFade.m_selected;
+        cA = g_frontEndShared.m_selected;
         float stripAlpha = (float)ctx->alpha2 * 0.003921569f;
         cA.w = cA.w * stripAlpha;
         colA.Set(cA);
         unsigned stripColour = *(unsigned *)&colA;
 
-        // The picture of the chosen region laid over the globe, 16 columns wide: `mode` 0 USA, 1 Europe, 2 Far East.
+        // The picture of the chosen region laid over the globe, 16 columns wide and 16 or 8 rows high. `flat` does not move it.
+        // Shown while a region is chosen; the globe then stands still, and n is 38, 59 or 11 (USA, Europe, Far East). For the
+        // first two all columns are past 64, that is 14 to 31 of the next row; the first rows below (19, 15) allow for that.
         switch (ctx->mode) {
-        case 2:
+        case REGION_AS:
             BindDrawTexture(g_farEastTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 17; i++) {
@@ -613,12 +619,12 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                                   (float)(16 - j) * 0.0625f, v);
                 }
                 if (count > 0) {
-                    FlushGlobeStrip(6, count);
+                    FlushGlobeStrip(D3DPT_TRIANGLESTRIP, count);
                     count = 0;
                 }
             }
             break;
-        case 1:
+        case REGION_EU:
             BindDrawTexture(g_europeTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
@@ -629,12 +635,12 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                                   (float)(16 - j) * 0.0625f, v);
                 }
                 if (count > 0) {
-                    FlushGlobeStrip(6, count);
+                    FlushGlobeStrip(D3DPT_TRIANGLESTRIP, count);
                     count = 0;
                 }
             }
             break;
-        case 0:
+        case REGION_US:
             BindDrawTexture(g_usaTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
@@ -645,14 +651,14 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                                   (float)(16 - j) * 0.0625f, v);
                 }
                 if (count > 0) {
-                    FlushGlobeStrip(6, count);
+                    FlushGlobeStrip(D3DPT_TRIANGLESTRIP, count);
                     count = 0;
                 }
             }
             break;
         }
         g_globeTexturedPass = 0;
-        RwXbSetRenderState(0x93, 0);
+        RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     }
 
     float angle;
@@ -666,7 +672,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     if (g_2dZTest) {
         if (g_2dBatchCount > 0)         // the count must not go through a local
             Flush2DInline(g_2dBatchCount);
-        RwXbSetRenderState(0x8F, 0);
+        RwXbSetRenderState(D3DRS_ZENABLE, FALSE);
         g_2dZTest = false;
     }
 }
@@ -709,8 +715,8 @@ static __forceinline void ScaledExtent(const float &size, const float &z, float 
 }
 
 // FUNCTION: 0x000f59b0 DrawGlobeQuads
-// Draws the globe's backdrop as three triangle strips of black quads: the top and bottom bands of the
-// view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).
+// Draws three black quads with an alpha of 0 before the globe: the top and bottom bands of the view (from 0.704 and -0.717 of its
+// half height on) and one around `where`, the globe's place.
 // ScaledExtent's references, one mesh pointer per strip and `left2` as a variable of its own must stay.
 void DrawGlobeQuads(const CVec4 *where)
 {

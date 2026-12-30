@@ -22,8 +22,9 @@ struct CDataRef                         // 8 bytes
     }
 };
 
-// A texture slot of a material (0x14 bytes).
-struct CTexSlot
+// One mesh of a CSceneryKind (0x14 bytes): a vertex buffer with the arguments of its draw. The same record as SMeshBuffer
+// (render/instancedmesh.h), where `extra` is the address of the indices; "slot" below is a place in CSceneryKind::meshes.
+struct CSceneryMesh
 {
     CDataRef ref;                       // +0x00
     int      pad08[2];
@@ -40,16 +41,15 @@ enum
 {
     MATERIAL_SLOT1 = 1,                 // slot 1 present
     MATERIAL_SLOT2 = 2,                 // slot 2 present
-    MATERIAL_SPINS = 4,                 // turned about z by `spin`
+    MATERIAL_SPINS = 4,                 // turns about z (`spin`)
 };
 
-// A kind of scenery that is drawn many times (debug/entitymgr.cpp): its box and up to three meshes. The names
-// CMaterial and CTexSlot are ours and wrong: a slot is a vertex buffer with the arguments of its draw
-// (SMeshBuffer, render/lightvolume.h), and the materials are the CStaticInstance records.
-struct CMaterial                        // 0x70 bytes
+// A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The
+// materials of the meshes are CStaticInstance records.
+struct CSceneryKind                        // 0x70 bytes
 {
-    float         box[8];               // +0x00 a CLightBox: max, min
-    CTexSlot      slots[3];             // +0x20 near mesh, +0x34 far mesh, +0x48 mesh in reflections
+    float         box[8];               // +0x00 a SMeshBox: max, min
+    CSceneryMesh      meshes[3];             // +0x20 near mesh, +0x34 far mesh, +0x48 mesh in reflections
     short         meshMaterial[3];      // +0x5C the material of each mesh (index into CStaticWorld::instances)
     union
     {
@@ -59,15 +59,15 @@ struct CMaterial                        // 0x70 bytes
     };
     float         nearDistance;         // +0x64 the near mesh is drawn up to here
     float         farDistance;          // +0x68 nothing is drawn beyond
-    float         spin;                 // +0x6C angle about z (MATERIAL_SPINS)
+    float         spin;                 // +0x6C turns about z per second (MATERIAL_SPINS)
 
     void Relocate()
     {
-        slots[0].Relocate();
+        meshes[0].Relocate();
         if (flags & MATERIAL_SLOT1)
-            slots[1].Relocate();
+            meshes[1].Relocate();
         if (flags & MATERIAL_SLOT2)
-            slots[2].Relocate();
+            meshes[2].Relocate();
     }
 };
 
@@ -94,7 +94,7 @@ struct CMeshBatch                       // 0x14 bytes
     void Relocate();                    // 0x0019B440 (this=ECX)
 };
 
-// One mesh group (0x60 bytes).
+// One mesh group (0x60 bytes): a piece of the track that is drawn or left out as a whole.
 struct CMeshGroup
 {
     char       pad00[0x40];
@@ -103,8 +103,8 @@ struct CMeshGroup
     char       pad58[0x60 - 0x58];
 };
 
-// The renderer for static meshes (e.g. 0x7397B0).
 struct CStaticWorld;
+// The renderer for static meshes (0x7397B0): the same object as CB3StaticTrack (world/statictrack.h), which loads what is drawn here.
 struct CMeshRenderer
 {
     int           pad00;
@@ -114,8 +114,8 @@ struct CMeshRenderer
     // 0x0019B1B0 (this on the stack, list=EDI, ret 4). Must stay a member of CMeshRenderer, not
     // of the list, for the call at 0x1AE27C.
     void RenderList(struct CMeshGroupList *list);
-    // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups.
-    void RenderWater(float fov, struct CMeshGroupList *list, struct CMeshGroupList *refl);
+    // 0x001AD120 (this, height, refl on the stack, list=EDI, ret 0xC): the stream's water groups. `height` is that of the water.
+    void RenderWater(float height, struct CMeshGroupList *list, struct CMeshGroupList *refl);
 };
 
 // A counted array of mesh groups (8 bytes).
@@ -134,7 +134,8 @@ enum
     STATIC_MATERIAL_SCROLLS = 0x200,    // the texture moves (water)
 };
 
-// A material of the track: the shader type and its textures (CLightVolume::SetType takes one).
+// A material of the track: the shader type and its textures (CInstancedMesh::SetType takes one).
+// CTexAnim (world/texanim.h) is the same record for a material whose texture changes.
 struct CStaticInstance                  // 0x28 bytes
 {
     int    type;                        // +0x00
@@ -150,44 +151,56 @@ struct CStaticInstance                  // 0x28 bytes
 };
 
 // A packed texture block (cg1/packedtexture.h): Relocate is CPackedTexture::Fixup (0x001C8E20,
-// this=ECX, src/cg1/movie/packedtexture.cpp).
+// this=ECX, src/cg1/render2d/packedtexture.cpp).
 struct CWorldObject
 {
     void Relocate() { ((CPackedTexture *)this)->Fixup(); }
 };
 
-// The static world block (header of the loaded file).
+// DrawTrackMeshLists: which of the garage's mesh lists to draw (CStaticWorld::firstListMode1 and ..2 divide them).
+enum EGarageLists
+{
+    GARAGELISTS_BEFORE_CAR = 0,
+    GARAGELISTS_AFTER_CAR  = 1,
+    GARAGELISTS_LAST       = 2          // after those
+};
+
+// The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; its
+// m_propKinds is kindOfProp here, not propKinds. CTexAnimSet (world/texanim.h) is a second view of its head, for the moving textures:
+// movingInstances is its `active`, a list of shorts with the numbers of the instances whose texture moves, numMovingInstances its
+// `numActive`.
+// What data5C is is not known.
 struct CStaticWorld
 {
     char             pad00[8];
     CStaticInstance *instances;         // +0x08
     short            numInstances;      // +0x0C
-    short            pad0E;
-    char            *data10;            // +0x10
-    signed char      firstListMode1;    // +0x14 DrawTrackMeshLists: mode 0 draws listsA below this one,
+    short            numMovingInstances;    // +0x0E
+    char            *movingInstances;   // +0x10
+    signed char      firstListMode1;    // +0x14 DrawTrackMeshLists: mode 0 draws groupLists below this one,
     signed char      firstListMode2;    // +0x15 mode 1 the ones below this, mode 2 the rest
     short            numObjects;        // +0x16
     CWorldObject   **objects;           // +0x18
-    short            numListsA;         // +0x1C
-    short            numListsD;         // +0x1E
-    short            numListsB;         // +0x20
-    short            numListsC;         // +0x22
-    CMeshGroupList  *listsA;            // +0x24
-    CMeshGroupList  *listsD;            // +0x28
-    CMeshGroupList  *listsB;            // +0x2C
-    CMeshGroupList  *listsC;            // +0x30
-    short            numMaterialsA;     // +0x34
-    short            numMaterialsB;     // +0x36
-    CMaterial       *materialsA;        // +0x38
-    CMaterial       *materialsB;        // +0x3C
+    short            numGroupLists;         // +0x1C
+    short            numBlurredLists;         // +0x1E
+    short            numWaterLists;         // +0x20
+    short            numReflectedLists;         // +0x22
+    CMeshGroupList  *groupLists;            // +0x24
+    CMeshGroupList  *blurredLists;            // +0x28
+    CMeshGroupList  *waterLists;            // +0x2C
+    CMeshGroupList  *reflectedLists;            // +0x30
+    short            numSceneryKinds;     // +0x34
+    short            numPropKinds;     // +0x36
+    CSceneryKind       *sceneryKinds;        // +0x38
+    CSceneryKind       *propKinds;        // +0x3C
     char             pad40[4];
-    char            *data44;            // +0x44
-    char            *data48;            // +0x48
-    char           **tablesA;           // +0x4C numTables entries (0 = none)
-    char          ***tablesB;           // +0x50 numTables tables of numMaterialsB entries
-    short            numTables;         // +0x54
+    char            *kindOfProp;        // +0x44 [type of prop] what it is made of, an EPropSound (audio/trackaudio.h)
+    char            *propMatrices;      // +0x48
+    char           **propCounts;        // +0x4C numSections entries (0 = none)
+    char          ***propLists;         // +0x50 numSections tables of numPropKinds entries
+    short            numSections;       // +0x54
     short            pad56;
-    char            *data58;            // +0x58
+    char            *sections;          // +0x58
     char            *data5C;            // +0x5C
 
     void Relocate();                    // 0x0019B4E0 (this=EDI)

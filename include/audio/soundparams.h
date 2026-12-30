@@ -54,6 +54,25 @@ struct RwSound
     unsigned char m_priorityWeight;     // +0x87
 };
 
+// What a voice (CVoice +0x34) or a channel (CPlayerChannel::state) does; the fades take five frames each.
+enum EVoiceState
+{
+    VOICESTATE_PLAYING  = 0,            // or silent, when it has nothing to play
+    VOICESTATE_FADE_OUT = 1,            // before a pause
+    VOICESTATE_PAUSED   = 2,
+    VOICESTATE_FADE_IN  = 3             // after a pause
+};
+
+// CVoice::flags37 and flags31, CPlayerChannel::flags.
+enum
+{
+    VOICEF_TAKEN       = 0x01,          // somebody has reserved it
+    VOICEF_DELAYED     = 0x02,          // starts when CSoundParams::m_startDelay is over
+    VOICEF_RELEASE     = 0x04,          // fades out over m_fadeA seconds, then it is free
+    VOICEF_HELD        = 0x08,          // it was playing when it was paused, and goes on afterwards
+    VOICEF_NO_SLOWDOWN = 0x10           // slow motion (g_soundPitchScale) does not lower its pitch
+};
+
 // A playing voice as returned by CSoundPlayer::Play. audio/sound3d.h's CSound3D is the same object.
 struct CVoice
 {
@@ -67,12 +86,12 @@ struct CVoice
     char          pad2C[0x31 - 0x2C];
     unsigned char flags31;              // +0x31
     char          pad32[0x37 - 0x32];
-    unsigned char flags37;              // +0x37 bit 2: release, bit 4: owned by a cue
+    unsigned char flags37;              // +0x37 VOICEF_*
 
     bool IsPlaying();                               // 0x001CCDD0 (this=EAX, ret AL)
     void Stop();                                    // 0x001CCDA0 (this=ESI)
     // 0x001CD0D0 (this=ESI, ret 0x1C): per-channel mix levels.
-    void SetMixLevels(float a, float b, float c, float d, float e, float f, int flag);
+    void SetMixLevels(float frontLeft, float frontRight, float centre, float low, float rearLeft, float rearRight, int flag);
     void SetParams(const CSoundParams *params);     // 0x001CC3E0 (this=EAX, params=EDI)
     void Update(float d);                      // 0x001CC700 (this=EAX, d on the stack, ret 4)
 };
@@ -91,18 +110,18 @@ struct CSoundParams
     float          m_vx, m_vy, m_vz;    // +0x0C velocity
     CSound        *m_sound;             // +0x18
     float          m_volume;            // +0x1C
-    float          m_pitch;                // +0x20
+    float          m_pitch;                // +0x20 trackaudio.cpp sets it to 1, no reader found: m_frequency is what counts
     float          m_frequency;         // +0x24 (Hz; -1 = sound's own rate)
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
-    float          m_channelPan;
-    float          m_gain;
-    float          m_fadeTime;                // +0x34
+    float          m_channelPan;        // +0x2C between the two engine filters (CEngineDsp): -1 only the first, 1 only the second
+    float          m_gain;              // +0x30 a volume of which 0.375 is played, before m_volume; only the channels of PlayOnStream read it
+    float          m_startDelay;                // +0x34 seconds to wait before the sound starts (not a fade: 0x1CC700)
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C
-    unsigned int   m_voice;             // +0x40 start offset in samples (-1 = none); must stay unsigned
-    unsigned char  m_priority;          // +0x44
-    bool           m_looped;            // +0x45 set by UI cues: Play (0x1CD8D0) skips its volume/range cull
-    bool           m_ignoreVolumeOption;
+    unsigned int   m_startSample;             // +0x40 start offset in samples (-1 = none); must stay unsigned
+    unsigned char  m_group;          // +0x44 an index of g_streamGroupLevels (0x1CC910)
+    bool           m_looped;            // +0x45 repeats; Play (0x1CD8D0) then starts it even when silent or far away
+    bool           m_ignoreVolumeOption; // +0x46 the player's volume for the effects does not apply
 
     // 0x00150AF0 (this=ECX, pos=EAX, four stack arguments, ret 0x10): fades the voice in
     // *slot out over `duration` from `start`; stops it when the level reaches zero.
@@ -119,11 +138,11 @@ struct CSoundParams
         m_pitch = -1.0f;
         m_frequency = -1.0f;
         m_pan = 1.175494351e-38f;
-        m_fadeTime = 0.0f;
+        m_startDelay = 0.0f;
         m_maxDistance = 50.0f;
         m_minDistance = 15.0f;
-        m_voice = -1;
-        m_priority = 0;
+        m_startSample = -1;
+        m_group = 0;
         m_looped = false;
         m_ignoreVolumeOption = false;
     }
@@ -163,7 +182,7 @@ struct CListenerData
     CVec3f   m_velocity;                // +0x3C
     CVec3f   m_up;                      // +0x48
     CVec3f   m_at;                      // +0x54 the way it looks
-    CVec3f   m_right;                   // +0x60 m_up x m_at
+    CVec3f   m_left;                   // +0x60 m_up x m_at
     unsigned m_dirty;                   // +0x6C EListenerDirty
 };
 
@@ -177,6 +196,7 @@ enum EListenerDirty
 
 struct CSoundListener;                  // audio/listener.h
 
+// The ears of one player: a listener as the list below calls it. The objects are the CB3SoundListener ones (audio/listener.h).
 struct CAudioListener
 {
     virtual void Update();
@@ -189,7 +209,7 @@ struct CListenerSet
     CAudioListener *m_listeners[2];     // +0x00
     unsigned        m_count;            // +0x08
     void           *m_effects;          // +0x0C
-    CSoundListener *m_mixer;            // +0x10 the volume of everything they hear
+    CSoundListener *m_physListener;            // +0x10 not a mixer: the sound hardware's one listener, with the rolloff and Doppler factors
     // 0x001CA1E0 (this=EBX, count=EDI).
     bool SetCount(unsigned count);
     void Release();                     // 0x001CA220 (this=EBX)
@@ -204,8 +224,8 @@ struct CSoundPlayer
     void Init(struct SPlayerInit *init);
     // 0x1CD8D0 (this ESI, params EDI): plays and returns the voice (0 if none).
     struct CVoice *Play(const CSoundParams *params);
-    // 0x1CD9F0 (this EAX, params on the stack, ret 4): the same for a looped/streamed voice.
-    struct CVoice *PlayLooped(const CSoundParams *params);
+    // 0x1CD9F0 (this EAX, params on the stack, ret 4): the same on one of its 16 channels (the sound need not loop).
+    struct CVoice *PlayOnStream(const CSoundParams *params);
     // 0x1CD760 (this on the stack, ret 4): stops every voice.
     void StopAll();
     // 0x1CD620 (this EDI, b XMM0, three stack arguments, ret 0xC)

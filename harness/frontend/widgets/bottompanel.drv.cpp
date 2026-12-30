@@ -7,10 +7,10 @@
 #include "widget_standins.h"
 #include "common/align.h"
 #include "frontend/barsprites.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/feloader.h"
 
-void *volatile g_escape4A0[] = { &g_feFade.m_phase, &g_session, &g_frontEnd, &g_feFade.m_texDict.m_textureId, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_progress };
+void *volatile g_escape4A0[] = { &g_frontEndShared.m_phase, &g_session, &g_frontEnd, &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets, &g_frontEndShared.m_progress };
 CB3PromptBarComponent g_widget;
 CB3PromptsComponent g_widget5D0;
 
@@ -21,7 +21,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFePanel;
 }
 extern "C" __declspec(dllexport) void HarnessEntry()

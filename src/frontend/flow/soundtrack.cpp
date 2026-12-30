@@ -26,8 +26,8 @@
 #include "frontend/screenmgr.h"
 
 // FUNCTION: 0x00069660
-// Shows screen CB3MyBurnoutSettingsEATraxPage (g_screenMgr+0x18F0) with its options cleared; results 1 and 3
-// both lead back to the menu of options.
+// Shows screen CB3MyBurnoutSettingsEATraxPage (g_screenMgr+0x18F0) with its options cleared; accept and back
+// both lead to the menu of options.
 void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -42,10 +42,10 @@ void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFrontEndShared::RESULT_DONE:
             g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
-        case 3:     // must stay an arm of its own
+        case CFrontEndShared::RESULT_BACK:     // must stay an arm of its own
             g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
         }

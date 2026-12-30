@@ -8,9 +8,9 @@
 
 static volatile int g_sink;
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
-C2DTexture *g_2dTexture;
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 static void (*volatile g_clob)();
@@ -27,12 +27,12 @@ int g_rectsColourShift;
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 CFeSpriteDef g_spr[8];
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
-// 0xF2570 DrawFeFlagBox: the real body in src (p560); its callee and data are unresolved (/FORCE).
+// 0xF2570 DrawFeDirectionPad: the real body in src (p560); its callee and data are unresolved (/FORCE).
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, int id)
 {
     CVec2 pivot(x, x), anchor(y, x);
     g_spr[id].SetupButton(&anchor, &pivot, id);
     g_spr[1].SetupButton(&anchor, &pivot, 3);
-    g_spr[2].SetupFlagBox(&anchor, &pivot, id);         // 0xD46EC
+    g_spr[2].SetupDirectionPad(&anchor, &pivot, id);         // 0xD46EC
     InitFeGlyphUvs();
 }

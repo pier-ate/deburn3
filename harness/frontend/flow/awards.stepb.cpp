@@ -1,7 +1,7 @@
-// Stand-ins for the callees of FlowStepB (0x655A0) in src/frontend/flow/awards.cpp.
+// Stand-ins for the callees of ShowNextAwardRace (0x655A0) in src/frontend/flow/awards.cpp.
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 #include "frontend/feheap.h"
@@ -24,12 +24,12 @@ extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_sbEscScreen[] = { &g_feFade.m_screen };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_sbEscScreen[] = { &g_frontEndShared.m_screen };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
 
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
-// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovieSound: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI (it took ESI on its own).
 void CB3FrontEnd::CloseMovie()
 {
@@ -41,7 +41,7 @@ void CB3FrontEnd::CloseMovie()
     g_sbSink[2] = (int)this;
     g_sbSink[31] = v;
 }
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 LayPattern: this=ESI.
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
 void CB3BackgroundComponent::LayPattern() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
@@ -78,8 +78,8 @@ bool CB3PromptBarComponent::Refresh()
     g_sbSink[33] = v;
     return true;
 }
-// 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
-bool CMovieScreen::Play(int movie, int a, bool b)
+// 0x782F0 CB3MoviePage::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
+bool CB3MoviePage::Play(int movie, int a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -188,12 +188,8 @@ int __stdcall HighestCrashEventGroup(SProfileArg unused)      // esc692: the rec
     return g_sbSink[2];
 }
 
-// 0x71000 CCarUnlockScreen::Show (this=EAX; the car id, colour and kind on the stack, ret 0x10).
-struct CCarUnlockScreen
-{
-    bool Show(CgsID car, int colour, int kind);
-};
-bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
+// 0x71000 CB3CarAwardPage::Show (this=EAX; the car id, colour and kind on the stack, ret 0x10).
+bool CB3CarAwardPage::Show(CgsID car, int colour, int kind)
 {
     CONV_STACK(car);
     CONV_STACK(colour);

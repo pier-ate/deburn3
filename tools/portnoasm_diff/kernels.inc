@@ -38,7 +38,7 @@ K(k_Sqrt) { out[0] = Sqrt(in[0]); }
 K(k_IsNearZero) { PI_(out, IsNearZero(in[0]) ? 1 : 0); }
 K(k_FloatToInt) { PI_(out, FloatToInt(in[0])); }
 
-// ---- audio/dspfilter.h, render/radialblur.h, vehicle/collisionhull.h (their asm helpers only) ----
+// ---- audio/dspfilter.h, render/carmeshdraw.h, vehicle/collisionhull.h (their asm helpers only) ----
 namespace dsp1 {
 @FUNC include/audio/dspfilter.h ^inline float MinSS@
 @GUARD include/audio/dspfilter.h ^// cvttss2si in inline asm@
@@ -46,7 +46,7 @@ namespace dsp1 {
 K(k_MinSS) { out[0] = dsp1::MinSS(in[0], in[1]); }
 K(k_TruncSS) { PI_(out, dsp1::TruncSS(in[0])); }
 namespace rb1 {
-@FUNC include/render/radialblur.h ^inline float CosF@
+@FUNC include/render/carmeshdraw.h ^inline float CosF@
 }
 K(k_CosF) { out[0] = rb1::CosF(in[0]); }
 namespace ch1 {
@@ -161,9 +161,9 @@ K(k_TransformPointsSSE)
     for (int i = 0; i < 3; i++) PV(out + 4 * i, dst[i]);
 }
 namespace wat {
-@FUNC src/render/water.cpp ^extern inline void __stdcall NormaliseLook@
+@FUNC src/render/viewrender.cpp ^extern inline void __stdcall InvertRigid@
 }
-K(k_NormaliseLook) { CMatrix m = M(in); wat::NormaliseLook(&m); PM(out, m); }
+K(k_InvertRigid) { CMatrix m = M(in); wat::InvertRigid(&m); PM(out, m); }
 namespace v1108 {
 @FUNC src/vehicle/rigidbody.cpp ^static __forceinline CVec4 AbsOf\(@
 }
@@ -190,17 +190,17 @@ namespace ws {
 }
 K(k_AbsIntCopy) { PI_(out, ws::AbsIntCopy(I(in))); }
 namespace tm1 {
-@FUNC src/world/trafficmodels.cpp ^static __forceinline int MinForced@
-@FUNC src/world/trafficmodels.cpp ^static __forceinline int MaxForced@
-@FUNC src/world/trafficmodels.cpp ^static __forceinline CVec4 LerpVecAsm@
+@FUNC src/world/trafficsystem.cpp ^static __forceinline int MinForced@
+@FUNC src/world/trafficsystem.cpp ^static __forceinline int MaxForced@
+@FUNC src/world/trafficsystem.cpp ^static __forceinline CVec4 LerpVecAsm@
 }
 K(k_MinForced) { PI_(out, tm1::MinForced(I(in), I(in + 1))); }
 K(k_MaxForced) { PI_(out, tm1::MaxForced(I(in), I(in + 1))); }
 K(k_LerpVecAsm) { CVec4 a = V(in), b = V(in + 4); PV(out, tm1::LerpVecAsm(&a, &b, in[8])); }
 namespace cor {
-@FUNC src/physics/corona.cpp ^static __forceinline CVec4 FxTransformPointExpand@
-@FUNC src/physics/corona.cpp ^static __forceinline CVec4 FxTransformDirectionExpand@
-@FUNC src/physics/corona.cpp ^static __forceinline float FxMaxF3@
+@FUNC src/fx/effectsmanager.cpp ^static __forceinline CVec4 FxTransformPointExpand@
+@FUNC src/fx/effectsmanager.cpp ^static __forceinline CVec4 FxTransformDirectionExpand@
+@FUNC src/fx/effectsmanager.cpp ^static __forceinline float FxMaxF3@
 }
 K(k_FxTransformPointExpand) { PV(out, cor::FxTransformPointExpand(M(in), V(in + 16))); }
 K(k_FxTransformDirectionExpand) { PV(out, cor::FxTransformDirectionExpand(M(in), V(in + 16))); }
@@ -323,6 +323,29 @@ K(k_TrafficAbs)
     out[0] = ad;
 }
 
+// ---- RenderWare: the matrix product and the point by a matrix ----
+namespace rw1 {
+typedef float RwReal;
+struct RwV3d { float x, y, z; };
+struct __declspec(align(16)) RwMatrix { float e[16]; };
+@FUNC src/renderware/src/plcore/bamatrix.c ^RwMatrix \*_rwMatrixMultiply@
+@FUNC src/renderware/src/plcore/bavector.c ^RwV3d \*RwV3dTransformPoint@
+}
+K(k_RwMatrixMultiply)
+{
+    rw1::RwMatrix a, b, d;
+    memcpy(&a, in, 64);
+    memcpy(&b, in + 16, 64);
+    rw1::_rwMatrixMultiply(&d, &a, &b);
+    memcpy(out, &d, 64);
+}
+K(k_RwTransformPoint)
+{
+    rw1::RwMatrix m;
+    memcpy(&m, in, 64);
+    rw1::RwV3dTransformPoint((rw1::RwV3d *)out, (const rw1::RwV3d *)(in + 16), &m);
+}
+
 enum { D_ANGLE, D_ANY, D_INT, D_VEC, D_SMALLINT, D_FRUSTUM };
 struct KernelRow { const char *name; void (*fn)(const float *, float *); int nin, nout, domain, intout; };
 #define R(n, nin, nout, dom, io) { #n, k_##n, nin, nout, dom, io }
@@ -341,7 +364,7 @@ extern "C" const KernelRow KERNELS[] = {
     R(LerpSpillA, 9, 4, D_VEC, 0), R(LerpAB, 9, 4, D_VEC, 0), R(Dot4, 8, 1, D_VEC, 0), R(MinU, 2, 1, D_INT, 1),
     R(FeVec4Min, 8, 4, D_VEC, 0), R(FeVec4Equal, 8, 1, D_SMALLINT, 1), R(StreakMin3, 3, 1, D_ANY, 0),
     R(TransformVec3Array, 24, 12, D_VEC, 0), R(TransformPointsSSE, 28, 12, D_VEC, 0),
-    R(NormaliseLook, 16, 16, D_VEC, 0), R(AbsOf, 4, 4, D_VEC, 0), R(AbsOfQ, 4, 4, D_VEC, 0),
+    R(InvertRigid, 16, 16, D_VEC, 0), R(AbsOf, 4, 4, D_VEC, 0), R(AbsOfQ, 4, 4, D_VEC, 0),
     R(TagTransformPoint, 19, 4, D_VEC, 0), R(AbsIntCopy, 1, 1, D_INT, 1), R(MinForced, 2, 1, D_INT, 1),
     R(MaxForced, 2, 1, D_INT, 1), R(LerpVecAsm, 9, 4, D_VEC, 0), R(FxTransformPointExpand, 20, 4, D_VEC, 0),
     R(FxTransformDirectionExpand, 20, 4, D_VEC, 0), R(FxMaxF3, 3, 1, D_ANY, 0),
@@ -350,5 +373,6 @@ extern "C" const KernelRow KERNELS[] = {
     R(BoxMinMax, 9, 8, D_VEC, 0), R(ClampT2, 1, 2, D_ANY, 0), R(ExtMinMax, 8, 8, D_VEC, 0),
     R(PoseMax, 6, 1, D_ANY, 0), R(ClampLoHi, 3, 1, D_ANY, 0), R(ClampLim, 2, 1, D_ANY, 0),
     R(ClampM17c, 1, 1, D_ANY, 0), R(TrafficAbs, 1, 1, D_ANY, 0),
+    R(RwMatrixMultiply, 32, 16, D_VEC, 0), R(RwTransformPoint, 19, 3, D_VEC, 0),
     { 0, 0, 0, 0, 0, 0 }
 };

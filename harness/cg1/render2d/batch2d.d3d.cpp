@@ -1,4 +1,4 @@
-// d3d8ltcg.lib stand-ins for HudBeginBatch (0x1C72F0): GetRenderTarget and GetViewport are inlined
+// d3d8ltcg.lib stand-ins for Begin2D (0x1C72F0): GetRenderTarget and GetViewport are inlined
 // in the game; GetDesc reaches D3D::PixelJar::Get2DSurfaceDesc (0x3521F0, surface=EDI, desc=ESI,
 // level=EBX), Release is the plain stdcall at 0x34C8A0, AddRef (parent of a surface) 0x34C860.
 #include "../../render/d3d.standins.cpp"

@@ -16,7 +16,7 @@ PIN_FUNC(Utf8Sink);
 // esc186: the real leaf body plus asm clobbers of XMM0-7 (0x5A010 200->197). The real body alone cost
 // 0x5A010 200->294, 0x5A640 6->40: the callers then keep XMM values live across the call; the game's do not.
 // h16d: the asm hides from the callers what the body reads and writes (0x5A010: harness 40, link 205). A driver
-// that defines HUD_UTF8_OWN links the real src/cg1/string/unicode.cpp instead (awards.settext.cpp).
+// that defines HUD_UTF8_OWN links the real src/cg1/string/unicode.cpp instead (takedowns.settext.cpp).
 #ifndef HUD_UTF8_OWN
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"
@@ -115,6 +115,6 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 #endif
 }
 
-void HudDrawFontText(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); spr->v = 4.0f; }   // m30: original 0x1C5330 contains asm
-HudDrawFn g_hudFontTextDraw = HudDrawFontText;
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); spr->v = 4.0f; }   // m30: original 0x1C5330 contains asm
+#include "common/textdrawtable.h"
 

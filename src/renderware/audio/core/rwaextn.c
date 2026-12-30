@@ -5,7 +5,7 @@
  */
 #include "renderware/audio/rwabase.h"
 
-/* what follows the last '.' of a name, or the name itself */
+/* what follows the last '.' of a name, or the name itself. An empty name has it search the memory in front of it */
 // FUNCTION: 0x001F5670
 const RwChar *_rwaFindExtension(const RwChar *name)
 {

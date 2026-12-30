@@ -8,7 +8,8 @@
 struct CRigOwner;
 struct CCamLens;                // camera/cameratuning.h
 
-// Output record filled by CCamRig::Export (0x15B100).
+// Output record filled by CCamRig::Export (0x15B100): the pose of the camera (quat turns it, pos is its place) and its picture.
+// m_14, m_44, m_48 and m_4c are only copied when two cameras are blended (camera/blendcamera.cpp); nothing else reads or sets them.
 struct __declspec(align(16)) CCamOut
 {
     char        pad00[0x10];
@@ -31,19 +32,28 @@ typedef char CheckSize_CCamOut[sizeof(CCamOut) == 0x50 ? 1 : -1];
 enum ERigAim
 {
     RIGAIM_CAR_ONCE = 0,        // the car, when the rig is placed; the rig does not turn afterwards
-    RIGAIM_CHASE = 1,           // turns after the car by limited steps, and the field of view follows the distance
+    RIGAIM_CHASE = 1,           // turns only as far as keeps the car near the middle of the picture, and the field of view follows the distance
     RIGAIM_CHASE_FAST = 2,      // the same with other limits
-    RIGAIM_CHASE_PITCH = 3,     // the same without the yaw and with a fixed field of view
+    RIGAIM_CHASE_PITCH = 3,     // the same with a fixed field of view and the car always in the middle from side to side
     RIGAIM_CAR = 4,             // the car
     RIGAIM_MIRROR = 5,          // the place opposite the rig, seen from the car
     RIGAIM_POINT = 6            // the point at m_aimAngle and m_aimDistance from the car
+};
+
+// How a rig moves (CCamRig::m_mode).
+enum ERigMove
+{
+    RIGMOVE_ROAD         = 0,   // with the car's place on the road (SubjectEye), at a fixed height above the ground; glides to m_goal
+    RIGMOVE_CAR          = 1,   // with the car itself, at most so high above the road
+    RIGMOVE_STILL        = 2,
+    RIGMOVE_STILL_PUSHED = 3    // stands still, but scenery between it and the car moves it forward for good
 };
 
 // The rig. CB3ClusterRig (race/flowrecord.h) is the same object, seen from the crash camera.
 struct __declspec(align(16)) CCamRig
 {
     CMatrix    m_look;          // +0x00 the frame of the car (CCamCtl::Select), row 3 its place
-    CMatrix    m_mat;           // +0x40 the camera (rows: right, up, at, pos)
+    CMatrix    m_mat;           // +0x40 the camera (rows: left, up, at, pos)
     int        m_80;            // +0x80
     CRigOwner *m_owner;         // +0x84 the entry of the car
     char       pad88[0x90 - 0x88];
@@ -56,16 +66,16 @@ struct __declspec(align(16)) CCamRig
     float      m_aimAngle;      // +0xC0 the same, degrees
     int        m_stream;        // +0xC4 index of the world stream and of the crash record (g_flowRecords)
     int        m_aim;           // +0xC8 ERigAim
-    int        m_mode;          // +0xCC what Refresh does each frame: 0 moves with the car's eye point, 1 with the car, else nothing
+    int        m_mode;          // +0xCC ERigMove
     bool       m_onCrossLine;     // +0xD0 the height comes from the road's cross line instead of the ground
 
     void Refresh();                                                 // 0x15A790
     void Prepare(float aspect);                                     // 0x15A970
 
     // 0x159D60: this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
-    void Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag);
+    void Start(int mode, CRigOwner *owner, const CVec4 *pos, int aim, float fov, int aspect, int stream, bool onCrossLine);
     void Resume(float aspect);                                      // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
-    void UpdateLookPoint();                                         // 0x15A710
+    void PlaceByAngle();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100
 };
 typedef char CheckSize_CCamRig[sizeof(CCamRig) == 0xE0 ? 1 : -1];
@@ -98,22 +108,22 @@ public:
 typedef char CheckSize_CB3BehaviourCluster[sizeof(CB3BehaviourCluster) == 0x1F0 ? 1 : -1];
 
 // 0x15B320: the camera in EAX, dt in XMM5 (caller-pop); glides the rig towards the goal.
-void CamReseed(CB3BehaviourCluster *cam, float dt);
-extern float g_camDampTime;                                           // 0x3F713C (1.0): CamReseed's damping time
+void GlideToGoal(CB3BehaviourCluster *cam, float dt);
+extern float g_camDampTime;                                           // 0x3F713C (1.0): GlideToGoal's damping time
 
-extern float g_camSlopeMin;                                           // 0x003F7128 (25.0)
-extern float g_camSlopeMax;                                           // 0x003F712C (90.0)
-extern float g_camLimitA;                                             // 0x3F7110 (0.3) Resume/Prepare: yaw step scale, modes 1, 3
-extern float g_camStepA;                                              // 0x3F7114 (0.1) Resume/Prepare: pitch step scale, modes 1, 3
-extern float g_camScanSpeedA;                                         // 0x3F7118 (15.0)
-extern float g_camLimitB;                                             // 0x3F711C (0.1) mode 2
-extern float g_camStepB;                                              // 0x3F7120 (0.1) mode 2
-extern float g_camScanSpeedB;                                         // 0x3F7124 (40.0)
-extern float g_camSlopeBlend;                                         // 0x3F7130 (0.2)
-// 0x159C90: basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms
-// (sin(f), g, cos(f)) * dir->w by the basis rows 0-2 with dir as the origin row, into *out.
+extern float g_camFovMin;                                           // 0x003F7128 (25.0)
+extern float g_camFovMax;                                           // 0x003F712C (90.0)
+extern float g_camDeadZoneSideA;                                             // 0x3F7110 (0.3) Resume/Prepare: how far to the side the car may be before the camera turns, as a share of the field of view; m_aim 1, 3
+extern float g_camDeadZoneUpA;                                              // 0x3F7114 (0.1) the same up and down
+extern float g_camShownWidthA;                                         // 0x3F7118 (15.0) metres the picture shows at the car, m_aim 1
+extern float g_camDeadZoneSideB;                                             // 0x3F711C (0.1) m_aim 2
+extern float g_camDeadZoneUpB;                                              // 0x3F7120 (0.1) m_aim 2
+extern float g_camShownWidthB;                                         // 0x3F7124 (40.0) m_aim 2
+extern float g_camFovBlend;                                         // 0x3F7130 (0.2)
+// 0x159C90: basis=EAX, dir=ECX, angle=XMM1, out/height on the stack, caller-pop. Transforms
+// (dir->w * sin(angle), height, dir->w * cos(angle)) by the basis rows 0-2 with dir as the origin row, into *out.
 // Must keep the order of the parameters, for the caller 0x15A970.
-void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g);
-float __stdcall SlopeAngle(float rise, float run);                            // 0x159C10
+void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float angle, float height);
+float __stdcall FovToShow(float rise, float run);                            // 0x159C10
 
 #endif

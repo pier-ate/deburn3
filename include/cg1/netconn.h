@@ -22,16 +22,16 @@ void         NetConnIdle();                                           // 0x2159B
 const char  *SocketInAddrGetText(unsigned addr);                      // 0x214C50
 
 // The signed-in Xbox Live users, read as tagged records (NUMUSR, USRPTR, GAMERTAG).
-XlUserRefT  *XlUserCreate(const char *params);                        // 0x210940
+XlUserRefT  *XlUserCreate(const char *messages);                      // 0x210940 its table of messages for failures (XlUserDefaultConfig), not a text
 void         XlUserDestroy(XlUserRefT *ref);                          // 0x2109B0
 const char  *XlUserStatus(XlUserRefT *ref, int state);             // 0x2109F0
-int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60
+int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60 4 when `state` is not the current one
 void         XlUserSetState(XlUserRefT *ref, int state);              // 0x210C80
 int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB0
-int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0
-int          XlUserEntryIndex(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
-int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (sets the user's record)
-int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one; buf: the state text of the friend who invited
+int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0 address of the message for a failure, and drops the error
+int          XlUserMessageIndex(XlUserRefT *ref, int value);             // 0x210C40 the number of such a message (`value`) in the table
+int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 what was chosen: the account, or its pass code
+int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one, 0 = none, else an error; buf: the state text of the friend who invited
 
 const char  *TagFieldFind(const char *record, const char *tag);       // 0x2134B0
 int          TagFieldGetNumber(const char *field, int def);           // 0x213DA0

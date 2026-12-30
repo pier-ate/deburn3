@@ -1,11 +1,11 @@
-// esc186: the real body of NormaliseLook 0x40AE0 (MATCH in src/render/water.cpp; keep in step).
+// esc186: the real body of InvertRigid 0x40AE0 (MATCH in src/render/viewrender.cpp; keep in step).
 // The game's 0x40AE0 is a leaf (inline asm, no calls): an opaque g_fp() stand-in told its callers it may
 // write every global (standinaudit --leaf LEAF-OPAQUE).
 #pragma once
 #include "core/matrix.h"
 
 // esc519: `extern inline` as in src (a COMDAT: callers spill XMM across it).
-extern inline void __stdcall NormaliseLook(CMatrix *m)
+extern inline void __stdcall InvertRigid(CMatrix *m)
 {
     CMatrix t = *m;
     __asm {

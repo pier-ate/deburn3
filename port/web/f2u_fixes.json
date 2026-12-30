@@ -458,7 +458,7 @@
    "type": "unsigned int"
   }
  ],
- "src/physics/corona.cpp": [
+ "src/fx/effectsmanager.cpp": [
   {
    "cast": "long long",
    "col": 39,
@@ -582,7 +582,7 @@
    "type": "unsigned char"
   }
  ],
- "src/world/trafficmodels.cpp": [
+ "src/world/trafficsystem.cpp": [
   {
    "cast": "long long",
    "col": 31,

@@ -1,13 +1,12 @@
 // CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the World Tour map of one region (0 = US, 1 = EU, 2 = AS), on
-// which the player chooses a location and there a race event (g_events) or a crash junction (g_crashEventIds; the
-// members that say "vehicle" mean a crash junction).
+// which the player chooses a location and there a race event (g_events) or a crash junction (g_crashEventIds).
 #ifndef FRONTEND_SATNAV_H
 #define FRONTEND_SATNAV_H
 
 #include "core/defs.h"                  // CgsID
 #include "frontend/feheap.h"            // CFeWidget
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/vec2.h"
 #include "core/vec4.h"
 #include "cg1/uilist.h"                 // SUiItemList
@@ -26,15 +25,16 @@ inline CgsID EventFirstId(int event)
     return id;
 }
 
+// Two lines that cross on the map: a upright, b level. The first pair is the cursor.
 struct CFeSpritePair { struct CFeSprite *a, *b; };
 
 // The two slide-out panels beside a location or an event. The direction is 0 or 1, -1 = by the side of the screen.
 struct CPickSlot                        // the name
 {
-    struct CFeSpriteDef *spr0;          // +0x00 panel
-    struct CFeSpriteDef *spr1;          // +0x04 name
-    struct CFeSpriteDef *spr2;          // +0x08 second line
-    signed char reverse;                // +0x0C 1 = to the left of its point, -1 = by the side of the screen
+    struct CFeSpriteDef *panel;         // +0x00
+    struct CFeSpriteDef *name;          // +0x04
+    struct CFeSpriteDef *line;          // +0x08 the second line
+    signed char opensLeft;              // +0x0C 1 = to the left of its point, -1 = by the side of the screen
 };
 struct CPickCountSlot                   // "won / unlocked", or the car to win
 {
@@ -45,7 +45,7 @@ struct CPickCountSlot                   // "won / unlocked", or the car to win
     unsigned short wonText[4];          // +0x10
     unsigned short unlockedText[4];     // +0x18
     char  pad20[2];
-    signed char reverse;                // +0x22
+    signed char opensLeft;              // +0x22
 };
 
 // The map with its list of entries.
@@ -55,10 +55,17 @@ public:
     void UpdateFrame(int arg);
     void Release();
 
-    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): forwards twin of PrevEntry
-    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): seeks back to the nearest unlocked entry
+    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): on to the next location with something unlocked
+    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): the same backwards
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
-    bool  Prepare(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
+    enum EOpenKind { OPEN_MAP = 0, OPEN_EVENT_LIST = 1 };       // Prepare's kind
+    enum EStart                         // Prepare's start
+    {
+        START_NEW           = 0,        // on the location with a new event
+        START_ZOOMED        = 1,        // the same with the zoom at its end; nobody passes it
+        START_KEEP_LOCATION = 2         // on the location that was open before
+    };
+    bool  Prepare(int kind, int region, int start);  // 0xD8530 (this EBX, three stack args, ret 0xC): opens the map of a region; returns true
     int   CountEvents(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC): lists the entries of the region on the slot's course, returns the unlocked count
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
     bool  MovePrev();                   // 0xE1130 (this EAX)
@@ -68,9 +75,9 @@ public:
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
     void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3): positions the selection bar, blend t
-    void  OpenIntro();                 // 0xDDCF0 (this EAX): allocates the five backdrop sprites
+    void  OpenIntro();                 // 0xDDCF0 (this EAX): makes the intro's four pictures and the quad that ends the 3D view
     void  UpdateIntro(float t);         // 0xDE220 (this ESI, t XMM0)
-    void  MoveCursorLines(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the two edge sprites to the blended layout point
+    void  MoveCursorLines(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the cursor's two lines towards the selected location
     void  UpdateTrackIconsAnim(float t);          // 0xDA910 (this ESI, t on the stack, ret 4)
     void  Update(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4): per-state update
     void  UpdateZoom(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8)
@@ -78,36 +85,64 @@ public:
     void  CloseEventList();                 // 0xDD9C0 (this EAX)
     void  UpdateEntryView();                 // 0xDB4E0 (this on the stack, ret 4)
     void  FadeOutSlots(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4)
-    void  UpdateListCursor(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, fades the flash colours
+    void  UpdateListCursor(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, uncovers its name
     void  Init();                       // 0xD7F00 (this EAX)
     void  UpdateLocationSlots(float dt);         // 0xE0080 (this ESI, dt XMM0)
-    void  LeaveLocation();                 // 0xE0E80 (this on the stack, ret 4): idle state, frees every heap block
+    void  LeaveLocation();                 // 0xE0E80 (this on the stack, ret 4): starts the zoom back to the map, frees the panels and markers
     void  PrepareTrackIcons();                 // 0xDA0B0 (this on the stack, ret 4)
     void  FreeSlots();                 // 0xE09F0 (this on the stack, ret 4)
     void  BuildSlots();                 // 0xDF960 (this EAX)
-    void  UpdateEventSlots(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): reveal timer update, slides the two slots to the event's track point
-    void  EndIntro();                 // 0xDF6E0 (this ECX): frees the sprite blocks, parks the picker at the layout point
+    void  UpdateEventSlots(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): slides out the two panels at the event's track
+    void  EndIntro();                 // 0xDF6E0 (this ECX): frees the intro's sprites, puts the cursor on the current location
     void  BuildEventSlots();                 // 0xE0740 (this EBX)
     void  OpenEventList();                 // 0xDC3E0 (this EDI)
-    void  OpenLocation();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
+    void  OpenLocation();                 // 0xE0CA0 (this EAX): starts the zoom into the current location and opens its list
     void  UpdateTrackIcons();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
-    void  UpdateTrackOutline(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
-    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
+    void  UpdateTrackOutline(float alpha);      // 0xE1CA0 (this and alpha on the stack, ret 8): tints the location's outline and picks its path
+    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): slides the rows of the list in, then PlaceBar
 
+    // A row of the list of a location's events or junctions.
     struct Entry
     {
         struct CFeSpriteDef *label;     // +0x00
         struct CFeSpriteDef *icon;      // +0x04
         struct CFeSpriteDef *badge;     // +0x08
-        int  index;                     // +0x0C event or vehicle index, -1 = none
+        int  index;                     // +0x0C number of the event or junction, -1 = none
+    };
+
+    enum EView                          // m_viewState. Nothing sets 4
+    {
+        VIEW_INTRO       = 0,           // the flight down to the region
+        VIEW_CURSOR_MOVE = 1,           // the cursor's lines move to another location
+        VIEW_MAP         = 2,           // the player chooses a location
+        VIEW_EVENT_LIST  = 3,           // the player chooses an event of the location
+        VIEW_ZOOM_IN     = 5,           // from the map to the list
+        VIEW_ZOOM_OUT    = 6            // and back
+    };
+
+    enum EIntroPhase                    // m_introPhase, the flight down to the region. The three _HOLD phases are always jumped over
+    {
+        INTRO_FADE_IN     = 0,          // the first picture (m_introFront[0]) fades in and is zoomed into
+        INTRO_ZOOM_1      = 1,
+        INTRO_HOLD_1      = 2,
+        INTRO_ZOOM_1_LAST = 3,
+        INTRO_FADE_TO_2   = 4,          // the second picture fades in over it, both are zoomed into
+        INTRO_ZOOM_2      = 5,
+        INTRO_HOLD_2      = 6,
+        INTRO_SLOW_DOWN   = 7,          // the zoom into the second picture comes to rest
+        INTRO_HOLD_BACK   = 8,
+        INTRO_FADE_BACK   = 9,          // the pictures behind (m_introBack), the second fades in over the first
+        INTRO_FADE_MAP    = 10,         // the six tiles of the map fade in
+        INTRO_CURSOR      = 11,         // the lines of the cursor come in
+        INTRO_END         = 12
     };
 
     char   m_pad0C[4];
-    CVec2  m_mapScale;                  // +0x010 scale of the whole map
+    CVec2  m_mapScale;                 // +0x010 scale of the whole map
     CVec2  m_zoomScale;                 // +0x018 scale and
     CVec2  m_zoomOffset;                // +0x020 offset of the map with the location's box filling the view
     CVec2  m_cursor;                    // +0x028 where the cursor's lines cross
-    CFeSpritePair m_cursorLines[2];     // +0x030
+    CFeSpritePair m_cursorLines[2];     // +0x030 the second only while a location's box is framed (UpdateZoom)
     CPickSlot  m_nameSlots[4];          // +0x040 only the first is used
     CPickCountSlot m_countSlot;         // +0x080
     Entry  m_entries[12];               // +0x0A4
@@ -141,8 +176,8 @@ public:
     unsigned short m_count;             // +0x252 entries in the list
     int    m_region;                    // +0x254
     int    m_pad258;
-    int    m_index;                     // +0x25C current event / vehicle
-    int    m_260;
+    int    m_index;                     // +0x25C current event / junction
+    int    m_260;                       // +0x260 written, never read
     int    m_id;                        // +0x264
     int    m_regionId[3];               // +0x268
     bool   m_regionIsCrashJunction[3];        // +0x274
@@ -155,12 +190,13 @@ public:
     char   m_pad291[3];
     SUiItemList m_outlineList;          // +0x294
     int    m_status[13];                // +0x2A4 per location
-    CVec2  m_trackPoints[5];            // +0x2D8 a CTrackInfo
+    CVec2  m_trackPoints[5];            // +0x2D8 a CTrackMapMarks
     int    m_shownEvent;                // +0x300 -1 = none
     int    m_locationEntries[12][12];   // +0x304 per location
     int    m_kindCounts[14];            // +0x544 events listed, per kind
     int    m_ids[3][0x1C];              // +0x57C per region
-    int    m_entryTexts[12];            // +0x6CC text ids
+    enum { NO_ENTRY_TEXT = 0 };         // the row of the list has no entry, it stays empty
+    int    m_entryTexts[12];            // +0x6CC text ids, or NO_ENTRY_TEXT
     char   m_6fc;                       // +0x6FC only cleared
     char   m_pad6FD[3];
     int    m_nextEvent;                 // +0x700 where the search for the next entry goes on
@@ -173,10 +209,10 @@ public:
     int    m_numUnlocked[28];           // +0x71C per location
     int    m_numEntries[28];            // +0x78C
     int    m_numGold[28];               // +0x7FC
-    int    m_numWithCar[28];            // +0x86C with a car still to win
+    int    m_numWithCar[28];            // +0x86C with a car still to win (a crash junction counts also after gold)
     int    m_numJunctions;              // +0x8DC
     int    m_numLocations;              // +0x8E0
-    signed char m_viewState;                  // +0x8E4 0 intro, 1 the cursor moves, 2 choose a location, 3 its events, 5 zooms in, 6 zooms out
+    signed char m_viewState;            // +0x8E4 VIEW_INTRO ..
     signed char m_shownEntry;           // +0x8E5 -1 = none
     bool   m_isCrashJunction;                 // +0x8E6
     bool   m_listBuilt;                 // +0x8E7
@@ -187,13 +223,15 @@ public:
     unsigned short m_countText[0x40];   // +0x930
     float  m_clock;                     // +0x9B0
     int    m_nextJunction;              // +0x9B4 where the search for the next junction goes on
-    int    m_scroll;                    // +0x9B8
-    int    m_scrollMax;                 // +0x9BC
-    int    m_scrollTrail[12];           // +0x9C0 the junctions listed
+    int    m_junctionPos;                    // +0x9B8 place of the selected junction in m_listedJunctions (not of the first row shown)
+    int    m_junctionCount;                 // +0x9BC how many junctions are listed
+    int    m_listedJunctions[12];           // +0x9C0 the junctions listed, also those out of sight
 };
 // Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
-// the picker's highlight; its +0x20.. fields drive the blink.
+// an icon on the map; its +0x20.. fields drive the blink.
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pair EAX, alpha XMM0)
+
+enum { FLASH_NO_OUTLINE = 0x8F, FLASH_NO_NUMBER = 0xFF };   // CFeFlashParams::m_outlineIcon, m_number
 
 struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
 {
@@ -207,6 +245,7 @@ struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
     char  m_pad37;
 };
 
+// The blinking sign of a location, an event or a junction on the map: icon, outline and number in one sprite.
 struct CFeFlashSprite
 {
     CVec2 pos;                          // +0x00
@@ -217,17 +256,16 @@ struct CFeFlashSprite
     void (*draw)(CFeFlashSprite *, void *);   // +0x3C
     void CopyFrom(const CFeFlashSprite *src);                     // 0xD76D0 (this EAX, src ECX)
     void Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-              float m30, int m20, unsigned char b34, unsigned char b35, signed char b36);  // 0xD7610 (ret 0x18; the callers push b36 as -1)
+              float angle, int id, unsigned char icon, unsigned char outlineIcon, signed char number);  // 0xD7610 (ret 0x18; the callers push number as -1)
     void SetPhase(float unused, float t);                         // 0xD7730 (t XMM1)
 };
 float FeBlend(float t, int step);                                 // 0xDB480 (cdecl)
 void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t);  // 0xD7E00 (EAX, ECX, EDX, XMM1)
 
 
-// The lists of points the picker's panel draws: 0x419B90 has five dwords per vehicle, 0x41A360 two
-// per event (9 / 12 / 7 per region).
 struct SUiItem;
-struct SPickList5
+// A crash junction on the map: its place, its film and the path (Bezier segments) that is drawn for it.
+struct SCrashEventPath
 {
     short           x, y;       // +0x00 the entry's place on the map
     int             moviePlace, movie;
@@ -236,9 +274,10 @@ struct SPickList5
 
     CVec2 Position() const { return CVec2((float)x, (float)y); }    // must be called anew at every use (0xDB4E0)
 };
-struct SPickList2 { struct SUiItem *items; int count; };
-extern SPickList5 g_crashEventPaths[];        // 0x00419B90
-extern SPickList2 g_eventPaths[];        // 0x0041A360
+// The line that is drawn on the map for a location (assets/uipaths.h).
+struct SLocationPath { struct SUiItem *items; int count; };
+extern SCrashEventPath g_crashEventPaths[];        // 0x00419B90
+extern SLocationPath g_locationPaths[];        // 0x0041A360
 extern float g_trackOutlineSides[];             // 0x0039F530 per track (const data in the game)
 
 typedef char CheckSize_CB3SatNavComponent[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];

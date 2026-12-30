@@ -34,64 +34,52 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "frontend/menudesc.h"
 #include "frontend/felist.h"
 #include "frontend/voptionsselect.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 #define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC the second row: impact time comes on by itself
 extern int   g_onOffTextIds[];             // 0x003EAFE4 the texts of the first row
 extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second
 
-enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
-
-// This screen's members: the cursor/count pair and the menu's two rows.
-struct CMenuScreenView
-{
-    void       *vptr;                   // +0x00
-    union {
-        CFeListPos  m_list;             // +0x04 cursor and item count
-        SMenuHeader m_header;           // (also the header the widget takes)
-    };
-    COption     m_body0;                // +0x08
-    COption     m_body1;                // +0x1C
-};
+enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };   // as kMenuLeft .. in game/input.h
 
 // FUNCTION: 0x00084e20
 // Opens the screen: lays out the two rows and shows their values from the options.
-// The cursor pair must be written through the pointer `l`.
+// The cursor pair must be written through the pointer `list`.
 bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 {
-    CMenuScreenView *v = (CMenuScreenView *)this;
+    CB3MyBurnoutSettingsGameplayPage *v = this;
     SetCurrentScreen(this);
-    CFeListPos *l = &v->m_list;
-    l->pos = 0;
-    l->count = 2;
-    COption *body = &v->m_body0;
-    body->label = g_textBank->strings[2430];        // +0x25F8
-    body->choices = g_onOffTextIds;
-    body->count = 2;
-    body->kind = OPTION_CHOICE;
-    body->disabled = false;
-    body->choiceDisabled = 0;
-    body->shortened = 0;
-    v->m_body1.label = g_textBank->strings[2431];   // +0x25FC
+    CFeListPos *list = &v->m_list;
+    list->pos = 0;
+    list->count = NUM_ROWS;
+    COption *cameraRow = &v->m_body0;
+    cameraRow->label = g_textBank->strings[TEXT_TAKEDOWN_CAMERA];        // +0x25F8
+    cameraRow->choices = g_onOffTextIds;
+    cameraRow->count = 2;
+    cameraRow->kind = OPTION_CHOICE;
+    cameraRow->disabled = false;
+    cameraRow->choiceDisabled = 0;
+    cameraRow->shortened = 0;
+    v->m_body1.label = g_textBank->strings[TEXT_CRASH_IMPACT_TIME];   // +0x25FC
     v->m_body1.choices = g_manualAutomaticTextIds;
     v->m_body1.count = 2;
     v->m_body1.kind = OPTION_CHOICE;
     v->m_body1.disabled = false;
     v->m_body1.choiceDisabled = 0;
     v->m_body1.shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList(&v->m_header, 240.0f, body);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_autoImpactTime != 0), krItemTextCentreX[type]);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x10a, 0xf);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&v->m_list, 240.0f, cameraRow);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TAKEDOWN_CAMERA].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TAKEDOWN_CAMERA, (int)((char *)&g_options)[0x3B], krValueColumnX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_IMPACT_TIME].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_IMPACT_TIME, (int)(*(char *)&g_autoImpactTime != 0), krValueColumnX[type]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_GAMEPLAY]);    // +0x25F4
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE, PADARROW_ALL);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -100,11 +88,12 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void CB3MyBurnoutSettingsGameplayPage::Update()
 {
-    if (g_feFade.m_phase != 5) {
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN) {
         return;
     }
-    CMenuScreenView *v = (CMenuScreenView *) this;
+    CB3MyBurnoutSettingsGameplayPage *v = this;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
+    // Another row.
     if ((pad->menu.rep[MENU_UP]).pressed) {
         if (v->m_list.pos) {
             v->m_list.pos--;
@@ -117,58 +106,60 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
             return;
         }
     }
+    // Accept keeps the changes, back takes them back.
     if (!pad->menu.rep[MENU_LEFT].pressed) {
         if (!pad->menu.rep[MENU_RIGHT].pressed) {
-            if (pad->menu.rep[MENU_SELECT].pressed) {
+            if (pad->menu.rep[MENU_ACCEPT].pressed) {
                 // m_result must be set before m_pad.
-                g_feFade.m_result = 1;
-                g_feFade.m_pad = g_game.input.acceptPad;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 4;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
                 PlayFeBackSound();
                 return;
             } else if (pad->menu.rep[MENU_BACK].pressed) {
-                g_menuFlow.Notify(0x4A, 0);
-                g_feFade.m_result = 3;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 4;
+                g_menuFlow.Notify(CFrontEndShared::RESULT_OPTIONS_UNDONE, 0);
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
                 if (g_sfx.m_backStarted) {
                     return;
                 }
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled) {
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                if (g_sfx.m_inGame) {
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 } else {
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
                 }
                 return;
             }
             return;
         }
     }
+    // Left or right: the other value of the selected row. Byte 0x3B of the options is takedownCamera.
     switch (v->m_list.pos) {
-    case 0 :
+    case ROW_TAKEDOWN_CAMERA :
         {
-            char &flag = ((char *) & g_options)[0x3B];
-            flag = (1 != flag);
-            g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)flag);
+            char &takedownCamera = ((char *) & g_options)[0x3B];
+            takedownCamera = (1 != takedownCamera);
+            g_widgetMgr.m_vOptionsSelect.SetItemValue(v->m_list.pos, (int)takedownCamera);
             break;
         }
-    case 1 :
+    case ROW_IMPACT_TIME :
         g_autoImpactTime = !g_autoImpactTime;
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)(*(char *)&g_autoImpactTime != 0));
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(v->m_list.pos, (int)(*(char *)&g_autoImpactTime != 0));
         break;
     }
     g_sfx.PlayVertical();
     CState *cur = g_menuFlow.m_current;
     if (cur) {
-        cur->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
+        cur->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFrontEndShared::RESULT_OPTIONS_CHANGED, 0);
     }
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_onOffTextIds[2] = { 395, 394 };                       // 0x003EAFE4
-int g_manualAutomaticTextIds[2] = { 2433, 2432 };                     // 0x003EAFEC
+int g_onOffTextIds[2] = { TEXT_GAMEPLAY_OFF, TEXT_GAMEPLAY_ON };                       // 0x003EAFE4
+int g_manualAutomaticTextIds[2] = { TEXT_MANUAL, TEXT_AUTOMATIC };                     // 0x003EAFEC
 // ==== end of data ====

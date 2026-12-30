@@ -5,7 +5,7 @@
 #define HARNESS_SECOND                  // (q5x) the stand-in headers only declare what the other driver file defines
 #include "../screens/screen_standins.h"
 #include "recordlist.febar.inc"       // w52b: 0xB52A0 CFeBarSprite::Setup, the real body, linked before the TU
-// CFeTexDict::Alloc 0x1C6850, Free 0x1C68C0 and SetupGradientRect 0x1C5F40: recordlist.r2d6.cpp (j1x: the real batch2d.cpp).
+// CFeSpritePool::Alloc 0x1C6850, Free 0x1C68C0 and SetupGradientRect 0x1C5F40: recordlist.r2d6.cpp (j1x: the real batch2d.cpp).
 #include "frontend/fetextfit.h"
 #include "frontend/febar.h"
 #include "cg1/fenode.h"
@@ -23,7 +23,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // g_feTextLimit: defined in src/frontend/widgets/recordlist.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/recordlist.cpp (tools/datadefs.py)
 int g_feSelectSink;
-void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font,&g_feFade.m_black };
+void *volatile g_wEscape[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_graphicsManager.m_font,&g_frontEndShared.m_black };
 CB3TabbedDisplayComponent g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 CB3TabbedDisplayComponent::UpdateFrame (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
@@ -31,8 +31,8 @@ CB3TabbedDisplayComponent g_w520Keep;     // keeps the vtable (Release keeps thi
 #include "gamemodes/racestats.h"
 #include "frontend/fetitle.h"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
-// esc312: re-escaped g_feFade.m_progress (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_upEscape[] = { g_medalTextures, &g_feFade.m_phase, &g_feFade.m_progress };
+// esc312: re-escaped g_frontEndShared.m_progress (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_upEscape[] = { g_medalTextures, &g_frontEndShared.m_phase, &g_frontEndShared.m_progress };
 // 0x142480 CSfxPlayer::PlayTickBox: this=EAX, calls out.
 void CSfxPlayer::PlayTickBox() { g_ssSink[21] = (int)this; g_ssClob(); }
 // 0x1C1740 CGt2dFrame::FreeChildren: the real sprites.cpp, out of line as in the link; the level the game
@@ -47,25 +47,25 @@ PIN_METHOD(CB3TableComponent, DoRelease, PFN_ED140);
 
 // 0x00571BD0 (f42i: one CVec2, was two floats)
 CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was one float)
-void *volatile g_selEscape[] = { &g_feFade.m_white, &g_feFade.m_colour30, &g_feFade.m_selected };
+void *volatile g_selEscape[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_colour30, &g_frontEndShared.m_selected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
 // 0xEAC60 BuildPage is now real source (src/frontend/widgets/recordlist.cpp); its callees and data follow.
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "frontend/fetext.h"
 #include "game/savegame.h"
 static volatile int g_lsSink[8];
 static volatile float g_lsF;
 SGameProgress g_progress;
-extern const int g_modeTextIds3[20];
+extern const int g_takedownTargetTextIds[20];
 UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 };
 extern UTF16 g_feRowNames[][9];
-extern const int g_modeTextIds3[];
+extern const int g_takedownTargetTextIds[];
 
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571BE4
-void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_feFade.m_panelA, &g_feFade.m_panelB };
+void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_frontEndShared.m_panelA, &g_frontEndShared.m_panelB };
 // 0x157720 / 0x158640 (cdecl, CgsID by value on the stack).
 int FindCrashEventIndex(CgsID id) { g_lsSink[0] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[1]; }   // w49t: both halves (game stack[+4,+8])
 int FindTrackIndex(CgsID id) { g_lsSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[3]; }
@@ -75,9 +75,9 @@ void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] 
 // 0xB52A0 CFeBarSprite::Setup (this=ESI, outer=EDI, five on the stack, ret 0x14; callee of DrawListConnectorLines 0xEC2E0): w52b
 // the real matched body (recordlist.febar.cpp) replaces the stand-in, which left ESI/EDI untouched, so the caller kept
 // `edi = 0x5579D0` across the calls where the game reloads it before every one.
-void *volatile g_flEscape[] = { &g_feFade.m_panelWide };
+void *volatile g_flEscape[] = { &g_frontEndShared.m_panelWide };
 
-// HudFontTextWidth 0x1C0F50, SetupAnchoredRect 0x1C32C0, FeTextCharPos 0x1C3380, FeTextCharSize 0x1C34A0 and the image
+// HudFontTextWidth 0x1C0F50, SetupGrid 0x1C32C0, FeGridLinePos 0x1C3380, FeGridLineSize 0x1C34A0 and the image
 // and text draws: recordlist.r2d5.cpp (j1x: the real sprites.cpp).
 
 // esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0xEAC60 437 -> 478 here; esc514's `extern inline`
@@ -93,7 +93,7 @@ __declspec(noinline) void BoxCaller1(int flag)
     CVec2 anchor(g_ssF[0], g_ssF[1]);
     CVec2 pivot(g_ssF[2], g_ssF[3]);
     CVec2 size(g_ssF[4], g_ssF[5]);
-    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &g_table, flag != 0);
+    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, (const CFeGrid *)&g_table, flag != 0);
 }
 __declspec(noinline) void BoxCaller2(int flag)
 {
@@ -101,7 +101,7 @@ __declspec(noinline) void BoxCaller2(int flag)
     CVec2 anchor(g_ssF[6], g_ssF[7]);
     CVec2 pivot(g_ssF[8], g_ssF[9]);
     CVec2 size(g_ssF[10], g_ssF[11]);
-    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &g_text, flag != 0);
+    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, (const CFeGrid *)&g_text, flag != 0);
 }
 
 // The original callers (0x9FC20, 0xABD70, 0xB08A0) pass four pointers on the stack.
@@ -109,13 +109,13 @@ static CVec2 g_ecaA, g_ecaB, g_ecaC;
 __declspec(noinline) void EcaCaller()
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_table.PrepareSplitBackground(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
+    g_widgetMgr.m_table.PrepareSplitBackground(&g_ecaA, &g_ecaB, &g_ecaC, (const CFeGrid *)&g_table);
 }
 
 // 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
 // DrawSplitBar 0x48430 (address only) and g_hudGridTop / Right: recordlist.splitbar.cpp (the real hudbar.cpp)
 static CFeSpriteDef *g_eceSprites[8];
-static const void *volatile g_eceList = g_table;
+static CFeGrid *volatile g_eceList = (CFeGrid *)g_table;
 __declspec(noinline) void EceCaller(int a, int b)
 {
     SS_ALIGNED_FRAME();

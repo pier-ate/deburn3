@@ -1,5 +1,5 @@
 // The menu flow's award state (CB3AwardPresentationState): after an event it shows, one after the other, what was won: movies,
-// unlocked cars, Burnout points, goals.
+// unlocked cars, Burnout points, targets.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,24 +27,26 @@
 #include "frontend/flow.h"
 #include "frontend/posteventpage.h"
 #include "frontend/flowscreens.h"
-#include "frontend/loadscreen.h"        // g_frontEndRequest
+#include "frontend/raceresults.h"       // g_frontEndRequest
 #include "frontend/online/gameoptions.h"                // g_calculatedData
 #include "game/eventrequest.h"
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
 #include "frontend/helpbar.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <string.h>
 
 #include "app/feloader.h"
 #include "camera/cartables.h"
 #include "core/conv.h"
+#include "core/loadsteps.h"
 #include "core/textbank.h"
 #include "frontend/rewardtext.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenviews.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
+#include "frontend/backgroundstart.h"
 
 #include "app/feloader.h"
 #include "camera/cartables.h"
@@ -55,8 +57,9 @@
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x00064920
-// Leaves the award state for the menu state that fits the event: the series, the online menu, two players or one.
-void FlowRequestState(CB3AwardPresentationState *state)
+// Leaves the award state for the menu state that fits the event: the World Tour map, the online lobby, two players or one; after a
+// lost connection to EA's server for the main menu. The 0x3D only means "begin with the kind of event" (any number but 3).
+void LeaveAwards(CB3AwardPresentationState *state)
 {
     if (state->m_toMainMenu) {
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
@@ -78,19 +81,24 @@ void FlowRequestState(CB3AwardPresentationState *state)
     g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0x3D);
 }
 
-// Flags the state polls (not yet in a header).
+// Set by the debug menu (screens/awarddebug.cpp): show every award there is instead of the ones just won.
 extern bool g_showAllAwards;                // 0x004A1D44
-#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
+// CB3FrontEnd::m_firstSeriesStage. Only 0 is ever stored there.
+#define g_firstSeriesStage IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
-// The three step machines.
-void __stdcall FlowStepA(CB3AwardPresentationState *state);     // 0x64BD0 (switch on m_stepA)
-void __stdcall FlowStepB(CB3AwardPresentationState *state);     // 0x655A0 (switch on m_stepB)
-void __stdcall FlowStepC(CB3AwardPresentationState *state);     // 0x65BF0 (switch on m_stepC)
+typedef CB3AwardPresentationState STATE;    // for the names of its steps
+
+// The three orders.
+void __stdcall ShowNextAwardTakedowns(CB3AwardPresentationState *state);     // 0x64BD0 (switch on m_stepA)
+void __stdcall ShowNextAwardRace(CB3AwardPresentationState *state);     // 0x655A0 (switch on m_stepB)
+void __stdcall ShowNextAwardCrash(CB3AwardPresentationState *state);     // 0x65BF0 (switch on m_stepC)
 
 // FUNCTION: 0x000649e0 ?OnMessage@CB3AwardPresentationState@@UAEXHHHH@Z
-// The race-award flow state (g_menuFlow+0x260). Entering it (from the server-disconnect state, +0x948, or from any
-// other state) picks which step machine runs; a finished one applies the profile and moves on.
-// The ENTER arm must use if / else around FlowRequestState, no `return`.
+// Entering the state picks the order for the kind of event: crash events, events that count takedowns, or the rest (a burning
+// lap). Whenever a screen is left the order goes on; at its end the profile counts as seen, and the menus come back. (Starting
+// the next event instead needs g_firstSeriesStage above 0, which never happens.) After online play with both crash events and
+// races the order for takedowns follows the one for crash events.
+// The ENTER arm must use if / else around LeaveAwards, no `return`.
 void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 {
     CB3AwardPresentationState *s = this;
@@ -107,29 +115,29 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
         }
         g_frontEndRequest.m_awardsShown = true;
         if (!g_frontEndRequest.m_countsForProfile) {
-            FlowRequestState(this);
+            LeaveAwards(this);
         } else {
             if (g_frontEndRequest.m_crashEvent || g_frontEndRequest.m_onlineCrashDone)
-                s->m_mode = 2;
-            else if ((g_frontEndRequest.m_statRows & 8) || g_frontEndRequest.m_onlineRaceDone)
-                s->m_mode = 0;
+                s->m_mode = ORDER_CRASH;
+            else if ((g_frontEndRequest.m_statRows & STATROW_TAKEDOWNS) || g_frontEndRequest.m_onlineRaceDone)
+                s->m_mode = ORDER_TAKEDOWNS;
             else
-                s->m_mode = 1;
-            s->m_stepA = 0;
-            s->m_stepB = 0;
-            s->m_stepC = 0;
+                s->m_mode = ORDER_RACE;
+            s->m_stepA = STEPA_VIDEOS;
+            s->m_stepB = STEPB_VIDEOS;
+            s->m_stepC = STEPC_VIDEOS;
             s->m_item = -1;
             s->m_groupShown = 0;
             s->m_done = 0;
             switch (s->m_mode) {
-            case 2:
-                FlowStepC(this);
+            case ORDER_CRASH:
+                ShowNextAwardCrash(this);
                 break;
-            case 1:
-                FlowStepB(this);
+            case ORDER_RACE:
+                ShowNextAwardRace(this);
                 break;
             default:
-                FlowStepA(this);
+                ShowNextAwardTakedowns(this);
                 break;
             }
         }
@@ -137,43 +145,45 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 0:
-        case 2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
+            // The screen was left: show the next one.
             switch (s->m_mode) {
-            case 2:
-                FlowStepC(this);
+            case ORDER_CRASH:
+                ShowNextAwardCrash(this);
                 if (!s->m_done)
                     return;
                 if (g_frontEndRequest.m_onlineRaceDone) {
                     s->m_item = -1;
                     s->m_groupShown = 0;
                     s->m_done = 0;
-                    s->m_mode = 0;
-                    FlowStepA(this);
+                    s->m_mode = ORDER_TAKEDOWNS;
+                    ShowNextAwardTakedowns(this);
                 }
                 break;
-            case 1:
-                FlowStepB(this);
+            case ORDER_RACE:
+                ShowNextAwardRace(this);
                 break;
             default:
-                FlowStepA(this);
+                ShowNextAwardTakedowns(this);
                 break;
             }
             if (s->m_done) {
+                // Nothing in the profile is new any more; then on to the next event or to the menus.
                 ApplyProfile(g_profile);
-                bool hud = g_showAllAwards;
+                bool showedAll = g_showAllAwards;
                 memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
                 g_frontEndRequest.m_onlinePending = false;
-                if (hud) {
+                if (showedAll) {
                     g_showAllAwards = false;
                     g_menuFlow.SetState(kMenuStateMyBurnoutDevelopment, 0);
                     return;
                 }
                 ApplyProfile(g_profile);
-                if (g_raceSetupPlayer > 0)
+                if (g_firstSeriesStage > 0)
                     g_eventRequest.Start();
                 else
-                    FlowRequestState(this);
+                    LeaveAwards(this);
             }
             break;
         }
@@ -183,311 +193,242 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 
 bool OtherRegionHasNewEvent(SProfileRecord *record, int skip);     // 0x1E5C0 (profile.cpp)
 
-// The unlock movies FlowStepA/FlowStepB start themselves (case 0); .rdata tables indexed by the list entry.
-// They and the movies' lengths belong to the movie screen, screens/moviescreen.cpp.
-extern const int kPlayMovieA[3];        // 0x0038FF98
-extern const int kPlayTextA[3];         // 0x0038FFA4 (0x547 / 0xF90: no title text)
-extern const int kPlayHelpA[3];         // 0x0038FFB0
+// The three films that can be unlocked (all race events, all crash events, the credits), for the first step of each order. The
+// tables and the movies' lengths belong to the movie screen, screens/mainmenuupdate.cpp.
+extern const int kUnlockedFilms[3];        // 0x0038FF98 the film (EFeMovie)
+extern const int kUnlockedTitles[3];         // 0x0038FFA4 its title; TEXT_NONE for the first two
+extern const int kUnlockedHelps[3];         // 0x0038FFB0 the text at the bottom
 extern const float krEventMovieSeconds; // 0x0056B0E8 (300 frames)
 
-// The car-unlock screen (CB3CarAwardPage, g_screenMgr.m_carAward): Show is 0x71000, defined in
-// src/frontend/screens/moviegains.cpp; returns true.
-struct CCarUnlockScreen
-{
-    bool Show(CgsID car, int colour, int kind);
-};
-
 // The first part of opening the movie screen: makes it current and stops a movie that runs.
-static __forceinline void FlowBBegin()
+static __forceinline void BeginMovieScreen()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = g_frontEnd.m_movieState;
-    if (loaderState != 0x18 && loaderState != 1) {
+    if (loaderState != LOADSTEP_RELEASED && loaderState != LOADSTEP_BEGIN) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
     }
     scr.m_fadeTime = krEventMovieSeconds;       // must be read here, not passed in
 }
 
 // Sets the background fader up for a movie. ONLY-MATCHING: the unused 16-byte object must stand here, not in the
 // callers.
-static __forceinline void FlowBFaderSetup()
+static __forceinline void SetUpMovieBackground()
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = 4;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_PATTERN);
 }
 
-static __forceinline void FlowBFader(int movie)
+static __forceinline void StartMovieBackground(int movie)
 {
-    FlowBFaderSetup();
-    g_widgetMgr.m_background.Start(0);
+    SetUpMovieBackground();
+    g_widgetMgr.m_background.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_background.LayPattern();
     g_frontEnd.m_movieNumber = movie;
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_screenMgr.m_movie.m_skippable = false;
 }
 
-static __forceinline void FlowBTitle(int text)
+static __forceinline void ShowMovieTitle(int text)
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
     if (scr.m_keepMusic)
         g_widgetMgr.m_credits.Prepare(false);
-    if (text != 0x547 && text != 0xF90)
-        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
+    if (text != TEXT_GET_READY_CAPITALS && text != TEXT_NONE)
+        g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[text]);
     else
-        FeTitleSetStyle(&g_widgetMgr.m_heading, 5);
+        FeTitleSetStyle(&g_widgetMgr.m_heading, HEADING_PLAIN);
     g_widgetMgr.m_promptBar.Refresh();
     scr.m_phase = 0;
     scr.m_streamReady = false;
     scr.m_movieReady = false;
 }
 
-// CMovieScreen::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
-// profile's list. The kind is a constant at every call; the switch must stay all the same.
-static __forceinline void FlowBMovie(int movie, int kind)
+// CB3MoviePage::Play (0x782F0) for the two kinds the orders show themselves: a film that was unlocked, and the film of a
+// World Tour region (0 to 2). The kind is a constant at every call; the switch must stay all the same.
+static __forceinline void PlayAwardMovie(int movie, int kind)
 {
-    int text = 0x547;                   // no title text
+    int text = TEXT_GET_READY_CAPITALS;                   // no title text
     bool show = true;
-    int v;
-    FlowBBegin();
+    int film;                           // its number in g_feMovieNames
+    BeginMovieScreen();
     int arg = movie;
     switch (kind) {
-    case 9:
-        text = 0xCA4;
+    case CB3MoviePage::KIND_REGION:
+        text = TEXT_BURNOUT_WORLD_TOUR;
+        // The films are 0x23 Europe, 0x24 USA, 0x25 Far East; ETrackRegion begins with the USA.
         if (movie < 2)
             movie = 1 - movie;
-        v = movie + 0x23;
+        film = movie + 0x23;
         break;
-    case 8:
-        text = kPlayTextA[movie];
-        v = kPlayMovieA[movie];
+    case CB3MoviePage::KIND_UNLOCKED_FILM:
+        text = kUnlockedTitles[movie];
+        film = kUnlockedFilms[movie];
         if (movie == 2) {
             g_screenMgr.m_movie.m_keepMusic = true;
             g_screenMgr.m_movie.m_fadeTime = -1.0f;
             show = false;
         } else {
-            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kUnlockedHelps[movie]], 0, 80.0f);
         }
         break;
     }
-    FlowBFader(v);
+    StartMovieBackground(film);
     if (show)
         g_widgetMgr.m_awardText.Setup(kind, arg);
-    FlowBTitle(text);
+    ShowMovieTitle(text);
 }
 
-// The movie screen's tables and lengths, defined in screens/moviescreen.cpp.
-extern const int kPlayMovieB[5];        // 0x0038FE70
-extern const int kPlayTextB[5];         // 0x0038FE84
+// The films of the five race series and their titles, defined in screens/mainmenuupdate.cpp.
+extern const int kSeriesFilms[5];        // 0x0038FE70
+extern const int kSeriesTitles[5];         // 0x0038FE84
 extern const float krIntroMovieSeconds; // 0x0056B0F4 (510 frames)
 
-// FlowBBegin with the second fade-in time (FlowStepA case 1).
-static __forceinline void FlowABeginB()
+// BeginMovieScreen with the longer of the two movie lengths, for the film of a race series (STEPA_SERIES).
+static __forceinline void BeginSeriesMovieScreen()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = g_frontEnd.m_movieState;
-    if (loaderState != 0x18 && loaderState != 1) {
+    if (loaderState != LOADSTEP_RELEASED && loaderState != LOADSTEP_BEGIN) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
     }
     scr.m_fadeTime = krIntroMovieSeconds;
 }
 
-// The whole opening of the movie screen in one piece (CMovieScreen::Play 0x782F0 has the same body). Not used: a
-// readable summary of the parts above. setupMode < 0: no CB3AwardTextComponent::Setup call; help NULL: no help line.
-static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, const unsigned short *help,
-                           int setupMode, int setupArg)
-{
-    CB3MoviePage &scr = g_screenMgr.m_movie;
-    SetCurrentScreen(&scr);
-    scr.m_keepMusic = false;
-    int loaderState = g_frontEnd.m_movieState;
-    if (loaderState != 0x18 && loaderState != 1) {
-        g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
-    }
-    scr.m_fadeTime = fadeTime;
-    if (keepMusic) {
-        scr.m_keepMusic = true;
-        scr.m_fadeTime = -1.0f;
-    }
-    if (help)
-        g_widgetMgr.m_helpBar.SetHelpOne(help, 0, 80.0f);
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = 4;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
-    fader.Start(0);
-    fader.LayPattern();
-    g_frontEnd.m_movieNumber = movie;
-    g_widgetMgr.m_prompts.Prepare(0, 3);
-    scr.m_skippable = false;
-    if (setupMode >= 0)
-        g_widgetMgr.m_awardText.Setup(setupMode, setupArg);
-    if (scr.m_keepMusic)
-        g_widgetMgr.m_credits.Prepare(false);
-    if (text != 0x547 && text != 0xF90)
-        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
-    else
-        FeTitleSetStyle(&g_widgetMgr.m_heading, 5);
-    g_widgetMgr.m_promptBar.Refresh();
-    scr.m_phase = 0;
-    scr.m_streamReady = false;
-    scr.m_movieReady = false;
-}
-
-// FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVCB3AwardPresentationState@@@Z
-// The award step machine (mode 0 of CB3AwardPresentationState): each call shows the next post-race screen and returns; a
-// step whose list is empty falls through to the next. 0: videos; 1: race series; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the new
-// cars of one class; 8: special event postcards; 0xA: BURNOUT POINTS; 0xC: TAKEDOWN BREAKDOWN; 0xE: signature takedowns;
-// 0x10: the takedown targets of each group and the movie of its trophy; 0x12: new special events; 0x13: the movie of
-// another region that has a new event; then m_done.
-void __stdcall FlowStepA(CB3AwardPresentationState *state)
+// FUNCTION: 0x00064bd0 ?ShowNextAwardTakedowns@@YGXPAVCB3AwardPresentationState@@@Z
+// The awards after an event whose results count takedowns: each call shows the next screen and returns; a step whose list is
+// empty falls through to the next. The new cars come after the screen that shows what they were earned with. The film of
+// another region comes only when no new special event was shown. After the last step m_done is set.
+void __stdcall ShowNextAwardTakedowns(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
-    CCarUnlockScreen *unlock = (CCarUnlockScreen *)&g_screenMgr.m_carAward;
+    CB3CarAwardPage *unlock = (CB3CarAwardPage *)&g_screenMgr.m_carAward;
     int i;
 
     switch (s->m_stepA) {
-    case 0:
+    case STATE::STEPA_VIDEOS:
         i = NextNewVideo(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
-            FlowBMovie(i, 8);
+            PlayAwardMovie(i, CB3MoviePage::KIND_UNLOCKED_FILM);
             return;
         }
-        s->m_stepA = 1;
+        s->m_stepA = STATE::STEPA_SERIES;
         // fall through
-    case 1:
+    case STATE::STEPA_SERIES:
         i = NextNewSeries(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
-            FlowABeginB();
-            int movie = kPlayMovieB[i];
-            int text = kPlayTextB[i];
-            FlowBFader(movie);
-            FlowBTitle(text);
+            BeginSeriesMovieScreen();
+            int movie = kSeriesFilms[i];
+            int text = kSeriesTitles[i];
+            StartMovieBackground(movie);
+            ShowMovieTitle(text);
             return;
         }
-        s->m_stepA = 2;
+        s->m_stepA = STATE::STEPA_CARS_RACE_OPEN;
         // fall through
-    case 2:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 1, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 3;
-    case 3:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 4;
-    case 4:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 5;
-    case 5:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 6;
-    case 6:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 7;
-    case 7:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 8;
-    case 8:
+    case STATE::STEPA_CARS_RACE_OPEN:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_RACE_OPEN, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_CARS_ALL_GOLD;
+    case STATE::STEPA_CARS_ALL_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_CARS_ALL_RACES_GOLD;
+    case STATE::STEPA_CARS_ALL_RACES_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_RACES_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_CARS_SERIES_GOLD;
+    case STATE::STEPA_CARS_SERIES_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_SERIES_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_CARS_RACE_GOLD;
+    case STATE::STEPA_CARS_RACE_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_RACE_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_CARS_GOLD_RACES;
+    case STATE::STEPA_CARS_GOLD_RACES:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_GOLD_RACES, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_POSTCARDS;
+    case STATE::STEPA_POSTCARDS:
         s->m_item = NextNewSpecialGold(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
+            g_screenMgr.m_movie.Play(s->m_item, CB3MoviePage::KIND_POSTCARD, 0);
             return;
         }
-        s->m_stepA = 9;
-    case 9:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepA = 0xA;
-    case 0xA:
-        s->m_stepA = 0xB;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 0);       // BURNOUT POINTS
+        s->m_stepA = STATE::STEPA_CARS_ALL_SPECIAL;
+    case STATE::STEPA_CARS_ALL_SPECIAL:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_SPECIAL, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepA = STATE::STEPA_POINTS;
+    case STATE::STEPA_POINTS:
+        s->m_stepA = STATE::STEPA_CARS_POINTS;
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_POINTS);
         return;
-    case 0xB:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 8); return; }
-        s->m_stepA = 0xC;
-    case 0xC:
-        s->m_stepA = 0xD;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 1);       // TAKEDOWN BREAKDOWN
+    case STATE::STEPA_CARS_POINTS:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_POINTS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_3); return; }
+        s->m_stepA = STATE::STEPA_TAKEDOWNS;
+    case STATE::STEPA_TAKEDOWNS:
+        s->m_stepA = STATE::STEPA_CARS_TAKEDOWNS;
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_TAKEDOWNS);
         return;
-    case 0xD:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 5, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
-        s->m_stepA = 0xE;
-    case 0xE:
+    case STATE::STEPA_CARS_TAKEDOWNS:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_TAKEDOWNS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_4); return; }
+        s->m_stepA = STATE::STEPA_SIGNATURES;
+    case STATE::STEPA_SIGNATURES:
         s->m_item = NextNewSignature(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 2, 0);
+            g_screenMgr.m_movie.Play(s->m_item, CB3MoviePage::KIND_SIGNATURE, 0);
             return;
         }
-        s->m_stepA = 0xF;
-    case 0xF:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xB, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
-        s->m_stepA = 0x10;
-    case 0x10:
+        s->m_stepA = STATE::STEPA_CARS_ALL_SIGNATURES;
+    case STATE::STEPA_CARS_ALL_SIGNATURES:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_SIGNATURES, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_4); return; }
+        s->m_stepA = STATE::STEPA_TARGETS;
+    case STATE::STEPA_TARGETS:
+        // For each group of targets: first the list with the new ones, then, if the group is complete, its trophy.
         for (i = s->m_item + 1; i < 4; ) {
-            if (!s->m_groupShown && FindGoalSlot(req, -1, i, g_showAllAwards) >= 0) {
+            if (!s->m_groupShown && NextNewTarget(req, -1, i, g_showAllAwards) >= 0) {
                 g_screenMgr.m_awardPresentation.Show(s->m_item + 1);
                 s->m_groupShown = 1;
                 return;
             }
             int cur = s->m_item;
             if (NextNewTargetGroup(req, cur, g_showAllAwards) == i) {
-                ((CMovieScreen *)&g_screenMgr.m_movie)->Play(i, 1, 0);
+                g_screenMgr.m_movie.Play(i, CB3MoviePage::KIND_TAKEDOWN_TARGET, 0);
                 s->m_item++;
                 s->m_groupShown = 0;
                 return;
             }
-            int n = cur + 1;
-            s->m_item = n;
+            int group = cur + 1;
+            s->m_item = group;
             s->m_groupShown = 0;
-            i = n + 1;
+            i = group + 1;
         }
         s->m_item = -1;
-        s->m_stepA = 0x11;
-    case 0x11:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xC, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
-        s->m_stepA = 0x12;
-    case 0x12: {
+        s->m_stepA = STATE::STEPA_CARS_ALL_TARGETS;
+    case STATE::STEPA_CARS_ALL_TARGETS:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_TARGETS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_4); return; }
+        s->m_stepA = STATE::STEPA_SPECIAL_EVENTS;
+    case STATE::STEPA_SPECIAL_EVENTS: {
         int prev = s->m_item;
         s->m_item = NextNewSpecialEvent(req, prev, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
+            g_screenMgr.m_movie.Play(s->m_item, CB3MoviePage::KIND_SPECIAL_EVENT, 0);
             return;
         }
         if (prev != -1)
             break;
-        s->m_stepA = 0x13;
+        s->m_stepA = STATE::STEPA_REGION;
     }
-    case 0x13:
+    case STATE::STEPA_REGION:
         if (s->m_item == -1 && OtherRegionHasNewEvent(g_profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             s->m_item = req->m_regionMovie;
-            FlowBMovie(state->m_item, 9);     // must be read back through `state`
+            PlayAwardMovie(state->m_item, CB3MoviePage::KIND_REGION);     // must be read back through `state`
             return;
         }
         break;
@@ -497,83 +438,76 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
     s->m_done = true;
 }
 
-// FindCarOfClass under a shorter name (not used).
-static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int cur)
-{
-    return FindCarOfClass(req, plain, cls, cur);
-}
-
-// FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVCB3AwardPresentationState@@@Z
-// The award step machine of mode 1 (CB3AwardPresentationState): each call shows the next post-race screen and
-// returns; a step whose list is empty falls through to the next. 0: videos; 1..5, 7, 9: the new cars of one class;
-// 6: special event postcards; 8: BURNOUT POINTS; 10: new special events; 11: the movie of another region that
-// has a new event; then m_done.
-void __stdcall FlowStepB(CB3AwardPresentationState *state)
+// FUNCTION: 0x000655a0 ?ShowNextAwardRace@@YGXPAVCB3AwardPresentationState@@@Z
+// The awards after an event without takedowns in its results (a burning lap): as ShowNextAwardTakedowns, without the race series
+// and the cars that an open race brings (RACE_OPEN), and without all that belongs to takedowns: the breakdown, the signature
+// takedowns, the targets and the cars for each.
+void __stdcall ShowNextAwardRace(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
-    CCarUnlockScreen *unlock = (CCarUnlockScreen *)&g_screenMgr.m_carAward;
+    CB3CarAwardPage *unlock = (CB3CarAwardPage *)&g_screenMgr.m_carAward;
     int i;
 
     switch (s->m_stepB) {
-    case 0:
+    case STATE::STEPB_VIDEOS:
         i = NextNewVideo(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
-            FlowBMovie(i, 8);
+            PlayAwardMovie(i, CB3MoviePage::KIND_UNLOCKED_FILM);
             return;
         }
-        s->m_stepB = 1;
+        s->m_stepB = STATE::STEPB_CARS_ALL_GOLD;
         // fall through
-    case 1:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepB = 2;
-    case 2:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepB = 3;
-    case 3:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepB = 4;
-    case 4:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepB = 5;
-    case 5:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepB = 6;
-    case 6:
+    case STATE::STEPB_CARS_ALL_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepB = STATE::STEPB_CARS_ALL_RACES_GOLD;
+    case STATE::STEPB_CARS_ALL_RACES_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_RACES_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepB = STATE::STEPB_CARS_SERIES_GOLD;
+    case STATE::STEPB_CARS_SERIES_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_SERIES_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepB = STATE::STEPB_CARS_RACE_GOLD;
+    case STATE::STEPB_CARS_RACE_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_RACE_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepB = STATE::STEPB_CARS_GOLD_RACES;
+    case STATE::STEPB_CARS_GOLD_RACES:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_GOLD_RACES, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepB = STATE::STEPB_POSTCARDS;
+    case STATE::STEPB_POSTCARDS:
         s->m_item = NextNewSpecialGold(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
+            g_screenMgr.m_movie.Play(s->m_item, CB3MoviePage::KIND_POSTCARD, 0);
             return;
         }
-        s->m_stepB = 7;
-    case 7:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepB = 8;
-    case 8:
-        s->m_stepB = 9;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 0);       // BURNOUT POINTS
+        s->m_stepB = STATE::STEPB_CARS_ALL_SPECIAL;
+    case STATE::STEPB_CARS_ALL_SPECIAL:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_SPECIAL, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepB = STATE::STEPB_POINTS;
+    case STATE::STEPB_POINTS:
+        s->m_stepB = STATE::STEPB_CARS_POINTS;
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_POINTS);
         return;
-    case 9:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 8); return; }
-        s->m_stepB = 10;
-    case 10: {
+    case STATE::STEPB_CARS_POINTS:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_POINTS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_3); return; }
+        s->m_stepB = STATE::STEPB_SPECIAL_EVENTS;
+    case STATE::STEPB_SPECIAL_EVENTS: {
         int prev = s->m_item;
         s->m_item = NextNewSpecialEvent(req, prev, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
+            g_screenMgr.m_movie.Play(s->m_item, CB3MoviePage::KIND_SPECIAL_EVENT, 0);
             return;
         }
         if (prev != -1)
             break;
-        s->m_stepB = 11;
+        s->m_stepB = STATE::STEPB_REGION;
     }
-    case 11:
+    case STATE::STEPB_REGION:
         if (s->m_item == -1 && OtherRegionHasNewEvent(g_profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             s->m_item = req->m_regionMovie;
-            FlowBMovie(state->m_item, 9);     // must be read back through `state`
+            PlayAwardMovie(state->m_item, CB3MoviePage::KIND_REGION);     // must be read back through `state`
             return;
         }
         break;
@@ -585,77 +519,78 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
 
 // HighestCrashEventGroup 0x1E180 (profile.cpp): declared in game/savegame.h (SProfileArg by value).
 
-// Ends the set-up of the movie screen when the new region is the USA (case 8 of FlowStepC): style 7, fixed title.
-static __forceinline void FlowCTitle()
+// Ends the set-up of the movie screen when the new region is the USA (last step of ShowNextAwardCrash), under a title of its own.
+static __forceinline void ShowCrashTourTitle()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
     if (scr.m_keepMusic)
         g_widgetMgr.m_credits.Prepare(false);
-    g_widgetMgr.m_heading.SetText(7, g_textBank->strings[0xCA3]);
+    g_widgetMgr.m_heading.SetText(HEADING_ICON_2, g_textBank->strings[TEXT_BURNOUT_CRASH_TOUR]);
     g_widgetMgr.m_promptBar.Refresh();
     scr.m_phase = 0;
     scr.m_streamReady = false;
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
-// The award step machine of mode 2 (CB3AwardPresentationState): like FlowStepB with a shorter list of cars (classes 9, 8,
-// 0xA, 0xE), the BURNOUT POINTS screen (mode 2), the crash headlines, and at the end the movie of another region that
-// has a new event.
-void __stdcall FlowStepC(CB3AwardPresentationState *state)
+// FUNCTION: 0x00065bf0 ?ShowNextAwardCrash@@YGXPAVCB3AwardPresentationState@@@Z
+// The awards after a crash event, in the order of the steps: films, the cars for all gold medals and for all crash events with
+// gold, the CRASH $ screen and the cars for the damage, the crash headlines and the cars for all of them, and the region's film.
+void __stdcall ShowNextAwardCrash(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
-    CCarUnlockScreen *unlock = (CCarUnlockScreen *)&g_screenMgr.m_carAward;
+    CB3CarAwardPage *unlock = (CB3CarAwardPage *)&g_screenMgr.m_carAward;
     int i;
 
     switch (s->m_stepC) {
-    case 0:
+    case STATE::STEPC_VIDEOS:
         i = NextNewVideo(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
-            FlowBMovie(i, 8);
+            PlayAwardMovie(i, CB3MoviePage::KIND_UNLOCKED_FILM);
             return;
         }
-        s->m_stepC = 1;
+        s->m_stepC = STATE::STEPC_CARS_ALL_GOLD;
         // fall through
-    case 1:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepC = 2;
-    case 2:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 8, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
-        s->m_stepC = 3;
-    case 3:
-        s->m_stepC = 4;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 2);       // BURNOUT POINTS
+    case STATE::STEPC_CARS_ALL_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepC = STATE::STEPC_CARS_ALL_CRASH_GOLD;
+    case STATE::STEPC_CARS_ALL_CRASH_GOLD:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_CRASH_GOLD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_1); return; }
+        s->m_stepC = STATE::STEPC_CRASH_TOTAL;
+    case STATE::STEPC_CRASH_TOTAL:
+        s->m_stepC = STATE::STEPC_CARS_CRASH_DAMAGE;
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_CRASH);
         return;
-    case 4:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xA, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }
-        s->m_stepC = 5;
-    case 5:
+    case STATE::STEPC_CARS_CRASH_DAMAGE:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_CRASH_DAMAGE, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_2); return; }
+        s->m_stepC = STATE::STEPC_HEADLINES;
+    case STATE::STEPC_HEADLINES:
         s->m_item = NextNewHeadline(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 5, 0);
+            g_screenMgr.m_movie.Play(s->m_item, CB3MoviePage::KIND_HEADLINE, 0);
             return;
         }
-        s->m_stepC = 6;
-    case 6:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xE, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }
-        s->m_stepC = 8;
-    case 8: {
+        s->m_stepC = STATE::STEPC_CARS_ALL_HEADLINES;
+    case STATE::STEPC_CARS_ALL_HEADLINES:
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_ALL_HEADLINES, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, HEADING_ICON_2); return; }
+        s->m_stepC = STATE::STEPC_REGION;
+    case STATE::STEPC_REGION: {
         SProfileRecord *profile = g_profile;
         if (s->m_item == -1 && OtherRegionHasNewEvent(profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             if ((s->m_item = req->m_regionMovie) == 0) {
+                // The USA: the same film (0x24), but under the title BURNOUT CRASH TOUR and with the text that a lap of it
+                // is completed: each of the five groups of 20 crash events begins there, so the group before is done.
                 int last = s->m_item = HighestCrashEventGroup(ProfileArg(profile)) - 1;
-                FlowBBegin();
-                FlowBFader(0x24);
-                g_widgetMgr.m_awardText.Setup(0xB, last);
-                FlowCTitle();
+                BeginMovieScreen();
+                StartMovieBackground(0x24);
+                g_widgetMgr.m_awardText.Setup(CB3MoviePage::KIND_CRASH_TOUR, last);
+                ShowCrashTourTitle();
                 return;
             }
-            FlowBMovie(s->m_item, 9);
+            PlayAwardMovie(s->m_item, CB3MoviePage::KIND_REGION);
             return;
         }
         break;

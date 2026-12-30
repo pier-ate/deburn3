@@ -14,7 +14,7 @@ static void (*volatile g_ulClob)();
 // esc357: the real body (recordlist.cpp, MATCH); the sink form had this and panel on the stack, ret 0x1C.
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10)
 // (recordlist.drv.cpp's form).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);
@@ -36,18 +36,18 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     CVec2 pad(1.0f, 2.0f);
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = 0;
     if (panel)
         m_flags = 1;
     if (panelBox)
         m_flags |= 2;
     m_headingPanel = 0;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
+    text->SetupGrid(data, anchor, &g_frontEndShared.m_black, pivot, size);
     if (m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_panel = back;
         if (m_flags & 2)
             back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_text)->size, 0x1F, 0);

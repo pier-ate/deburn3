@@ -1,7 +1,7 @@
-// Stand-ins for the callees of FlowStepA (0x64BD0) that this unit's link has no definition for: FindGoalSlot
+// Stand-ins for the callees of ShowNextAwardTakedowns (0x64BD0) that this unit's link has no definition for: NextNewTarget
 // (0x627B0), NextNewTargetGroup (0x62830), NextNewSignature (0x62880), NextNewSeries (0x62A10) and CB3AwardPresentationPage::Show
 // (esc251: ported from decompdecomp's live harness).
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/screenmgr.h"
 #include "common/conv.h"
 
@@ -9,8 +9,8 @@ static void (*volatile g_snClob)();
 static volatile int g_snSink[16];
 static volatile int g_snN[16];
 
-// 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
+// 0x627B0 NextNewTarget: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
+int __stdcall NextNewTarget(CFrontEndRequest *req, int cur, int key, bool plain)
 {
     CONV_STACK(req);
     CONV_STACK(cur);
@@ -29,7 +29,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
 }
 
 // 0x62830 NextNewTargetGroup, 0x62880 NextNewSignature, 0x62A10 NextNewSeries: plain=AL, req=ESI, cur=EDI (cdecl).
-// esc372: the matched read-only bodies of all these callees (NextList*, FindGoalSlot, FindCarOfClass, GetCarId)
+// esc372: the matched read-only bodies of all these callees (NextList*, NextNewTarget, FindCarOfClass, GetCarId)
 // were neutral for 0x64BD0/0x655A0/0x65BF0 (15 each, a register choice); kept the old forms.
 #define NEXTLIST_BODY(base)                         \
     g_snN[base] = plain;                            \

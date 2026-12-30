@@ -8,10 +8,10 @@
 #include "app/feloadtask.h"
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "physics/physicsdebug.h"
 #include "cg1/viewcamera.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "../render/rw.standins.cpp"
 
 static void (*volatile g_brOp)();
@@ -20,9 +20,9 @@ static volatile int g_brSink;
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 CB3World g_world;                 // 0x0060EA00
 unsigned char g_texturedFlag;          // 0x004A1D2A
-// esc329: re-escaped g_graphicsManager.m_feClearedFlag, g_graphicsManager.m_currentView2 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_graphicsManager.m_feClearedFlag, g_graphicsManager.m_currentBlurView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_graphicsManager.m_currentView, g_invViewWidth (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_render[] = { &g_graphicsManager, &g_raceState, &g_graphicsManager.m_currentView, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_currentView2 };
+void *volatile harness_escape_render[] = { &g_graphicsManager, &g_raceState, &g_graphicsManager.m_currentView, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_currentBlurView };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
 void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
@@ -53,9 +53,9 @@ void CViewCamera::Update()
     }
     m_invWindow.x = m_viewWindow.x;
 }
-// 0x1AE2A0 CB3World::BeginFrame: this=ESI.
+// 0x1AE2A0 CB3World::RenderOneView: this=ESI.
 static volatile int g_btEntSink;
-void CB3World::BeginFrame()
+void CB3World::RenderOneView()
 {
     ALIGN_NEED();
     g_brOp();
@@ -73,19 +73,19 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
     g_brSink = (int)gm;
     g_brOp();
 }
-// 0x131F60: this=ECX, dbg and matrix on the stack, ret 8.
-void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
+// 0x131F60: this=ECX, dbg and def on the stack, ret 8.
+void SCarDamage::DrawOverlay(SCarPartFx *dbg, SCarDefinition *def)
 {
     CONV_STACK(dbg);
-    CONV_STACK(matrix);
-    g_brSink = (int)this + (int)dbg + (int)matrix;
+    CONV_STACK(def);
+    g_brSink = (int)this + (int)dbg + (int)def;
     g_brOp();
 }
-typedef void (CPhysicsBody::*PFN_DrawOverlay)(CPhysicsDebug *, const CMatrix *);
-PIN_METHOD(CPhysicsBody, DrawOverlay, PFN_DrawOverlay);
+typedef void (SCarDamage::*PFN_DrawOverlay)(SCarPartFx *, SCarDefinition *);
+PIN_METHOD(SCarDamage, DrawOverlay, PFN_DrawOverlay);
 // esc333: distinct sinks so ICF does not fold these two (0x43920 / 0x43B80) into one address.
 static volatile int g_brFold[2];
-void BeginDebugDraw() { g_brFold[0] = 0; g_brOp(); }
+void BeginSimpleDraw() { g_brFold[0] = 0; g_brOp(); }
 void ResetAlphaBlend() { g_brFold[1] = 0; g_brOp(); }
 // 0x1319C0: this=EDI, colour=ECX (forwarded to 0x11F10), four stack refs, ret 0x10. esc362: the real body
 // (src/physics/partdebugdraw.cpp) with CRGBA::Set kept out of line as in the game (0x11F10, rgba=ESI,

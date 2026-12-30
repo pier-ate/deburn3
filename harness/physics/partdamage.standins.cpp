@@ -47,17 +47,17 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float t)
 #include "common/align.h"
 // 0x12E4D0: this=EAX, no stack arguments; realigns the stack.
 #if 0   // p569: harness-visible draft in src/physics/partdamage.cpp
-void CPartDyn::WorkInHit()
+void SCarPartFx::WorkInHit()
 {
     ALIGN_NEED();
-    g_p2a = (int)m_owner;
+    g_p2a = (int)def;
     g_fp();
-    g_p2b = (int)m_pose;
+    g_p2b = (int)damage;
 }
 #endif
 
 // ---- p215_phys ----
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 // 0x10C3B0: a=EAX, b=ECX, axis on the stack; realigns the stack.
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {
@@ -136,11 +136,11 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag)
 
 // ---- p408_phys ----
 // 0x127340 PartBoxFit: the real body is in src/physics/partdamage.cpp (p568).
-// 0x40AE0 NormaliseLook (ret 4, aligned frame): used by 0x12FA40.
-#include "render/water.h"
-// f42g: the real body (src/render/water.cpp, an `extern inline` COMDAT with hand asm), not a stand-in that
+// 0x40AE0 InvertRigid (ret 4, aligned frame): used by 0x12FA40.
+#include "render/viewrender.h"
+// f42g: the real body (src/render/viewrender.cpp, an `extern inline` COMDAT with hand asm), not a stand-in that
 // keeps the pointer (ptrescape ESCAPES-OURS): the game's callee only reads and writes through m.
-extern inline void __stdcall NormaliseLook(CMatrix *m)
+extern inline void __stdcall InvertRigid(CMatrix *m)
 {
     CMatrix t = *m;
     __asm {
@@ -173,4 +173,4 @@ extern inline void __stdcall NormaliseLook(CMatrix *m)
     }
     m->row[3] = -m->row[3];
 }
-void (__stdcall *volatile g_normLookRef408)(CMatrix *) = &NormaliseLook;   // keeps the COMDAT out of line
+void (__stdcall *volatile g_normLookRef408)(CMatrix *) = &InvertRigid;   // keeps the COMDAT out of line

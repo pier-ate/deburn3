@@ -3,8 +3,10 @@
  *
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  *
- * RwaListener is what the application places in its world (one per player); the listener manager keeps them in a list and gives each
- * voice the one it hears best. RwaPhysListener is the listener of the sound hardware, with DirectSound's three global factors.
+ * RwaListener is what the application places in its world (one per player); the listener manager keeps them in a list. RwaPhysListener is the
+ * one listener of the sound hardware, with DirectSound's three global factors. To let several players hear one set of loudspeakers, every
+ * sound is moved: its place is worked out in the axes of the RwaListener chosen for it, the nearest or a set one, and that is where the
+ * RwaPhysListener, which can stay at the origin, hears it.
  */
 #ifndef RENDERWARE_AUDIO_RWALISTENER_H
 #define RENDERWARE_AUDIO_RWALISTENER_H
@@ -13,13 +15,13 @@
 
 typedef struct RwaListener {
     RwaObject object;                   /* +0x00 */
-    RwLLLink  link;                     /* +0x28, W RwaListenerAdd / Remove */
-    RwV3d     position;                 /* +0x30, R ListenerToView (rwalistenmgr.c) */
-    RwV3d     velocity;                 /* +0x3C, R ListenerToView */
+    RwLLLink  link;                     /* +0x28, W RwaListenerAdd; ListenerDestruct (rwalistener.c) takes it out of the list */
+    RwV3d     position;                 /* +0x30, R _rwaListenerFindNearest; it and the four below: R ListenerTransform (rwalistenmgr.c) */
+    RwV3d     velocity;                 /* +0x3C */
     RwV3d     up;                       /* +0x48 */
     RwV3d     at;                       /* +0x54 */
-    RwV3d     right;                    /* +0x60, up x at */
-    RwUInt32  dirty;                    /* +0x6C, rwaLISTENERDIRTY*; never read in the listener's own file */
+    RwV3d     right;                    /* +0x60, up x at; what lies there is heard on the left */
+    RwUInt32  dirty;                    /* +0x6C, rwaLISTENERDIRTY*; the library only sets it, and never looks at it */
 } RwaListener;                          /* 0x70 */
 
 #define rwaLISTENERDIRTYPOSITION 0x01
@@ -36,7 +38,7 @@ typedef struct RwaPhysListener {
     RwV3d     right;                    /* +0x58 */
     /* which factor is which: by the order of the three calls' targets among DSOUND's functions, which stand in alphabetical order
        (2F714C distance, 2F7170 Doppler, 2F7194 orientation, 2F71DE position, 2F7213 rolloff, 2F7237 velocity) */
-    RwReal    rolloffFactor;            /* +0x64, W the attributes; R DeviceEndFrame (20AF70) */
+    RwReal    rolloffFactor;            /* +0x64, W the attributes, and the game itself; all three: R _rwaPhysListenerHear, DeviceEndFrame (20AF70) */
     RwReal    dopplerFactor;            /* +0x68 */
     RwReal    distanceFactor;           /* +0x6C */
     RwUInt32  dirty;                    /* +0x70, rwaLISTENERDIRTY*, 0x10 rolloff, 0x20 Doppler, 0x40 distance; R DeviceEndFrame */
@@ -55,8 +57,9 @@ typedef struct RwaSoundPlace {
 typedef struct RwaSoundHeard {
     RwReal rolloff;                     /* +0x00, volume 0..1 (rwaHEARROLLOFF) */
     RwReal doppler;                     /* +0x04, factor for the frequency (rwaHEARDOPPLER) */
-    RwReal angle;                       /* +0x08, 0 in front, to the right, up to two pi (this and the rest: rwaHEARDIRECTION) */
-    RwReal right;                       /* +0x0C, 0 on the right, 1 on the left; with two and three speakers changed after that */
+    RwReal angle;                       /* +0x08, 0 in front, growing towards the listener's `right` vector up to two pi: pi / 2 is
+                                           the left speakers' side (VoicePan, 0x20B8F0). This and the rest: rwaHEARDIRECTION */
+    RwReal right;                       /* +0x0C, 0 along the listener's `right` vector, 1 opposite; changed for mono and headphones */
     RwReal front;                       /* +0x10, 0 in front, 1 behind */
 } RwaSoundHeard;                        /* 0x14 */
 
@@ -67,9 +70,9 @@ typedef struct RwaSoundHeard {
 /* added to the square of the distance between sound and listener when the nearest is looked for */
 typedef RwReal (*RwaListenerDistanceCallBack)(void *data, RwaListener *listener);
 
-/* which listener _rwaListenerFindNearest takes */
-#define rwaLISTENERSELECTSET     2      /* the one of RwaListenerSetCurrent */
-#define rwaLISTENERSELECTNEAREST 3      /* 1, the value at the start, takes none */
+/* Which listener _rwaListenerFindNearest takes. With any other value, as 1 at the start, it takes none, and the place stays as it was given. */
+#define rwaLISTENERSELECTSET     2      /* the one of RwaListenerSetCurrent; the game with one listener (0x1CA1E0) */
+#define rwaLISTENERSELECTNEAREST 3      /* the game with two */
 
 // EXTERN: 0x001F7780
 RwBool           _rwaListenerManagerOpen(void);
@@ -82,13 +85,20 @@ void             RwaListenerSetSelection(RwUInt32 selection);
 /* only a listener that was added */
 // EXTERN: 0x001F7810
 void             RwaListenerSetCurrent(RwaListener *listener);
-/* changes place! */
+/* Turns place into the axes of the listener that the selection gives (not always the nearest), and then asks _rwaPhysListenerHear. */
 // EXTERN: 0x001F79B0
 void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
-                                         RwUInt32 numSpeakers, RwUInt32 what);
-/* numSpeakers 2 and 3: changes of RwaSoundHeard.right */
+                                         RwUInt32 speakers, RwUInt32 what);
+/* RwaDeviceParams.speakers and RwaDeviceData.speakers (rwavoice.h) */
+#define rwaSPEAKERSSTEREO       1
+#define rwaSPEAKERSMONO         2
+#define rwaSPEAKERSHEADPHONES   3               /* DeviceEndFrame (rwadevice.c) switches them on; no code sets this value */
+#define rwaSPEAKERSSURROUND     4               /* Dolby Surround */
+#define rwaSPEAKERSDIGITAL      5               /* Dolby Digital */
+
+/* speakers is the device's rwaSPEAKERS*. Mono: RwaSoundHeard.right is always 0.5; headphones: (right + 0.5) / 2 */
 // EXTERN: 0x001F7BC0
-void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers,
+void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 speakers,
                                       RwUInt32 what);
 
 // EXTERN: 0x001F7150
@@ -103,11 +113,11 @@ void            *_rwaListenerGetVelocity(RwaObject *object, RwInt32 index, void 
 // EXTERN: 0x001F7420
 void            *_rwaListenerGetUp(RwaObject *object, RwInt32 index, void *value);
 
-/* defined in core/rwasound.c: the sound's position and at vector stand where a listener has them (0x30, 0x54) */
+/* defined in core/rwasound.c: a sound has its position (0x30) and listenerRelativeVel (0x54) where a listener has position and at */
 // EXTERN: 0x001FB290
 void            *_rwaSoundGetPosition(RwaObject *object, RwInt32 index, void *value);
 // EXTERN: 0x001FB370
-void            *_rwaSoundGetAt(RwaObject *object, RwInt32 index, void *value);
+void            *_rwaSoundGetListenerRelativeVel(RwaObject *object, RwInt32 index, void *value);
 
 // EXTERN: 0x001F7A90
 RwaPhysListener *RwaPhysListenerCreate(RwUInt32 flags, RwaObjectAllocFn alloc, void *data);

@@ -4,7 +4,7 @@ LTCG places a /GL file's data in fixed blocks, and the FORM of a definition deci
 experiments build/agent_p9x/exp1.py, exp2.py). Every block runs through all files in link order:
 
   K  0x383000-0x3AA000  const objects (`extern const T x = ..`)                                  order of definition
-  A  0x3C7F70-0x3F7C9F  `T x = constant` without a constructor (float, int, pointer, struct {..})   order of definition
+  A  0x3C7DC0-0x3F7C9F  `T x = constant` without a constructor (float, int, pointer, struct {..})   order of definition
   B  0x3F7CA0-0x41A7AB  objects with an inline constructor and at least one constant part: CVec2 x(64, 112), locks with an id,
                         header vectors; also { constant, start-up value }                          order of definition
   C  (none in the game) an aggregate without a constructor and with a start-up part: SVec2Init x = { StartValue(1.5f), 1.0f }; it follows B
@@ -46,10 +46,10 @@ import xcuvals  # noqa: E402
 
 ROOT = repo_paths.ROOT
 OUT = os.path.join(ROOT, "build", "reports", "datalayout.tsv")
-BLOCKS = [("K", 0x383000), ("-", 0x3AA000), ("A", 0x3C7F70), ("B", 0x3F7CA0), ("D", 0x41A7AC), ("E", 0x4A1C70), ("F", 0x4A1F70),
+BLOCKS = [("K", 0x383000), ("-", 0x3AA000), ("A", 0x3C7DC0), ("B", 0x3F7CA0), ("D", 0x41A7AC), ("E", 0x4A1C70), ("F", 0x4A1F70),
           ("G", 0x4A4390), ("H", 0x754798), ("I", 0x755F48), ("-", 0x76C000)]
 CATCHALL = ("core/gamedata", "core/zerodata")
-WITH_CTOR = {"CVec2", "CVec4", "CMatrix", "CStateMachine", "CMemCardMasterView", "CB3MemoryManager"}
+WITH_CTOR = {"CVec2", "CVec4", "CMatrix", "CStateMachine", "CB3MemoryManager"}
 SKIP = re.compile(r"\s*(?:typedef|using|struct\s+\w+\s*$|class\s+\w+\s*$|union\s+\w+\s*$|template|friend|return|enum|#|operator)\b")
 
 
@@ -171,7 +171,7 @@ def definitions(tu):
             continue                                              # a function declaration
         const = bool(re.search(r"\bconst\b", typ)) and not ptr or bool(re.search(r"const", ptr or ""))
         own = [int(x, 16) for x in re.findall(r"\b0x0*([0-9A-Fa-f]{6})\b", com)]
-        own = [a for a in own if block(a) != "-" or 0x3AA000 <= a < 0x3C7F70]
+        own = [a for a in own if block(a) != "-" or 0x3AA000 <= a < 0x3C7DC0]
         names = [(name, dims)] + [(x.group(1), x.group(2)) for x in re.finditer(r",\s*\*?\s*(\w+)\s*((?:\[[^\]]*\]\s*)*)", more or "")]
         for k, (n, dm) in enumerate(names):
             ini = init if k == len(names) - 1 else None
@@ -302,7 +302,7 @@ def collect(d, use_link, log):
             if not a:
                 a, how = xcuvals.name_address(x.name), "name"
             seen.add(x.name)
-            if a and 0x383000 <= a < 0x76C000 and not 0x3AA000 <= a < 0x3C7F70:
+            if a and 0x383000 <= a < 0x76C000 and not 0x3AA000 <= a < 0x3C7DC0:
                 objs.append(Obj(a, x.name, tu, x.line, x.type, x.form, x.size, how, x.static))
             else:
                 none.append(x)

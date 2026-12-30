@@ -10,6 +10,7 @@
 #include "game/input.h"
 
 // FUNCTION: 0x00020ce0
+// Is anything on the pad pressed or moved? The triggers and the sticks count too, beyond the dead zone.
 bool CPad::AnyButton()
 {
     if (device->connected) {
@@ -21,6 +22,7 @@ bool CPad::AnyButton()
 }
 
 // FUNCTION: 0x00020d40
+// 1 while Start is down; with `edge` only in the frame in which it goes down.
 int CPad::StartButton(bool edge)
 {
     float v = PressValue(kPadStart, edge);
@@ -30,6 +32,7 @@ int CPad::StartButton(bool edge)
 }
 
 // FUNCTION: 0x00020db0
+// The right trigger, 0 to 1. Brake is the left one.
 float CPad::Accelerate()
 {
     float v = Value(kPadRightTrigger);
@@ -48,6 +51,8 @@ float CPad::Brake()
 }
 
 // FUNCTION: 0x00020e70
+// The cross and the left stick together: -1 is full left, 1 full right. The mirrored tracks turn the sign afterwards
+// (vehicle/localplayercar.cpp).
 float CPad::SteerX()
 {
     float right = Value(kPadRight);

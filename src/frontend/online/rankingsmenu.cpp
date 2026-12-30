@@ -34,25 +34,25 @@ inline float UnplacedConstants268(float r) { return r * krPopupWidth; }
 bool CB3OnlineRankingsMenuPage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x283]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RECORDS]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_globe.Show();
     m_list.pos = 0;
     m_list.count = 6;
-    m_items[0].text = g_textBank->strings[0x287];
+    m_items[0].text = g_textBank->strings[TEXT_TOP_DRIVERS];
     m_items[0].disabled = false;
     CMenuItem *items = m_items;         // must stay, here and only for this entry
-    items[1].text = g_textBank->strings[0x288];
+    items[1].text = g_textBank->strings[TEXT_CRASH_MASTERS];
     items[1].disabled = false;
-    m_items[2].text = g_textBank->strings[0x28A];
+    m_items[2].text = g_textBank->strings[TEXT_AGGRESSIVE_RACERS];
     m_items[2].disabled = false;
-    m_items[3].text = g_textBank->strings[0x28D];
+    m_items[3].text = g_textBank->strings[TEXT_RANKING_LONGEST_ONCOMING];
     m_items[3].disabled = false;
-    m_items[4].text = g_textBank->strings[0x28E];
+    m_items[4].text = g_textBank->strings[TEXT_RANKING_LONGEST_DRIFT];
     m_items[4].disabled = false;
-    m_items[5].text = g_textBank->strings[0x28F];
+    m_items[5].text = g_textBank->strings[TEXT_TRACK_RECORDS];
     m_items[5].disabled = false;
     g_widgetMgr.m_scrollVSelect.Setup(&m_list, m_items);
     return true;
@@ -61,17 +61,17 @@ bool CB3OnlineRankingsMenuPage::Activate()
 // FUNCTION: 0x000af610 ?Update@CB3OnlineRankingsMenuPage@@
 void CB3OnlineRankingsMenuPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            OnlineScreenBack(3);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
-            OnlineScreenBack(0x24);
+            OnlineScreenBack(CFrontEndShared::RESULT_FRIENDS_LIST);
             return;
         }
         if (g_game.input.MenuUp(0) && m_list.Prev())

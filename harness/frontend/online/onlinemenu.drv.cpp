@@ -1,7 +1,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/online/onlinemenu.cpp.
 #include "frontend/online/onlinescreens.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"

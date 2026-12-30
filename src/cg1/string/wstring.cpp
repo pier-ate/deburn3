@@ -6,7 +6,7 @@
 #include "cg1/wstring.h"
 
 // FUNCTION: 0x001b2df0 ?WStrCopy@@YAPAGPAGPBG@Z
-// The plain copy of the header inline WStrCpy (cg1/wstring.h; R6e).
+// Copies the text and returns the place of its terminator in dst. The same as the header's inline WStrCpy (cg1/wstring.h).
 UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src)
 {
     *dst = *src;
@@ -19,7 +19,7 @@ UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src)
 }
 
 // FUNCTION: 0x001b2e20
-// Returns the terminator written, or the end of the copy.
+// Copies what fits into `size` characters with the terminator, and returns the terminator.
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
 {
     // size is address-taken in the original (a debug check compiled out), which keeps it on the stack.
@@ -46,6 +46,7 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 }
 
 // FUNCTION: 0x001b2ea0
+// Appends src as far as it fits into the `size` characters of dst with the terminator, and returns the terminator.
 UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 {
     // size is address-taken in the original (a debug check compiled out), which keeps it on the stack.
@@ -146,7 +147,8 @@ int CopyToNextArg(UTF16 **dst, const UTF16 **fmt)     // not static: the final l
 }
 
 // FUNCTION: 0x001b2ff0
-// Expands "%1".."%4" in fmt with the given strings. Returns the terminator.
+// Expands "%1".."%4" in fmt with the given strings. Returns the terminator. The text ends at an argument that is missing (0, or
+// "%5" to "%9"): the gotos go there from inside the switch.
 UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *arg2,
                   const UTF16 *arg3, const UTF16 *arg4)
 {

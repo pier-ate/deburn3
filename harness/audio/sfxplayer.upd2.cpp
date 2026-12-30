@@ -4,7 +4,7 @@
 #include "audio/sound3d.h"
 #include "audio/soundmgr.h"
 #include "cg1/audioengine.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/valuedb.h"
 
 static void (*volatile g_u2Fp)();

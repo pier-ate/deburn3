@@ -1,5 +1,5 @@
 // The "EA Trax" now-playing panel (src/render/eatrax.cpp): a 2D sprite view at
-// 0x0045BAD0 holding one sprite that slides in with the artist, title and album of the song that
+// 0x0045BAD0 holding one sprite that opens with the artist, title and album of the song that
 // just started, drawn with the bitmap font of g_graphicsManager (+0x10).
 #ifndef RENDER_EATRAX_H
 #define RENDER_EATRAX_H
@@ -16,14 +16,15 @@
 // it). The EA Trax sprite keeps its own data in the user area from +0x20.
 struct CEATraxInfo
 {
-    CTexture      *texture;             // 0x20 the "EATrax" panel texture
-    const wchar_t *lines[3];            // 0x24 the three text lines shown (artist, title, album?)
-    float          slide;               // 0x30 0 = hidden; slides up to kSlideMax while showing
+    CGtTexture      *texture;             // 0x20 the "EATrax" panel texture
+    const wchar_t *lines[3];            // 0x24 the three text lines shown (artist, title, album)
+    float          slide;               // 0x30 seconds into the opening: 0 = hidden, krPanelEnd = fully shown
 };
 
 struct CEATraxSprite;
 typedef void (*EATraxDrawFn)(CEATraxSprite *spr, CEATraxInfo *info);
 
+// The panel's one sprite: picture and texts together, drawn by a function of its own.
 struct CEATraxSprite
 {
     CVec2        pos;                   // 0x00
@@ -44,7 +45,8 @@ struct CEATraxSprite
 // The cg1 2D library's sprite view (CSpriteView, 0x1C66F0-0x1C68C0) is in cg1/spriteview.h.
 #include "cg1/spriteview.h"
 
-// The panel.
+// There is one panel, which lives as long as the game. The music player hands it the three texts when a song starts; when they have been
+// shown for long enough it closes by itself.
 class CB3EATraxDisplay : public CSpriteView
 {
 public:
@@ -65,8 +67,7 @@ public:
 
 extern CB3EATraxDisplay g_eaTraxDisplay;                // 0x0045BAD0
 
-// The view is scaled by the screen's margins: 0x4D6B20 is the left one, 0x4D6B24 the right one (src/render/water.cpp: x0 = the
-// first, x1 = width - the second).
+// The view is scaled by the screen's margins: g_graphicsManager.m_safeAreaLeft (0x4D6B20) and m_safeAreaRight (0x4D6B24).
 
 void InitEATraxSprite(CEATraxSprite *spr);                          // 0x0002DE40 (spr in EDI)
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info);             // 0x0002DF00 (callback)

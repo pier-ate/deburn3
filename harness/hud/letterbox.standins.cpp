@@ -5,14 +5,14 @@
 #include "hud_text_standins.h"
 #include "hud/letterboxwidget.h"
 
-extern const int g_messageTextIds[20] = { 0x697, 0x699, 0x69B };        // camera/tracklookup.cpp (q7x)
+extern const int g_signatureTextIds[20] = { 0x697, 0x699, 0x69B };        // camera/tracklookup.cpp (q7x)
 
 // The matched front-end copy of 0xB52A0 (CFeBarSprite::Setup).
 #include "../../src/frontend/widgets/gradientbar.cpp"
 
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }   // esc491: the real (CFeSprite *) name
 
-// ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+// ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudcomponent.cpp.
 void CB3HUDComponent::SetVisible(bool show)
 {
     // esc431: crashcombo.standins.cpp's copy (conv SAME there: this=EDI; this for-loop copy came out ESI).
@@ -38,7 +38,7 @@ void CB3HUDComponent::SetVisible(bool show)
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "../../src/hud/stylisedtext2d.cpp"
 extern const float krPromptSizeTable[3];  // stylisedtext2d.cpp
-void *volatile g_promptEsc[] = { (void *)krPromptSizeTable, &g_2dScratch, (void *)&PromptDrawA };
+void *volatile g_promptEsc[] = { (void *)krPromptSizeTable, &g_2dScratch, (void *)&PromptDrawPlain };
 
 // ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)
 static void (*volatile g_quadClob)();

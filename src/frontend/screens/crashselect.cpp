@@ -1,5 +1,5 @@
-// The screen that picks one of the 100 crash junctions from a list ("1. <name>" ...), used by multiplayer crash modes.
-// The code calls the junctions "vehicles" (g_crashEventIds, GetPickedCrashEvent).
+// The screen that picks one of the 100 crash junctions from a list ("1. <name>" ...): for a single crash event, for the crash
+// games of two players and for each round of a crash party.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,7 +28,7 @@
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "frontend/randomunlock.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -36,7 +36,7 @@ inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include <stdio.h>
 #include "cg1/unicode.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "frontend/flowviews.h"
 #include "frontend/carpictures.h"
 #include "frontend/feheap.h"
@@ -44,7 +44,7 @@ inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 #include "frontend/feicons.h"
 #include "frontend/barsprites.h"
-#include "frontend/scrollbar.h"           // g_iconRects, g_feArrowTexture
+#include "frontend/scrollbar.h"           // g_iconRects, g_feSharedIconTextures
 #include "frontend/fesprite.h"          // Draw2DImage
 
 // FUNCTION: 0x00073c60
@@ -92,7 +92,7 @@ static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
 // `offset` is the layer's byte offset in the layer table; must be so.
 static __forceinline CFeSpriteDef *StartNewSprite(int parent, int offset)
 {
-    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + offset));
+    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_frontEndShared.m_spritePool.m_layers + offset));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->nodeBytes = parent;
     return spr;
@@ -105,7 +105,7 @@ static __forceinline void StartSetList(CFeListPos *list, int pos, int count)
 }
 
 static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
-                                        const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+                                        const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)spr->context;
     ((int *)ctx)[4] = (int)texture;
@@ -121,14 +121,14 @@ static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 &pos, const 
 }
 
 static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor, const CVec2 *pivot,
-                                        float width, float a, float b, const CVec4 *colour)
+                                        float width, float left, float right, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
-    bar->invSize = CVec2(a > b ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
+    bar->invSize = CVec2(left > right ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
     float *range = (float *)&bar->drawData;     // both ends must go through one pointer
-    range[0] = a;
-    range[1] = b;
+    range[0] = left;
+    range[1] = right;
     bar->pos = *anchor - size * *pivot;
     bar->size = size;
     bar->colour = *colour;
@@ -148,16 +148,15 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->m_top);
     float gain = *(MATCH_VOLATILE float *)&w->m_pivotX;     // ONLY-MATCHING: volatile, so it is loaded before m_x
-    float a = w->m_x - gain * rowTop;
-    StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, a, slid, &g_feFade.m_white);
+    float left = w->m_x - gain * rowTop;
+    StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, left, slid, &g_frontEndShared.m_white);
 }
 
-static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int tex)
+static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int parent)
 {
     int layer = w->m_layer;
-    w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int layer1 = layer + 1;
     w->m_maxTextWidth = width;
     w->m_arrowX = krLeftMenuArrowPositionX;
@@ -174,28 +173,28 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->m_top = krMenuLeftBarMidY - krRowPitch * 3.0f;
     w->m_pulseTime = -1.0f;
     for (int i = 0; i < w->m_rows; i++) {
-        w->m_labels[i] = StartNewSprite(tex, layer1 * sizeof(CFeHeapLayer));
+        w->m_labels[i] = StartNewSprite(parent, layer1 * sizeof(CFeHeapLayer));
         w->LayoutLabel(i);
     }
     layer *= sizeof(CFeHeapLayer);          // from here on the byte offset
-    w->m_upArrow = StartNewSprite(tex, layer);
-    w->m_downArrow = StartNewSprite(tex, layer);
+    w->m_upArrow = StartNewSprite(parent, layer);
+    w->m_downArrow = StartNewSprite(parent, layer);
     float y = (float)(w->m_rows - 1) * krRowPitch * slide + w->m_top - krVSelectScrollArrowOffset;
     CVec4 colour;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_highlight;
+        colour = g_frontEndShared.m_dimmed;
     StartSetImage((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour,
-                  g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
+                  g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
-    colour2 = g_feFade.colour;
+    colour2 = g_frontEndShared.colour;
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_highlight;
+        colour2 = g_frontEndShared.m_dimmed;
     StartSetImage((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,
-                  g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
-    w->m_bar = StartNewSprite(tex, layer);
+                  g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
+    w->m_bar = StartNewSprite(parent, layer);
     StartSlideBar(w, 0.0f);
 }
 
@@ -207,23 +206,24 @@ static __forceinline void SetItem(CB3CrashJunctionSelectPage::Item *item, const 
 
 // FUNCTION: 0x00073ce0 ?Start@CB3CrashJunctionSelectPage@@QAE_N_NHHH@Z
 // Opens the screen: the 100 junctions (after an optional "random" row) with their texts and lock flags, the title
-// (one of three, or with the number a + 1 in it), the menu bar and the prompts.
-// `flag` adds the "random" row; (b, c) are the halves of the id that gets the cursor.
-bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
+// (one of three, or "SELECT JUNCTION <round + 1>" for a round of a crash party; -1: none), the menu bar and the prompts.
+// (idLow, idHigh) are the halves of the id of the junction that gets the cursor.
+bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow, int idHigh)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_picked = 0;
-    m_hasRandomRow = flag;
+    m_hasRandomRow = withRandomRow;
+    // The rows.
     int index = 0;
-    if (flag) {
-        const UTF16 *any = g_textBank->strings[0xB2C / 4];
+    if (withRandomRow) {
+        const UTF16 *any = g_textBank->strings[TEXT_RANDOM];
         m_texts[index] = any;
         index++;
         m_items[0].locked = false;
@@ -232,37 +232,39 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     for (int i = 0; i < 100; i++) {
         UTF16 *text = FormatCrashEventText(0, i);
         m_texts[index] = text;
-        SetItem(&m_items[index], text, IsLocked(i));
+        SetItem(&m_items[index], text, IsCrashEventLocked(i));
         const int *idw = (const int *)&g_crashEventIds[i];
-        if (b == idw[0] && c == idw[1])
+        if (idLow == idw[0] && idHigh == idw[1])
             m_picked = index;
         index++;
     }
 
-    if (a == -1) {
-        if (g_gameMode == 2) {
-            if (g_twoPlayerMode != 3)
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x534 / 4]);
+    // The title.
+    if (round == -1) {
+        if (g_gameMode == GAMEMODE_MULTIPLAYER) {
+            if (g_twoPlayerMode != MULTI_DOUBLE_IMPACT)
+                g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TEAM_CRUSH]);
             else
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x538 / 4]);
+                g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_DOUBLE_IMPACT]);
         } else {
-            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x560 / 4]);
+            g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_JUNCTION_SELECTION]);
         }
     } else {
-        const UTF16 *fmt = g_textBank->strings[0x2C90 / 4];
+        const UTF16 *fmt = g_textBank->strings[TEXT_SELECT_JUNCTION];
         int length = WStrLen(fmt);
-        UTF16 *buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next = buf + length + 4;
-        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        UTF16 *buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next = buf + length + 4;
+        struct { UTF16 digits[0x1E]; const UTF16 *str; } roundText;
         char number[0x20];
-        t.str = 0;
-        sprintf(number, "%d", a + 1);
-        Utf8ToUnicode(number, t.empty, 0x1E);
-        WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
-        g_widgetMgr.m_heading.SetText(0xE, buf);
+        roundText.str = 0;
+        sprintf(number, "%d", round + 1);
+        Utf8ToUnicode(number, roundText.digits, 0x1E);
+        WStrFormat(buf, fmt, roundText.str ? roundText.str : roundText.digits, 0, 0, 0);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, buf);
     }
+    // The scrolling menu.
     StartSetList(&m_list, m_picked, index);
-    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
+    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_frontEndShared.m_spritePool.m_rootNode);
 #if defined(_M_IX86) && _MSC_VER < 1400
     // ONLY-MATCHING: never run and leaves no code, but decides the order of a sum above. Must stand behind the set-up.
     if (0) {
@@ -270,8 +272,8 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
         StartSlideBar(&g_widgetMgr.m_scrollVSelect, 0.0f);
     }
 #endif
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -281,26 +283,26 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 // Back leaves, Up/Down move the cursor; the prompt bar shows the select button only for an unlocked entry.
 void CB3CrashJunctionSelectPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuAccept(0)) {
         int pos = m_list.pos;
         if (!m_items[pos].locked) {
             m_picked = pos;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
@@ -312,14 +314,14 @@ void CB3CrashJunctionSelectPage::Update()
         if (!m_list.Next())
             return;
     }
-    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
+    CB3PromptsComponent &prompts = g_widgetMgr.m_prompts;
     if (m_items[m_list.pos].locked) {
-        unsigned __int64 mask = w.m_prompts & ~0x10ULL;
-        w.SetPrompts(mask, 3);
+        unsigned __int64 mask = prompts.m_prompts & ~0x10ULL;       // without HINT_CONTINUE
+        prompts.SetPrompts(mask, PADARROW_UP_DOWN);
         g_sfx.PlayVertical();
     } else {
-        unsigned __int64 mask = w.m_prompts | 0x10;
-        w.SetPrompts(mask, 3);
+        unsigned __int64 mask = prompts.m_prompts | HINT_CONTINUE;
+        prompts.SetPrompts(mask, PADARROW_UP_DOWN);
         g_sfx.PlayVertical();
     }
 }
@@ -339,42 +341,42 @@ CgsID GetPickedCrashEvent(const SCrashEventPick *picker)
 // Takes `count` characters from the front-end text heap.
 static __forceinline UTF16 *AllocFeText(int count)
 {
-    UTF16 *p = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += count;
+    UTF16 *p = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += count;
     return p;
 }
 
 // FUNCTION: 0x00074680
-// Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text 0x5AD +
-// index (0x47B for a negative index). The unused parameter must stay.
+// Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text TEXT_CRASH_EVENT_NAME +
+// index ("invalid game id" for a negative index). The unused parameter must stay.
 UTF16 *__fastcall FormatCrashEventText(int unused, int index)
 {
-    const UTF16 *name = g_textBank->strings[index >= 0 ? index + 0x5AD : 0x47B];
+    const UTF16 *name = g_textBank->strings[index >= 0 ? index + TEXT_CRASH_EVENT_NAME : TEXT_LOBBY_INVALID_GAME_ID];
     UTF16 *buf = AllocFeText(WStrLen(name) + 6);
-    UTF16 *p = buf;
+    UTF16 *out = buf;
     int number = index + 1;
     if (number < 0) {
         number = -number;
-        *p++ = g_minusSign;
+        *out++ = g_minusSign;
     }
-    const UTF16 *s = (const UTF16 *)L". ";
-    p = IntToWStr(p, number, 0, 0);
-    while (*p)
-        p++;
-    *p = *s;
-    while (*s) {
-        s++;
-        p++;
-        *p = *s;
+    const UTF16 *separator = (const UTF16 *)L". ";
+    out = IntToWStr(out, number, 0, 0);
+    while (*out)
+        out++;
+    *out = *separator;
+    while (*separator) {
+        separator++;
+        out++;
+        *out = *separator;
     }
-    const UTF16 *n = name;
-    while (*p)
-        p++;
-    *p = *n;
-    while (*n) {
-        n++;
-        p++;
-        *p = *n;
+    const UTF16 *nameChar = name;
+    while (*out)
+        out++;
+    *out = *nameChar;
+    while (*nameChar) {
+        nameChar++;
+        out++;
+        *out = *nameChar;
     }
     return buf;
 }

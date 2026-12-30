@@ -4,7 +4,7 @@
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 // Harness driver for src/input/menuinput.cpp (menu queries + GetPads). Call sites load the input
 // object (0x4AE20C) into EDX or ESI and the player into AL, then test AL.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/fefade.h"
 #include "core/inobject.h"
 #include "game/input.h"
@@ -40,8 +40,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int edge)
 }
 
 // ---- the driver of game_004.cpp until q2x (tools/filemerge.py) ----
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 int   g_joltType;                       // 0x004A1CA8 "Big Air jolt type"
 float g_joltAmount = 1.0f;              // 0x003C8454

@@ -27,10 +27,10 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)   // the base's own virtual slo
 
 // ---- p140_veh: callees of 0x104D30 / 0x106290 ----
 #include "common/align.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
-#include "ai/aidriver.h"
-#include "vehicle/vtcar.h"
+#include "ai/b3aicar.h"
+#include "vehicle/collidingbody.h"
 CB3Game g_game;                        // 0x004A71A0
 void *volatile harness_escape_p140[] = { &g_game, &g_raceState };
 

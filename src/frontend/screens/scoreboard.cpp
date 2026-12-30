@@ -1,4 +1,6 @@
-// The score board of an online event (class CB3CrashResultsPage): one row per player, name and score, best score first.
+// The score board of a crash event with several players, online or taking turns (class CB3CrashResultsPage): one row per
+// player, name and score, best score first. No code opens it: the results of crash events are shown by CB3PostEventPage
+// (posteventpage.cpp). Its table is the one of the other boards, see online/boardinput.h.
 #define OWN_g_textBank            // must stay
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -31,11 +33,11 @@
 #include "frontend/online/lobbypage.h"
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
-#include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
-#include "score/scoremessage.h"
+#include "net/netsession.h"
+#include "vehicle/snapshotbuffer.h"
+#include "score/crashmessage.h"
 #include "gamemodes/modetext.h"
 #include "app/racetask.h"
 #include "track/racetasks.h"            // g_turnBasedChallenge
@@ -68,26 +70,22 @@ extern CFeTextRecord g_feBoardRecords[9][5]; // 0x0056C850
 extern CFeTextRecord g_feBoardRecordTemplate;       // 0x0056D850 the text record template
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
-// g_feBoardCells 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/boardinput.h
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5], the board's cell callbacks): frontend/online/boardinput.h
 // The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row (0x467AB4 is its score cell).
 extern UTF16 g_feBoardTexts[9][5][35];     // 0x00467A28
 
 // The results board's per-row cell tables: five cells of {draw, text size, record} per row in g_feBoardCells
 // (boardinput.h), their text buffers (35 characters) in g_feBoardTexts and the records at 0x56C850.
 // Row 0 is the header row in all three, so board row r uses row r + 1.
-extern CFeTextRecord g_feBoardRecords[9][5]; // 0x0056C850
-extern CFeTextRecord g_feBoardRecordTemplate;       // 0x0056D850 the text record template
-void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3A80
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);    // 0x759F0 (screen on the stack, ret 4)
 
 // The copy of a CFeTextRecord, inlined.
 static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *o)
 {
-    d->m_outlineColour = o->m_outlineColour;
+    d->m_shadowColour = o->m_shadowColour;
     d->m_shadowOffset = o->m_shadowOffset;
     d->m_outlineSize = o->m_outlineSize;
     d->m_colour = o->m_colour;
@@ -107,13 +105,13 @@ static __forceinline void BoardScoreDigits(UTF16 *p, unsigned n)
 int CompareResultEntries(const void *pa, const void *pb);
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);
 
-// FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXH@Z
-// Takes in a change of the board (StoreRow), re-sorts it and rebuilds the first and third cell of every
-// row (name or "Pending", and the score or the "no score" text) with the board's text styles.
+// FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXPBUSOnlineBoardRow@@@Z
+// Adds the row of a player whose result has come in (StoreRow), sorts the board again and rebuilds the first and third cell of every
+// row (name or "Pending", and the score, or "OUT" when it is negative) with the board's text styles.
 // All three tables must be indexed with the same `[n]`.
-void CB3CrashResultsPage::AddRow(int arg)
+void CB3CrashResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
-    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(newRow);
     qsort(g_onlineBoard, 8, 0x38, CompareResultEntries);
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
@@ -131,11 +129,11 @@ void CB3CrashResultsPage::AddRow(int arg)
         }
         g_feBoardRecordTemplate.m_text = g_feBoardTexts[n][COL_NAME];
         CopyTextRecord(&g_feBoardRecords[n][COL_NAME], &g_feBoardRecordTemplate);
-        g_feBoardRecords[n][COL_NAME].m_colour = g_feFade.m_selected;
+        g_feBoardRecords[n][COL_NAME].m_colour = g_frontEndShared.m_selected;
         CVec2 pivot(0.0f, 0.5f);
         g_feBoardRecords[n][COL_NAME].m_pivot = pivot;
         g_feBoardCells[n][COL_NAME].draw = (PTableCellCb)DrawFeCellFitB;
-        g_feBoardCells[n][COL_NAME].measure = (PTableCellCb)FeDrawCellText;
+        g_feBoardCells[n][COL_NAME].measure = (PTableCellCb)FeGetCellTextSize;
         g_feBoardCells[n][COL_NAME].record = &g_feBoardRecords[n][COL_NAME];
     }
     int count = g_feBoardGrid.numRows;
@@ -145,7 +143,7 @@ void CB3CrashResultsPage::AddRow(int arg)
                 BoardScoreDigits(g_feBoardTexts[n][COL_SCORE], entries[n - 1].m_eventScore);
             } else {
                 UTF16 *dst = g_feBoardTexts[n][2];
-                const UTF16 *src = g_textBank->strings[0x2ec];
+                const UTF16 *src = g_textBank->strings[TEXT_OUT];
                 UTF16 *last = dst + 0x22;
                 UTF16 *d = dst;
                 *d = *src;
@@ -159,11 +157,11 @@ void CB3CrashResultsPage::AddRow(int arg)
             }
             g_feBoardRecordTemplate.m_text = g_feBoardTexts[n][COL_SCORE];
             CopyTextRecord(&g_feBoardRecords[n][COL_SCORE], &g_feBoardRecordTemplate);
-            g_feBoardRecords[n][COL_SCORE].m_colour = g_feFade.m_caption;
+            g_feBoardRecords[n][COL_SCORE].m_colour = g_frontEndShared.m_caption;
             CVec2 pivot(1.0f, 0.5f);
             g_feBoardRecords[n][COL_SCORE].m_pivot = pivot;
             g_feBoardCells[n][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitA;
-            g_feBoardCells[n][COL_SCORE].measure = (PTableCellCb)FeDrawCellTextA;
+            g_feBoardCells[n][COL_SCORE].measure = (PTableCellCb)FeGetCellTextSizeA;
             g_feBoardCells[n][COL_SCORE].record = &g_feBoardRecords[n][COL_SCORE];
         } else {
             g_feBoardCells[n][COL_SCORE].draw = 0;
@@ -179,7 +177,7 @@ void CB3CrashResultsPage::AddRow(int arg)
 // ONLY-MATCHING: extern inline together with noinline (the game's callers treat it as an inline that was not expanded).
 extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
-    m_outlineColour = o.m_outlineColour;
+    m_shadowColour = o.m_shadowColour;
     m_shadowOffset = o.m_shadowOffset;
     m_outlineSize = o.m_outlineSize;
     m_colour = o.m_colour;
@@ -231,14 +229,14 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
 
 // FUNCTION: 0x000759f0
 // Lays the board out: the number of rows, the column widths and gaps, the panel, and the header's last cell. That cell
-// shows the score to beat, or the leader's name once the first row has reached it.
+// shows "ROUND n", or after the last round "<name> WINS!" with the leader's name.
 // The arm order (the name arm last, behind `if (0)`) and the store order of the columns must stay.
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
 {
     InitBoardLayout();
     CB3StageLogic *mode = g_game.current->mode;
     if (mode->IsTurnBased() && !mode->IsCrashBattle() && !g_onlineStage) {
-        g_feBoardGrid.numRows = g_turnBasedChallenge.m_numRaces + 1;    // the number of players
+        g_feBoardGrid.numRows = g_turnBasedChallenge.m_numPlayers + 1;    // the number of players
     } else {
         int n = 0;
         for (int i = 0; i < g_netSession.m_numPlayers; i++)
@@ -276,22 +274,22 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
             round = mode->GetNumRoundsPlayed();
         else if (g_onlineBoard[0].m_used)
             goto withName;
-        ResultRoundText(round, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[0x255]);
+        ResultRoundText(round, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[TEXT_ROUND_NUMBER]);
     }
     {
         g_feBoardRecordTemplate.m_text = g_feBoardTexts[0][COL_SCORE];
         g_feBoardRecords[0][COL_SCORE] = g_feBoardRecordTemplate;
-        g_feBoardRecords[0][COL_SCORE].m_colour = g_feFade.m_selected;
+        g_feBoardRecords[0][COL_SCORE].m_colour = g_frontEndShared.m_selected;
         g_feBoardRecords[0][COL_SCORE].m_pivot = CVec2(1.0f, 0.5f);
         g_feBoardCells[0][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitB;
-        g_feBoardCells[0][COL_SCORE].measure = (PTableCellCb)FeDrawCellText;
+        g_feBoardCells[0][COL_SCORE].measure = (PTableCellCb)FeGetCellTextSize;
         g_feBoardCells[0][COL_SCORE].record = &g_feBoardRecords[0][COL_SCORE];
     }
     if (0) {
     withName:
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
-        ResultNameText(name, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[0x2F0]);
+        ResultNameText(name, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[TEXT_WINS]);
         g_feBoardScoreStyle.colour = g_feBoardStyleTemplate.colour;
         g_feBoardScoreStyle.scale = g_feBoardStyleTemplate.scale;
         g_feBoardScoreStyle.height = g_feBoardStyleTemplate.height;
@@ -311,7 +309,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
         CVec2 size(krTableTotalWidth, krTableHeight);
         CVec2 zero(0.0f, 0.0f);
         CVec2 box(krPanelX, krBoardAnchorY);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&box, &size, 0, &zero, false, &g_feBoardGrid, g_feBoardBars);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&box, &size, 0, &zero, false, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
     }
     g_widgetMgr.m_table.FitToText();
 }

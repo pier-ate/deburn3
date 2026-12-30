@@ -21,19 +21,19 @@ extern const float g_k3B03EC;    // 0x003B03EC
 #include "camera/pathcamera.h"
 #include "common/align.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "camera/orbitcamera.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "game/racers.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -53,7 +53,7 @@ int g_cameraBuffer;                 // 0x0047A134
 void CCameraBase::Construct() { g_sink = (int)this; }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 // esc691: CT_LOOKBASIS_REAL = CamLookAt 0xBFBE0 and LookBasis 0xBFB50 are the real bodies from
-// src/frontend/widgets/carstats.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
+// src/frontend/widgets/carview.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
 // locals (ptrescape g=T o=K).
 #define CT_LOOKBASIS_REAL
 #ifndef CT_LOOKBASIS_REAL
@@ -70,8 +70,8 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 }
 #endif
 CB3BehaviourOffset g_shot;
-CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
-extern float g_camMountFov;            // 0x003F7214
+CVec4F g_camAxisX(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
+extern float g_camFollowFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
 // registers like the real one (Update 0x15E550 calls it through 0x244E9C).
 extern "C" __declspec(naked) void _CIpow()
@@ -90,12 +90,12 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 bool g_pal50Hz;                         // 0x0045B9C0
-extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_camMountFovHigh;  extern float g_camFramesPerSec;   // 0x3F720C/10/18/1C
+extern float g_camFollowSpeedMax;  extern float g_camFollowPull;  extern float g_camFollowFovHigh;  extern float g_camFramesPerSec;   // 0x3F720C/10/18/1C
 // 0x40AE0 (ret 4).
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficSystem, g_trafficDrivers };
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
+void *volatile harness_escape_mount[] = { &g_camAxisX, &g_camFollowFov, g_crashedTraffic, &g_numCrashedTraffic, &g_trafficSystem, g_trafficDrivers };
 CB3BehaviourRaceCarFollow g_mountCam;
 CB3BehaviourRotate g_chase;
 
@@ -166,7 +166,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
             m_status = file->Open((int)this, path, flags);
             if (m_status != 0)
                 return NULL;
-            file->m_2C = 2;
+            file->m_priority = 2;
             result = file;
             break;
         }
@@ -176,15 +176,15 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
     return result;
 }
 
-// 0x1744F0 AILaneRight2 (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
+// 0x1744F0 AILaneForward (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
 CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     // the matched body of src/ai/aiplanner.cpp (mvploop86: the callee-saved v/out homes need this shape)
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -238,7 +238,7 @@ bool CB3Game::IsCrashMode()
 }
 
 // 0x1754B0 AILaneOffset: lane=EDI, seg=ESI, pos on the stack (ret 4), result in XMM0 (real one: src/ai/aiplanner.cpp).
-float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
+float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *pos)
 {
     CONV_STACK(pos);
     g_fsink = pos->x;
@@ -252,7 +252,7 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
 }
 
 // 0x19D7F0 and 0x1AD4A0 (stream, pos on the stack, ret 8) with the bodies of src/world/worldstream.cpp and
-// src/debug/entitymgr.cpp (h16a: the short stand-in pinned `pos`, which made SnapToGroundShort's result share a slot
+// src/world/entitymgr.cpp (h16a: the short stand-in pinned `pos`, which made SnapToGroundShort's result share a slot
 // in 0x15F270: 12 -> 0; the three snap functions keep their matches only with the real loop).
 struct SBlockBoundsH { CVec4 x, z, offset; };
 bool BlockContainsH(const SBlockBoundsH *bounds, const CVec4 *pos)
@@ -314,14 +314,14 @@ CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsign
 }
 PIN_FUNC(WalkLanesToFindPosition);
 // 0x174610 / 0x174680 (ai/b3aicar.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
-bool CAILaneView::Right0(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardLeft(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     g_sink = i + (int)this;
     g_fp();
     return true;
 }
-bool CAILaneView::Right1(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardRight(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     g_sink = i + (int)this + 1;
@@ -330,12 +330,12 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 }
 // 0x174580 (ai/aiplanner): i=EAX, v=ESI, out=EDI, caller-pop.
 // esc362: the matched body of src/ai/aiplanner.cpp (the sum + g_fp() form had i=EAX v=EDX out on the stack).
-bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -428,7 +428,7 @@ static __declspec(noinline) void CallVecs(CKey *keys, CRoadTrackNodes *ki, float
 // with a live CVec4 local, and NearestPointOnRoad re-homes `arg` on the stack (push ebx; mov ebx,[esp+0xc]). Reproduce
 // that caller: a noinline helper holding an escaping CVec4 local.
 static CVec4 *volatile g_keyUpdateSink;
-static __declspec(noinline) void CallNearestPointOnRoad(CRacerRoadPlace *ko, int n, CWorldPos *kc)
+static __declspec(noinline) void CallNearestPointOnRoad(CRacer *ko, int n, CWorldPos *kc)
 {
     CVec4 keep;
     keep.x = keep.y = keep.z = keep.w = 0.0f;
@@ -470,8 +470,8 @@ static __declspec(noinline) void CallBuild(CCamPathObj *po)
 static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
 static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = IsCameraInVehicle(*(const CVec4 *)p, slot); }
 extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotParams *sp, unsigned __int64 id,
-                                                   CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
-                                                   CRacerRoadPlace *ko, CWorldPos *kc, CKey *keys,
+                                                   CCamPath *path, CCamCtl *ctl, CCarEntity *sub,
+                                                   CRacer *ko, CWorldPos *kc, CKey *keys,
                                                    CRoadTrackNodes *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);
@@ -499,11 +499,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotP
     g_sink = KfsLoadStep((CB3CameraEditor *)ko, kc, n);     // 0x167220
     UnregisterCamTuning((char *)ko);         // 0x1AAA69 (CB3World::Release)
     InitCamTuning((char *)ko);               // 0x167291 (KfsLoadStep path)
-    BuildSlotPath(&((CReplayCam *)g_cameraBuffer)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
+    BuildSlotPath(&((CRaceCamData *)g_cameraBuffer)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }
 
 // ---- 0x160080 (CB3BehaviourTrackSide slot 4) ----
-extern float g_camAimStep;  extern float g_camAimLimit;                     // 0x3F7228 / 0x3F722C
+extern float g_camDeadZoneUp;  extern float g_camDeadZoneSide;                     // 0x3F7228 / 0x3F722C
 // 0xFF270 CMatrix::Orthonormalise (this=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque. esc564: one member
 // stand-in for both callers (esc562 had a free one plus a CMatrixOrthoView member one).

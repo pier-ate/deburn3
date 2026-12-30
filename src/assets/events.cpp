@@ -20,25 +20,27 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
+#include "core/textids.h"
+#include "assets/idlist.h"              // REGION_
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "profile/calculateddata.h"
 
 struct CEventText                                       // camera/tracktables.h
 {
-    int title;
-    int subtitle;
-    int pad;
+    int lockedText;                     // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."; -1 = it is never locked
+    int openText;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
+    int listText;                       // its name in the map's list, "RACE 1", "BURNING LAP"
 };
 extern const CEventText g_eventTexts[kNumEvents];
-extern const CgsID g_bonusEvents[];
+extern const CgsID g_beginnerEvents[];
 
 // The file's own constants, in the game's order: tables of the career events; the index is the event's place in g_events.
 // tools/gentables.py writes the long ones from the game's executable.
-// The test build of the navigation screen brings tables of its own (satnav.d80e0.cpp), hence the #ifndef.
+// The #ifndef: a test build that includes this file behind frontend/satnav.h has the tables from elsewhere.
 #ifndef FRONTEND_SATNAV_H
 #include "assets/uipaths.h"
 extern const CgsID g_events[kNumEvents] = {             // 0x0039DF38 id, or the number of a group (a cup)
@@ -79,27 +81,28 @@ extern const CgsID g_eventGroup5[4] = {                 // 0x0039E738
 extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
     0x11E916D7F0D0E654ui64, 0x120E579630D0EC94ui64, 0x123398540F770654ui64, 0x1258D9124F770C94ui64,
 };
-// The paths of the marker on the satellite navigation screen lie around the next table.
+// The lines that the map screen draws (assets/uipaths.h) lie around the next table.
 #include "../core/uipaths_first.inc"                     // 0x003ECA68, 0x003ECAE0
 const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (the pointers must stay not const)
     g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
 };
 #include "../core/uipaths.inc"                           // 0x003ED118: the other 62
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
-extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the first event course of each region's courses: US 6, EU 8, AS 4
+extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the courses ("US_C3") of the regions in turn: US 6, EU 8, AS 4
     0xC4BD58A3E8C00000ui64, 0xC4BD93F267800000ui64, 0xC4BD58579D800000ui64, 0xC4BDA5FA30200000ui64,
     0xC4BDA5D40A800000ui64, 0xC4BD587DC3200000ui64, 0x67E5FE341D800000ui64, 0x67E639CEE7800000ui64,
     0x67E5FE5A43200000ui64, 0x67E64BD6B0200000ui64, 0x67E64BB08A800000ui64, 0x67E5FE8068C00000ui64,
     0x67E639F50D200000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64, 0x5053416A67800000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-// The bonus events, 0-terminated. Must stay defined in this file: IsBonusEvent has the first value in its code.
-extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
+// The events with more hints (IsBeginnerEvent), 0-terminated. Must stay defined in this file: IsBeginnerEvent has the first value in its code.
+extern const CgsID g_beginnerEvents[] = {                  // 0x0039E828
 #include "bonusevents.inc"
 };
-// The marker's path to each event on the satellite navigation screen (frontend/widgets/satnav.cpp).
-extern SPickList2 g_eventPaths[28];
-SPickList2 g_eventPaths[28] = {                          // 0x0041A360
+// The line drawn on the map (frontend/widgets/satnav.cpp) for each location, not for each event: the USA's 6 courses and 3 crash
+// courses, then Europe's 8 and 4, then Asia's 4 and 3.
+extern SLocationPath g_locationPaths[28];
+SLocationPath g_locationPaths[28] = {                          // 0x0041A360
 #include "eventpaths.inc"
 };
 #endif
@@ -117,11 +120,11 @@ static inline CgsID EventId(int event)
 static inline int CourseStart(int region)
 {
     switch (region) {
-    case 0:
+    case REGION_US:
         return 0;
-    case 1:
+    case REGION_EU:
         return 6;
-    case 2:
+    case REGION_AS:
         return 14;
     }
     return 0;
@@ -130,11 +133,11 @@ static inline int CourseStart(int region)
 static inline int CourseCount(int region)
 {
     switch (region) {
-    case 0:
+    case REGION_US:
         return 6;
-    case 1:
+    case REGION_EU:
         return 8;
-    case 2:
+    case REGION_AS:
         return 4;
     }
     return 0;
@@ -147,7 +150,9 @@ static inline CgsID CourseOfTrack(CgsID track)
 }
 
 // FUNCTION: 0x00157ce0
-// Counts the events on each course. `course` must stay a local.
+// Counts the events on each course. GetEventCourse gives the place among the courses of one region, without CourseStart, so the three
+// regions are counted together in the first 8 entries (probably a mistake of the original). Nothing reads the counts. `course` must
+// stay a local.
 void CountCourseEvents()
 {
     for (int c = 0; c < kNumCourses; c++)
@@ -159,6 +164,7 @@ void CountCourseEvents()
 }
 
 // FUNCTION: 0x00157e60
+// The place in g_events of an event, or of the Grand Prix that it is a race of; -1 = none.
 int FindEvent(CgsID id)
 {
     for (int e = 0; e < kNumEvents; e++) {
@@ -180,12 +186,12 @@ int FindEvent(CgsID id)
 CChallengeInfo *FindEventChallenge(int event)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
-        CChallengeSet *group = &g_progressionData->sets[g];
-        for (int c = 0; c < group->numGroups; c++) {
-            CChallengeGroup *cls = &group->groups[c];
-            for (int v = 0; v < cls->numChallenges; v++) {
-                CChallengeInfo *challenge = &cls->challenges[v];
-                if (FindEvent(challenge->stages->id) == event)
+        CChallengeSet *challengeSet = &g_progressionData->sets[g];
+        for (int c = 0; c < challengeSet->numGroups; c++) {
+            CChallengeGroup *group = &challengeSet->groups[c];
+            for (int v = 0; v < group->numChallenges; v++) {
+                CChallengeInfo *challenge = &group->challenges[v];
+                if (FindEvent(challenge->stages->event) == event)
                     return challenge;
             }
         }
@@ -194,15 +200,16 @@ CChallengeInfo *FindEventChallenge(int event)
 }
 
 // FUNCTION: 0x00157f90
+// The group that this challenge is in.
 CChallengeGroup *FindEventChallengeGroup(int event)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
-        CChallengeSet *group = &g_progressionData->sets[g];
-        for (int c = 0; c < group->numGroups; c++) {
-            CChallengeGroup *cls = &group->groups[c];
-            for (int v = 0; v < cls->numChallenges; v++) {
-                if (FindEvent(cls->challenges[v].stages->id) == event)
-                    return cls;
+        CChallengeSet *challengeSet = &g_progressionData->sets[g];
+        for (int c = 0; c < challengeSet->numGroups; c++) {
+            CChallengeGroup *group = &challengeSet->groups[c];
+            for (int v = 0; v < group->numChallenges; v++) {
+                if (FindEvent(group->challenges[v].stages->event) == event)
+                    return group;
             }
         }
     }
@@ -210,6 +217,7 @@ CChallengeGroup *FindEventChallengeGroup(int event)
 }
 
 // FUNCTION: 0x00158050
+// Race `n` of a Grand Prix; of any other event the event itself.
 CgsID GetEventMember(int event, int n)
 {
     CgsID entry = g_events[event];
@@ -217,7 +225,7 @@ CgsID GetEventMember(int event, int n)
 }
 
 // FUNCTION: 0x00158080
-// The ?: must stay, not EventId().
+// Whether the event (a Grand Prix: its first race) is on course number `course` of the region. The ?: must stay, not EventId().
 bool IsEventOnCourse(int event, int region, int course)
 {
     CgsID e = g_events[event];
@@ -244,42 +252,45 @@ int GetEventCourse(int event, int region)
 }
 
 // FUNCTION: 0x001581f0
+// The heading of the event's panel on the map, "COMPACT SERIES" ..
 int EventKindText(int event)
 {
     switch (g_eventKinds[event]) {
-    case 0:
-        return 0xBDA;
-    case 1:
-        return 0xBDB;
-    case 2:
-        return 0xBDC;
-    case 3:
-        return 0xBDD;
-    case 4:
-        return 0xBDE;
-    case 5:
-        return 0xC28;
-    case 6:
-        return 0x9A9;
-    case 7:
-        return 0xB2E;
+    case EVENTKIND_COMPACT_SERIES:
+        return TEXT_COMPACT_SERIES;
+    case EVENTKIND_MUSCLE_SERIES:
+        return TEXT_MUSCLE_SERIES;
+    case EVENTKIND_COUPE_SERIES:
+        return TEXT_COUPE_SERIES;
+    case EVENTKIND_SPORTS_SERIES:
+        return TEXT_SPORTS_SERIES;
+    case EVENTKIND_SUPER_SERIES:
+        return TEXT_SUPER_SERIES;
+    case EVENTKIND_PREVIEW_LAP:
+        return TEXT_PREVIEW_LAP;
+    case EVENTKIND_SPECIAL_EVENT:
+        return TEXT_SPECIAL_EVENT;
+    case EVENTKIND_GOLD_MEDAL_GP:
+        return TEXT_GOLD_MEDAL_GP;
     }
-    return 0x15E;
+    return TEXT_COMPACT;
 }
 
 // FUNCTION: 0x00158260
-// Which cup a group's first event opens ("0A0100USC2V1" ...), 8 for none.
+// The class of cars (VCLASS_) whose series this event is the first of: muscle "0A0100USC2V1", coupe "0A0200EUC1V1", sports
+// "0E0300EUC3V1", super "0C0400ASC1V2"; 8 for any other event. When it opens, so does the series (UpdateSeriesOpen,
+// profile/profile.cpp).
 int GetCupType(CgsID id)
 {
     if (id == 0x135D866657803A94ui64)
-        return 1;
+        return VCLASS_MSCL;
     if (id == 0x135D8C5BD7265454ui64)
-        return 2;
+        return VCLASS_CUPE;
     if (id == 0x13F2954AB82660D4ui64)
-        return 3;
+        return VCLASS_SPRT;
     if (id == 0x13A819C4006E3455ui64)
-        return 4;
-    return 8;
+        return VCLASS_SUPR;
+    return 8;                           // none
 }
 
 // FUNCTION: 0x001582d0
@@ -309,22 +320,22 @@ int GetEventType(int event)
     int type = 0;
     switch (name[1]) {
     case 'A':
-        return 1;
+        return EVENTTYPE_RACE;
     case 'B':
-        return 6;
+        return EVENTTYPE_ELIMINATOR;
     case 'C':
-        return 7;
+        return EVENTTYPE_ROAD_RAGE;
     case 'D':
-        return 8;
+        return EVENTTYPE_FACE_OFF;
     case 'E':
-        return 9;
+        return EVENTTYPE_BURNING_LAP;
     case 'F':
-        return 10;
+        return 10;                      // no event has F; the crash events (g_crashEventIds) have G
     case 'G':
         return 11;
     }
     if (name[1] >= '0' && name[1] <= '9')
-        type = 2;
+        type = EVENTTYPE_GRAND_PRIX;
     return type;
 }
 
@@ -335,7 +346,7 @@ static inline bool IsEventLocked(int event)
     return g_calculatedData.m_eventUnlocked[event] == 0;
 }
 
-// The profile's result per event (signed bytes at +0x386; probably the medal, 3 = gold). Event -1 reads as 3.
+// The profile's medal per event (SProfileRecord::raceMedal, signed bytes at +0x386; PROFILEMEDAL_, 3 = gold). Event -1 reads as gold.
 // Must stay int, with its own test for -1, as CB3SatNavComponent's ProfileEntryState (0xD80E0).
 static __forceinline int EventResult(SProfileRecord *profile, int event)
 {
@@ -348,32 +359,33 @@ struct SProfileRecord;
 bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile/profile)
 
 // FUNCTION: 0x00158400
-// The state of a course on the map, from its unlocked events: 0 none, 1 one is open or can still be improved, 2 one that 0x1E1A0
-// picks is open, 3 one of type 2 is open, 4 all done. `!(... > 0)` must stay.
+// The state of a course on the map (COURSE_), from its unlocked events in order. Without a medal: a grand prix or an event that is
+// new (IsNewRace) decides, the later one wins; any other makes it COURSE_OPEN unless one of these came before. With a medal, but
+// not gold although it wins a car: COURSE_OPEN, whatever came before. `!(... > 0)` must stay.
 int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 {
-    int best = -1;
+    int highestRank = -1;               // of the events that are open
     for (int e = 0; e < kNumEvents; e++) {
-        if (g_calculatedData.m_eventUnlocked[e] && g_eventRank[e] > best)
-            best = g_eventRank[e];
+        if (g_calculatedData.m_eventUnlocked[e] && g_eventRank[e] > highestRank)
+            highestRank = g_eventRank[e];
     }
-    int status = 0;
+    int status = COURSE_LOCKED;
     for (int e = 0; e < kNumEvents; e++) {
         CgsID track = GetEventTrack(EventId(e));
         if (region == TrackVariantRegion(track) && IsEventOnCourse(e, region, course) && !IsEventLocked(e)) {
             if (!(EventResult(profile, e) > 0)) {
-                if (GetEventType(e) == 2)
-                    status = 3;
-                else if (IsNewRace(best, profile, e))
-                    status = 2;
-                else if (status != 2 && status != 3)
-                    status = 1;
+                if (GetEventType(e) == EVENTTYPE_GRAND_PRIX)
+                    status = COURSE_NEW_GRAND_PRIX;
+                else if (IsNewRace(highestRank, profile, e))
+                    status = COURSE_NEW;
+                else if (status != COURSE_NEW && status != COURSE_NEW_GRAND_PRIX)
+                    status = COURSE_OPEN;
             } else {
                 CChallengeInfo *challenge = FindEventChallenge(e);
                 if (challenge && challenge->m_carToWin != 0 && EventResult(profile, e) != 3)
-                    status = 1;
-                else if (status == 0)
-                    status = 4;
+                    status = COURSE_OPEN;
+                else if (status == COURSE_LOCKED)
+                    status = COURSE_DONE;
             }
         }
     }
@@ -381,21 +393,24 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 }
 
 // FUNCTION: 0x001585a0
-bool IsBonusEvent(CgsID id)
+// Whether it is one of two early races (entries 0 and 4 of g_events) in which the display gives a beginner more hints ("HOLD A TO
+// BOOST", "STEER INTO RIVALS ..": hud/hudscore.cpp, hud/buttonprompt.cpp).
+bool IsBeginnerEvent(CgsID id)
 {
-    for (int i = 0; g_bonusEvents[i]; i++) {
-        if (g_bonusEvents[i] == id)
+    for (int i = 0; g_beginnerEvents[i]; i++) {
+        if (g_beginnerEvents[i] == id)
             return true;
     }
     return false;
 }
 
 // FUNCTION: 0x001585f0
-int GetEventTextId(int type, bool title)
+// The help line of the map for an event: how a locked one is opened, or what a medal in an open one gives.
+int GetEventHelpTextId(int event, bool locked)
 {
-    if (title)
-        return g_eventTexts[type].title;
-    return g_eventTexts[type].subtitle;
+    if (locked)
+        return g_eventTexts[event].lockedText;
+    return g_eventTexts[event].openText;
 }
 
 int g_courseEventCount[kNumCourses];                     // 0x0047A088

@@ -15,18 +15,18 @@ static CVec2 *volatile g_al;
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_al = &al_v
 
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CB3HUDManager g_hudManager;
-void *volatile g_escape002[] = { &g_feFade.m_texDict.m_layers, &g_graphicsManager.m_font, &g_hudManager.lightBlue, &g_audioTime };
+void *volatile g_escape002[] = { &g_frontEndShared.m_spritePool.m_layers, &g_graphicsManager.m_font, &g_hudManager.lightBlue, &g_audioTime };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-// esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
+// esc676: CFeSpritePool::Free = the real batch2d.cpp body (r2d6 case file).
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf like the real one.
-// esc676: CFeTexDict::Alloc = the real batch2d.cpp body (r2d6 case file).
+// esc676: CFeSpritePool::Alloc = the real batch2d.cpp body (r2d6 case file).
 
 // 0x5AA60 CHudSprite::SetPromptText: the real body (crashtallysprites.prompt.cpp, h8w: 0xB7E60 225 -> 210).
 
@@ -52,8 +52,9 @@ void CSfxPlayer::PlayHBreak()
 // `and esp,-8` frame), 0x1C82E0 Set2DMode (mode=ESI), 0x2DDF0 CTexDict::Find (this=ESI, ret 4),
 // 0x1B2EF0 IntToWStr (dst=EAX, value=ECX, two on the stack).
 #include "cg1/wstring.h"
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-C2DTexture *g_2dTexture, *g_2dBoundTexture;
+extern S2dScratch g_2dScratch;
+extern C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 void *volatile g_escape2d002[] = { g_2dCorners, g_2dUVs, &g_hudTextures };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
@@ -112,7 +113,7 @@ void *volatile g_pinTally = (void *)&DrawTallySprite;      // a draw callback: k
 static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b, int c)
 {
     ALIGNED_FRAME();
-    t->RebuildPair(a, b, c);
+    t->ShowIconPair(a, b, c);
 }
 
 static __declspec(noinline) void UpdateCaller(CFeTallyObj *t, float dt)
@@ -129,7 +130,7 @@ static CFeTallyObj *g_initTally;
 // was an aligned edge (R7c), Init became AE and lost its `and esp,-8`.
 static __declspec(noinline) void InitTallyCall()
 {
-    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_feFade.m_texDict, g_initTally->m_root + 1, g_initTally->m_root));
+    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_frontEndShared.m_spritePool, g_initTally->m_root + 1, g_initTally->m_root));
 }
 
 // TallyStartRow 0xB5D80 is declared in frontend/crashtally.h.
@@ -165,14 +166,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3AftermathComponent *w, int
     g_sk[2] = w->AddPoints(mode, idx);
     g_initTally = t;
     InitTallyCall();
-    t->FreeSprites();
+    t->FreeTexts();
     t->ShowCentre(parent, false, text);
     t->ShowLeft(parent, false, text);
     t->ShowRight(parent, false, text);
     // esc88: no direct AddTallyRow (0xB6D00) calls here; the game's only callers are the two in 0xB6BB0.
-    t->Rebuild(parent, idx);
+    t->ShowIcon(parent, idx);
     RebuildPairCaller(t, idx, parent, mode);
-    t->FreeSprites();
+    t->FreeTexts();
     UpdateCaller(t, g_audioTime);
     StartRowProvider((char *)text, idx);        // 0x73042: type=EAX, arg=ECX, tally=EDX, extra pushed
 }

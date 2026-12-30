@@ -1,11 +1,11 @@
-// The bitmap font of all the game's text (drawn by src/cg1/render2d/sprites.cpp; g_graphicsManager+0x10 and
-// g_graphicsManager.m_font 0x004D6180 point to one).
+// The bitmap font of all the game's text (drawn by src/cg1/render2d/sprites.cpp). There are three (render/bitmapfonts.h);
+// g_graphicsManager.m_font (0x004D6180), m_fontTitle and m_fontSmall point to them.
 #ifndef CG1_FONT_H
 #define CG1_FONT_H
 
 #include "core/vec2.h"
 
-struct CTexture;
+class CGtTexture;
 
 // One character of a bitmap font: a texture rectangle in UV space, the offset of the glyph's
 // top-left corner and the advance, all in units of the font's texture size (0x20 bytes).
@@ -19,11 +19,12 @@ struct CFontGlyph
 };
 
 // A bitmap font. Glyphs are bucketed by the low 7 bits of the character code; each bucket points
-// at its first glyph, and the glyphs of a bucket follow it in the array, which ends at `last`.
+// at its first glyph, and the glyphs of a bucket follow it in the array, which ends at `last`: that glyph (code 0) is shown
+// for every character that the font does not have.
 struct CFont
 {
     int         m_pad00;                   // 0x00
-    CTexture   *texture;                // 0x04
+    CGtTexture   *texture;                // 0x04
     CVec2       texSize;                // 0x08
     float       baseline;               // 0x10 fraction of the line height (HUD text
                                         //      turns about it, slanted text is sheared about it)

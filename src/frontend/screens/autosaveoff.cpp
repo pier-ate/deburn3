@@ -37,51 +37,51 @@ inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 #include "game/gameobj.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // FUNCTION: 0x0007ac40
 // Becomes the current screen: the title, the message box with the question and the button prompts.
 bool CB3MyBurnoutAutoSavePage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x196]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUTOSAVE_OFF]);
     g_widgetMgr.m_promptBar.Refresh();
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x109, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
     return true;
 }
 
 // FUNCTION: 0x0007ad30
-// Per-frame update: leaves the screen when the message box has been answered; answer 0 switches autosave off.
+// Per-frame update: leaves the screen when the message box has been answered; "yes" switches autosave off.
 // Each arm must keep its own way out.
 void CB3MyBurnoutAutoSavePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1)) {
-    case 0: {
-        int cursor = g_game.input.acceptPad;
+    case PROFILEANSWER_YES: {
+        int pad = g_game.input.acceptPad;
         g_options.autosave = 0;
-        g_feFade.m_pad = cursor;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_frontEndShared.m_pad = pad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     }
-    case 1:
-    case 12:
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+    case PROFILEANSWER_NO:
+    case PROFILEANSWER_BACK:
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     }

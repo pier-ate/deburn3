@@ -1,6 +1,7 @@
 // The menu flow's state of a replay (CB3ReplayState): shows the replay screen
-// (g_screenMgr.m_replay). While the front-end is loading it goes on to the loading state, and on the screen's result 2 to
-// the state after an event.
+// (g_screenMgr.m_replay). When the replay has run to its end it starts over: the world is loaded again (m_loading), the state
+// closes the screen and goes to the loading screen, and CB3MenuFlowFSM::EnterFromGame comes back here. When the player leaves
+// the replay the results follow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,11 +31,11 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/challenge.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
@@ -49,16 +50,16 @@ void CB3ReplayState::OnMessage(int msg, int a, int b, int c)
         ScreenRefresh(false, &g_screenMgr.m_replay);
         return;
     case STATEMSG_UPDATE:
-        if (g_feFade.m_loading) {
-            if (g_feFade.m_screen)
-                g_feFade.Reset();
-            g_eventState = 3;
+        if (g_frontEndShared.m_loading) {
+            if (g_frontEndShared.m_screen)
+                g_frontEndShared.Reset();
+            g_eventState = EVENTSTATE_ENDED;
             g_menuFlow.SetState(kMenuStateLoading, 0);
         }
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 2:
+        case CFrontEndShared::RESULT_DONE_2:
             g_menuFlow.SetState(kMenuStatePostEvent, 0);
             break;
         }

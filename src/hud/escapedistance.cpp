@@ -1,4 +1,5 @@
-// CB3HUDEscapeDistance: how far the leading racer still has to go, in miles or kilometres.
+// CB3HUDEscapeDistance: "BLUE TEAM GOAL" for the red team of an online Road Rage: how far the leading car of the blue team
+// still has to go, in miles or kilometres.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,6 +39,7 @@ inline float UnplacedConstants103(float r) { return r * krDistanceUnitOffset; }
 
 
 // FUNCTION: 0x00050200 ?Init@CB3HUDEscapeDistance@@QAEXXZ
+// Makes the sprites, to the left of the anchor (top right): the title, its bar, and below them the number and its unit.
 void CB3HUDEscapeDistance::Init()
 {
     m_active = true;
@@ -54,14 +56,14 @@ void CB3HUDEscapeDistance::Init()
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 labelPos(0.0f, krHudTextTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_DISTANCE], 9, FLT_MAX);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_BLUE_TEAM_GOAL], FETEXT_OUTLINE | FETEXT_ONE_COLOUR, FLT_MAX);
     CVec2 barSize(krDistanceBarWidth, krHudPanelGap);
     CVec2 barPos(30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
     float *uv = &bar->u;
-    uv[1] = 0.0f;
+    uv[1] = 0.0f;                       // a left end 38 pixels wide in its own shape, none at the right (DrawSplitBar)
     uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / krDistanceBarWidth);
-    bar->Place(barPos, pivot, barSize, g_hudManager.barColour, DrawSplitBar);
+    bar->Place(barPos, pivot, barSize, g_hudManager.white, DrawSplitBar);
     Refresh();
 }
 
@@ -113,8 +115,8 @@ void CB3HUDEscapeDistance::Refresh()
     CRacer *leader = 0;
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        if (!r->progress.finished && !r->progress.retired
-            && (r->progress.kind != 2 || !r->progress.ai->disabled)
+        if (!r->progress.isPursuer && !r->progress.retired
+            && (r->progress.kind != RACERKIND_NETWORK || !r->progress.netPlayer->disabled)
             && (!leader || r->progress.rank < leader->progress.rank))
             leader = r;
     }
@@ -127,7 +129,7 @@ void CB3HUDEscapeDistance::Refresh()
 
     int unit;
     if (g_language == 0 || g_language == 1) {
-        distance *= 0.000621371204f;
+        distance *= 0.000621371204f;            // metres to miles
         unit = TEXT_UNIT_MILES;
     } else {
         distance *= 0.001f;
@@ -148,20 +150,21 @@ void CB3HUDEscapeDistance::Refresh()
     CHudSprite *label = m_sprites[LABEL];
     float y = label->size.y + label->pos.y + 20.0f;
     float x = label->pos.x;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
     {
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(x, y);
-        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krDistanceTextHeight, 1.0f, m_text, 0x61, FLT_MAX);
+        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krDistanceTextHeight, 1.0f, m_text,
+                                   FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
     }
     {
         CHudSprite *number = m_sprites[NUMBER];
         float nx = number->pos.x;
         float nw = number->size.x;
         const wchar_t *text = g_textBank->strings[unit];
-        colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(nw + nx + krDistanceUnitGap, y);
-        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krUnitLabelHeight, 1.0f, text, 1, FLT_MAX);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krUnitLabelHeight, 1.0f, text, FETEXT_OUTLINE, FLT_MAX);
     }
 }

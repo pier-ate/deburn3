@@ -1,6 +1,6 @@
 // Stand-ins for CNetSession::Construct (0xFC420) and Prepare (0xFC5D0) (round M2).
 #include "core/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/xnetlink.h"
 #include "cg1/netconn.h"
 #include "net/netmsg.h"
@@ -10,13 +10,13 @@
 static void (*volatile s_fp)();
 static volatile int s_sink[12];
 
-extern char g_playerMsgBuffer[];
-extern char g_linkRecvBuffer[];
+extern char _gacNetReliableMsgBuffer[];
+extern char _gacNetAdapterMessageBuffer[];
 void (*g_netTypeHook)(int);
 
 // Address-taken callbacks keep the standard convention.
-bool IsReliableMsgType(int type) { s_fp(); return type != s_sink[0]; }
-bool LeaveOnlineSession(int unused, CNetSession *session) { s_fp(); return (int)session != unused; }
+bool IsGameDataMsgType(int type) { s_fp(); return type != s_sink[0]; }
+bool ConnectionDropped(int unused, CNetSession *session) { s_fp(); return (int)session != unused; }
 
 // 0x1B5E70: this=ESI, caller-pop.
 void CXNetLink::Reset()
@@ -77,7 +77,7 @@ void CNetMsgPairTable::Init(SNetMsgPair *pairs, CNetSession *session, int count)
 }
 
 // 0xFE410: this=EAX.
-void CNetSession::ResetNetworkTime()
+void CNetSession::ResetForNewEvent()
 {
     s_sink[11] = (int)this;
     s_fp();

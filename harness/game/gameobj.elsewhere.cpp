@@ -1,5 +1,5 @@
 // (q33x) Globals that gameobj.cpp sets and other files define: they stood in gameobj.cpp until q33x, so its harness needs them here.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/eventrequest.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"

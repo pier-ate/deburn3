@@ -1,5 +1,5 @@
 // Stand-ins for the state-machine callees of src/app/feloadtask.cpp (copied from
-// harness/race/replaycamerastate.statemachine.cpp minus SetState): FindState this=EBX, ret 8.
+// harness/race/introcamerastate.statemachine.cpp minus SetState): FindState this=EBX, ret 8.
 #include "cg1/statemachine.h"
 #include "common/conv.h"
 

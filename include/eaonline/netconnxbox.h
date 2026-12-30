@@ -10,7 +10,7 @@ extern "C" {
 // periodic callback registered with NetConnIdleAdd: pData is the registered pointer, uTick the NetTick() time
 typedef void (NetConnIdleProcT)(void *pData, unsigned int uTick);
 
-// what NetConnConnect is asked to connect with: the account's name and its pass code
+// which account NetConnConnect signs in: its gamertag and its pass code
 typedef struct NetConnConfigT
 {
     char aUnk00[8];
@@ -19,22 +19,22 @@ typedef struct NetConnConfigT
 } NetConnConfigT;
 
 int  NetConnStartup(const char *pParams);                                // 0x2151D0
-int  NetConnQuery(const char *pAddr, void *pBuf, int iBufSize);            // 0x2152A0
+int  NetConnQuery(const char *pAddr, void *pBuf, int iMax);                // 0x2152A0 (at most iMax records)
 int  NetConnConnect(const void *pConfig, const char *pParams);             // 0x2153B0
 int  NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);        // 0x2155A0
 int  NetConnIdleAdd(NetConnIdleProcT *pProc, void *pData);                 // 0x215910 (-2 table full, -1 duplicate)
 int  NetConnIdleDel(NetConnIdleProcT *pProc, void *pData);                 // 0x215960 (-1 not registered)
 void NetConnIdle(void);                                                    // 0x2159B0 (runs every registered callback)
 void NetConnIdleReset(void);                                               // 0x215A10 (drops every callback)
-int  NetConnShutdown(unsigned int uFlags);                                 // 0x215790 (bit 1 keeps the stack up)
-int  NetConnClose(void);                                                   // 0x215530 (closes the socket, frees the buffer)
+int  NetConnShutdown(unsigned int uFlags);                                 // 0x215790 (bit 1 keeps the network up)
+int  NetConnClose(void);                                                   // 0x215530 (signs out of Xbox Live)
+void NetConnIdleProcDirty(void *pData, unsigned int uTick);                // 0x214FC0 (the idle callback of NetConn itself)
 
 // functions of other modules that this one calls
-void NetConnIdleProcDirty(void *pData, unsigned int uTick);                // 0x214FC0 (dirtynetxbox idle callback)
 int  BuddyLocalIp(void);                                              // 0x221290
 int  SocketNtohl(int iHost);                                         // 0x214C20
-int  NetConnPlugStatus(void);                                              // 0x20F9AE
-int  __stdcall XOnlineTaskClose(int hSock);                                 // 0x31AA8B (XDK, callee pops)
+int  NetConnPlugStatus(void);                                              // 0x20F9AE (bit 0 = the cable is in)
+int  __stdcall XOnlineTaskClose(int hTask);                              // 0x31AA8B (XDK, callee pops)
 void __stdcall XNetQosRelease(void *pMem);                                 // 0x339323 (XDK, callee pops)
 void SocketCreate(int iMode);                                              // 0x2208D0
 // NetConnXnetStart 0x214CD0 is `static` in src/eaonline/netconnxbox.cpp and must stay so (flag in ECX)

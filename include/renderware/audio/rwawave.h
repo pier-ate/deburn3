@@ -49,10 +49,11 @@ typedef struct RwaWaveFormat {
     void         *extra;                /* +0x10, the codec's own data; freed by RwaWaveFormatDestroy. MP3: its first word is the bit rate */
     RwUInt32      extraSize;            /* +0x14 */
     RwUInt8       flags;                /* +0x18, rwaWAVEFORMATFLAG* */
-    RwUInt8       pad19[3];             /* +0x19, the first is written 0 with every initialisation and read from files */
+    RwUInt8       pad19[3];             /* +0x19, the first is 1 for the voices of a stream (0x1FF840), 0 after every other initialisation, and
+                                           also in files; nobody looks at it */
 } RwaWaveFormat;                        /* 0x1C */
 
-#define rwaWAVEFORMATFLAGUNSIGNED    1  /* samples without a sign; must agree with the class's (RwaWaveFormatIsSame) */
+#define rwaWAVEFORMATFLAGUNSIGNED    1  /* samples without a sign; must agree with the class's (RwaWaveFormatIsInRange) */
 #define rwaWAVEFORMATFLAGSTATICEXTRA 2  /* extra is not freed */
 #define rwaWAVEFORMATFLAG4           4  /* the samples of a wave are not divided by its channels (RwaWaveGetSamplesFromBytes) */
 
@@ -85,7 +86,7 @@ void     RwaWaveFormatDestroy(RwaWaveFormat *format);
 void     _rwaWaveFormatFromRange(const RwaWaveFormatRange *range, RwaWaveFormat *format, RwBool initialize);
 /* whether format is in the range */
 // EXTERN: 0x001FA070
-RwBool   RwaWaveFormatIsSame(const RwaWaveFormatRange *range, const RwaWaveFormat *format);
+RwBool   RwaWaveFormatIsInRange(const RwaWaveFormatRange *range, const RwaWaveFormat *format);
 /* bytes that _rwaWaveFormatStream writes */
 // EXTERN: 0x001FA110
 RwUInt32 _rwaWaveFormatGetStreamSize(const RwaWaveFormat *format);
@@ -114,7 +115,8 @@ typedef struct RwaWave {
     RwaWaveFormat format;               /* +0x10, of the data given */
     RwaWaveFormat targetFormat;         /* +0x2C, of the data the class plays; W 1FA940; R RwaSoundSetWave (sampleRate) */
     RwUInt32      pcmSize;              /* +0x48, about the bytes of the data as PCM (Xbox ADPCM: dataSize * 7 / 2); W XboxWaveCreate, R nowhere seen */
-    void         *data;                 /* +0x4C, targetFormat.dataSize bytes; W 1FC6F0 (the null class allocates it) */
+    void         *data;                 /* +0x4C, targetFormat.dataSize bytes. In the null class their address (W 1FC6F0), on the Xbox a RwaSoundBlock
+                                           (rwasoundheap.h); in a dictionary not yet placed the offset in its block */
     void         *classData;            /* +0x50, RwaWaveClass.waveDataSize bytes */
     RwUInt32      flags;                /* +0x54, rwaWAVEFLAG* */
     void         *params;               /* +0x58, second parameter of RwaWaveCreate, also given to the class's create; the object of
@@ -124,9 +126,12 @@ typedef struct RwaWave {
 #define rwaWAVEFLAGFREELIST   0x01      /* from the free list of the class */
 #define rwaWAVEFLAGPOSITIONAL 0x02      /* one channel, and the creator asked for it: the sound manager moves such sounds only */
 #define rwaWAVEFLAGUSERMEMORY 0x04      /* the structure is the caller's */
-#define rwaWAVEFLAGCLASSDATA  0x08
+#define rwaWAVEFLAGCLASSDATA  0x08      /* classData was allocated and must be freed */
 #define rwaWAVEFLAGHASDATA    0x10      /* W RwaWaveConvert, _rwaWaveSetHasData */
-#define rwaWAVEFLAG80         0x80      /* the game sets it (0x1FACB0); R the voice's mix (0x20B610) */
+/* 0x20 and 0x40 are set for the waves of a stream (0x1FF840); nobody reads them */
+#define rwaWAVEFLAG80         0x80      /* W CVoice::SetMixLevels by 0x1FACB0; R VoiceEncodeLevels (0x20B610): the levels of the mix
+                                           replace those that the sound's place gave, else they scale them. Only for Dolby Surround with
+                                           encodedPan (rwavoice.h) */
 
 /* a kind of memory waves live in: null device, Xbox sound memory. RwaWaveClassCreate (1FA470) makes it. */
 struct RwaWaveClass {
@@ -135,14 +140,14 @@ struct RwaWaveClass {
     void     (*destroy)(RwaWave *wave);                             /* +0x10, R RwaWaveDestroy */
     /* puts data into the wave's memory; offset in bytes of targetFormat */
     RwaWave *(*write)(RwaWave *wave, RwUInt32 offset, const void *data, RwUInt32 size);     /* +0x14, R RwaWaveConvert */
-    /* takes format->dataSize bytes from there */
+    /* copies data out from there: format->dataSize bytes in the null class (0x1FC790), the wave's targetFormat.dataSize on the Xbox (0x20E170) */
     RwaWave *(*read)(RwaWave *wave, const RwaWaveFormat *format, RwUInt32 offset, void *data);  /* +0x18 */
     RwBool   (*isBusy)(void);                                       /* +0x1C, a write is not finished; R _rwaWaveIsBusy, RwaWaveConvert:
                                                                        neither gives the wave */
     /* one block for all waves of a dictionary: wave is a copy of the first with targetFormat.dataSize (and data) of the whole */
     void    *(*allocBlock)(RwaWave *wave);                          /* +0x20, R WaveDictAllocBlock */
     void     (*freeBlock)(RwaWave *wave);                           /* +0x24, R _rwaWaveDictFreeData */
-    /* reads size bytes of the file to offset in the block; the bytes read */
+    /* reads size bytes of the file to offset in the block; the bytes read. On the Xbox that is always size, even if the read failed */
     RwUInt32 (*readBlock)(void *file, void *block, RwUInt32 offset, RwUInt32 size);     /* +0x28, R WaveDictReadData */
     void     (*setBlock)(RwaWave *wave, void *block, RwBool set);   /* +0x2C, FALSE takes the wave out again */
     void     (*destroyClass)(RwaWaveClass *waveClass);              /* +0x30, W 0 RwaWaveClassCreate */
@@ -224,7 +229,8 @@ struct RwaWaveDict {
     RwaUniqueID   id;                   /* +0x00 */
     RwaListNode   waves;                /* +0x0C, the terminator is a whole node with data = NULL (1F63F0, 1F6B20) */
     RwUInt8       pad18[2];             /* +0x18 */
-    RwUInt8       readFlags;            /* +0x1A, 1: the waves' data is freed one by one, not as a block (1F6E40) */
+    RwUInt8       readFlags;            /* +0x1A, 1: the waves' data is freed one by one, not as a block (1F6E40); the library itself only
+                                           writes 0 */
     RwUInt8       flags;                /* +0x1B, rwaWAVEDICTFLAG* */
     RwLLLink      link;                 /* +0x1C, in the list of all dictionaries (0x764168) */
     void         *memory;               /* +0x24, the block of all structures of a dictionary read from a file; RwaFreeAligned (flag 0x10) */
@@ -258,8 +264,11 @@ typedef struct RwaWaveDictRead {
     RwUInt32     chunkSize;             /* +0x34, bytes of the waves' data in one step */
     RwUInt32     pad38[2];              /* +0x38, W 0 */
     RwUInt32     blockOffset;           /* +0x40 */
-    RwUInt32     mode;                  /* +0x44, 1 plain file functions, 3 RwaWaveClass.readBlock */
+    RwUInt32     mode;                  /* +0x44, rwaWAVEDICTREADMODE*: how the waves' data is read */
 } RwaWaveDictRead;                      /* 0x48 */
+
+#define rwaWAVEDICTREADMODEFILE  1      /* with RenderWare's rwfread; no code here sets it */
+#define rwaWAVEDICTREADMODEBLOCK 3      /* with RwaWaveClass.readBlock; W RwaWaveDictReadBegin */
 
 #define rwaWAVEDICTREADIDLE     0x0001
 #define rwaWAVEDICTREADWAITFILE 0x0002
@@ -318,10 +327,10 @@ void             _rwaWaveDictClose(void);
 void             RwaWaveDictReadInitialize(RwaWaveDictRead *read);
 // EXTERN: 0x001F68D0
 void             RwaWaveDictReadDestroy(RwaWaveDictRead *read);
-/* gives the waves their places in the block */
 /* the most of the waves' data that is read in one step */
 // EXTERN: 0x003C114C
 extern RwUInt32  _rwaWaveDictMaxChunkSize;
+/* gives the waves their places in the block */
 // EXTERN: 0x001F6AD0
 void             _rwaWaveDictSetBlock(RwaWaveDict *dict);
 // EXTERN: 0x001F6C40

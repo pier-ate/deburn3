@@ -34,39 +34,43 @@ const float krPromptTextHeight = 36.0f;
 const CVec2 kTopBarPosition(0.0f, 0.0f);                                // 0x004A2570
 const CVec2 kTopPanelSize(krScreenWidth, krGameScreenHeightInLines * krTopBarShare); // 0x0054F7C8 640 60
 const CVec2 kBarLineSize(krScreenWidth, 2.0f);                          // 0x003FD170 640
+const CVec2 kUnknown4A2578(0.0f, 0.0f);                                 // 0x004A2578 no reader found; stands between the two positions
 const CVec2 kBottomBarPosition(0.0f, krGameScreenHeightInLines * krBottomBarShare); // 0x004A2580 (0, 420): only y is computed
 const CVec2 kBottomBarWidthAndHeight(krScreenWidth, krGameScreenHeightInLines * krTopBarShare); // 0x0054F7B0 640 60
 const CVec2 kInverseBarSize(1.0f / krScreenWidth, 1.0f / (krGameScreenHeightInLines * krTopBarShare)); // 0x0054F798 0.0015625 0.0166667
+// Not a left edge: the lower right corner of the text, which ends here (UpdateTransition takes the text's size off it).
 const CVec2 kTextLeftEdge(krScreenRight, krGameScreenHeightInLines * krBottomBarShare - 16.0f); // 0x0054F7A0 610 404
 
 // FUNCTION: 0x000509b0
+// Makes the sprites. They hang from the screen's root and not from m_root, so their places are places on the screen; the
+// text has a pool of its own, because it is hidden and shown by itself.
 bool CLetterboxWidget::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(3, player, 6, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
-    CHudSprite *parent = (CHudSprite *)view->layer;
+    CHudSprite *parent = (CHudSprite *)view->root;
     int pool = m_poolId;
     // ONLY-MATCHING: volatile, so that the sum is worked out here and kept on the stack
     MATCH_VOLATILE int promptPool = pool + 2;
     m_progress = &g_raceState.racerPool[player].progress;
-    view->pools[pool].flags = 8;
+    view->pools[pool].flags = 8;            // textures without a filter
     m_topBar = view->AllocSprite(pool, parent);
     m_topLine = view->AllocSprite(pool, parent);
     m_bottomBar = view->AllocSprite(pool, parent);
     m_bottomLine = view->AllocSprite(pool, parent);
     m_prompt = view->AllocSprite(promptPool, parent);
-    Rebuild(2);
+    Rebuild(HUDSTATE_CRASH);
     m_owner->letterbox = true;
     return true;
 }
 
-static __forceinline const CVec4 &SetColour(CVec4 &c, float r, float g, float b, float a)
+static __forceinline const CVec4 &SetColour(CVec4 &colour, float red, float green, float blue, float alpha)
 {
-    c.x = r;
-    c.y = g;
-    c.z = b;
-    c.w = a;
-    return c;
+    colour.x = red;
+    colour.y = green;
+    colour.z = blue;
+    colour.w = alpha;
+    return colour;
 }
 
 // An untextured sprite whose top left corner is at `at`.
@@ -79,8 +83,9 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
 }
 
 // FUNCTION: 0x00050a70
-// Sets the sprites up for a mode: in mode 3 the bars show a texture and the text is the racer's message, else they are black
-// and there is no text. Which colours share one variable, and the blocks they stand in, must stay.
+// Sets the sprites up for a HUD state: in a takedown the bars show a texture and the text is the name of the
+// signature takedown, if it was one, else they are black and there is no text.
+// Which colours share one variable, and the blocks they stand in, must stay.
 void CLetterboxWidget::Rebuild(int mode)
 {
     CONV_STACK_THIS();
@@ -88,7 +93,7 @@ void CLetterboxWidget::Rebuild(int mode)
     int pool = m_poolId + 2;
     const wchar_t *text = 0;
 
-    if (mode == 3) {
+    if (mode == HUDSTATE_TAKEDOWN) {
         CVec4 white;                        // one variable for both bars
         {
             white.x = 1.0f;
@@ -110,7 +115,7 @@ void CLetterboxWidget::Rebuild(int mode)
         }
         int id = m_progress->combo.m_signature;
         if (id != -1)
-            text = g_textBank->strings[g_messageTextIds[id]];
+            text = g_textBank->strings[g_signatureTextIds[id]];
     } else {
         CVec4 black;                        // one variable for both bars
         CHudSprite *top = m_topBar;
@@ -159,8 +164,9 @@ void CLetterboxWidget::Rebuild(int mode)
         clear.x = clear.y = clear.z = clear.w = 0.0f;
         if (text) {
             CVec2 one(1.0f, 1.0f);
-            m_prompt->SetPromptText(g_graphicsManager.m_font, &kTextLeftEdge, &one, &clear, 1, 1, 0, krPromptTextHeight, text, 1, FLT_MAX);
-            view->pools[pool].flags = 0;
+            m_prompt->SetPromptText(g_graphicsManager.m_font, &kTextLeftEdge, &one, &clear, PROMPTSTYLE_GOLD, 1,
+                                    PROMPTTYPE_STILL, krPromptTextHeight, text, 1, FLT_MAX);
+            view->pools[pool].flags = 0;    // shown; 1 below = hidden
             return;
         }
         SetPlainSprite(m_prompt, kTextLeftEdge, CVec2(1.0f, 1.0f), clear);
@@ -176,8 +182,9 @@ static __forceinline CVec2 LineAt(const CVec2 &anchor, const CVec2 &bar, float d
 }
 
 // FUNCTION: 0x00050f60
-// Moves the bars in from the edges of the screen (or out), with their lines and the text, which also fades. At the end of a
-// fade it sets the sprites up for the new state. m_bottomBar's position is set twice; the second counts (so in the game).
+// Moves the bars in from the edges of the screen (or out), with their lines and the text, which also fades. Before
+// they come in and after they have gone out it sets the sprites up for the new state. m_bottomBar's position is set twice; the
+// second counts (so in the game), which moves that bar twice as far as its line.
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     float one = 1.0f;

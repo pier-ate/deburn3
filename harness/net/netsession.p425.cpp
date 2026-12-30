@@ -1,7 +1,7 @@
 // Stand-ins for the callees of 0xFC3D0, 0xFCB30, 0xFCB90, 0xFCD60, 0xFD490 and 0xFD6B0 (p425_net).
 #include <string.h>
 #include "core/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/netclock.h"
 #include "net/recentplayers.h"
 #include "cg1/netpeers.h"
@@ -17,8 +17,8 @@ void UnRegisterMessageType(CNetPlayer *player, int id)
     // Leaves EAX (the player) alone, as the real body does: the caller reuses it for the second call.
     q_sink[4] = (int)player << id;                       // pins id in ECX
     for (int i = 0; i < player->m_numMsgSlots; i++) {
-        if (player->m_inSlots[i].type == id) {
-            player->m_inSlots[i].type = -1;
+        if (player->m_sendSlots[i].type == id) {
+            player->m_sendSlots[i].type = -1;
             player->m_numMsgSlots--;
         }
     }
@@ -43,7 +43,7 @@ void CNetSession::ResetMessages()
 {
     q_fp();
     q_sink[2] = m_numPlayers;
-    q_sink[3] = m_state0;
+    q_sink[3] = m_managerStep;
 }
 
 // 0x1B8D70: this on the stack (ret 4).

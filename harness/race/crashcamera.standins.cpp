@@ -1,14 +1,14 @@
 // Stand-ins for race/crashcamera's callees outside the TU.
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "core/matrix.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "common/xmmparam.h"
 
 #include "core/vec4.h"
@@ -82,7 +82,7 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 }
 
 // 0x17E150: state=EAX, car=ECX (shift count busies ECX at entry; integer-only, XMM registers untouched).
-void BreakerAddHit(CB3CrashScore *state, char *car)
+void CrashScoreAddWreck(CB3CrashScore *state, char *car)
 {
     g_sink2 = (int)state;
     g_sink2 <<= (int)car;
@@ -116,8 +116,9 @@ bool CRaceProgress::RacerAhead(CRaceProgress *a)       // esc564: a CRaceProgres
 // 0x162EF0 CCamCtl::Select (this=ESI, s=EAX): copy of the matched body (src/camera/cameratuning.cpp) with
 // its Emit stand-in (0x162F60, ctl in ESI), so `this` takes the same register.
 #include "camera/cameratuning.h"
+#include "vehicle/carentity.h"
 CMatrix *volatile g_ctlEsc;
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *pos)
 {
     CONV_STACK(pos);
     CONV_STACK(s);
@@ -128,22 +129,22 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
     g_sink2 = (int)s;
     g_sink2 = *(int *)ctl;
 }
-static inline CVec4 SubjectPos(const CShotSubject *s)
+static inline CVec4 SubjectDirection(const CCarEntity *s)
 {
     if (0.1f > s->m_speed) {
         CVec4 r;
-        r.v = s->m_matrix->m_forward.v;
+        r.v = s->m_matrix->row[2].v;
         return r;
     }
     return s->m_direction;
 }
-void CCamCtl::Select(CShotSubject *s)
+void CCamCtl::Select(CCarEntity *s)
 {
-    CVec4 pos = SubjectPos(s);
+    CVec4 pos = SubjectDirection(s);
     Emit(this, s, &pos);
 }
 
-// 0x40AE0 NormaliseLook: matrix on the stack, ret 4.
+// 0x40AE0 InvertRigid: matrix on the stack, ret 4.
 // esc186: the real leaf body plus asm clobbers of XMM3-7 (score-neutral against the old g_fp stand-in); the real
 // body alone cost 0x166790 375->399, an asm-clobber stand-in without the copy 0x165750/0x165840 8->16.
 // esc519: test without the asm clobbers (the real body is `extern inline` now: a COMDAT, clobber-all).

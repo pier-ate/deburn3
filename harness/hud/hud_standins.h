@@ -31,7 +31,7 @@ struct CPoolRec
 // h7d: a driver that links the real batch2d.cpp (harness/hud/<tu>.r2d6.cpp) defines HUD_REAL_RENDER2D006 first, and
 // this header then leaves out Alloc / Free / Flush2D / Set2DMode.
 #ifndef HUD_REAL_RENDER2D006
-CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
+CFeSpriteDef *CFeSpritePool::Alloc(int parentId, int pool)
 {
     CHudSprite *parent = (CHudSprite *)parentId;
     CPoolRec *rec = &((CPoolRec *)((CHudView *)this)->pools)[pool];
@@ -52,7 +52,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
 // The pool index is used as a shift count so that it arrives in ECX like the game's (the stand-in's
 // arithmetic is not the game's; only the interface and the clobbers matter).
 int g_poolShiftBase = 1;
-void CFeTexDict::Free(int pool, void *mem)
+void CFeSpritePool::Free(int pool, void *mem)
 {
     CHudSprite *spr = (CHudSprite *)mem;
     CONV_STACK_THIS();
@@ -151,7 +151,7 @@ void HudDrawNothing(CHudSprite *spr, void *ctx);
 
 // esc230: CHudSprite::SetText is a __forceinline view of CFeSprite::SetText 0xF68E0 (hud/hudwidget.h).
 // esc425: a unit that needs the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20)
-// defines HUD_SETTEXT_OWN and its own stand-in (awards.standins.cpp).
+// defines HUD_SETTEXT_OWN and its own stand-in (takedowns.standins.cpp).
 #ifndef HUD_SETTEXT_OWN
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
 {
@@ -231,19 +231,19 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
 //      0x53BE0 CB3HUD::GetAlignPos: this on the stack, return slot=EAX, anchor=EDX (ret 4)
 //      0x1C15A0 CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4)
 
-int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
+int g_hudMaxPools, g_hudMaxSprites, g_hudMaxNodes;
 
 #ifndef HUD_REAL_HUD_010         // hud_010.cpp holds the real Register and GetAlignPos
-void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nNodes)
 {
     char *v = (char *)&owner->players[player];
     m_poolId = *(short *)(v + 0x58);
     *(int *)(v + 0x58) += nPools;
     *(int *)(v + 0x5C) += nSprites;
-    *(int *)(v + 0x60) += nTexts;
+    *(int *)(v + 0x60) += nNodes;
     m_next = *(CB3HUDComponent **)(v + 0x68);
     *(CB3HUDComponent **)(v + 0x68) = this;
-    g_hudMaxTexts = Max(*(int *)(v + 0x60), g_hudMaxTexts);
+    g_hudMaxNodes = Max(*(int *)(v + 0x60), g_hudMaxNodes);
     g_hudMaxSprites = Max(*(int *)(v + 0x5C), g_hudMaxSprites);
     g_hudMaxPools = Max(*(int *)(v + 0x58), g_hudMaxPools);
 }
@@ -296,32 +296,32 @@ CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const
     return (CGt2dFrame *)s;
 }
 
-#ifndef HUD_REAL_WIDGET_BASE    // hudsigns.cpp holds the real base-class methods
+#ifndef HUD_REAL_WIDGET_BASE    // hudcomponent.cpp holds the real base-class methods
 // esc44: Register (this=ECX, player=EAX, owner=EDX) is called through a wrapper with no aligned
 // object, else Init's CVec4 (R11) sends owner to the stack.
 static __forceinline void HudRegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites,
-                                            int nTexts)
+                                            int nNodes)
 {
-    w->Register(player, w->m_owner, nPools, nSprites, nTexts);
+    w->Register(player, w->m_owner, nPools, nSprites, nNodes);
 }
 
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     m_flags = flags;
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    HudRegisterWidget(this, player, nPools, nSprites, nTexts + 1);
+    HudRegisterWidget(this, player, nPools, nSprites, nNodes + 1);
     CVec2 pos = m_owner->players[m_player].GetAlignPos(m_anchor);
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     CVec2 scale(1.0f, 1.0f);
-    m_root = m_owner->players[m_player].view.layer->CreateNode(pos, scale, white);
+    m_root = m_owner->players[m_player].view.root->CreateNode(pos, scale, white);
     return true;
 }
 
@@ -394,7 +394,7 @@ void HudDrawImage(CHudSprite *spr, void *ctx) { spr->v = 3.0f; }
 
 // esc230: CHudSprite::SetImage is a __forceinline view of CFeSprite::SetImage (hud/hudwidget.h).
 void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                         const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0,
                          const CVec2 *uv1, int flags)
 {
     CONV_STACK_THIS();
@@ -420,10 +420,10 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
 
 // ---- 0x2DDF0 CTexDict::Find (this=ESI, name on the stack, ret 4)
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }
@@ -464,9 +464,9 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 }
 #endif
 
-// ---- 0x1585A0 IsBonusEvent (cdecl)
+// ---- 0x1585A0 IsBeginnerEvent (cdecl)
 static const unsigned __int64 s_bonusEvents[] = { 0x135D8070768040D4ui64, 0 };
-bool IsBonusEvent(unsigned __int64 id)
+bool IsBeginnerEvent(unsigned __int64 id)
 {
     for (const unsigned __int64 *p = s_bonusEvents; *p; p++)
         if (*p == id)
@@ -546,7 +546,7 @@ void Flush2D()
 // The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
 // caller's harness (harness/hud/aftertouchicon.standins.cpp), in the game's declaration order.
 // esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0. esc451: the game's mode=ESI, live across an
-// opaque call (as strikeout.drv.cpp).
+// opaque call (as awardmessage.drv.cpp).
 #ifndef HUD_REAL_RENDER2D006
 void Set2DMode(int mode)
 {

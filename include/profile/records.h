@@ -10,11 +10,12 @@ struct SRecordRow
     unsigned short name[9];             // +0x00
     char           car;                 // +0x12
     char           colour;              // +0x13
-    char           player;              // +0x14 -1 = empty
+    char           player;              // +0x14 whose result of the last event this is, -1 = an older entry (ClearRecordPlayers)
     unsigned char  date;                // +0x15 minute * 3 + second (up to 236), 0xFF = empty (must stay unsigned, for 0x1EFE0 and 0x1F450)
     char           pad16[2];
     int            value;               // +0x18 a count or a sum of money; in the tables of times and distances a float
 };
+// The five best of one kind of record, the best first.
 struct SRecordTable                     // 0x8C
 {
     SRecordRow rows[5];
@@ -25,7 +26,7 @@ struct SResultRow
     unsigned short name[9];             // +0x00 (BuildPage 0xEAC60 mode 2: first column)
     char           car;                 // +0x12
     char           colour;              // +0x13
-    char           player;              // +0x14 -1 = empty
+    char           player;              // +0x14 as in SRecordRow
     unsigned char  date;                // +0x15 as in SRecordRow
     char           pad16[2];
     int            value;               // +0x18 score
@@ -34,15 +35,45 @@ struct SResultRow
     char           colour2;             // +0x2F
 };
 typedef char CheckSize_SResultRow[sizeof(SResultRow) == 0x30 ? 1 : -1];
+// The five best teams of a crash event.
 struct SResultTable                     // 0xF0
 {
     SResultRow rows[5];
 };
 
+enum ERecordTable
+{
+    RECORDTABLE_LAP_TIME  = 0,
+    RECORDTABLE_TAKEDOWNS = 1,
+    RECORDTABLE_DRIFT     = 2,          // the longest drift
+    RECORDTABLE_ONCOMING  = 3           // the longest drive in the oncoming lane
+};
+
+// SubmitRaceRecords: the tables that an event counts for (CFrontEndRequest::m_recordRows, where the same bits are called RECORDROW_).
+enum ERecordFlags
+{
+    RECORDFLAG_LAP_TIME   = 1,
+    RECORDFLAG_TAKEDOWNS  = 2,
+    RECORDFLAG_DRIFT      = 4,
+    RECORDFLAG_ONCOMING   = 8,
+    RECORDFLAG_CRASH      = 0x10,       // a crash event alone
+    RECORDFLAG_CRASH_TEAM = 0x20
+};
+
+// g_recordsKind: what the last event was.
+enum ERecordsKind
+{
+    RECORDSKIND_TRACK      = 0,
+    RECORDSKIND_CRASH      = 1,
+    RECORDSKIND_CRASH_TEAM = 2,
+    RECORDSKIND_NONE       = 3
+};
+
 struct STrackRecords                    // 0x230: four tables per track
 {
-    SRecordTable tables[4];             // best lap time, takedowns, longest drift, longest drive in the oncoming lane
+    SRecordTable tables[4];             // by ERecordTable
 };
+// The records of a crash event.
 struct SEventRecords                    // 0x17C
 {
     SRecordTable crashTotals;                 // the crash totals of single players
@@ -51,6 +82,7 @@ struct SEventRecords                    // 0x17C
 
 enum { kNumRecordTracks = 0x24, kNumRecordEvents = 100 };
 
+// All records of the career: per track variant and per crash event.
 struct SRecords
 {
     STrackRecords tracks[kNumRecordTracks];     // +0x0000

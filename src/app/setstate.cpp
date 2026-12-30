@@ -36,23 +36,23 @@ extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F812
 #include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/appstate.h"
 #include "render/graphicsmgr.h"
 #include "cg1/audioengine.h"
 #include "core/valuedb.h"
 #include "game/eventrequest.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/menuflow.h"
 #include "audio/soundmgr.h"
 #include "audio/trackaudio.h"
 #include "cg1/audiostream.h"
-#include "gamemodes/memorytable.h"
-#include "game/locks.h"
+#include "gamemodes/memorymanagerxbox.h"
+#include "game/memoryblock.h"
 #include "world/environment.h"
-#include "world/trackbloom.h"
-#include "net/netsession_min.h"
-#include "game/statustable.h"
+#include "world/statictrack.h"
+#include "net/netsession.h"
+#include "game/memorymanager.h"
 #include "audio/sfxplayer.h"
 #include "core/loadqueue.h"
 #include "render/graphicsmgr.h"
@@ -64,6 +64,8 @@ const float krStateMachineValue250 = 250.0f;                            // no re
 inline float UnplacedConstants6(float r) { return r * krStateMachineValue250 + r * krHalfFrame; }
 
 // FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
+// Leaves the current state and enters the one with the id `id`. `arg` goes to both; what it means is up to the states. Nothing happens
+// if that state is current already. If the table has no such id (STATEID_NONE), no state is current afterwards.
 void CStateMachine::SetState(CgsID id, int arg)
 {
     CONV_STACK_THIS();
@@ -82,7 +84,8 @@ void CStateMachine::SetState(CgsID id, int arg)
     OnEnter(prev, arg);
 }
 
-// The unit axes of core/vec4.h. They must be CVec4F here: a CVec4 with four numbers would be start-up code (core/vec4init.h).
+// The origin and the unit axes of core/vec4.h, and a grey. The two that are defined here must be CVec4F: a CVec4 with four numbers
+// would be start-up code (core/vec4init.h).
 #include "core/vec4init.h"
 // g_vecX, g_vecY and g_vecZ are other names of kXAxis, kYAxis and kZAxis (0x3F8110-0x3F813F, core/consts/worldaxes.h) in this
 // file, so these three must be visible to the linker (the `extern` line at the top).

@@ -35,12 +35,12 @@ void CB3TableComponent::FitToText()
     g_d20Sink[3] = (int)m_text;
 }
 
-// 0x1C32C0 CFeSpriteDef::SetupAnchoredRect: the real body (profilemessagebox.r2d5.cpp, w49t); the clobber-set stand-in
+// 0x1C32C0 CFeSpriteDef::SetupGrid: the real body (profilemessagebox.r2d5.cpp, w49t); the clobber-set stand-in
 // took pivot/size in EAX/EDX (the game ECX/EAX; t10's shift-count form got the registers but 0xD2020 550 -> 611).
 
 // 0xED090 CB3TableComponent::Prepare: the real body (copy of src/frontend/widgets/recordlist.cpp, MATCH
-// there). The game expands it, with CFeTexDict::Alloc and SetupPanelEx, inside 0xD2020 (0xD274C..0xD29AC);
-// its inlined code is what frees EDI there (0xD2734 `mov edi,[g_feFade.m_texDict.m_layers]`), so `this` arrives in ECX.
+// there). The game expands it, with CFeSpritePool::Alloc and SetupPanelEx, inside 0xD2020 (0xD274C..0xD29AC);
+// its inlined code is what frees EDI there (0xD2734 `mov edi,[g_frontEndShared.m_spritePool.m_layers]`), so `this` arrives in ECX.
 bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
 {
     CONV_STACK(anchor);
@@ -51,18 +51,18 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     CVec2 pad(1.0f, 2.0f);
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = 0;
     if (panel)
         m_flags = 1;
     if (panelBox)
         m_flags |= 2;
     m_headingPanel = 0;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
+    text->SetupGrid(data, anchor, &g_frontEndShared.m_black, pivot, size);
     if (m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_panel = back;
         if (m_flags & 2)
             back->SetupPanelEx(anchor, pivot, &m_text->size, 0x1F, 0);
@@ -79,7 +79,7 @@ CVec2 g_fe_407C88(1.0f, 0.5f);          // 0x00407C88
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
 UTF16 g_thousandSep = ',';              // 0x003F7B00
 UTF16 g_minusSign = '-';                // 0x003F7B0C
-void *volatile g_d20Esc[] = { &g_feFade.m_selected, &g_calculatedData };
+void *volatile g_d20Esc[] = { &g_frontEndShared.m_selected, &g_calculatedData };
 
 // Draw callbacks stored by address into the stat cell records (0x1C3750 / 0x1C4750).
 struct CFeIconXform;
@@ -89,7 +89,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     g_d20Sink[0] = (int)cell;
     g_d20Clob();
 }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     g_d20Sink[1] = (int)cell;
     g_d20Clob();

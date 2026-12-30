@@ -23,7 +23,7 @@ typedef struct RpLight {
     RwObjectHasFrame object;            /* +0x00 */
     RwReal     radius;                  /* +0x14 */
     RwRGBAReal color;                   /* +0x18 */
-    RwReal     minusCosAngle;           /* +0x28, of the cone of a spot light */
+    RwReal     minusCosAngle;           /* +0x28, spot lights: minus the cosine of half the cone's angle */
     RwLinkList WorldSectorsInLight;     /* +0x2C */
     RwLLLink   inWorld;                 /* +0x34 */
     RwUInt16   lightFrame;              /* +0x3C */
@@ -43,7 +43,7 @@ typedef struct RpLight {
 
 /* ---- materials (world/bamateri.c, bamatlst.c) --------------------------------------------------------------------- */
 
-#define rwID_WORLDPLUGIN    2           /* the pluginId of the world's own pipelines */
+#define rwID_WORLDPLUGIN    2           /* the pluginId of the world's own pipelines and of its errors */
 #define rwID_MATERIALMODULE 0x0007
 
 typedef struct RwSurfaceProperties {
@@ -137,7 +137,7 @@ typedef struct RpMesh {
 } RpMesh;
 
 struct RpMeshHeader {
-    RwUInt32 flags;                                 /* rpMESHHEADERTRISTRIP or 0: a list of triangles */
+    RwUInt32 flags;                                 /* one of rpMESHHEADER*; 0: a list of triangles */
     RwUInt16 numMeshes;                             /* +0x04 */
     RwUInt16 serialNum;                             /* +0x06 */
     RwUInt32 totalIndicesInMesh;
@@ -207,7 +207,7 @@ typedef struct RpSector {
 } RpSector;
 
 typedef struct RpPlaneSector {
-    RwInt32   type;                                 /* the axis */
+    RwInt32   type;                                 /* the axis, as the offset in a RwV3d: 0, 4 or 8 */
     RwReal    value;
     RpSector *leftSubTree;                          /* +0x08 */
     RpSector *rightSubTree;                         /* +0x0C */

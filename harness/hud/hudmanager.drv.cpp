@@ -10,14 +10,15 @@
 #include "hud/buttonwidget.h"
 #include "hud/crashbreakerwidget.h"
 #include "hud/crashcombo.h"
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "hud/countdownwidget.h"
-#include "hud/barwidget.h"
+#include "hud/hudscore.h"
 #include "hud/speedwidget.h"
+#include "hud/playercars.h"             // g_numPlayers
 #include "hud/positionwidget.h"
 #include "hud/lapwidget.h"
 #include "hud/timewidget.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "render/boostwidget.h"
 #include "common/align.h"
 #include "audio/sfxplayer.h"
@@ -30,7 +31,7 @@ float          g_hudGridBottom, g_hudGridTop;
 extern const int g_hudStateMasks[];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CGtTexture      *g_2dTexture, *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 // g_hudManager: defined in src/hud/hudmanager.cpp (tools/datadefs.py)
 CGraphicsManager g_graphicsManager;     // 0x004D6170
@@ -40,23 +41,23 @@ extern CB3HUDEscapeDistance g_distanceWidget;      // 0x003FE410
 extern CB3HUDTimer g_timerWidget;         // 0x003FDFA8
 extern CMessageWidget g_messageWidget1;  extern CMessageWidget g_messageWidget0;    // 0x003FE4B8, 0x003FF190
 extern CLetterboxWidget g_letterbox;           // 0x003FF2C8
-extern CB3HUDCrashCombo g_popupBarWidget;      // 0x003FF338
-extern CB3HUDLap g_buttonWidget;        // 0x003FF304
+extern CB3HUDCrashCombo g_crashComboWidget;      // 0x003FF338
+extern CB3HUDImpactTime g_impactTimeWidget;        // 0x003FF304
 extern CB3HUDCrashStyle g_crashBreaker1;  extern CB3HUDCrashStyle g_crashBreaker0;   // 0x003FDF10, 0x003FEF88
 extern CB3HUDCrashTimer g_countdownWidget;     // 0x003FDF70
-extern CB3HUDPrimaryMessage g_strikeWidget1;  extern CB3HUDPrimaryMessage g_strikeWidget0;      // 0x003FE268, 0x003FEFE8
-extern CB3HUDScore g_barWidget1;  extern CB3HUDScore g_barWidget0;        // 0x003FDC00, 0x003FED50
+extern CB3HUDPrimaryMessage g_primaryMessage1;  extern CB3HUDPrimaryMessage g_primaryMessage0;      // 0x003FE268, 0x003FEFE8
+extern CB3HUDScore g_scoreWidget1;  extern CB3HUDScore g_scoreWidget0;        // 0x003FDC00, 0x003FED50
 extern CB3HUDSpeedo g_speedWidget1;  extern CB3HUDSpeedo g_speedWidget0;    // 0x003FDD48, 0x003FEE98
 extern CB3HUDPos g_positionWidget1;  extern CB3HUDPos g_positionWidget0;  // 0x003FD4A0, 0x003FE5F0
 extern CB3HUDBoostBar g_boostWidget1;  extern CB3HUDBoostBar g_boostWidget0;    // 0x003FD550, 0x003FE6A0
 extern CB3HUDLapTimer g_lapWidget1;  extern CB3HUDLapTimer g_lapWidget0;        // 0x003FD4F8, 0x003FE648
-extern CB3HUDTakedowns g_awardsWidget1;  extern CB3HUDTakedowns g_awardsWidget0;  // 0x003FDE70, 0x003FEEE8
+extern CB3HUDTakedowns g_takedownsWidget1;  extern CB3HUDTakedowns g_takedownsWidget0;  // 0x003FDE70, 0x003FEEE8
 extern CBlankWidget g_blankWidget;                     // 0x003FE460
 extern CTimeWidget g_timeWidget;                      // 0x003FDD98
 struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
 extern SHud3FE250 g_hud3FE250;                       // 0x003FE250
 float            g_hudViewWidth, g_hudViewHeight;   // 0x0054FA88, 0x0054F8F0
-bool *volatile   g_escapeWideBar = &g_graphicsManager.m_hudWideBar;
+bool *volatile   g_escapeWideBar = &g_graphicsManager.m_splitSideBySide;
 
 extern void __stdcall HudInitModeWidgets(CB3HUDManager *hud);
 extern void HudInitMessageWidgets(CB3HUDManager *hud);

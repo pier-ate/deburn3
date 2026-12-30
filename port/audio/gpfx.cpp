@@ -22,15 +22,15 @@
 //     port's 3D panning has no HRTF for it to cancel.
 //   I3DL2 reverb (reverb.scr / reverb24k.scr, code >= 0x1000): ins 0x14 / 0x18, speaker outs at 0x1C..0x28;
 //     parameters from SetI3DL2Listener, rendered by the port's own feedback-delay-network reverb (below).
-//   Burnout 3's engine filter (B3XboxFx effects 1 and 2, code 0x214, state 0x5C; src/audio/dspfilter.cpp
+//   Burnout 3's engine filter (B3XboxFx effects 1 and 2, code 0x214, state 0x5C; src/audio/enginedsp.cpp
 //     SDspFilterSlot::Create / CDspFilter::Commit): in 0x14, out 0x18, then 0x1C omega = 2 pi fc / fs, 0x20
 //     0.25 / Q, 0x24 gain A, 0x28 gain B, 0x2C input gain / 8, 0x34 drive / 8, 0x3C output level. Modelled as
 //     B x the dry input + A x a state-variable low-pass of the input after its gain and a soft-clipping drive
 //     (in a race the curves give fc >= 7.6 kHz (omega saturates at 1.0), Q 1, A 0..0.08, B 1.0, gain 0 / 4
 //     (off / on throttle), drive 0..2: a dry send with a little distortion mixed in). The roles follow from how the game computes the values
 //     and the values it sends; the exact DSP code is not known. Its output (GP bin 0x11 / 0x12) is what the
-//     FX-in voices play on the front speakers: the player car's audible engine (port/rw/audio/rwavoice.cpp
-//     ApplyFxIn; pc-port.md "The player's engine").
+//     FX-in voices play on the front speakers: the player car's audible engine (port/audio/dsbuffer.cpp,
+//     FXIN buffers; pc-port.md "The player's engine").
 #include <port/audio.h>
 
 #include <math.h>
@@ -307,6 +307,15 @@ void GpSetEffectData(int index, int offset, const void *data, int bytes)
     if ((size_t)(offset + bytes) > e.state.size() * 4)
         return;
     memcpy((uint8_t *)e.state.data() + offset, data, bytes);   // dword stores: atomic enough for the mixer
+}
+
+bool GpGetEffectData(int index, int offset, void *data, int bytes)
+{
+    if (index < 0 || index >= (int)s_fx.size() || offset < 0 || bytes <= 0 || (offset & 3) ||
+        (size_t)(offset + bytes) > s_fx[index].state.size() * 4)
+        return false;
+    memcpy(data, (const uint8_t *)s_fx[index].state.data() + offset, bytes);
+    return true;
 }
 
 void GpSetI3DL2Listener(const I3DL2Listener &l)

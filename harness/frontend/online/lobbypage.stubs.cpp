@@ -79,12 +79,12 @@ void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
 }
 typedef void (CLobbyClient::*PFN_F34Info)(SLobbyGameInfo *);
 PFN_F34Info volatile g_f34PinInfo = &CLobbyClient::GetGameInfo;
-// 0x1575A0 CIdList::IsEnabled: the real body.
-bool CIdList::IsEnabled(CgsID id)
+// 0x1575A0 CIdList::IsFlagged: the real body.
+bool CIdList::IsFlagged(CgsID id)
 {
     for (int i = 0; i < count; i++) {
         if (ids[i] == id)
-            return enabled[i] != 0;
+            return flags[i] != 0;
     }
     return true;
 }
@@ -114,7 +114,7 @@ void CB3TableComponent::DoRelease() { ((F34Pinned *)this)->Touch(); g_f34Sink[11
 
 // (0xA3460 RebuildList is now the real body in src.)
 
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 void *volatile g_f34KeyEsc = &g_localPlayerKey;
 
 #include "audio/sfxplayer.h"

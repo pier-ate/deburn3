@@ -1,18 +1,18 @@
-// Stand-ins for playercarrumble callees that live in other TUs.
+// Stand-ins for playercarphysics callees that live in other TUs.
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/leafclob.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/vtcar.h"
-#include "debug/entitymgr.h"
+#include "vehicle/collidingbody.h"
+#include "world/entitymgr.h"
 #include <string.h>
 #include "common/xmmparam.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "cg1/cgsid.h"
 #include "common/align.h"
@@ -45,16 +45,7 @@ PIN_METHOD(CVehicle, StopCrashing, PFN_11FE90);
 // 0x123FD0 is real now (src/vehicle/playercarphysics.cpp, mvploop88). Its callee 0x106720 (car=EAX, n=ECX, the rest on
 // the stack, ret 0x10; src/vehicle/rigidbody.cpp) stays out of this TU:
 // esc218: the matched leaf body copied from there (R6h; the opaque stand-in took n in ESI, the game's is ECX).
-struct CImpulseBody
-{
-    char     pad00[0x40];
-    CMat3    m_invInertia;              // +0x40
-    char     pad70[0x1F0 - 0x70];
-    float    m_mass;                    // +0x1F0
-    char     pad1F4[0x204 - 0x1F4];
-    CMatrix *m_matrix;                  // +0x204
-};
-extern inline __declspec(noinline) float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+extern inline __declspec(noinline) float __stdcall ContactImpulse(CB3CollidingBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
     __m128 nv = n->v;
     float vn = n->Dot(*vel);
@@ -81,7 +72,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_clob(1);
     m_speed = x;
     g_clob(2);
-    m_prop = (int)this;
+    m_contactKind = (int)this;
 }
 
 // 0x122500 (car=ESI, no stack arguments): used twice after an opaque call.
@@ -119,8 +110,8 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
     g_rtCar1 = car;
 }
 
-// 0x1AB5F0 (buf=EDX): copy of the matched src/debug/entitymgr.cpp body.
-bool ClearDebugTriBuffer(void *buf)
+// 0x1AB5F0 (buf=EDX): copy of the matched src/world/entitymgr.cpp body.
+bool PrepareWrongWayWall(void *buf)
 {
     char *b = (char *)buf;
     *(int *)(b + 0x24C0) = 0;
@@ -190,9 +181,8 @@ void CVehicle::SetInertia(float a, float b, float c)
 }
 
 // 0x109270: this on the stack, ret 4 (__stdcall free function; rigidbody.cpp, not decompiled).
-struct CLooseProp;
 static void (*volatile g_fp109270)();
-bool __stdcall PrepareCollidingBody(CLooseProp *s)
+bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
 {
     CONV_STACK(s);
     g_fp109270();
@@ -375,12 +365,12 @@ void CMatrix::Orthonormalise()
 void __fastcall CarGatherContacts(CVehicle *car);
 void *volatile harness_keep_gather = (void *)&CarGatherContacts;   // pin (ECX); not PIN_FUNC: its name made the symbol ambiguous
 
-// 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashprops.h).
+// 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashdirector.h).
 // esc218: forwarded to a __fastcall sink so table/car arrive in ECX/EDX (the plain body took EAX/ECX); the game's calls.
-struct CRecordTable;
+struct CB3CrashActionDirector;
 static void __fastcall Sink10ED30(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_sink10ED30)(int, int) = Sink10ED30;
-void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car)
+void HandleCrashingVehicleWorldCollision(CB3CrashActionDirector *table, CVehicle *car)
 {
     g_sink10ED30((int)table, (int)car);
 }

@@ -18,7 +18,7 @@ void CFrameTimer::Init(float stepMs, float maxBehindMs)
     m_stepTicks = (__int64)(freq.QuadPart * stepMs * 0.001f);
     QueryPerformanceFrequency(&freq);
     m_maxBehind = (__int64)(freq.QuadPart * maxBehindMs * 0.001f);
-    m_pending     = -1;
+    m_stepsDone     = -1;
     m_bonusFrames = 0;
 }
 
@@ -41,13 +41,13 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     __int64 now = ReadTicks();
     __int64 behind;
     if (!m_paused) {
-        m_pending += m_lastFrames;
-        if (m_pending > 0) {
+        m_stepsDone += m_lastFrames;
+        if (m_stepsDone > 0) {
             // ONLY-MATCHING: equal arms, no code comes out of the condition
             __int64 last = m_lastCount.QuadPart;
-            __int64 d = this ? now - last : now - last;
-            AddTo(m_accum, d);
-            behind = m_accum - m_stepTicks * m_pending;
+            __int64 passed = this ? now - last : now - last;
+            AddTo(m_ticksPassed, passed);
+            behind = m_ticksPassed - m_stepTicks * m_stepsDone;
         } else {
             m_lastCount.QuadPart = now;
             m_lastFrames = minFrames;
@@ -58,24 +58,27 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     }
     m_lastCount.QuadPart = now;
 
+    // Steps to catch up. Those above maxFrames are given up, unless the mode keeps their time for later.
     int frames = minFrames;
     if (behind > m_maxBehind)
         frames = (int)((behind - m_maxBehind + m_stepTicks - 1) / m_stepTicks) + minFrames;
     if (frames > maxFrames) {
         frames = maxFrames;
-        if (m_mode != 2) {
+        if (m_mode != TIMERMODE_KEEP_TIME) {
             if (m_paused)
-                goto done;
+                goto done;              // paused: no time to give up, and m_lastFrames stays
             __int64 kept = m_stepTicks * (maxFrames - minFrames);
-            SubFrom(m_accum, behind);
-            AddTo(m_accum, kept);
+            SubFrom(m_ticksPassed, behind);
+            AddTo(m_ticksPassed, kept);
         }
     }
     if (!m_paused)
         m_lastFrames = frames;
 done:
-    if (m_mode == 0)
+    if (m_mode == TIMERMODE_FIXED)
         frames = minFrames;
+    // ORIGINAL BUG: the time of the bonus steps is added below, but the steps are not counted (m_lastFrames is set already). Except in
+    // TIMERMODE_FIXED the game then seems to be that much behind and makes the same number of steps once more.
     if (m_bonusFrames > 0 && frames == minFrames) {
         int extra = Min(m_bonusFrames, maxFrames - minFrames);
         m_bonusFrames = extra;
@@ -84,7 +87,7 @@ done:
             frames += extra;
         else
             frames += extra;
-        m_accum += m_stepTicks * extra;
+        m_ticksPassed += m_stepTicks * extra;
     }
     m_bonusFrames = 0;
     return frames;

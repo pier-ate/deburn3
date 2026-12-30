@@ -3,7 +3,7 @@
 // PlayTallySwoosh this=ESI ret 8; PlayCashBonus/PlayCount/PlayHBreak this=ESI; PlayCBreak/PlayMulti/PlayNMulti/
 // PlaySteal this=EAX; PlayMedal medal=EAX ding=CL this=ESI; FormatMoney out=EAX value=EDX;
 // FormatWithText text=EAX fmt=ECX dst on the stack (caller-pop); SetAmount this/pos/last on the stack (ret 0xC);
-// SwapAmounts this=EAX; IsTeamCrashTwoPlayer this=EAX.
+// SwapAmounts this=EAX; IsSplitScreen this=EAX.
 #include "core/inobject.h"
 #include "frontend/fetally.h"
 #include "frontend/feicons.h"
@@ -12,15 +12,15 @@
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
 #include "fx/fxtypes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"
-#include "vehicle/netsnapshot.h"
-#include "debug/entitymgr.h"
+#include "vehicle/snapshotbuffer.h"
+#include "world/entitymgr.h"
 #include "frontend/fetext.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 
 static void (*volatile g_tClob)();
 static volatile int g_tSink[24];
@@ -32,10 +32,10 @@ extern "C" char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
 char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
 #pragma comment(linker, "/alternatename:?g_helpBar@@3VCB3HelpBarComponent@@A=_g_wStorage550C38")
 #define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38
-// esc312: re-escaped g_feFade.m_strings.m_next, g_engineDuckTime, g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_helpBar,
-                                   &g_textBank, &g_breakerState, &g_raceState,
-                                   &g_session, &g_feFade.m_strings.m_next, &g_engineDuckTime, &g_localCrashScore };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next, g_engineDuckTime, g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeTally[] = { &g_game.splitScreenStage, &g_worldTime, &g_game, &g_helpBar,
+                                   &g_textBank, &g_crashScore, &g_raceState,
+                                   &g_session, &g_frontEndShared.m_strings.m_next, &g_engineDuckTime, &g_localCrashScore };
 
 // The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 CB3SoundListener, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).
@@ -115,4 +115,4 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     g_tClob();
 }
 __declspec(noinline) void CB3HelpBarComponent::SwapAmounts() { g_tSink[18] = (int)this; g_tClob(); }
-__declspec(noinline) bool CB3Game::IsTeamCrashTwoPlayer() { g_tSink[19] = (int)this; g_tClob(); return g_tSink[20] != 0; }
+__declspec(noinline) bool CB3Game::IsSplitScreen() { g_tSink[19] = (int)this; g_tClob(); return g_tSink[20] != 0; }

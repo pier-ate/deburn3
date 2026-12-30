@@ -6,6 +6,7 @@
 // GLOBAL: 0x0036CA64
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/babbox.c#1 $";
 
+/* there must be at least one point: the loop ends only at zero */
 // FUNCTION: 0x001E1370
 RwBBox *RwBBoxCalculate(RwBBox *boundBox, const RwV3d *verts, RwInt32 numVerts)
 {

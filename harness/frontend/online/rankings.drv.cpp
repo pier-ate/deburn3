@@ -38,7 +38,7 @@ void *volatile g_escapeB08A0[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m
 // 0xED140 CB3TableComponent::DoRelease: this=ECX; calls out.
 void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 // 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.
-bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
+bool CB3TableComponent::PrepareSplitBackground(const CVec2 *a, const CVec2 *b, const CVec2 *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     ONL_ALIGNED_FRAME();

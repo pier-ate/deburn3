@@ -34,7 +34,8 @@ struct RwXbVertexBufferEntry {
     RwXbVertexBufferEntry *prev;        /* +0x0C */
 };                                      /* 0x10 */
 
-#define CACHEDADDRESS(physical) ((RwUInt32)(physical) | 0x80000000)
+/* the address under which the program sees physical memory; what is allocated here is write combined, not cached */
+#define VIRTUALADDRESS(physical) ((RwUInt32)(physical) | 0x80000000)
 #define PHYSICALADDRESS(address) ((RwUInt32)(address) & 0x7FFFFFFF)
 
 #define MEMHINT (rwMEMHINTDUR_EVENT | rwID_DRIVERMODULE)
@@ -156,7 +157,7 @@ RwBool _rwXbMemoryOpen(void)
 // FUNCTION: 0x001E3BD0
 void _rwXbMemoryFree(void *mem)
 {
-    const RwXbMemoryHead *head = (const RwXbMemoryHead *)CACHEDADDRESS(mem) - 1;
+    const RwXbMemoryHead *head = (const RwXbMemoryHead *)VIRTUALADDRESS(mem) - 1;
     RwUInt32 address = head->address;
     RwUInt32 size = head->size;
     RwUInt32 end = address + size;
@@ -210,7 +211,7 @@ void _rwXbMemoryFree(void *mem)
                 } else if (chunk->address + chunk->size == block->address + block->size) {
                     block->size -= chunk->size;
                 }
-                XPhysicalFree((void *)CACHEDADDRESS(chunk->address));
+                XPhysicalFree((void *)VIRTUALADDRESS(chunk->address));
                 UNLINK(chunks, chunk);
                 RwFreeListFree(&chunkFreeList, chunk);
             } while (block);
@@ -288,7 +289,8 @@ void _rwXbVertexBuffersClose(void)
     currentVertexBuffer = NULL;
 }
 
-/* Destroys vertex buffers of the list until `size` bytes are free: the idle ones, and with `force` any. */
+/* Destroys vertex buffers of the list until `size` bytes are free: the idle ones, and with `force` then any, waiting for the processor.
+   Returns the bytes that became free. */
 // FUNCTION: 0x001E3F70
 RwUInt32 _rwXbVertexBuffersFree(RwUInt32 size, RwBool force)
 {
@@ -383,7 +385,7 @@ void _rwXbMemoryClose(void)
         RwXbMemoryBlock *next = chunks->next;
 
         if (chunks->address) {
-            XPhysicalFree((void *)CACHEDADDRESS(chunks->address));
+            XPhysicalFree((void *)VIRTUALADDRESS(chunks->address));
         }
         RwFreeListFree(&chunkFreeList, chunks);
         chunks = next;
@@ -394,7 +396,9 @@ void _rwXbMemoryClose(void)
     RwFreeListDestroy(&vertexBufferFreeList);
 }
 
-/* the result is a physical address; `alignment` is a power of two */
+/* Takes the first free block with room, else a new chunk; without memory for that, all vertex buffers for one use and the empty blocks of
+   the free lists go, and smaller chunks are tried. Every call first destroys idle vertex buffers for one use, up to `size` bytes.
+   The result is a physical address, or NULL; `alignment` is a power of two */
 // FUNCTION: 0x001E41B0
 void *_rwXbMemoryAlloc(RwUInt32 size, RwUInt32 alignment)
 {
@@ -455,7 +459,7 @@ void *_rwXbMemoryAlloc(RwUInt32 size, RwUInt32 alignment)
         address = (block->address + sizeof(RwXbMemoryHead) + alignment) & ~alignment;
     }
 
-    head = (RwXbMemoryHead *)CACHEDADDRESS(address - sizeof(RwXbMemoryHead));
+    head = (RwXbMemoryHead *)VIRTUALADDRESS(address - sizeof(RwXbMemoryHead));
     if (address - block->address - sizeof(RwXbMemoryHead) > 256) {
         /* what is free in front stays a block; it goes behind the larger ones */
         RwXbMemoryBlock *front = (RwXbMemoryBlock *)RwFreeListAlloc(&blockFreeList, MEMHINT);
@@ -511,7 +515,8 @@ D3DVertexBuffer *RwXbVertexBufferCreate(RwUInt32 size)
 
 /*
  * Memory for the vertices of one drawing call, which RwXbVertexBufferSetStreamSource then sets: the idle vertex buffer that fits
- * best, or a new one. Idle ones that do not fit are destroyed.
+ * best, or a new one. One fits if it is less than twice as large as asked for. The other idle ones met on the way are destroyed; the
+ * search ends at one with at most 32 bytes to spare.
  */
 // FUNCTION: 0x001E44E0
 BYTE *RwXbVertexBufferLockDynamic(RwUInt32 size)

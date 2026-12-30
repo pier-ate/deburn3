@@ -27,7 +27,7 @@ extern const float g_k3A7F34;
 #include "core/maths.h"
 #include "rw/rwcore.h"
 #include "cg1/spheretree.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
@@ -43,7 +43,7 @@ struct SBankOwner
 {
     void *list;                         // +0x00 the loaded RenderWare sound list
     char  pad04[0x2C - 0x04];
-    int   status;                       // +0x2C 1 = failed, 2 = done
+    int   status;                       // +0x2C 1 = idle, 2 = waiting for the file, higher = reading
 };
 
 // The bank object (SBankNode::bank) as 0x1C9C80 / 0x1C9660 sees it.
@@ -52,18 +52,20 @@ struct SBankRaw
     char          pad000[0x370];
     char          name[0x28];           // +0x370 path, backslash separators
     void         *list;                 // +0x398 (CSoundBank::m_list)
-    void         *handle;               // +0x39C (CSoundBank::m_slotHandle) slot handle
+    void         *slotAddress;               // +0x39C (CSoundBank::m_slotAddress) no handle: the address of its slot in audio memory
     int           size;                 // +0x3A0 the size argument
-    int           state;                // +0x3A4 (0x100 = just built / a load is pending)
+    int           state;                // +0x3A4 1 = empty, 2 = waiting for the file, 0x10 = being read, 0x100 = loaded
     unsigned char refs;                 // +0x3A8
     char          pad3a9;
-    char          flag;                 // +0x3AA the load flags argument
+    char          searched;                 // +0x3AA the load flags argument: not 0 = FindSound looks into this bank
     bool          loaded;               // +0x3AB
 };
 bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw *bank, int size);
 CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags);
 
+// A bank in the list of the loaded ones (CBankSlots::m_used).
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
+// The pool the nodes come from (CPool, cg1/spheretree.h), of which only the first free node is read.
 struct SBankFree { char pad[0x10]; SBankNode *head; };
 
 // FUNCTION: 0x001c9c30
@@ -75,7 +77,7 @@ bool CBankSlots::Layout(int base)
         origin = base;
     int offset = origin;
     for (int i = 0; i < m_count; i++) {
-        m_slots[i].m_loaded = false;
+        m_slots[i].m_used = false;
         m_slots[i].m_address = offset;
         offset += m_slots[i].m_size;
     }
@@ -84,6 +86,8 @@ bool CBankSlots::Layout(int base)
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
 
+// One step of loading the bank `name` into a free slot of `size` bytes: gives the bank once it is loaded, until then 0
+// (call it again). Only one bank is read at a time; a bank that is there already gets one more user.
 // FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {
@@ -105,19 +109,19 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
             bank->refs++;
             return bank;
         }
-        if (bank->state == 0x100)
+        if (bank->state == BANKSTATE_LOADED)
             bank->loaded = true;
         else
             bank->loaded = BankRead(name, 0, (SBankOwner *)list->m_loader, bank, size);
         if (!bank->loaded)
             return 0;
-        bank->flag = (char)flags;
+        bank->searched = (char)flags;
         return bank;
     }
     for (SBankNode *node = list->m_used; node; node = node->next) {
         SBankRaw *b = (SBankRaw *)&node->bank;
         unsigned st = b->state;
-        if (!(st & 0x100)) {
+        if (!(st & BANKSTATE_LOADED)) {
             BankRead(0, 0, (SBankOwner *)list->m_loader, b, 0);
             return 0;
         }
@@ -142,23 +146,22 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
 }
 
 // FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z
-// Drops one reference to a loaded bank; on the last one it frees the bank, releases its slot id and moves
-// its list node from the loaded list onto the free list.
+// Drops one user of a loaded bank. When there is none left it frees the bank and its slot of audio memory and moves its list
+// node from the loaded list onto the free list. (m_refs is the number of users after the first one.)
 void CSoundBankList::Unload(void *bank)
 {
-    // matching (permuter_near1103b): `id` is a two-definition variable (bank, then the bank's slot id), the unlink
-    // is open-coded here (BankNodeMove scores 4: EDX/ECX for the game's ECX/ECX at the free-list push) and the
-    // head store is chained (a single store also scores 4)
-    void *id = bank;
+    // Must stay: the first value of `address`, which is never read; the move between the lists written out here instead of
+    // BankNodeMove; and the store to m_used that is made twice.
+    void *address = bank;
     CSoundBank *b = (CSoundBank *)bank;
-    int refs = (unsigned char)b->pad3a8;
+    int refs = (unsigned char)b->m_refs;
     if (refs > 0) {
-        b->pad3a8 = refs - 1;
+        b->m_refs = refs - 1;
         return;
     }
-    id = b->m_slotHandle;
+    address = b->m_slotAddress;
     b->Unload();
-    ((CBankSlots *)this)->Unmark((int)id);
+    ((CBankSlots *)this)->Unmark((int)address);
     CBankSlots *list = (CBankSlots *)this;
     SBankNode *node = (SBankNode *)((char *)bank - 8);      // the node that `bank` is a member of
     if (node->next)
@@ -168,7 +171,7 @@ void CSoundBankList::Unload(void *bank)
         node->prev = 0;
     } else {
         SBankNode *next = node->next;
-        list->m_used = list->m_used = next;     // matching: the chained store
+        list->m_used = list->m_used = next;
     }
     SBankNode *old = list->m_free->head;
     node->next = old;
@@ -178,13 +181,14 @@ void CSoundBankList::Unload(void *bank)
 }
 
 // FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z
-// The pointer to the bank must be taken first and `flag` read through it.
+// Looks a sound up in the banks that were loaded with a flag, the last one loaded first. The pointer to the bank must be taken
+// first and `searched` read through it.
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
     for (SBankNode *node = ((CBankSlots *)this)->m_used; node; node = node->next) {
         SBankRaw *b = (SBankRaw *)&node->bank;
-        if (*(bool *)&b->flag) {
+        if (*(bool *)&b->searched) {
             CSound *sound = FindBankSound(b, id, flags);
             if (sound)
                 return sound;
@@ -194,12 +198,12 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 }
 
 // FUNCTION: 0x001c9e90
-// Takes a free slot of that size; 0 if there is none.
+// Takes a free slot of exactly that size and gives its address, 0 if there is none.
 int CBankSlots::Mark(int size)
 {
     for (int i = 0; i < m_count; i++) {
-        if (m_slots[i].m_size == size && !m_slots[i].m_loaded) {
-            m_slots[i].m_loaded = true;
+        if (m_slots[i].m_size == size && !m_slots[i].m_used) {
+            m_slots[i].m_used = true;
             return m_slots[i].m_address;
         }
     }
@@ -210,8 +214,8 @@ int CBankSlots::Mark(int size)
 void CBankSlots::Unmark(int address)
 {
     for (int i = 0; i < m_count; i++) {
-        if (m_slots[i].m_address == address && m_slots[i].m_loaded) {
-            m_slots[i].m_loaded = false;
+        if (m_slots[i].m_address == address && m_slots[i].m_used) {
+            m_slots[i].m_used = false;
             return;
         }
     }

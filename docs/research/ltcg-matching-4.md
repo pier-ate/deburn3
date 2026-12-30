@@ -475,7 +475,7 @@ Report build/reports/esc547.txt; scratch build/agent_esc547/.
 
 ## esc546: a local that reuses a dying param's register costs the register param (2026-11-06)
 
-FxCarEffects 0x185360 (physics/corona): game `car` in EBX direct (callers 0x183A95/0x183AA6 load car into EBX and
+FxCarEffects 0x185360 (fx/effectsmanager): game `car` in EBX direct (callers 0x183A95/0x183AA6 load car into EBX and
 push fx, flag), ours `push ebx; mov ebx,eax` (car in EAX). No aligned ancestor was involved (FxCar186030 under the
 same caller keeps its EBX fx). Bisecting the body with `#ifdef` blocks (14 s per build with the TU's harness
 command) put the cause in the rumble tail: `racer = car->racer` was read after the two dot products, car died at
@@ -1068,7 +1068,7 @@ Consolidation of esc562's three TU-local views (report docs/research/batches/esc
 
 - **0xFF270 `CMatrix::Orthonormalise()`** (core/matrix.h; definition src/net/networkplayer.cpp and
   harness/net/orthonormalise_real.h). Every caller (net x3, camera/cameratuning x2, camera/camerarig,
-  camera/players, ai/b3aicar, traffic/carbody, vehicle/rigidbody, vehicle/playercarphysics) and all
+  camera/flyaroundcamera, ai/b3aicar, traffic/carbody, vehicle/rigidbody, vehicle/playercarphysics) and all
   seven stand-ins switched from the free `Orthonormalise(CMatrix *)`: 12 TUs scored before/after with
   `harness.py --score all`, every MATCH kept, one NONMATCHING gain (players 0x15C130 891 -> 889, the 0x160666 call
   site that re-leas the matrix after the call), nothing worse. The callers that keep the pointer in ESI across the
@@ -1259,7 +1259,7 @@ off, while the multiply keeps its own temporary, gives MATCH:
     pos = *anchor - off;
     size = sz;
 The named local lives across off's lifetime, so it no longer shares off's slot. render2d/sprites 29 -> 30 MATCH and
-render/radialblur (which #includes sprites.cpp) 20 -> 20. Rule: when the game has one more live stack slot than
+render/carmeshdraw (which #includes sprites.cpp) 20 -> 20. Rule: when the game has one more live stack slot than
 ours and the same expression is built twice, name it for the later use and declare it before the local it must not
 share with.
 
@@ -1283,7 +1283,7 @@ want different aliasing for one global: one of them still has a source differenc
 ## esc574: by-value results: an [eax] read and a shared slot exclude each other; R11 counterexample (2026-11-07)
 
 **A by-value call result is either read through EAX or shares a slot, not both (VC 7.1).** C_vt_003A9514::Setup
-0x15BD10 (camera/players). The game copies CamLookAt's matrix result through the returned pointer
+0x15BD10 (camera/flyaroundcamera). The game copies CamLookAt's matrix result through the returned pointer
 (`movaps xmm0,[eax]; [eax+0x10] ..`) AND puts that result in the same 0x40-byte slot as the earlier ToMatrix result
 (frame 0xF8). Measured forms, all with `CVec4 d; d = TransformPoint(..)` (the game's copy of d; with it every
 instruction matches and only slots differ):
@@ -1312,7 +1312,7 @@ symmetric header operator+. Every symmetric form scores 12.
 ## esc576: a field copied into a local, and sums of globals that only the data check sees (2026-11-07)
 
 **Read the field at each use instead of a once-read float local.** C_vt_003ABE64::Func_B4B10 0xB4B10
-(online/statkeys, 1441 bytes) sat at 3 for four escalations (esc185/esc317 classed it a register tie: the RSURVDIST
+(online/lobbyerrorbox, 1441 bytes) sat at 3 for four escalations (esc185/esc317 classed it a register tie: the RSURVDIST
 value at +0x6C sits in EBX in the game, EAX in ours; 20+ forms on `dist` itself). The permuter (`--gen mix`, 89 s)
 found the cause in the block BEFORE it: the best lap was `float lap = *(float *)(this + 0x40);` used in two compares and
 `(int)(lap * 1000.0f)`. Reading `*(float *)((char *)this + 0x40)` at each of the three uses (no local) gives
@@ -1363,7 +1363,7 @@ Report docs/research/batches/esc578.txt; scratch build/agent_esc578/.
    (0x39CB90 = 0x72231F97E86ADBC0 = 0x14D8A0's id). `check()` now reports such operands as STATIC (information):
    read-only, past a named object, with the game's non-zero 4 bytes. The 17 MATCHes left at LOW are the same
    placement artefact for writable statics or zero/pointer values (gamemodes/crashmode 0x25500's g_25500_s0..guard,
-   net/votecount's s_players, environment's g_envEu*, kNearBands's `[eax*4 + array-4]` displacement in 0x105FC0).
+   net/redteamcount's s_players, environment's g_envEu*, kNearBands's `[eax*4 + array-4]` displacement in 0x105FC0).
    NONMATCHING: ORDER in 44 functions, WRONG in 75, ORDER? 121, ALIGN 23, LOW 67. Most WRONG rows are still
    mis-paired rows (0x171E30's kAISteerGainA/B: the game's arm order B, A, A, B is ours too; 0x1A6B40's horn table
    is a stand-in with other values; 0x13FE10's "Lap/Touch Message Volume" exist in the source). Read a WRONG row
@@ -2065,7 +2065,7 @@ second driver site for Func_ED140 0xED140, game 33 sites all `mov ecx,0x554900`)
   the zeros of the icon handler (tex0/tex2/tex1/stage[0..2]/state) first and the three computed values
   (layerB +0x48, state, dict +0x40, layerA +0x44) last. Nine open-coded store orders, an icon pointer (67) and a
   local-class helper (86, esc223) did not give it. The form that does: `m_icon.Init(dict, m_poolId + 1, m_poolId)`,
-  an inline member of CB3HUDPrimaryMessageHandler (include/hud/strikeout.h) whose body stores the constants first and
+  an inline member of CB3HUDPrimaryMessageHandler (include/hud/awardmessage.h) whose body stores the constants first and
   the three parameters after them. The call evaluates its arguments (the m_owner chain) where the call sits, after
   the caller's earlier stores, and the parameter stores follow the constant ones. A grid of parameter order (dict,
   layerA, layerB vs layerB, layerA, dict) x body order (arguments first vs last): only args-last MATCHes (13/13/14
@@ -2090,12 +2090,12 @@ second driver site for Func_ED140 0xED140, game 33 sites all `mov ecx,0x554900`)
 ## esc606: a stand-in that keeps `this` in EBP gets a stack `this`; read the stand-in's own disassembly (2026-11-07)
 
 Report build/reports/esc606.txt, batch docs/research/batches/esc606.md; scratch build/agent_esc606/. No MATCH
-gained, none lost; gamemodes/onlinemode 0x2B690 39 -> 34, flow/crasheventtitle 0x66C40 53 -> 34, gamemodes/onlinecrashtour 0x27DE0 213 -> 210,
+gained, none lost; gamemodes/onlinemode 0x2B690 39 -> 34, flow/crasheventtitle 0x66C40 53 -> 34, gamemodes/onlinecompcrash 0x27DE0 213 -> 210,
 gamemodes/onlinecrash 0x284E0 128 -> 125.
 
 - **LTCG never passes a parameter in EBP. A stand-in whose body homes `this` in EBP gets `this` on the stack.**
   CNetSession::Func_FE4D0 (game this=EAX, full on the stack, ret 4) had a "game-shaped" stand-in in
-  harness/gamemodes/modec.v02.standins.h: the player loop took EBX for the walk and EDI for the counter, so `this`
+  harness/gamemodes/onlinemodeglobals.v02.standins.h: the player loop took EBX for the walk and EDI for the counter, so `this`
   landed in EBP and came out `regs[-] stack[+4,+8] ret 8` (esc359/esc603 tried tails as helpers and extra call
   sites, no change). The minimal opaque form, `this` read before the first call plus CONV_STACK(full), gives the
   game's convention (conv SAME): 0x2B690 39 -> 36, and 0x27DE0 / 0x284E0 (the other two callers, through the same
@@ -2134,7 +2134,7 @@ Report: docs/research/batches/esc607.md. Three stand-in convention fixes, no MAT
   0xE59A0 72).
 - **A callee-saved register parameter arrives direct only if the callee never writes that register.** The game's
   SubmitRaceRecords 0x1EE80 takes flags in EBX and never pushes EBX (it only tests `bl`); records arrives in EAX
-  and is copied to EDI because EDI is reused after records' last use. The stand-in (loadscreen.profile.cpp) got
+  and is copied to EDI because EDI is reused after records' last use. The stand-in (raceresults.profile.cpp) got
   flags=ECX, then EDI, ESI, then EAX copied to EBX (EBX written by the final `and bl,0x30; sbb`), and only the
   form with flags read-only to the end (tested, byte-stored, never modified) plus a second pointer that reuses
   records' register gave records=EAX/flags=EBX (conv SAME): Func_61FC0 0x61FC0 182 -> 126, everything before
@@ -2148,7 +2148,7 @@ Report: docs/research/batches/esc607.md. Three stand-in convention fixes, no MAT
   clobbered EBX and CB3EffectsManager::Construct 0x17E8A0 (EBX `this` read only after that call) was reported
   regs[-] (now regs[ebx] = ours, `is_pad`). convverdict now anchors call pairs before the order/alignment pairing:
   an our-side callee that is another target of the same harness (harness.py passes every target's address pair)
-  or whose name is unique in symbols.csv pairs with that game address. Artefacts this removed: screens/driverdetails
+  or whose name is unique in symbols.csv pairs with that game address. Artefacts this removed: screens/stats
   FormatGoalText 0x81BB0 (game FindCarIndex vs our FormatDistanceText), flow/twoplayer OnMessage 0x6B920 (game 0x6B7A0
   vs our FlowStepB 0x6B830, a name repeated in symbols.csv).
 - No movement: InitSpriteView 0x1C6660 (an address-taken cursor helper `SpriteCarve(&mem, &totalSize, bytes)`:
@@ -2498,7 +2498,7 @@ Shared-header candidates. Report: docs/research/batches/esc620.md.
   computation of a register argument at a call whose conv line is SAME. Plain loads (`movss xmm1,[edx]`) do not
   show it; only an argument that needs arithmetic does.
 - **An explicit out-pointer is a different convention from a by-value return.** Tested for 0x15BD10
-  (src/camera/players.cpp): `CMatrix *CamLookAtP(CMatrix *out, from, to, up)` makes LTCG pass `out` in ESI (conv
+  (src/camera/flyaroundcamera.cpp): `CMatrix *CamLookAtP(CMatrix *out, from, to, up)` makes LTCG pass `out` in ESI (conv
   DIFF, and Setup loses its EDI this), while the game pushes the slot at +4 like the by-value hidden return of
   `CMatrix CamLookAt(from, to, up)`. A slot pushed and read back through EAX is a by-value return; do not turn
   such a callee into an out-pointer API (0x109190's Mat3Mul is the case where the game's convention allows it).
@@ -2889,7 +2889,7 @@ cmp8.py (probe 8), mk.py (tryfn --variants file from the current src function pl
 whose diff is only `!o` rows plus up to N `!r`, storescan plumbing; build/agent_esc633/onlyo.tsv). New shared header
 include/core/assign.h: `AssignRef(dst, v)` (template, v not deduced), the esc631 helper for every TU.
 
-0 MATCH; CB3CarViewComponent::Func_BFCB0 0xBFCB0 40 -> 18 (no MATCH lost in frontend/widgets/carstats.cpp, 14/14).
+0 MATCH; CB3CarViewComponent::Func_BFCB0 0xBFCB0 40 -> 18 (no MATCH lost in frontend/widgets/carview.cpp, 14/14).
 About 200 variants over 10 functions.
 
 1. **Probe 8: the lever moves ordinary stores, not only pops.** gen8.py `mix`: one block of 10 mixed int/float/byte
@@ -2993,7 +2993,7 @@ rows were opened in the game (build/agent_esc637/win.py VA OFF prints the game w
 - **Same multiset, other order**: 0xEAC60 (frames = rec[0x13], carIdx = rec[0x12] read in another order), 0x176290
   (four corner words +0/+2/+4/+6 summed in the same order), 0x1935F0 (position-change test, same fields).
 warnscan `--extra useful --inscope` (89 rows) gave nothing new against esc635's run (only fewer rows: in-scope filter).
-The two C4806 rows in physics/corona.cpp SpawnSparksAlongLine 0x181A80 (`b &= ~0xff` on a bool) are benign in behaviour
+The two C4806 rows in fx/effectsmanager.cpp SpawnSparksAlongLine 0x181A80 (`b &= ~0xff` on a bool) are benign in behaviour
 (b becomes false either way, the next pass returns at `(char)b == 0`), but the type is odd: report to the corona owner,
 not changed (esc636's file). trafficmodels 0x1A5E30 `unset` is a deliberate reproduction of the game's unset default.
 
@@ -3805,7 +3805,7 @@ Full report: docs/research/batches/esc670.md (0 MATCH; 21 leads all insensitive;
    long random search.
 4. (tooling) A cut of a TU (the other FUNCTION bodies dropped) links only with /FORCE:UNRESOLVED, because the
    TU's driver still names the dropped functions. Unannotated helpers that call a dropped function do not
-   compile at all (corona.cpp FxSpawnGlassCall). The tool falls back to the full TU when the cut does not
+   compile at all (effectsmanager.cpp FxSpawnGlassCall). The tool falls back to the full TU when the cut does not
    build or scores differently.
 5. Untested: about 40 more callers of reference/pointer asm helpers (build/agent_esc670/asmcallers.tsv), for
    `namesearch.py <tu> <va> --solve-only` in a cheap batch; 0x367C0 needs a re-run (it ran before a tool fix).
@@ -3892,7 +3892,7 @@ the whole-program link; tools/ptrcopy.py).
    the 17 form lacked two). Read the `!<` rows before ranking forms by score.
 7. Harness vs whole-program: 0x19A7C0 MATCHES in ltcgfull (3126 -> 3127) while its harness scores 27. The remaining
    harness rows are load-hoisting decisions that follow the callee ShadowDrawSegments 0x43570: the stand-in in
-   harness/score/scoreshadow.drv.cpp stores its pointer arguments into a global, so the callers' locals escape; the
+   harness/render/carshadow.drv.cpp stores its pointer arguments into a global, so the callers' locals escape; the
    real body (src/render/shadow.cpp) only reads through them. A read-through stand-in gives 0x19A7C0 27 -> 9 but
    moves 0x19A3E0 9 -> 26; none of three variants reproduced the whole-program code for both, so the driver is
    unchanged (follow-up: link the real shadow.cpp body into the case, as harness/physics/partdebugdraw.render.cpp
@@ -3911,7 +3911,7 @@ Full report: docs/research/batches/esc673.md (2 MATCH: 0x19A7C0, 0x19A3E0; tools
    extern, stands in only for what lies beyond it (RW: `../render/rw.standins.cpp`; RenderWare draw as a pinned
    opaque cdecl), and carries `// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED`
    when the body calls D3D/XG. Remove the driver's stand-ins of the same names. Three imitations of
-   ShadowDrawSegments scored 9/26, 48/34 and 50/31 on 0x19A7C0/0x19A3E0; the real body (harness/score/scoreshadow.shadow.cpp)
+   ShadowDrawSegments scored 9/26, 48/34 and 50/31 on 0x19A7C0/0x19A3E0; the real body (harness/render/carshadow.shadow.cpp)
    gave 0/0 after one source line. Corollary: scores against an unfaithful stand-in do not rank source forms
    (esc672's "21" form of 0x19A3E0 was the right one; the landed "9" form scored 19 in ltcgfull).
 2. Negative (8 TUs, 17 variants): replacing `g_sink = (int)p` by `g_sink = *(const int *)p` in a stand-in whose game
@@ -4277,7 +4277,7 @@ Full report: docs/research/batches/esc685.md (harness 3440, 0 lost; ltcgfull 325
 4. tools/ltcgfull.py `$B3_LTCGFULL_LIBS` (default off): with "d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib" the D3D CIL
    libraries join LTCG as in the real final link. Snapshot relink: 3258 -> 3279 (+28 -7); RenderWater 0x3D9E0,
    CPackedTexture::Fixup 0x1C8E20 and BeginDebugDraw's callers match, so they were artefacts of the plain run. Lost:
-   0x39140, 0x3A740 (render/trackmesh), 0x3C790 (render/shapeparticles) and four lowprio debug/entitymgr functions, whose plain-run
+   0x39140, 0x3A740 (render/trackmesh), 0x3C790 (render/shapeparticles) and four lowprio world/entitymgr functions, whose plain-run
    match relied on the opaque D3D calls. Not yet the default.
 5. CMusicStream::Stop 0x155C00 (game this=ESI, ECX in ltcgfull): Stop and Update 0x155900 form a cycle; the member
    compiled first gets the custom convention. The game's Stop=ESI means the walk entered through Update; untested
@@ -4293,7 +4293,7 @@ library ltcgfull 3294 = plain +30 -1).
 
 1. tools/ltcgfull.py now links d3d8ltcg.lib, xgraphicsltcg.lib and xboxkrnl.lib by default, as the real final link
    does. The 7 functions esc685's library relink lost (0x39140, 0x3A740, 0x3C790 lost a `push 0`; four in
-   debug/entitymgr) were a link fault: with no RenderWare in ltcgfull, nothing native references the CIL library
+   world/entitymgr) were a link fault: with no RenderWare in ltcgfull, nothing native references the CIL library
    functions, so LTCG gave them custom conventions (D3DDevice_SetStreamSource 0x34EDB0 took its first argument in
    EAX). In the game RenderWare's native calls pin them to their declared convention. Fix: tools/nativerefs.py lists
    the library functions the game's native code references (calls from RenderWare / CRT / XDK sections, pointers in

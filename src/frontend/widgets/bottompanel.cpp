@@ -28,18 +28,18 @@
 #include "frontend/fesprite.h"
 #include "cg1/fenode.h"
 #include "frontend/barsprites.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/feloader.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krPromptRaise     = 32.0f;
 const float krPromptBarHeight = 64.0f;
 const float krPromptWidth     = 600.0f;
-const float krSlideFromLeft   = -96.0f;
+const float krSlideUp   = -96.0f;
 
-const float krPromptY = krLayoutSizeY + krPromptRaise;                  // 0x00571288 512
-const float krPromptsHomeX = krPromptRaise + krPromptBarHeight;         // 0x005712A0 96
-const float krPromptBarSlideOverhang = krPromptRaise + krPromptBarHeight; // 0x005712DC 96
+const float krPromptY = krLayoutSizeY + krPromptRaise;                  // 0x00571288 512: lower edge of the upper panel
+const float krPromptsHomeX = krPromptRaise + krPromptBarHeight;         // 0x005712A0 96: its height
+const float krPromptBarSlideOverhang = krPromptRaise + krPromptBarHeight; // 0x005712DC 96: how far below everything starts
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants311(float r) { return r * krPromptWidth; }
@@ -94,35 +94,34 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 }
 
 // FUNCTION: 0x000d3af0
-// Opens the panels: m_upperPanel is the upper one, m_lowerPanel the lower one. Outside the menus (g_session is not g_frontEnd) a copy of the
-// upper one (m_upperPanelCopy) lies on the layer above. In phase 0 everything starts below the screen.
+// Opens the two panels. Outside the menus (g_session is not g_frontEnd) a copy of the upper one lies on the layer above. In
+// PHASE_START everything starts below the screen.
 bool CB3PromptBarComponent::Refresh()
 {
     int panelLayer = m_layer;
-    m_active = true;
-    m_0B = false;
-    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    int textLayer = panelLayer + 1;
+    CFeWidget::Prepare();
+    CGt2dFrame *rootFrame = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
+    int frontLayer = panelLayer + 1;
     m_root = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_root);
-    if (g_feFade.m_phase == 0)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_START)
         FeSetPos(m_root, 0.0f, krPromptBarSlideOverhang);
-    m_upperPanel = g_feFade.m_texDict.Alloc((int)m_root, panelLayer);
-    m_lowerPanel = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_upperPanel = g_frontEndShared.m_spritePool.Alloc((int)m_root, panelLayer);
+    m_lowerPanel = g_frontEndShared.m_spritePool.Alloc((int)m_root, frontLayer);
     {
-        CVec2 panelSize(krMenuTotalWidth, krPromptsHomeX);
-        CVec2 panelPivot(0.0f, 1.0f);
-        CVec2 panelAnchor(0.0f, krPromptY);
-        ((CFeSpriteSetup *)m_upperPanel)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
+        CVec2 upperSize(krMenuTotalWidth, krPromptsHomeX);
+        CVec2 upperPivot(0.0f, 1.0f);
+        CVec2 upperAnchor(0.0f, krPromptY);
+        ((CFeSpriteSetup *)m_upperPanel)->SetupPanel(&upperAnchor, &upperPivot, &upperSize);
     }
     {
-        CVec2 textSize(krMenuTotalWidth, krPromptBarHeight);
-        CVec2 textPivot(0.0f, 1.0f);
-        CVec2 textAnchor(0.0f, krLayoutSizeY);
-        ((CFeSpriteSetup *)m_lowerPanel)->SetupPanel(&textAnchor, &textPivot, &textSize);
+        CVec2 lowerSize(krMenuTotalWidth, krPromptBarHeight);
+        CVec2 lowerPivot(0.0f, 1.0f);
+        CVec2 lowerAnchor(0.0f, krLayoutSizeY);
+        ((CFeSpriteSetup *)m_lowerPanel)->SetupPanel(&lowerAnchor, &lowerPivot, &lowerSize);
     }
     if (g_session != &g_frontEnd) {
-        m_upperPanelCopy = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+        m_upperPanelCopy = g_frontEndShared.m_spritePool.Alloc((int)m_root, frontLayer);
         FeCopySprite(m_upperPanel, m_upperPanelCopy);
     }
     return true;
@@ -145,30 +144,30 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
 }
 
 // FUNCTION: 0x000d3d00 ?UpdateFrame@CB3PromptBarComponent@@
-// Slot 0: while the help bar is shown, raises the upper panel over the lower one (it slides while the screen opens or
-// closes, 2 to 4), else keeps both in one place. In the other phases it slides everything in from below.
+// Slot 0: while the help bar is shown, raises the upper panel over the lower one (it slides while a screen comes or
+// goes), else keeps both in one place. In PHASE_START and PHASE_END it slides everything in from below and out again.
 void CB3PromptBarComponent::UpdateFrame(int arg)
 {
-    switch (g_feFade.m_phase) {
-    case 2:
-    case 3:
-    case 4:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK:
         if (g_widgetMgr.m_helpBar.m_active) {
-            float off = g_feFade.m_progress * krPromptRaise;
+            float off = g_frontEndShared.m_progress * krPromptRaise;
             CVec2 p = m_lowerPanel->pos;
             p -= CVec2(0.0f, off);      // must be -= with a vector
             m_upperPanel->pos = p;
         }
         break;
-    case 5:
+    case CFrontEndShared::PHASE_SHOWN:
         if (g_widgetMgr.m_helpBar.m_active)
             FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y - krPromptRaise);
         else if (m_upperPanel->pos.y != m_lowerPanel->pos.y)
             FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y);
         // fall through
-    case 0:
-    case 1: {
-        float off = g_feFade.m_progress * krSlideFromLeft;
+    case CFrontEndShared::PHASE_START:
+    case CFrontEndShared::PHASE_END: {
+        float off = g_frontEndShared.m_progress * krSlideUp;
         FeSetPos(m_root, 0.0f, off + krPromptBarSlideOverhang);
         break;
     }
@@ -181,16 +180,16 @@ void CB3PromptBarComponent::UpdateFrame(int arg)
 void CB3PromptBarComponent::Release()
 {
     int layer = m_layer;
-    int textLayer = layer + 1;
+    int frontLayer = layer + 1;
     m_active = false;
-    g_feFade.m_texDict.Free(layer, m_upperPanel);
+    g_frontEndShared.m_spritePool.Free(layer, m_upperPanel);
     m_upperPanel = 0;
-    g_feFade.m_texDict.Free(textLayer, m_lowerPanel);
+    g_frontEndShared.m_spritePool.Free(frontLayer, m_lowerPanel);
     m_lowerPanel = 0;
     if (m_upperPanelCopy) {
-        g_feFade.m_texDict.Free(textLayer, m_upperPanelCopy);
+        g_frontEndShared.m_spritePool.Free(frontLayer, m_upperPanelCopy);
         m_upperPanelCopy = 0;
     }
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }

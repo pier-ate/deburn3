@@ -24,15 +24,15 @@
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
 #include "core/rdataconst.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "core/assign.h"
 #include "core/valuedb.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"            // g_worldTime
+#include "world/entitymgr.h"            // g_worldTime
 #include "vehicle/carentity.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/audiogame.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/listener.h"
@@ -47,25 +47,27 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/audioengine.h"
-#include "vehicle/netsnapshot.h"          // g_session
-#include "game/eventrequest.h"           // g_tracker
+#include "vehicle/snapshotbuffer.h"       // g_session
+#include "game/eventrequest.h"           // g_carViewer
 #include "app/feloader.h"                // g_frontEnd
-#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
+#include "gamemodes/onlinemodeglobals.h" // g_firstPlayerCar, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
-#include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
+#include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krTakeDuckLevel   = 0.08f;
+const float krTakeEndPitch   = 0.08f;
 const float krTakeLoopSeconds = 3.0f;
 
-// The length of the take loop's fade is a plain variable, so the point where it starts is worked out at start-up.
+// The first part of the take loop, in which the pitch of the other sounds falls, is a plain variable, so the point where it
+// turns (seconds before the end) is worked out at start-up.
 float g_takeFadeSeconds = 2.0f;                                             // 0x003EC22C
-extern const float krTakeFade = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
+extern const float krTakePitchTurnTime = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
 
-// [track * 15 + group] for the twelve tracks. The last two tracks' rows, from 0x004198B8, take a volume from a
-// variable: they are filled at start-up (0x2BC0F0).
+// How loud each of the 15 sound groups is in each scene: [scene * 15 + group] for the twelve scenes (EAudioScene), the bits of
+// the mask that UpdateStreamGroupMask sets. The row of AUDIOSCENE_DJ, from 0x004198B8, takes its volumes from variables:
+// it is filled at start-up (0x2BC0F0).
 extern float g_duckedGroupVolumeA, g_duckedGroupVolumeB;
 SStreamGroupDef g_streamGroupDefs[180] = {               // 0x004191B0
     { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.25f, 0 }, { 1.0f, 0.5f, 0 },
@@ -109,8 +111,8 @@ const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
 const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
 float g_streamNearDist = 10.0f;                       // 0x003EC240
-float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 (read only when g_streamGroupDefs is filled; the names are guesses)
-float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248
+float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 of the other sounds while the DJ speaks (read only when g_streamGroupDefs is filled)
+float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248 of the music while the DJ speaks
 int g_audioGameMonitorId = -1;                               // 0x003EC24C
 int g_reverbRoom = -5000;                             // 0x003EC250: the room level the reverb is easing towards
 extern int g_reverbRoomApplied;
@@ -130,7 +132,7 @@ void CAudioGame::Init()
     if (g_musicMonitorId == -1)
         g_musicMonitorId = 0;
     m_numListeners = 1;
-    m_prepareStage = 1;
+    m_prepareStage = LOADSTEP_BEGIN;
     m_trackBank = 0;
     m_gameBank = 0;
     m_takeVoice = 0;
@@ -138,8 +140,8 @@ void CAudioGame::Init()
         g_audioGameMonitorId = 0;
 }
 
-// TODO(merge): audio/trafficaudio.h's CAmbientSlots (same object as CAudioGame1A90) can't be included
-// next to vehicleaudiomgr.h (CVehicleSoundSlot is defined by both); this is the one method used here.
+// The CAmbientSlots of audio/trafficaudio.h once more, with only the three methods used here (the object is the same as
+// CAmbientSlotsPlace).
 struct CAmbientSlots
 {
     void ReleaseAll();                  // 0x00146280 (this=EAX)
@@ -155,63 +157,61 @@ extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DS
 static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 {
     float fade;
-    if (mode == 5 || mode == 4 || mode == 6)
-        fade = g_sfxScaleD;
+    if (mode == MUSICMODE_RACE || mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
+        fade = g_eventMusicFadeScale;
     else
         fade = g_menuMusicFadeScale;
     int old = mp->m_mode;
     bool restarted = false;
     bool stopB = true;
     bool stopA = stopB;
-    mp->m_paused = (mode == 5);
+    mp->m_inRace = (mode == MUSICMODE_RACE);
     mp->m_fade = fade;
-    g_musicOn = (mode == 5 || mode == 6);
+    g_musicOn = (mode == MUSICMODE_RACE || mode == MUSICMODE_CRASH);
     if (mp->m_mode == mode)
         return;
 
     mp->m_mode = mode;
     switch (old) {
-    case 4:
-        if (mode == 5 && mp->m_state != 13) {
+    case MUSICMODE_PRE_RACE:
+        if (mode == MUSICMODE_RACE && mp->m_state != MUSICSTATE_OFF) {
             stopB = false;
             stopA = false;
         }
         // fall through
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-        if (mp->m_state != 1 || mode == 4) {
+    case MUSICMODE_MENU:
+    case MUSICMODE_MENU_2:
+    case MUSICMODE_SILENT:
+    case MUSICMODE_RACE:
+        if (mp->m_state != MUSICSTATE_START_SONG || mode == MUSICMODE_PRE_RACE) {
             if (stopA)
                 mp->StopAll();
-            if (mp->m_mode != 3 && stopB) {
-                if (mp->IsIdle() || !mp->IsReady()) {
-                    mp->Restart();
+            if (mp->m_mode != MUSICMODE_SILENT && stopB) {
+                if (mp->NeedsNewSong() || !mp->IsSongAllowed()) {
+                    mp->ChooseNextSong();
                     restarted = true;
                 }
                 if (mp->m_noSongForMode)
-                    mp->m_state = 11;
+                    mp->m_state = MUSICSTATE_NO_SONG;
                 else {
                     mp->PrepareSong();
-                    mp->m_state = 0;
+                    mp->m_state = MUSICSTATE_WAIT_SONG;
                 }
             }
         }
         break;
     }
-    if (mp->m_mode == 4) {
+    if (mp->m_mode == MUSICMODE_PRE_RACE) {
         mp->StopDjStream();
-        if (!restarted && (!mp->m_isBuiltIn || mp->m_isIdle || !mp->IsReady()))
-            mp->Restart();
-        mp->m_state = 0;
+        if (!restarted && (!mp->m_isBuiltIn || mp->m_needsNewSong || !mp->IsSongAllowed()))
+            mp->ChooseNextSong();
+        mp->m_state = MUSICSTATE_WAIT_SONG;
     }
 }
 
 // FUNCTION: 0x0013ea20
 // Gets all sounds ready for an event; CB3World::Prepare calls it until it returns true. With no track chosen it only runs through
-// the stages. m_prepareStage: 1 the music player, 2 lets go of the ident and the crash streams, 3 the banks of the effects,
-// 4 the track's and the game's bank, 5 stops all voices and sets the number of listeners, 8 clears the times of the proximity
-// sounds, 9 the world's sounds (trackaudio.cpp), 10 the traffic's (trafficaudio.cpp), 11 and 23 done.
+// the stages (m_prepareStage).
 bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();
@@ -224,8 +224,8 @@ bool CAudioGame::PrepareStep()
         float vol = g_soundMgr.m_sfxVolume * (1.0f / 255.0f);
         g_soundMgr.SetSfxGains(vol * g_sfxVolumeScale);
         run = true;
-        if (m_music.m_mode == 4)
-            MusicSetModeReread(&m_music, 5);
+        if (m_music.m_mode == MUSICMODE_PRE_RACE)
+            MusicSetModeReread(&m_music, MUSICMODE_RACE);
     } else {
         run = false;
     }
@@ -233,13 +233,13 @@ bool CAudioGame::PrepareStep()
     m_quiet = false;
     g_reverbRoomApplied = -10001;
     switch (m_prepareStage) {
-    case 23:
-    case 24:
-    case 1:
-        if (run && ((CMusicPlayerImpl *)&m_music)->m_prepareState != 23 && !m_music.PrepareStep(5))
+    case LOADSTEP_READY:
+    case LOADSTEP_RELEASED:
+    case LOADSTEP_BEGIN:
+        if (run && ((CMusicPlayerImpl *)&m_music)->m_prepareState != LOADSTEP_READY && !m_music.PrepareStep(MUSICMODE_RACE))
             return false;
-        m_prepareStage = 2;
-    case 2:
+        m_prepareStage = AUDIOPREP_STREAMS;
+    case AUDIOPREP_STREAMS:
         if (!((CMusicPlayerImpl *)&m_music)->UnloadIdentBank()) {
             ((CMusicPlayerImpl *)&m_music)->LoadIdentBank();
             return false;
@@ -247,12 +247,13 @@ bool CAudioGame::PrepareStep()
         ((CTrackAudio *)&m_trackAudio)->ReleaseCrashStreams();
         if (g_game.IsCrashMode() && !g_crashSceneActive)
             m_music.StopAll();
-        m_prepareStage = 3;
-    case 3:
+        m_prepareStage = AUDIOPREP_EFFECTS;
+    case AUDIOPREP_EFFECTS:
         if (run && !m_sfx.LoadBanks(true))
             return false;
-        m_prepareStage = 4;
-    case 4:
+        m_prepareStage = AUDIOPREP_BANKS;
+    case AUDIOPREP_BANKS:
+        // The track's sounds: track "us_c1_v1" has them in "tracks\us\c1_v1\sound.awd".
         if (!m_trackBank && run) {
             char dir[0x34];     // the sizes are the game's
             char name[0x10];
@@ -275,45 +276,46 @@ bool CAudioGame::PrepareStep()
             if (!m_gameBank)
                 return false;
         }
-        m_prepareStage = 5;
-    case 5:
+        m_prepareStage = AUDIOPREP_STOP_VOICES;
+    case AUDIOPREP_STOP_VOICES:
         if (run)
             g_soundMgr.StopAll();
         m_3D38 = 0;
         g_soundMgr.m_listeners.SetCount(m_numListeners);
-        m_prepareStage = 6;
-    case 6:
-        m_prepareStage = 7;
-    case 7:
-        m_prepareStage = 8;
-    case 8:
+        m_prepareStage = AUDIOPREP_NOTHING_1;
+    case AUDIOPREP_NOTHING_1:
+        m_prepareStage = AUDIOPREP_NOTHING_2;
+    case AUDIOPREP_NOTHING_2:
+        m_prepareStage = AUDIOPREP_PROXIMITY;
+    case AUDIOPREP_PROXIMITY:
         if (run) {
             m_lastProximityTime = 0.0f;
             m_nextProximityTime = 0.0f;
         }
-        m_prepareStage = 9;
+        m_prepareStage = AUDIOPREP_WORLD;
         return false;
-    case 9:
+    case AUDIOPREP_WORLD:
         if (run && !m_trackAudio.Prepare())
             return false;
-        m_prepareStage = 10;
-    case 10:
+        m_prepareStage = AUDIOPREP_TRAFFIC;
+    case AUDIOPREP_TRAFFIC:
         if (run && !((CAmbientSlots *)&m_ambientAudio)->Reset())
             return false;
-        m_prepareStage = 11;
-    case 11:
+        m_prepareStage = AUDIOPREP_FINISH;
+    case AUDIOPREP_FINISH:
         m_takeTime = 0.0f;
         g_soundPitchScale = 1.0f;
         if (run)
             g_game.IsCrashMode();
-        m_prepareStage = 23;
+        m_prepareStage = LOADSTEP_READY;
         return true;
     }
     return false;
 }
 
-// Smoothstep (3 - 2v) v^2 of the take-loop fades.
-static __forceinline float TakeFadeOut(float x)
+// What the start of the take loop still lacks in volume: 1 with three seconds left, 0 a quarter of a second later (a
+// smoothstep, (3 - 2v) v^2).
+static __forceinline float TakeStartFade(float x)
 {
     if (2.75f > x)
         return 0.0f;
@@ -344,8 +346,9 @@ struct SI3DL2Listener
 extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *params);
 
 // FUNCTION: 0x0013ef40
-// Per-frame update of the game audio (0x40E120): sfx cues, the stream-group mask, the sfx volume
-// fade-in, racer sounds, the track audio and, with players in a network session, the reverb room level.
+// Per-frame update of the game audio (0x40E120): sfx cues, the stream-group mask, the sfx volume fade-in, the sounds of
+// the traffic, the racers and the track, and the echo, which grows while a local player's car is on a surface with the flag
+// 0x200 (probably in a tunnel). A paused game updates only the cues and the mask.
 void CVehicleAudioMgr::UpdateGameAudio()
 {
     CAudioGame *audio = (CAudioGame *)this;
@@ -366,6 +369,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
     audio->m_music.Update();
     if (!inSession)
         return;
+    // The effects come in over the first ten frames.
     unsigned char *fade = &audio->m_fadeInStep;
     if (*fade <= 10) {
         float scale = (float)*fade * 0.1f;
@@ -378,7 +382,8 @@ void CVehicleAudioMgr::UpdateGameAudio()
         g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
         (*fade)++;
     }
-    int players = session->setup.numA;
+    // The sounds of the traffic, the racers and the track.
+    int players = session->setup.numLocal;
     if (players > 0) {
         for (int k = 0; k < players; k++)
             any |= *(unsigned char *)&g_raceState.racerPool[k].progress.boostBar.m_boosting;
@@ -394,9 +399,10 @@ void CVehicleAudioMgr::UpdateGameAudio()
         dsp->m_carSlot = g_raceState.racerPool[0].progress.slot;
         dsp->m_active = true;
         dsp->Update();
+        // The echo: loud on a surface with the flag 0x200, else faint; outside a race none.
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            CSlotCar *car = (CSlotCar *)g_raceState.racerPool[i].progress.car;
-            if (car && (car->surface & 0x200)) {
+            CCarEntity *car = g_raceState.racerPool[i].progress.car;
+            if (car && (car->m_surface & 0x200)) {
                 reverb.lRoom = -2500;
                 break;
             }
@@ -407,10 +413,11 @@ void CVehicleAudioMgr::UpdateGameAudio()
         reverb.lRoom = -10000;
         audio->m_engineDsp.m_active = false;
     }
+    // It changes by at most 300 in a frame.
     int room = g_reverbRoom;            // must be read once only
     int diff = reverb.lRoom - room;
-    int ad = AbsInt(diff);
-    if (ad >= 300) {
+    int distance = AbsInt(diff);
+    if (distance >= 300) {
         if (reverb.lRoom > room)
             room += 300;
         else
@@ -454,17 +461,17 @@ void CAudioGame::Release()
     }
     m_music.Release();
     g_soundMgr.m_listeners.m_count = 0;
-    m_prepareStage = 0x18;
+    m_prepareStage = LOADSTEP_RELEASED;
     m_quiet = false;
 }
 
 // FUNCTION: 0x0013f2c0
-// Restarts the looped "take" cue (the takedown camera's) at half volume in the front-end bank list,
-// stopping the previous voice; m_takeTime is set to three seconds.
+// Restarts the looped "take" cue (the takedown camera's) at half volume, stopping the previous voice;
+// m_takeTime is set to three seconds.
 void CAudioGame::StartTakeLoop()
 {
     CSoundParams params;
-    CgsID cue = 0xBC3DD1DDC9000000ui64;                 // "take"
+    CgsID cue = SOUND_TAKE;                 // "take"
     params.m_sound = g_soundMgr.m_banks.FindSound(&cue, 0);
     params.m_volume = 0.5f;
     params.m_looped = true;
@@ -475,23 +482,23 @@ void CAudioGame::StartTakeLoop()
         ((CSoundHandle *)m_takeVoice)->Stop();
         m_takeVoice = 0;
     }
-    params.m_priority = 1;
-    m_takeVoice = g_soundMgr.m_player.PlayLooped(&params);
+    params.m_group = 1;
+    m_takeVoice = g_soundMgr.m_player.PlayOnStream(&params);
     m_takeTime = krTakeLoopSeconds;
 }
 
 // FUNCTION: 0x0013f3f0
-// Per frame while the take-loop timer (m_takeTime, seconds left) runs: sets the take loop's volume from a
-// smoothstep of the timer, ducks the global volume (g_soundPitchScale) with a second smoothstep, counts the
-// timer down and stops the handle once it is spent.
+// Per frame while the take-loop timer (m_takeTime, seconds left) runs: fades the take loop in over its first and out over its
+// last quarter of a second, lowers the pitch of the other sounds (g_soundPitchScale, down to 0.08) for two seconds and brings
+// it back in the last one, counts the timer down and stops the voice once it is spent.
 void CAudioGame::UpdateTakeLoop()
 {
     float *timer = &m_takeTime;
     if (*timer > 0.0f) {
         if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive()) {
             CgsSoundParams params;
-            if (*timer >= krTakeFade) {
-                params.m_volume = 1.0f - TakeFadeOut(*timer);
+            if (*timer >= krTakePitchTurnTime) {
+                params.m_volume = 1.0f - TakeStartFade(*timer);
             } else {
                 float t2 = *timer;
                 if (0.0f > t2) {
@@ -506,13 +513,13 @@ void CAudioGame::UpdateTakeLoop()
             params.m_pan = 0.0f;
             params.m_channelPan = 0.0f;
             params.m_gain = 0.5f;
-            PlaceVoice((SVoice *)m_takeVoice, (const SEmitterPlace *)&params);
+            PlaceVoice((CPlayerChannel *)m_takeVoice, &params);
         }
         float v;
-        if (*timer >= krTakeFade)
-            v = 1.0f - (*timer - krTakeFade) / g_takeFadeSeconds;
+        if (*timer >= krTakePitchTurnTime)
+            v = 1.0f - (*timer - krTakePitchTurnTime) / g_takeFadeSeconds;
         else
-            v = *timer / krTakeFade;
+            v = *timer / krTakePitchTurnTime;
         float smooth = 0.0f;
         if (!(0.0f > v)) {
             if (v >= 1.0f)
@@ -520,7 +527,7 @@ void CAudioGame::UpdateTakeLoop()
             else
                 smooth = (3.0f - v * 2.0f) * v * v;
         }
-        g_soundPitchScale = LerpF(1.0f, krTakeDuckLevel, smooth);
+        g_soundPitchScale = LerpF(1.0f, krTakeEndPitch, smooth);
         *timer = *timer - (float)g_lastStepFrames * g_timeStep;
     }
     if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive() && *timer <= 0.0f) {
@@ -534,49 +541,51 @@ void CAudioGame::UpdateTakeLoop()
 extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
 // FUNCTION: 0x0013f610
-// Rebuilds the stream-group track mask (the first dword of the game audio object) from the race
-// state, then reselects the group levels when it changed. Does nothing while the tracker session is
-// current; the front-end loader session keeps only the mask's tail rules (1, 0x400).
+// Notes what goes on in the race as the bits of the group mask (the first dword of the game audio object), and chooses the
+// volumes of the groups again when it changed. While the race waits or is quiet AUDIOSCENE_QUIET stands alone, but for the DJ.
+// In the front end only ALWAYS and DJ; nothing in the car viewer (g_carViewer).
 void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 {
-    CAudioGame *a = audio;
-    CStageBase *s = g_session;
-    if (s == &g_tracker)
+    CAudioGame *game = audio;
+    CStageBase *stage = g_session;
+    if (stage == &g_carViewer)
         return;
-    unsigned int oldMask = a->m_groupMask;
-    a->m_groupMask = 1;
+    unsigned int oldMask = game->m_groupMask;
+    game->m_groupMask = AUDIOSCENE_ALWAYS;
     CRacer *pool = g_raceState.racerPool;
-    if (s != &g_frontEnd) {
+    if (stage != &g_frontEnd) {
+        // What the local players do: boost, drive in the oncoming lanes, drift, fly, crash.
         unsigned char any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.boostBar.m_boosting;
         if (any)
-            a->m_groupMask = 3;
+            game->m_groupMask = AUDIOSCENE_ALWAYS | AUDIOSCENE_BOOST;
         any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.oncomingPaid;
         if (any)
-            a->m_groupMask |= 4;
+            game->m_groupMask |= AUDIOSCENE_ONCOMING;
         any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.driftPaid;
         if (any)
-            a->m_groupMask |= 0x20;
+            game->m_groupMask |= AUDIOSCENE_DRIFT;
         any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.airPaid;
         if (any)
-            a->m_groupMask |= 0x40;
+            game->m_groupMask |= AUDIOSCENE_AIR;
         unsigned char local = 0;
-        CLocalSlot *slots = &g_localSlotA;
-        for (int i = 0; i < s->setup.numA; i++)
-            local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
+        CPlayerCarView *slots = &g_firstPlayerCar;
+        for (int i = 0; i < stage->setup.numLocal; i++)
+            local |= (i < g_numPlayers ? &slots[i] : 0)->m_crashed;
         if (local)
-            a->m_groupMask |= 8;
+            game->m_groupMask |= AUDIOSCENE_CRASHED;
+        // A rival close to one of them.
         bool found = false;
-        for (int i = 0; i < s->setup.numA; i++) {
+        for (int i = 0; i < stage->setup.numLocal; i++) {
             int slot = pool[i].progress.slot;
-            for (int j = 0; j < s->setup.numB; j++) {
+            for (int j = 0; j < stage->setup.numAIDrivers; j++) {
                 if (Abs(g_raceState.aiDrivers[j].Racer()->progress.gaps[slot]) < g_streamNearDist) {
                     found = true;
                     break;
@@ -584,70 +593,71 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
             }
         }
         if (found)
-            a->m_groupMask |= 0x80;
-        if (g_clockState != 1)
-            a->m_groupMask |= 0x10;
+            game->m_groupMask |= AUDIOSCENE_RIVAL_NEAR;
+        // The rest of the scene.
+        if (g_clockState != CLOCKSTATE_NORMAL)
+            game->m_groupMask |= AUDIOSCENE_SLOW_MOTION;
         if (((CAmbientSlots *)&g_soundMgr.m_pad47A0[256])->IsAnyAudible())
-            a->m_groupMask |= 0x100;
-        if (a->m_duckTime > g_worldTime)
-            a->m_groupMask |= 0x200;
-        if (a->m_quiet || g_racePaused || g_raceClockHeld)
-            a->m_groupMask = 0x800;
+            game->m_groupMask |= AUDIOSCENE_TRAFFIC;
+        if (game->m_duckTime > g_worldTime)
+            game->m_groupMask |= AUDIOSCENE_ENGINES_DUCK;
+        if (game->m_quiet || g_waitsForTrack || g_raceClockHeld)
+            game->m_groupMask = AUDIOSCENE_QUIET;
     }
-    CMusicPlayerImpl *music = (CMusicPlayerImpl *)&a->m_music;
-    if (music->m_streamObj2 && music->m_streamObj2->m_state == STREAM_PLAYING && g_optionMusicVolume > 0)
-        a->m_groupMask |= 0x400;
-    if (a->m_groupMask != oldMask)
-        SelectStreamGroupLevels((SStreamGroupSet *)a);
+    CMusicPlayerImpl *music = (CMusicPlayerImpl *)&game->m_music;
+    if (music->m_djStream && music->m_djStream->m_state == STREAM_PLAYING && g_optionMusicVolume > 0)
+        game->m_groupMask |= AUDIOSCENE_DJ;
+    if (game->m_groupMask != oldMask)
+        SelectStreamGroupLevels((SStreamGroupSet *)game);
 }
 
 // FUNCTION: 0x0013f840
-// For each of the 15 stream groups picks, among the active tracks of the set, the one whose
-// definition is exclusive and has the highest volume (else the quietest non-exclusive one), copies
-// its level/volume to the set's output and re-arms the sound player's group slot. Must stay: outputs, slots and
-// definitions by index, only the level table by pointer, and the pair copied in both arms of `if (found)`.
+// For each of the 15 sound groups picks, among the scenes that are on, the loudest of those whose definition is exclusive,
+// else the quietest of the others; copies its pitch and volume to the set's output and starts the group's fade from the
+// levels of now to it (0.1 s). Must stay: outputs, slots and
+// definitions by index, only the level table by pointer, and the pair copied in both arms of `if (hasExclusive)`.
 void SelectStreamGroupLevels(SStreamGroupSet *set)
 {
-    char tracks[12];
-    char n = 0, best = 0, worst = 0, found = 0;
+    char scenes[12];
+    char n = 0, loudest = 0, quietest = 0, hasExclusive = 0;
     char bit;
     unsigned int mask = set->m_mask;
     for (bit = 0; bit < 12; bit++) {
         if (mask & (1 << bit))
-            tracks[n++] = bit;
+            scenes[n++] = bit;
     }
     if (n == 0)
         return;
     SStreamGroupSlot *slots = (SStreamGroupSlot *)((CVoiceSlotPool *)&g_soundMgr.m_player)->m_groupSlots;
     const SStreamGroupLevel *src = g_streamGroupLevels;
     for (int g = 0, cnt = 15; cnt != 0; src++, g++, cnt--) {
-        best = 0; worst = 0; found = 0;
+        loudest = 0; quietest = 0; hasExclusive = 0;
         for (char k = 0; k < n; k++) {
-            int e = tracks[k] * 15 + g;
-            if (g_streamGroupDefs[e].exclusive) {
-                if (g_streamGroupDefs[e].volume > g_streamGroupDefs[tracks[best] * 15 + g].volume)
-                    best = k;
-                found = 1;
+            int def = scenes[k] * 15 + g;
+            if (g_streamGroupDefs[def].exclusive) {
+                if (g_streamGroupDefs[def].volume > g_streamGroupDefs[scenes[loudest] * 15 + g].volume)
+                    loudest = k;
+                hasExclusive = 1;
             } else {
-                if (g_streamGroupDefs[tracks[worst] * 15 + g].volume > g_streamGroupDefs[e].volume)
-                    worst = k;
+                if (g_streamGroupDefs[scenes[quietest] * 15 + g].volume > g_streamGroupDefs[def].volume)
+                    quietest = k;
             }
         }
         // The definition's first two floats are the output pair (one 8-byte copy in the game).
-        if (found)
-            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[best] * 15 + g];
+        if (hasExclusive)
+            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[scenes[loudest] * 15 + g];
         else
-            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[worst] * 15 + g];
-        slots[g].level = src->master;
+            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[scenes[quietest] * 15 + g];
+        slots[g].frequencyScale = src->frequencyScale;
         slots[g].volume = src->volume;
         slots[g].out = &set->m_out[g];
-        slots[g].m_0c = 0.1f;
-        slots[g].m_10 = 0.1f;
+        slots[g].duration = 0.1f;
+        slots[g].time = 0.1f;
     }
 }
 
 // FUNCTION: 0x0013f9c0
-// The in-game bank for the current game mode (0 outside a race).
+// The in-game bank for the current game mode (0 without a mode, or when the mode has none).
 const char *GetGameBankName()
 {
     if (g_game.current) {
@@ -655,25 +665,25 @@ const char *GetGameBankName()
         int type = mode->GetOfflineGameModeType();
         int subType = mode->GetOnlineGameModeType();
         switch (type) {
-        case 1:
+        case OFFLINETYPE_ELIMINATOR:
             return g_bankElim;
-        case 0:
-        case 4:
+        case OFFLINETYPE_RACE:
+        case OFFLINETYPE_BURNING_LAP:
             return g_bankSingle;
-        case 3:
+        case OFFLINETYPE_ROAD_RAGE:
             return g_bankRoadRage;
-        case 6:
+        case OFFLINETYPE_CRASH:
             return g_bankCrash;
         default:
             switch (subType) {
-            case 0:
+            case ONLINETYPE_RACE:
                 return g_bankSingle;
-            case 1:
-            case 2:
+            case 1:                     // no event answers this
+            case ONLINETYPE_ROAD_RAGE:
                 return g_bankRoadRage;
-            case 3:
-            case 4:
-            case 5:
+            case ONLINETYPE_CRASH_TURNS:
+            case ONLINETYPE_CRASH_COMPETITIVE:
+            case ONLINETYPE_CRASH_COOPERATIVE:
                 return g_bankCrash;
             }
         }

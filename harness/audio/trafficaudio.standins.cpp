@@ -19,14 +19,14 @@ volatile int g_abSink;
 void *volatile g_abEscape;
 
 // RenderWare audio: cdecl library code outside LTCG (pointer arguments escape).
-extern "C" void RwSoundStop(RwSound *sound, int flags) { g_abEscape = sound; g_abSink = flags; g_abFp(); }
-extern "C" void RwSoundSetCallback(RwSound *sound, void *cb) { g_abEscape = sound; g_abEscape = cb; g_abFp(); g_abSink = 2; }
-PIN_FUNC(RwSoundStop);
-PIN_FUNC(RwSoundSetCallback);
-extern "C" void RwSoundStopHandle(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 4; }
-extern "C" void RwSoundDetachHandle(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 3; }
-PIN_FUNC(RwSoundStopHandle);
-PIN_FUNC(RwSoundDetachHandle);
+extern "C" void RwSoundPlay(RwSound *sound, int flags) { g_abEscape = sound; g_abSink = flags; g_abFp(); }
+extern "C" void RwSoundSetWave(RwSound *sound, void *cb) { g_abEscape = sound; g_abEscape = cb; g_abFp(); g_abSink = 2; }
+PIN_FUNC(RwSoundPlay);
+PIN_FUNC(RwSoundSetWave);
+extern "C" void RwVoicePlay(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 4; }
+extern "C" void RwVoiceSetWave(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 3; }
+PIN_FUNC(RwVoicePlay);
+PIN_FUNC(RwVoiceSetWave);
 
 // 0x148EE0 CVehicleSoundSet::Load (this=ECX, ret 0x10) is real (src); pinned to keep it thiscall.
 // (p562: now CVehicleSoundSet::LoadSet, virtual: no pin needed.)
@@ -39,11 +39,11 @@ static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
     // k1: the block escapes, as in the link: StartVoice 0x1CC910 hands &params->m_x to RwSoundSetVec (outside LTCG). Without this
     // 0x146530 matched here with a store order that the whole-program link does not give (10). 0x147EA0 (esc21) still matches.
     g_abEscape = (void *)&params->m_x;
-    g_abSink = params->m_voice + player->m_pad[1];
+    g_abSink = params->m_startSample + player->m_pad[1];
     g_abFp();
     g_abSink = player->m_pad[4] + player->m_pad[5];
     g_abFp();
-    g_abSink = params->m_priority + player->m_pad[2];
+    g_abSink = params->m_group + player->m_pad[2];
     return (CVoice *)(params->m_sound + player->m_pad[3]);
 }
 CVoice *CSoundPlayer::Play(const CSoundParams *params) { return PlayImpl(params, this); }
@@ -66,8 +66,8 @@ CPoolStream *CVoiceSlotPool::AllocStream()
     return g_abStreamRet;
 }
 // 0x1F5A10 (cdecl, outside LTCG).
-extern "C" void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_abEscape = v; g_abSink = ch; g_abEscape = (void *)(int)l; g_abFp(); }
-PIN_FUNC(RwVoiceSetChannelLevel);
+extern "C" void RwMixLevelsSet(void *v, int ch, float l) { g_abEscape = v; g_abSink = ch; g_abEscape = (void *)(int)l; g_abFp(); }
+PIN_FUNC(RwMixLevelsSet);
 
 // 0x1CCDD0: this=EAX, returns AL (a jump-table leaf over the voice state; clobbers ECX/EDX).
 // The real body (0x1CCDD0 jump-table leaf: touches EAX/ECX/EDX only, XMM untouched), so callers
@@ -131,7 +131,7 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
 }
 PIN_FUNC(sprintf);
 
-// 0x146530 AmbientSlotUpdate is the real function now (src/audio/trafficaudio.cpp).
+// 0x146530 UpdateWhoosh is the real function now (src/audio/trafficaudio.cpp).
 
 // 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
 CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
@@ -170,11 +170,11 @@ void CVoice::SetParams(const CSoundParams *params)
     g_abSink = m_id;
     g_abFp();
     g_abEscapeSet = params;
-    g_abSink = m_id + params->m_voice;
+    g_abSink = m_id + params->m_startSample;
     g_abFp();
-    g_abSink = m_id + params->m_priority + flags37;
+    g_abSink = m_id + params->m_group + flags37;
     g_abFp();
-    g_abSink = params->m_voice + m_id + (int)m_fadeA + (int)m_fadeB;
+    g_abSink = params->m_startSample + m_id + (int)m_fadeA + (int)m_fadeB;
     for (int i = g_abLoop; i != 0; i = g_abLoop + i)
         g_abFp();
 }
@@ -203,13 +203,13 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     return 0;
 }
 
-// esc211: the real bodies of these two leaves (src/audio/enginesoundcfg.cpp, engineslew.cpp) cost
+// esc211: the real bodies of these two leaves (src/audio/enginesoundcfg.cpp, engineparamlimit.cpp) cost
 // 0x14A0D0 58 -> 65 and 0x149730 nothing, so the opaque stand-ins stay.
 // 0x1594E0: this=EAX, out=EDX, f18 on the stack (ret 4).
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
     CONV_STACK(f18);
-    g_abSink = src.m_player;
+    g_abSink = src.m_slot;
     out->rpm = f18;
     g_abFp();
 }

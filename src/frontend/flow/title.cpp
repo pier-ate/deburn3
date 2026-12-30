@@ -28,11 +28,11 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/challenge.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
@@ -49,10 +49,10 @@ void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFrontEndShared::RESULT_DONE:
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
-        case 5:
+        case CFrontEndShared::RESULT_IDLE:
             g_menuFlow.SetState(kMenuStateTitleSequence, 0);
             break;
         }

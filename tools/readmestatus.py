@@ -36,20 +36,26 @@ def progress():
         ("The game's file, built from this source", f"{100 * ours / size:.1f}% of {size:,} bytes"),
         ("The game's file, from the real Xbox libraries", f"{100 * lib / size:.1f}%"),
         ("Still copied from the original", f"{copied:,} bytes ({100 * copied / size:.1f}%)"),
-        ("SHA-1 of the result", f"`{SHA1}`, the original's" if st["sha1_equal"] else "not the original's in the last link"),
+        ("Moved to its address by our script after the link", f"{st['placed_by_tool']:,} bytes ({100 * st['placed_by_tool'] / size:.1f}%)"),
+        ("Identical file from the compiler and linker alone", "**not yet**" if copied or st["placed_by_tool"] else "yes"),
+        ("SHA-1 after copying and moving", f"`{SHA1}`, the original's" if st["sha1_equal"] else "not the original's in the last link"),
     ]
     return "| Measure | Burnout 3, Xbox, USA |\n|---|---|\n" + "\n".join(f"| {a} | {b} |" for a, b in rows)
 
 
 def quality():
     import qualitymap
-    rows = [qualitymap.flags(p, text) for p, text in qualitymap.staged()]
+    sources, reviews = qualitymap.staged(), qualitymap.load_reviews()
+    rows = [qualitymap.flags(p, text) for p, text in sources]
+    reviewed = sum(1 for (p, text), found in zip(sources, rows) if qualitymap.review_state(reviews, p, text, found) == "reviewed")
     out = ["| Check | Files where it finds nothing |", "|---|---|"]
     label = {"file name": "The file is named after what is in it", "names": "No functions, classes or globals named by address", "members": "No fields named by offset",
-             "raw offsets": "No memory read through a cast and a number", "work notes": "No matching diary in the comments"}
+             "raw offsets": "No memory read through a cast and a number", "bare numbers": "No bare number for a state, a `case` or a text",
+             "short names": "No function with five or more names of one letter", "work notes": "No matching diary in the comments"}
     for k in qualitymap.CHECKS:
         out.append(f"| {label[k]} | {of(sum(1 for r in rows if not r[k]), len(rows))} |")
-    out.append(f"| **All five** | **{of(sum(1 for r in rows if not any(r.values())), len(rows))}** |")
+    out.append(f"| **All of them** | **{of(sum(1 for r in rows if not any(r.values())), len(rows))}** |")
+    out.append(f"| **Reviewed: read in full, and every check passes** | **{of(reviewed, len(rows))}** |")
     return "\n".join(out)
 
 

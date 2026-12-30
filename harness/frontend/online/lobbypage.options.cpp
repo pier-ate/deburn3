@@ -2,7 +2,7 @@
 // concatenation, the track/vehicle index lookups and the .rdata text-id tables.
 #include "frontend/online/lobbypage.h"
 #include "cg1/wstring.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "common/conv.h"
 
@@ -28,4 +28,4 @@ int FindTrackIndex(CgsID id) { g_optSink[4] = (int)id; g_optClob(); return g_opt
 
 extern const int g_fe_modeTextIds[];
 extern const int g_fe_limitTextIds[];
-extern const int g_optionTextIds[36] = { 0x524, 0x525, 0x526, 0x527, 0x522 };
+extern const int g_trackTextIds[36] = { 0x524, 0x525, 0x526, 0x527, 0x522 };

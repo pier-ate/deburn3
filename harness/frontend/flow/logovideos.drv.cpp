@@ -34,9 +34,9 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     r[1] = (float)style;
     r[2] = arg ? 1.0f : 0.0f;
     r[3] = 0.0f;
-    m_data[1] = (char)textId;
-    m_data[5] = (char)(textId >> 8);
-    m_data[6] = (char)(textId >> 16);
+    ((char *)this)[5] = (char)textId;
+    ((char *)this)[9] = (char)(textId >> 8);
+    ((char *)this)[10] = (char)(textId >> 16);
     g_clobShow();
     g_clobShow();
     g_sink[12] = (int)r[0];

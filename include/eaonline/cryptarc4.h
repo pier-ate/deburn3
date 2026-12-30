@@ -16,7 +16,8 @@ typedef struct CryptArc4T
 } CryptArc4T;                       // 0x108 bytes
 
 // iIter > 0 resets the state first and runs iIter * 256 rounds, iIter < 0 mixes the key into the existing state
-// (-iIter * 256 rounds); iKeyLen < 0 = strlen. The first call also runs a self-test init on a private state.
+// (-iIter * 256 rounds); iKeyLen < 0 = strlen. The first call also sets up the shared state that random
+// characters come from (CryptArc4Text).
 void CryptArc4Init(CryptArc4T *pState, const unsigned char *pKey, int iKeyLen, int iIter);   // 0x222820
 void CryptArc4Apply(CryptArc4T *pState, unsigned char *pData, int iLen);                     // 0x222920 (xor keystream)
 int  CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter); // 0x2229C0 (returns 0)

@@ -1,4 +1,4 @@
-// CB3ChatDisplayComponent: the chat lines of the online lobby (g_widgetMgr+0x4160, size 0x870).
+// CB3ChatDisplayComponent: the chat lines in a room and in the online lobby (g_widgetMgr+0x4160, size 0x870).
 #ifndef FRONTEND_CHATDISPLAY_H
 #define FRONTEND_CHATDISPLAY_H
 
@@ -18,6 +18,12 @@ public:
     void CheckTextLengths(int rows);          // 0xC21F0 (rows=EAX, this on the stack, ret 4): wraps the text rows wider than the box
 
     enum { ROWS = 10, COLUMNS = 2 };    // a row is a name and a text
+    enum                                // the place of the box: SetOrientation's `style` and Prepare's `mode`; nobody uses 0
+    {
+        STYLE_ROOM        = 1,          // the right half of the screen, in a room
+        STYLE_LOBBY_HOST  = 2,          // across the whole screen near the top, in the lobby
+        STYLE_LOBBY_GUEST = 3           // the same, a little taller
+    };
 
     char           m_pad0C[0x10 - 0x0C];
     CFeGrid        m_table;             // +0x10
@@ -33,7 +39,7 @@ public:
     CVec2          m_textSize;          // +0x858 the size of the table
     CFeSpriteDef *m_tableSprite;                // +0x860 on layer m_layer + 1
     CFeSpriteDef *m_panel;                // +0x864 on layer m_layer
-    CFeSpriteDef *m_root;               // +0x868 root/clip node (layer m_layer + 1's m_pad0C)
+    CFeSpriteDef *m_root;               // +0x868 the node that cuts the table off at the edges of the box
     char          m_pad86C[4];
 };
 typedef char CheckSize_CB3ChatDisplayComponent[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];

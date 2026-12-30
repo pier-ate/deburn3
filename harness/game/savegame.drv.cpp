@@ -14,10 +14,10 @@
 
 void StartPreSaveCheck();
 void StartLoad();
-void StopSaveFlow();
+void StartBootCheck();
 void __stdcall LoadGame(int slot, int *loaded);
 void ResetSaveFlows();
-void CheckSaveFlow();
+void StartFormat();
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -35,7 +35,7 @@ DWORD (WINAPI *volatile g_pinE)(HANDLE, PVOID) = XCalculateSignatureEnd;
 extern CSaveGame g_saveGame;
 extern SGameProgress g_progress;
 SProfileRecord *g_profile;             // 0x44CFBC
-CMemCardSlaveView g_memCardSlave;
+CStateMachine  g_memCardSlave;
 CStateMachine  g_memCardMaster;
 extern const CStateEntry g_memCardMasterStates[6] = {         // q15x: src/gamemodes/saveflow.cpp defines it (0x3850A8)
     { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
@@ -48,7 +48,7 @@ extern const CStateEntry g_memCardSlaveStates[7] = {       // q13x: src/profile/
 };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-extern int g_loadRetry;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
+extern int g_loadSlotsDone;  // g_preSaveCheckPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_preSaveSlotsDone: defined in src/game/savegame.cpp (tools/datadefs.py)
 #include "common/soundmgrstorage.h"     // g_soundMgr 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
 void CSoundMgr::PauseAll() {}
@@ -126,10 +126,10 @@ void CB3MemCardSlaveFSM::Init(int context, const CStateEntry *table, CStateClock
     g_fp();
     m_context = context + 1; m_table = table; m_clock = clock;
 }
-typedef void (CMemCardMasterView::*PFN_SF)(int, const CStateEntry *, CStateClock *);
-PIN_METHOD(CMemCardMasterView, InitFlow, PFN_SF);
-typedef void (CMemCardSlaveView::*PFN_SFM)(int, const CStateEntry *, CStateClock *);
-PIN_METHOD(CMemCardSlaveView, InitFlow, PFN_SFM);
+// The objects' vtables hold both functions: that keeps the normal convention.
+CB3MemCardMasterFSM g_masterFsm;
+CB3MemCardSlaveFSM  g_slaveFsm;
+void *volatile g_fsmEscape[] = { &g_masterFsm, &g_slaveFsm };
 
 // 0x1B4CF0 (this=ECX, mode=EAX; ret 4): `this` goes straight to a pinned thiscall.
 volatile int g_pollMode;
@@ -158,10 +158,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int slot, const unsigned shor
         g_sink = 2;
     StartPreSaveCheck();
     StartLoad();
-    StopSaveFlow();
+    StartBootCheck();
     g_job.Init();
     g_job.Start(name, x, slot);
     LoadGame(2, &g_loadedSlot);                 // 0x7e34d: mov esi,2; push 0x44caa8
     ResetSaveFlows();
-    CheckSaveFlow();
+    StartFormat();
 }

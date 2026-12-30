@@ -1,4 +1,4 @@
-// Skinning of points: moves the points of a body with the bones they hang on.
+// Moves the vertices of a car's collision hull with the bones of the dented body.
 #include "assets/skin.h"
 #include "core/conv.h"
 
@@ -11,7 +11,7 @@ static __forceinline __m128 ScaleRow(__m128 v, float s)
 // FUNCTION: 0x00156ab0
 // This form is fragile: all eight products through ScaleRow, the old row first in every sum, and `k` as unsigned char must stay.
 // Each point is moved by the weighted sum of two bone matrices; whatever weight is left over
-// goes to the identity (the point stays in model space).
+// goes to the identity (that share of the point stays where it is). False if the hull has no weights.
 bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
 {
     if (!(flags & 2))

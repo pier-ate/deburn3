@@ -67,9 +67,10 @@ static inline float Vec4Y(__m128 v) { CVec4 c(v); return c.y; }
 static inline float Vec4Z(__m128 v) { CVec4 c(v); return c.z; }
 
 // FUNCTION: 0x0003c390 ?DrawShapePool@@YAXPAUCShapeParticlePool@@M@Z
-// Draws every live particle: position = p + v*t + g*t^2 (y floored at landY), spun about its axis,
+// Draws every live particle: position = p + v*t + g*t^2 (g: half the gravity), spun about its axis,
 // then world * view-projection transposed into vertex-shader constants 0x70..0x73, the tint
-// (first particle's colour clamped to 0.2) in 0x60. The w lanes hold the same fall after the first bounce.
+// (the colour of the pool's first particle, at most 0.2, for all of them) in 0x60. The w lanes hold the height on the path after the
+// first bounce; the greater of the two heights counts.
 // Must stay: `world` set to identity twice, pi/180 as a number, `dir` set by three statements, the tint clamped z, y, x.
 void DrawShapePool(CShapeParticlePool *pool, float time)
 {

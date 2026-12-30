@@ -6,11 +6,10 @@
 #include "frontend/fesprite.h"
 #include "cg1/twod.h"
 #include "core/conv.h"
-
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 CVec4        g_feMenuPulseColour;       // 0x00572470
 
 static void (*volatile g_clob)();

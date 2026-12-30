@@ -1,7 +1,7 @@
 // Harness driver for src/score/boostbar.cpp: call sites shaped like the originals.
 #include "core/inobject.h"
 #include "score/boostbar.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7F34 = 10.0f;
 #include "game/racers.h"

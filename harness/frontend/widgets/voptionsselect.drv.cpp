@@ -26,8 +26,8 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
-void *volatile g_esc4C8[] = { &g_feFade.m_white, &g_feFade,
-                              &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall };
+void *volatile g_esc4C8[] = { &g_frontEndShared.m_white, &g_frontEndShared,
+                              &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall };
 
 // 0xEF600 SetItem: the real body is built from the src TU since esc494 (the stand-in is gone).
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
@@ -71,7 +71,7 @@ void CGt2dFrame::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
 typedef void (CGt2dFrame::*PFN_FreeKids4C8)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids4C8);
 // esc409: address-taken in the game (LTCG keeps 0xF0910's load after the m_active store), as in eventsummary.drv.cpp.
-void *volatile g_escape4C8[] = { &g_feFade.m_phase };
+void *volatile g_escape4C8[] = { &g_frontEndShared.m_phase };
 
 CB3VOptionsSelectComponent g_w4C8;
 struct CMgrStub { char m_pad[0xB9C]; CB3VOptionsSelectComponent m_w4C8; } g_mgr4C8;
@@ -102,13 +102,13 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     g_sink[11] = a + b + (int)this;
     return true;
 }
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_esc4C8c[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_esc4C8c[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_strings.m_next };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #define FE_SETIMAGE_UV0_FREE            // i7t: SetItem 0xEF600 14 -> 11 (the pin made its uv local escape)
 #include "frontend/widgets/fe_setimage.h"
 CFeUVRect g_iconRects[24];
-void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feFade.m_selected, &g_feFade.m_highlight, g_iconRects };
+void *volatile g_esc4C8b[] = { g_feSharedIconTextures, &g_frontEndShared.m_selected, &g_frontEndShared.m_dimmed, g_iconRects };
 
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {
@@ -116,26 +116,26 @@ static __declspec(noinline) void ArrowCaller(int item, float x)
     g_w4C8.UpdateArrows(item, x);
 }
 
-static __declspec(noinline) void MenuOpenCaller(const SMenuHeader *h, float cx, const COption *b)
+static __declspec(noinline) void MenuOpenCaller(const CFeListPos *h, float cx, const COption *b)
 {
     FE_ALIGNED_FRAME();
     g_w4C8.OpenList(h, cx, b);
 }
 // esc158: a second site (the game has 22: 0x79965, 0x79AB2, 0x79BB7, ...).
-static __declspec(noinline) void MenuOpenCaller2(const SMenuHeader *h, const COption *b)
+static __declspec(noinline) void MenuOpenCaller2(const CFeListPos *h, const COption *b)
 {
     FE_ALIGNED_FRAME();
     g_w4C8.OpenList(h, 320.0f, b);
     g_feSink[2] = 1;
 }
-const SMenuHeader *volatile g_menuHdr;
+const CFeListPos *volatile g_menuHdr;
 const COption *volatile g_menuBody;
 
 extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
 {
     CB3VOptionsSelectComponent *w = &g_w4C8;
-    w->SetItemOn(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
-    w->SetSeparatorOn(item, on);        // 0x8E525
+    w->SetItemValue(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
+    w->SetYesNo(item, on);        // 0x8E525
     w->SetItemEnabled(item, on);        // 0x7983E: esi=this, al, edi
     BarCallerA(t);
     BarCallerB(t);

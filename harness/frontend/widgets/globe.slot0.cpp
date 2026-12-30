@@ -24,12 +24,12 @@ __declspec(noinline) void CSfxPlayer::PlayGlobeHigh()
     g_s0Fp();
 }
 
-void CSprite::SetAngles(float pitch, float yaw)
+void CSprite::SetAngles(float pitchDegrees, float yawDegrees)
 {
-    float p = pitch * (1.0f / 180.0f);
-    float y = yaw * (1.0f / 360.0f);
-    angle0 = (unsigned short)(p * 65535.0f);
-    angle1 = (unsigned short)(y * 65535.0f);
+    float p = pitchDegrees * (1.0f / 180.0f);
+    float y = yawDegrees * (1.0f / 360.0f);
+    pitch = (unsigned short)(p * 65535.0f);
+    yaw = (unsigned short)(y * 65535.0f);
 }
 
 void CSprite::SetScale(float x, float y)

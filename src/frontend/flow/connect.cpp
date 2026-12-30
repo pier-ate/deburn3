@@ -1,5 +1,7 @@
-// Menu-flow state of the connection to Xbox Live and the lobby (CB3OnlineOpenConnectionState, g_menuFlow+0x610). +0x18 is the
-// sub-state; each has its own handler for the screens' results.
+// Menu-flow state of the connection to Xbox Live and the lobby (CB3OnlineOpenConnectionState, g_menuFlow+0x610), the first step
+// from the main menu into an online game. On the Xbox it is only a door: entering goes straight on to the sign-in, whose screens
+// (signin.cpp) make the connection. No screen is opened here, so no result comes back and none of the handlers below runs.
+// Nor does anything set CXNetLink::m_errorKind, the number of the error they show, to anything but 0.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,51 +29,52 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
-#include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "net/netsession.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 
 // 0xFE760: the text id for an event of the lobby link.
-int LobbyEventTextId(int kind);
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
+int LobbyLoginErrorTextId(int kind);
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ec60
 // Result handler of sub-state 0.
-void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *state)
+void __stdcall ConnectFirstResult(int result, CB3OnlineOpenConnectionState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 0x14:
-        FlowState17C_ShowEventPrompt(state);
+    case CFrontEndShared::RESULT_LINK_FAILED:
+        ShowConnectLinkError(state);
         break;
-    case 3:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case 1:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
 }
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ecc0
 // Result handler of sub-state 1.
-void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
+void ConnectSecondResult(int result, CB3OnlineOpenConnectionState *state)
 {
     switch (result) {
-    case 1:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
-    case 3:
+    case CFrontEndShared::RESULT_BACK:
         g_xnetLink.CXNetLink::Release();     // must be qualified, here and below: a direct call, not one through the vtable
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case 0x14:
-        FlowState17C_ShowEventPrompt(state);
+    case CFrontEndShared::RESULT_LINK_FAILED:
+        ShowConnectLinkError(state);
         break;
+    // No code gives the next two results: the first would end the program, the second close the link and go back to screen 0.
     case 0x1C:
-        reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                      // 0x4D5378
-        reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;                // 0x5A374B
+        g_game.quit = true;
+        g_netSession.m_quitting = true;
         break;
     case 0x29:
         g_xnetLink.CXNetLink::Release();
@@ -82,19 +85,19 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 
 // FUNCTION: 0x0006ed80
 // Result handler of sub-state 2, the event prompt.
-void ConnectEventPromptResult(int result)
+void ConnectLinkErrorResult(int result)
 {
     switch (result) {
-    case 3:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         g_xnetLink.CXNetLink::Release();
         break;
-    case 1:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;   // ONLY-MATCHING: volatile
         if (*kind == 4 || *kind == 3 || *kind == 5) {
-            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
-            reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
+            g_game.quit = true;
+            g_netSession.m_quitting = true;
         }
         g_xnetLink.CXNetLink::Release();
         break;
@@ -102,40 +105,40 @@ void ConnectEventPromptResult(int result)
 }
 
 // FUNCTION: 0x0006ee00 ?OnMessage@CB3OnlineOpenConnectionState@@
-// Message handler: msg 3 -> state 630; msg 5 -> per-sub-state result handler (result in a).
+// Entering goes straight on to the sign-in (g_menuFlow+0x630). A screen's result (in `a`) would go to the handler of m_mode.
 void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
-    case 5:
-        switch (m_mode) {
+    case STATEMSG_NOTIFY:
+        switch (m_mode) {               // no code sets 1 and 3
         case 0:
-            FlowState17C_6EC60(a, this);
+            ConnectFirstResult(a, this);
             break;
         case 1:
-            FlowState17C_6ECC0(a, this);
+            ConnectSecondResult(a, this);
             break;
-        case 2:
-            ConnectEventPromptResult(a);
+        case MODE_LINK_ERROR:
+            ConnectLinkErrorResult(a);
             break;
         case 3:
             return;     // this case must stay, with `return`
         }
         break;
-    case 3:
+    case STATEMSG_ENTER:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
 }
 
 // FUNCTION: 0x0006ee90
-// Sub-state 2: shows the lobby event prompt (a retry prompt for the link-state events 3..5).
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
+// Shows what is wrong with the link (errors 3 to 5 as a question with YES and NO, else with OK).
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state)
 {
-    state->m_mode = 2;
+    state->m_mode = CB3OnlineOpenConnectionState::MODE_LINK_ERROR;
     int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 3 && kind != 5) {
-        g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);
+        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyLoginErrorTextId(kind), MSGBOX_OK);
         return;
     }
-    g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 7);
+    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyLoginErrorTextId(kind), MSGBOX_YES_NO);
 }

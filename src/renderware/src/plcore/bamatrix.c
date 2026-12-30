@@ -141,7 +141,7 @@ void *_rwMatrixClose(void *instance, RwInt32 offset, RwInt32 size)
     return instance;
 }
 
-/* sets the flags that are true within the tolerance (NULL: the engine's own) */
+/* sets the flags that are true within the tolerance (NULL: the engine's own) and clears the others */
 // FUNCTION: 0x001E04E0
 RwMatrix *RwMatrixOptimize(RwMatrix *matrix, const RwMatrixTolerance *tolerance)
 {
@@ -174,6 +174,7 @@ RwMatrix *RwMatrixOptimize(RwMatrix *matrix, const RwMatrixTolerance *tolerance)
     return matrix;
 }
 
+/* after the caller changed the elements by hand: nothing is known of the matrix any more */
 // FUNCTION: 0x001E0640
 RwMatrix *RwMatrixUpdate(RwMatrix *matrix)
 {
@@ -182,8 +183,9 @@ RwMatrix *RwMatrixUpdate(RwMatrix *matrix)
 }
 
 /*
- * dstMat = matA * matB, both on 16 byte borders. Written by hand in the original too: matA is turned into its columns (XMM4, XMM3, XMM1),
- * each column of the result is a sum of those times one column of matB, and the result is turned back on the way out.
+ * dstMat = matA * matB, all three on 16 byte borders; dstMat may be one of the other two. Written by hand in the original too: matA is
+ * turned into its columns (XMM4, XMM3, XMM1), each column of the result is a sum of those times one column of matB, and the result is
+ * turned back on the way out.
  */
 // FUNCTION: 0x001E0650
 RwMatrix *_rwMatrixMultiply(RwMatrix *dstMat, const RwMatrix *matA, const RwMatrix *matB)

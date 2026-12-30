@@ -1,4 +1,5 @@
-// CAIBehaviour: the start of an AI driver's attack behaviour (the rest is in aibehaviour.cpp). Names are placeholders.
+// CAIBehaviour: the start of an AI driver's attack behaviour, when the race is prepared (CAIPlanner::Prepare). The rest is in
+// aibehaviour.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,12 +23,12 @@
 #include "ai/aibehaviour.h"
 #include "ai/aituning.h"
 
-#include "debug/entitymgr.h"           // g_worldTime
+#include "world/entitymgr.h"           // g_worldTime
 
 
 inline void CAIBehaviour::Reset()
 {
-    m_state = 0;
+    m_state = ATTACKSTATE_IDLE;
     m_aimPoint.v = _mm_setzero_ps();
     m_startTime = -1.0f;
     m_aimAtTarget = false;
@@ -35,27 +36,27 @@ inline void CAIBehaviour::Reset()
     m_matchSpeed = false;
     m_hit = false;
     m_endTime = -1.0f;
-    m_running = true;
+    m_mayHitThings = true;
     m_28 = -1.0f;
     m_side = 0.0f;
     // Reseeds the AI random generator (b first, as in ai/aiarbitrator).
     g_aiRandom.b = 0x02B9D6F8;
     g_aiRandom.a = 0xFD462907;
-    m_flashPattern = 0;
+    m_hornPattern = 0;
     m_target = 0;
-    m_flashing = false;
+    m_hornSignal = false;
     m_linedUp = false;
     m_canBlock = false;
     m_canMatchSpeed = false;
-    m_flashTime = 0.0f;
-    m_flashStep = 0.0f;
+    m_hornTime = 0.0f;
+    m_hornStep = 0.0f;
     m_sideGap = 0.0f;
     m_aheadGap = 0.0f;
 }
 
 // FUNCTION: 0x00169490
-// Starts in state 5 (cooling down) for g_aiTuning.m_aggressionStartDelay seconds (for ever if -1): no attack before that.
-bool CAIBehaviour::Start(CAIOwner *owner)
+// Starts by cooling down for g_aiTuning.m_aggressionStartDelay seconds (for ever if -1): no attack before that.
+bool CAIBehaviour::Start(CRacer *owner)
 {
     // ONLY-MATCHING: the double use of `now`, the array and `t += 0` do nothing; all are needed.
     // It means m_startTime = g_worldTime; m_endTime = duration + m_startTime.
@@ -64,7 +65,7 @@ bool CAIBehaviour::Start(CAIOwner *owner)
     Reset();
     float now = g_aiTuning.m_aggressionStartDelay;
     float duration = g_aiTuning.m_aggressionStartDelay;
-    m_state = 5;
+    m_state = ATTACKSTATE_COOL_DOWN;
     {
         float nowSlot[2];
         nowSlot[0] = now = g_worldTime;

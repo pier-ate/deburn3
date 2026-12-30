@@ -4,18 +4,18 @@
 #include "../../src/core/vec4.cpp"
 #pragma inline_depth()
 #include "fx/fxtypes.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
 #include "audio/sfxplayer.h"
 #include "score/boostbar.h"
 #include "cg1/intersection.h"
-#include "render/water.h"
-#include "debug/entitymgr.h"
+#include "render/viewrender.h"
+#include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
@@ -24,7 +24,7 @@
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netStorage@@3PADA")
 
 CB3CrashPickup g_envSlot;
-void *volatile harness_escape_envslot[] = { &g_sfx, g_crashActionDirector, &g_onlineStage, &g_worldTime, &g_game.crashSetup2P, &g_envSlot };
+void *volatile harness_escape_envslot[] = { &g_sfx, &g_crashActionDirector, &g_onlineStage, &g_worldTime, &g_game.splitScreenStage, &g_envSlot };
 
 static void (*volatile g_esOp)();
 static volatile int g_esSink;
@@ -44,8 +44,8 @@ void CBoostBar::Add(float amount)
     if (f > m_size)
         m_fill = m_size;
 }
-// 0x17ADD0 CFxSlot::NewRecord: this=ECX, returns the record in EAX.
-CFxRecord *CFxSlot::NewRecord()
+// 0x17ADD0 SFxObj::NewRecord: this=ECX, returns the record in EAX.
+CFxRecord *SFxObj::NewRecord()
 {
     g_esSink <<= (int)this;
     g_esOp();
@@ -80,8 +80,9 @@ void CSfxPlayer::PlayHBreak()
     }
 }
 // 0x10DCA0: crashInfo=ESI, contactPair=EDI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
+void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *pair, const CRaceResult *info)
 {
+    int contactPair = (int)pair, crashInfo = (int)info;
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_esOp();
     g_esSink = crashInfo + 1;
@@ -89,6 +90,6 @@ void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int con
     g_esSink = crashInfo + (int)table;
     g_esSink = contactPair + (int)car + slot;
 }
-// i5b: the real leaves NormaliseLook 0x40AE0 and SphereBoxClass 0x1B1F90 (crashcount.math001.cpp). The old stand-ins
+// i5b: the real leaves InvertRigid 0x40AE0 and SphereBoxClass 0x1B1F90 (crashcount.math001.cpp). The old stand-ins
 // kept the pointers, so CB3CrashPickup::Update's sphere / box / matrix escaped (92 -> 84).
 #include "../render/normaliselook_real.h"

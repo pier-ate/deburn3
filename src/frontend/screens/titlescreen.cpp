@@ -1,4 +1,4 @@
-// The title screen (CB3TitleScreenPage): waits for the A button, and leaves by itself after 90 s without input.
+// The title screen (CB3TitleScreenPage): waits for START, and leaves by itself after 90 s without input.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,11 +28,11 @@
 #include "frontend/online/connecting.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/textbank.h"
 #include "frontend/fetitle.h"
 #include "audio/musicplayer.h"
-#include "frontend/online/lobbypage.h"                  // g_onlinePlayers
+#include "frontend/online/lobbypage.h"                  // g_pads
 
 // The file's own constants, in the game's order.
 const float krAttractIdleSeconds = 90.0f;
@@ -42,7 +42,8 @@ const float krAcceptDelaySeconds = 2.0f;
 inline float UnplacedConstants245(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0008d760
-// Whether the game was started to accept an invitation of an online friend, the first time it is asked. One caller (0x8DB83, g_xnetLink).
+// Whether the game was started to accept an invitation of an online friend; true only the first time it is asked. The network
+// start-up sets both flags (cg1/online/xnetlink.cpp). One caller (0x8DB83, g_xnetLink).
 int XNetLinkTakePending(CXNetLink *link)
 {
     bool pending = link->m_invitePending;
@@ -68,118 +69,119 @@ static __forceinline bool SplashRealignW(CB3TitleScreenComponent *w)
 }
 
 // FUNCTION: 0x0008d790 ?PrepareTitleScreenPage@@YG_NPAVCB3TitleScreenPage@@@Z
-// Opens the title screen: makes it the current screen (phase 0), stamps the four pads' idle clocks,
-// sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
+// Opens the title screen: makes it the current screen, stamps the four pads' idle clocks,
+// sets up the title backdrop sprite, opens the front-end widgets and ends the music (MUSICMODE_NONE).
 // The loop counters must be char.
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 0;
-    COnlinePlayerInput *players[4];
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_START;
+    CPad *players[4];
     for (char i = 0; i < 4; i++)
-        players[i] = &g_onlinePlayers[i];
+        players[i] = &g_pads[i];
     for (char i = 0; i < 4; i++) {
         if (players[i])
-            ((CPad *)players[i])->lastActive = g_audioTime;
+            players[i]->lastActive = g_audioTime;
     }
-    CB3HeadingComponent &w = g_widgetMgr.m_heading;
-    int layer = w.m_layer;
-    w.m_active = true;
-    w.m_0B = false;
-    w.m_style = 5;
-    w.m_newTextId = 0xF90;
-    w.m_newText = 0;
-    w.m_slideTime = -1.0f;
-    w.m_medalToPlace = false;
-    w.m_medalRolling = false;
-    w.m_text = 0;
-    w.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
+    // The bar of the heading, without a text.
+    CB3HeadingComponent &heading = g_widgetMgr.m_heading;
+    int layer = heading.m_layer;
+    heading.CFeWidget::Prepare();
+    heading.m_style = HEADING_PLAIN;
+    heading.m_newTextId = TEXT_NONE;
+    heading.m_newText = 0;
+    heading.m_slideTime = -1.0f;
+    heading.m_medalToPlace = false;
+    heading.m_medalRolling = false;
+    heading.m_text = 0;
+    heading.m_backdrop = g_frontEndShared.m_spritePool.Alloc(g_frontEndShared.m_spritePool.m_rootNode, layer);
     float extra = 0.0f;
-    if (g_feFade.m_phase != 0)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_START)
         extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
-    SplashSetupFullW(w.m_backdrop, &anchor, &pivot);
+    SplashSetupFullW(heading.m_backdrop, &anchor, &pivot);
     SplashRealignW(&g_widgetMgr.m_titleScreen);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_helpBar.Prepare();
     g_widgetMgr.m_promptBar.Refresh();
-    g_musicPlayer.SetModeForwarded(0);
-    screen->m_state = 0;
+    g_musicPlayer.SetModeForwarded(MUSICMODE_NONE);
+    screen->m_state = CB3TitleScreenPage::STATE_PRESS_START;
     screen->m_startTime = g_audioTime;
     return true;
 }
 
 // FUNCTION: 0x0008da30 ?Update@CB3TitleScreenPage@@
-// The title screen's update (phase 5 only): after 90 s without input it leaves with the back cue; in
-// state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
-// event) or leaves forward; in state 1 accept does the forward exit directly.
+// The title screen's update: after 90 s without input it leaves with the back cue; otherwise
+// START on any pad, two seconds after the screen opened at the earliest, leaves forward, or first shows a message when
+// the game was started to accept a friend's invitation; accept leaves that message.
 void CB3TitleScreenPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     int *state = &m_state;
     float *startTime = &m_startTime;
+    // Nobody plays: leave for the film.
     if (g_game.input.IdleTime(-1) > krAttractIdleSeconds) {
-        g_feFade.m_result = 5;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_IDLE;
+        g_frontEndShared.m_startFlag = true;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            if (g_sfx.m_inGame)
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
     switch (*state) {
-    case 1:
-        if (!g_game.input.MenuAccept(1))
+    case STATE_INVITATION:
+        if (!g_game.input.MenuAccept(1))        // any pad: no player has one of his own yet
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         break;
-    case 0:
+    case STATE_PRESS_START:
         if (!g_game.input.StartButtonPressed(true, -1))
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
         if ((char)XNetLinkTakePending(&g_xnetLink)) {
             const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[0x278 / 4];
+            const unsigned short *text = strings[TEXT_INVITATION_ACCEPTED];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0xF, false);
-            *state = 1;
+            if (g_promptButtons[MSGBOX_OK].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+            if (g_promptButtons[MSGBOX_OK].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_NONE, false);
+            *state = STATE_INVITATION;
             return;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         break;
     default:
         return;
     }
-    g_feFade.m_result = 1;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }

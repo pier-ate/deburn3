@@ -4,7 +4,7 @@
 // Harness driver for src/frontend/widgets/onscreenkeyboard.cpp.
 #include "frontend/onscreenkeyboard.h"
 #define FE_W3B_SET
-#define FE_R2D6_REAL                    // esc691: CFeTexDict::Free from the real batch2d.cpp (onscreenkeyboard.r2d6.cpp)
+#define FE_R2D6_REAL                    // esc691: CFeSpritePool::Free from the real batch2d.cpp (onscreenkeyboard.r2d6.cpp)
 #include "frontend/widgets/widget_standins.h"
 #include "cg1/unicode.h"
 #include "common/align.h"
@@ -26,12 +26,12 @@ void *volatile g_escapeTextBank[] = { &g_textBank };
 // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8) is decompiled in src (match_m11);
 // its colours (globals of other TUs).
 CVec4 g_feKeyHighlight;                 // 0x407930
-void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feFade.m_selected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
+void *volatile g_escapeCF0D0[] = { &g_frontEndShared, &g_frontEndShared.m_selected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
 
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
@@ -75,10 +75,10 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 #include "frontend/fedraw.h"
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_feSink[27] = a + b; }
-void *volatile g_escapeMore[] = { &g_feFade.m_screen, &g_feFade.m_phase, &g_widgetMgrStorage, &g_screenMgrStorage };
+void *volatile g_escapeMore[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_phase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);
@@ -140,14 +140,14 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 int g_flatColourShift;
 // esc676: Draw2DStrip = the real batch2d.cpp body (r2d6 case file).
 #include "core/vec4init.h"
-extern CVec4F g_textCellColour;
-void *volatile g_escape4A33 = &g_textCellColour;
+extern CVec4F g_keyNotSelectedColour;
+void *volatile g_escape4A33 = &g_keyNotSelectedColour;
 #include "frontend/fetextrecord.h"
 struct CFeStyledCell;
 extern const char g_feKbCursor[];
 extern const char g_feKbCursor[];         // 0x003AC6C8
-void FeKeyCellMeasure(CVec2 *out, int arg, void *data);
-void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data);
+void FeKeyCellMeasure(CVec2 *out, int unused, CFeKeyCell *key);
+void FeKeyCellDraw(CVec2 *pos, CVec2 *size, unsigned short *buf, CFeIconXform *xf, CFeKeyCell *key);
 // 0x1C3750 DrawFeCellFitB: cdecl, five stack args; realigns to 16.
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
 { ASM_OPAQUE();
@@ -161,7 +161,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 // 0x75950 CFeTextRecord::operator= (this=EAX, o=ECX).
 CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
-    m_outlineColour = o.m_outlineColour;
+    m_shadowColour = o.m_shadowColour;
     m_shadowOffset = o.m_shadowOffset; m_outlineSize = o.m_outlineSize;
     m_colour = o.m_colour;
     m_pivot = o.m_pivot; m_scale = o.m_scale;
@@ -171,9 +171,9 @@ CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 // The key cells' callbacks are reached only through the grid's cell table.
 void *volatile g_keyCellFns[] = { (void *)FeKeyCellMeasure, (void *)FeKeyCellDraw };
 PIN_FUNC(FeDrawArrowCell);
-extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, const SFeTextStyle *st)
+extern "C" __declspec(dllexport) void HarnessEntry2(const CFeImageBox *t, const CFeIconXform *st)
 {
-    FeDrawScaledText(g_scaleArg + 1, st, g_scaleArg, t);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
+    FeDrawKeyBox(g_scaleArg + 1, st, g_scaleArg, t);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
 }
 // esc30: the provider frame lives in its own helper so the ALIGN_UNTRUSTED_CALL above is not an aligned edge (esc29).
 static __declspec(noinline) void ProviderCDDD0(int v)
@@ -183,8 +183,8 @@ static __declspec(noinline) void ProviderCDDD0(int v)
 }
 int g_language;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeCD7F0[] = { &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeCD7F0[] = { &g_frontEndShared.m_strings.m_next };
 // w40b: the game takes the address of the two texture dictionary pointers (the icon cells' Find calls load them after the stores)
 void *volatile g_escapeTex5A8[] = { &g_feTextures, &g_hudTextures };
 static __declspec(noinline) void ProviderCD7F0()
@@ -206,12 +206,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     CB3OnScreenKeyboardComponent *x = &g_w5A8;
     CVec4 *pv = (CVec4 *)g_escape5A8;
     g_feSink[1] = FeVec4Equal(pv[1], pv[0]);
-    x->SelectShift();
+    x->PressShift();
     x->SelectNextUp();
     x->SelectNextDown();
-    x->SelectCapsLock();
-    x->SelectSymbols();
-    x->SelectAccents();
+    x->PressCapsLock();
+    x->PressSymbols();
+    x->PressAccents();
     x->SetAllowableCharacters(v);
     x->SetTextUtf8(text, v != 0);
     x->SelectNextLeft();
@@ -220,9 +220,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->MoveCursorRight();
     x->AddCharToString((unsigned short)v);
     ALIGN_UNTRUSTED_CALL(g_w5A8.UpdateFrame(g_feSink[0]));
-    { CFeIdPair q, r; q.type = v; q.index = v + 1; r.type = v; r.index = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
+    { CFeIdPair q, r; q.row = v; q.column = v + 1; r.row = v; r.column = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
     ProviderCDDD0(v);
     ProviderCD7F0();
     x->SetupKeys((unsigned char)v, v > 1, v > 2);
-    { CFeIdPair pg; pg.type = v; pg.index = v + 1; x->PressKey(pg); }
+    { CFeIdPair pg; pg.row = v; pg.column = v + 1; x->PressKey(pg); }
 }

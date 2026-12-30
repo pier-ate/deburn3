@@ -45,15 +45,15 @@ void CXInputPad::SetSmallMotor(float speed)
 // 0x1B57A0 (low-level input): this=EDI, on=AL; loops over four feedback objects at +0x80
 // calling their slot 2 with the flag at +0x94.
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
-void CInput::SetRumbleEnabled(bool on)
+void CInput::SetRumblePaused(bool on)
 {
     CFeedback **fb = (CFeedback **)active;
-    if (on == rumbleEnabled)
+    if (on == rumblePaused)
         return;
-    rumbleEnabled = on;
+    rumblePaused = on;
     for (int i = 0; i < 4; i++) {
         if (fb[i])
-            fb[i]->Enable(rumbleEnabled);
+            fb[i]->Enable(rumblePaused);
     }
 }
 

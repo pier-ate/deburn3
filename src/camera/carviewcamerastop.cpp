@@ -1,4 +1,4 @@
-// The end of a shot of the car view camera (carviewcamera.cpp): releases what it has loaded.
+// The end of the camera with a fixed place on a car (CB3BehaviourOffset, carviewcamera.cpp): it gives its camera tuning back.
 // The name by which other files read this file's pi/180 (0x003A1248).
 #define krDegToRad g_k3A1248
 extern const float g_k3A1248;
@@ -29,12 +29,12 @@ extern const float g_k3A1248;
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 #include "camera/orbitcamera.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/byval.h"                 // Get
 #include "core/conv.h"
@@ -43,7 +43,7 @@ extern const float g_k3A1248;
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "cg1/hddfile.h"
@@ -60,8 +60,8 @@ inline float UnplacedConstants439(float r) { return r * krShotStep; }
 void ReleaseSlot(unsigned __int64 id);
 
 // FUNCTION: 0x0015e040
-// Releases the shot's replay camera slot.
+// Gives the camera tuning of the car back.
 void CB3BehaviourOffset::Destruct()
 {
-    ReleaseSlot(m_replaySlot);
+    ReleaseSlot(m_tuningCar);
 }

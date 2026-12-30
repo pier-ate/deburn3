@@ -6,7 +6,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-float        g_menuMusicFadeScale = 0.455f, g_sfxScaleD = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
+float        g_menuMusicFadeScale = 0.455f, g_eventMusicFadeScale = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
 // (no escape: in the game the address is never taken, so LTCG knows no pointer store aliases them)
 unsigned __int64 g_music_73A190;
 CMusicPreset g_musicPreset;
@@ -18,15 +18,15 @@ static void (*volatile g_raceCheckFp)();
 bool         RaceCheck() { if (g_raceCheckFlag) g_raceCheckFp(); return g_raceCheckFlag == 3; }
 
 // 0x153A20 (this in EAX)
-bool CMusicPlayer::IsIdle()
+bool CMusicPlayer::NeedsNewSong()
 {
     if (!m_isBuiltIn)
         return true;
-    return m_isIdle;
+    return m_needsNewSong;
 }
 
 // 0x153A40 (this in ESI)
-bool CMusicPlayer::IsReady()
+bool CMusicPlayer::IsSongAllowed()
 {
     if (m_song == -1)
         return false;
@@ -72,7 +72,7 @@ void CMusicPlayer::StopAll()
 }
 
 // 0x155420 (this on the stack, ret 4)
-void CMusicPlayer::Restart()
+void CMusicPlayer::ChooseNextSong()
 {
     CONV_STACK_THIS();
     CMusicPreset preset;
@@ -110,5 +110,5 @@ void CMusicPlayer::StopDjStream()
         PrepareSong();
         m_songs = 0;
     }
-    m_isIdle = false;
+    m_needsNewSong = false;
 }

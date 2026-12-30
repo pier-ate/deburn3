@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "world/eventmarkers.h"
 #include "core/vec4.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "score/combo.h"
 
@@ -36,16 +36,16 @@ inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krMo
 // Which markers the mode wants (CB3StageLogic::GetCheckpointMarkerFlags).
 enum
 {
-    kMarkerCheck         = 0x01,        // the start markers, until the racer has crossed the line
+    kMarkerStart         = 0x01,        // the start markers, until the racer has crossed the line
     kMarkerFinishLastLap = 0x02,        // the finish markers, in the last lap
-    kMarkerSplit         = 0x04,        // the checkpoints
-    kMarkerLapLine       = 0x18         // the finish markers in every lap, before the last one as checkpoints
+    kMarkerSplit         = 0x04,        // the checkpoints; no mode found asks for them, so they are never drawn
+    kMarkerLapLine       = 0x18         // either bit: the finish markers in every lap, before the last one as checkpoints
 };
 
-// DrawMarkers must call CPickupMarker::Update through this wrapper, or both change.
+// DrawMarkers must call CPickupMarker::Draw through this wrapper, or both change.
 static __forceinline void UpdatePickupMarker(CPickupMarker *fx, int player)
 {
-    fx->Update(player);
+    fx->Draw(player);
 }
 
 // FUNCTION: 0x0018bf70
@@ -70,7 +70,7 @@ void CEventMarkers::DrawMarkers(int player)
     CRaceProgress &p = racer->progress;
     if ((flags & kMarkerFinishLastLap) && p.numGatesPassed > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
         lastLap = true;
-    if (kMarkerCheck & flags) {
+    if (kMarkerStart & flags) {
         if (p.lap < 0 || (g_game.IsCrashMode() && !RacerNoAwards(racer))) {
             for (int i = 0; i < NumChecks(); i++) {
                 CVec4 colour;
@@ -78,8 +78,8 @@ void CEventMarkers::DrawMarkers(int player)
                 colour.y = 0.5f;
                 colour.z = 0.5f;
                 colour.w = 1.0f;
-                if (m_checkMarkers[i].on)
-                    m_checkMarkers[i].board.Draw(m_checkMarkers[i].material, &colour);
+                if (m_lineMarkers[i].m_isFinish)        // never set for these two: a start marker is not drawn
+                    m_lineMarkers[i].Draw((int)m_lineMarkers[i].m_texture, &colour);
             }
         }
     }
@@ -96,11 +96,11 @@ void CEventMarkers::DrawMarkers(int player)
         colour.z = 0.5f;
         colour.w = 1.0f;
         for (int i = 0; numFinishes; i++, numFinishes--) {
-            int material = m_finishMarkers[i].material;
-            if (m_finishMarkers[i].on) {
+            int material = (int)m_lineMarkers[2 + i].m_texture;
+            if (m_lineMarkers[2 + i].m_isFinish) {
                 if (flags & kMarkerLapLine)
-                    material = m_finishMarkers[i].altMaterial;
-                m_finishMarkers[i].board.Draw(material, &colour);
+                    material = (int)m_lineMarkers[2 + i].m_checkTexture;
+                m_lineMarkers[2 + i].Draw(material, &colour);
             }
         }
     }
@@ -112,13 +112,13 @@ indicators:
             colour.y = 0.125f;
             colour.z = 0.125f;
             colour.w = 1.0f;
-            m_splitMarkers[i].board.Draw(m_splitMarkers[i].material, &colour);
+            m_splitMarkers[i].Draw((int)m_splitMarkers[i].m_texture, &colour);
         }
     }
     if (g_game.current->mode) {
         for (int i = 0; i < m_places->m_numPickups; i++)
-            UpdatePickupMarker(&m_pickupMarkers[i], player);
+            UpdatePickupMarker((CPickupMarker *)&m_pickups[i], player);
         for (int i = 0; i < m_places->m_numRamps; i++)
-            m_rampMarkers[i].Update(m_boxTexture);
+            ((CRampMarker *)&m_ramps[i])->Draw((int)m_rampTexture);
     }
 }

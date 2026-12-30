@@ -13,8 +13,8 @@
 #include <math.h>
 
 // FUNCTION: 0x001c0430 ?BuildUiStrip@@YAXPBUSUiSegment@@PAUCVec2@@H1M@Z
-// Builds the two edges of a textured strip: for every segment the point plus and minus its normal, `thickness` long,
-// with the texture coordinates. The segment must be read through a reference, and `j` must be stepped between the two.
+// Builds the two edges of a textured strip: for every point of the line the point plus and minus its normal, half of `thickness`
+// long, with the texture coordinates. The segment must be read through a reference, and `j` must be stepped between the two.
 void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs, float thickness)
 {
     CONV_STACK(count);
@@ -40,8 +40,9 @@ void UpdateUiList(SUiState *state, SUiView *view);
 void UiListExtent(const SUiItemList *list, CVec2 *out);
 
 // FUNCTION: 0x001c0520
-// Sets the panel up: places the list's extent on the screen around `origin` and starts the clock that moves the texture.
-void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
+// Sets the panel up: places the list's extent on the screen, with the point `pivot` of it (0 to 1) at `anchor`, and starts the
+// clock that moves the texture (a CGtTexture *, or 0) with `speed`.
+void SUiPanel::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *color, float speed, int texture, SUiItemList *list)
 {
     CVec2 ext;
     UiListExtent(list, &ext);
@@ -59,15 +60,15 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     g_uiClock.m_time = 0.0f;
     g_uiClock.Update();
     g_uiClock.m_running = true;
-    m_count = count;
+    m_texture = texture;
     // The list must be stored through a pointer of its own.
     SUiItemList **listSlot = &m_list;
     *listSlot = list;
     CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
-    m_speed = f;
+    m_speed = speed;
     m_invExtent = inv;
-    CVec2 off = *scale * ext;
-    m_origin = *origin - off;
+    CVec2 off = *pivot * ext;
+    m_origin = *anchor - off;
     m_extent = ext;
     // ONLY-MATCHING: the address of `color` must be taken, for a caller's sake (0xDAED0)
     const CVec4 *const &c = color;
@@ -76,6 +77,7 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
 }
 
 // FUNCTION: 0x001c0680
+// Size of the box around the control points of all curves. The largest values start at 0, so the coordinates must not all be negative.
 void UiListExtent(const SUiItemList *list, CVec2 *out)
 {
     float maxX = 0.0f, minX = 3.402823466e+38f, maxY = 0.0f, minY = 3.402823466e+38f;
@@ -93,7 +95,7 @@ void UiListExtent(const SUiItemList *list, CVec2 *out)
 }
 
 // FUNCTION: 0x001c0790
-// Draws every item of the view's list. view->m_list must be read again in every round.
+// The panel's draw callback: draws every item of the view's list. view->m_list must be read again in every round.
 // (The harness links the driver first for this function: `// HARNESS-ORDER: drv-first` in
 // harness/cg1/render2d/uilist.drv.cpp.)
 void UpdateUiList(SUiState *state, SUiView *view)
@@ -104,21 +106,21 @@ void UpdateUiList(SUiState *state, SUiView *view)
 }
 
 // FUNCTION: 0x001c07f0
-// Draws one item; a non-leaf item is split into two halves that are drawn recursively.
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void *sub, float c, float d)
+// Draws one item; a non-leaf item is split into two halves that are drawn recursively. `colour` is not read: the panel's is used.
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CGtTexture *texture, void *colour, float flatness, float thickness)
 {
-    if (UiItemIsLeaf(item, c)) {
-        UiItemDrawLeaf(item, view, a, state, state->m_colour, d);
+    if (UiItemIsLeaf(item, flatness)) {
+        UiItemDrawLeaf(item, view, texture, state, state->m_colour, thickness);
         return;
     }
     SUiItem second, first;
     UiItemSplit(&first, item, &second);
-    DrawUiItem(state, view, &first, a, state->m_colour, c, d);
-    DrawUiItem(state, view, &second, a, state->m_colour, c, d);
+    DrawUiItem(state, view, &first, texture, state->m_colour, flatness, thickness);
+    DrawUiItem(state, view, &second, texture, state->m_colour, flatness, thickness);
 }
 
 // FUNCTION: 0x001c0890
-// True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
+// True when both inner control points of the curve lie within `tolerance` of the line from p0 to p3 (the curve is
 // flat enough to draw as one piece). dir must be scaled y first, with the 1.0f from kUnity.
 bool UiItemIsLeaf(SUiItem *item, float tolerance)
 {
@@ -173,14 +175,14 @@ void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
 }
 
 // FUNCTION: 0x001c0bd0
-// Draws one flat curve item as a two-segment strip (the item's end points and tangents), thickness
-// `d`, scaled by the view and the panel extent and placed at the panel origin. The texture
-// coordinate scrolls with the UI clock. The four corners must stay four statements, the last three through a pointer.
-void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, void *sub, float d)
+// Draws one flat curve item as a single quad between its two end points, square to the curve at each, scaled by the view and
+// the panel extent and placed at the panel origin. The texture coordinate scrolls with the UI clock.
+// The four corners must stay four statements, the last three through a pointer.
+void UiItemDrawLeaf(SUiItem *item, SUiView *view, CGtTexture *texture, SUiState *state, void *colour, float thickness)
 {
     CONV_STACK(state);
-    CONV_STACK(sub);
-    CONV_STACK(d);
+    CONV_STACK(colour);
+    CONV_STACK(thickness);
     CONV_ALIGN16_OBJ();
     const SUiCurve *it = (const SUiCurve *)item;
     SUiSegment segs[2];
@@ -190,17 +192,17 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
     *(CVec2 *)&segs[1].x = it->pt[3];
     *(CVec2 *)&segs[0].dx = it->pt[1] - it->pt[0];
     *(CVec2 *)&segs[1].dx = it->pt[3] - it->pt[2];
-    float f = g_uiClock.m_time * view->m_speed;
+    float scroll = g_uiClock.m_time * view->m_speed;
     if (view->m_speed < 0.0f) {
-        f -= (float)(int)f;
-        segs[0].v = it->range.x + f;
-        segs[1].v = it->range.y + f;
+        scroll -= (float)(int)scroll;
+        segs[0].v = it->range.x + scroll;
+        segs[1].v = it->range.y + scroll;
     } else {
-        f -= (float)(int)f;
-        segs[0].v = 2.0f - (it->range.x + f);
-        segs[1].v = 2.0f - (it->range.y + f);
+        scroll -= (float)(int)scroll;
+        segs[0].v = 2.0f - (it->range.x + scroll);
+        segs[1].v = 2.0f - (it->range.y + scroll);
     }
-    BuildUiStrip(segs, corners, 2, uvs, d);
+    BuildUiStrip(segs, corners, 2, uvs, thickness);
     // Scale each corner by the view / panel scale and move it to the panel origin.
     const CVec2 &origin = *(const CVec2 *)&state->m_originX;
     corners[0] = origin + corners[0] * sc;
@@ -210,14 +212,14 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
     *corner = origin + *corner * sc;
     corner++;
     *corner = origin + *corner * sc;
-    if (a) {
-        Set2DStateA(1);
-        Set2DTexture(a);
+    if (texture) {
+        Set2DTextureAddress(1);
+        Set2DTexture(texture);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DTexturedStrip((const CVec4 *)sub, &zero, corners, 4, uvs);
+        Draw2DTexturedStrip((const CVec4 *)colour, &zero, corners, 4, uvs);
     } else {
         CVec2 zero(0.0f, 0.0f);
-        Draw2DStrip((const CVec4 *)sub, &zero, corners, 4);
+        Draw2DStrip((const CVec4 *)colour, &zero, corners, 4);
     }
 }
 

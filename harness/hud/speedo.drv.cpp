@@ -1,7 +1,7 @@
 // Harness driver for src/hud/speedo.cpp (speedometer).
 #include "hud/speedwidget.h"
 #include "render/graphicsmgr.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "hud/scorelist.h"
 #include "common/conv.h"
 #include "common/leafclob.h"
@@ -18,7 +18,8 @@ CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+extern CGtTexture *g_2dTexture;
+CGtTexture *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 
 CB3HUDSpeedo g_speedWidget0;            // 0x003FDD48 (owned by the HUD manager TU)
@@ -43,8 +44,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-CPlayerCar g_cars[2];
-CPlayerCar *volatile g_carPtr = &g_cars[0];
+CVehicle g_cars[2];
+CVehicle *volatile g_carPtr = &g_cars[0];
 float g_out;
 static void (*volatile g_fp)();
 int g_sink13;
@@ -56,7 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_hud_013_59840(int i)
     g_out = g_carPtr->GetSpeed() * 4.0f;
     g_w13.Init();                       // 0x52CE7 HudInitModeWidgets: this=ESI
 }
-int g_strikePipLayers[17];
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1C1A60 Draw2DImage: only its address is taken.
@@ -65,8 +66,8 @@ struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fmtSink = (int)spr + (int)ctx; }
 void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape13[] = { &g_hudManager.barColour, &g_hudManager.colourHi,
-                                      &g_hudManager.lightBlue, &g_hudManager.colourMid, &g_textBank, &g_raceState };
+void *volatile harness_escape13[] = { &g_hudManager.white, &g_hudManager.orange,
+                                      &g_hudManager.lightBlue, &g_hudManager.red, &g_textBank, &g_raceState };
 static volatile int g_initI;
 static volatile float g_initF;
 static CVec2 *volatile g_initAl;
@@ -77,9 +78,9 @@ static __declspec(noinline) void RegSink(int player, CB3HUDManager *owner, int n
     g_fp();
 }
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
-    CONV_STACK_THIS(); CONV_STACK(nSprites); CONV_STACK(nTexts); CONV_STACK(anchor); CONV_STACK(flags);
+    CONV_STACK_THIS(); CONV_STACK(nSprites); CONV_STACK(nNodes); CONV_STACK(anchor); CONV_STACK(flags);
     g_initI <<= nPools;
     m_flags = flags;
     m_anchor = anchor;
@@ -91,7 +92,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc (RefreshScoreList calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
+// 0x1C6850 CFeSpritePool::Alloc (RefreshScoreList calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
 // which scorelist.cpp expands itself (InitAllocSprite).
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 // 0xF68E0 SetText and 0xF67B0 MeasureFeText: the real bodies, scorelist.settext.cpp (h7d: Init 225 -> 185).

@@ -73,7 +73,7 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         bool fromMain = (b == (int)&g_menuFlow + 0x90);
         s->m_fromPause = fromMain;
         if (fromMain)
-            g_feFade.m_inGameMenu = true;
+            g_frontEndShared.m_inGameMenu = true;
         s->m_options = g_options;
         switch (c) {
         case 3:

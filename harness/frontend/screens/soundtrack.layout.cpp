@@ -12,11 +12,11 @@ static void (*volatile g_lyFp)();
 static volatile int g_lySink[16];
 
 CFeUVRect g_iconRects[24];                              // 0x5576B0
-void *volatile g_lyEsc[] = { &g_graphicsManager.m_fontSmall, &g_graphicsManager.m_font, g_feArrowTexture, g_iconRects,
-                             &g_feFade.m_selected, &g_feFade.m_white };
+void *volatile g_lyEsc[] = { &g_graphicsManager.m_fontSmall, &g_graphicsManager.m_font, g_feSharedIconTextures, g_iconRects,
+                             &g_frontEndShared.m_selected, &g_frontEndShared.m_white };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)
@@ -33,8 +33,8 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
 // Cell callbacks: only their addresses are stored (0x1C3750, 0x1C4750, 0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_lySink[5] = 1; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_lySink[6] = 2; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_lySink[6] = 2; }
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell) { g_lySink[7] = 3; }
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell) { g_lySink[8] = (int)out + unused + (int)cell; g_lyFp(); }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_lySink[9] = (int)pos + (int)size + a + b + (int)row; g_lyFp(); }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_lySink[10] = (int)out + unused + (int)data; g_lyFp(); }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_lySink[10] = (int)out + unused + (int)data; g_lyFp(); }

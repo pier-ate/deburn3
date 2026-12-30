@@ -1,8 +1,9 @@
 // Save-game storage device, src/cg1/fs/savedevice.cpp.
 // One instance lives in the game object at +0x2A220 (0x4D13C0). It wraps the XAPI save-game calls
 // (XFindFirstSaveGame, XCreateSaveGame) and overlapped file I/O on one of nine storage units: the
-// eight memory-unit slots (port = i >> 1, slot = i & 1) and the hard disk ("u:").
-// The save code in src/app (0x21D60-0x22432) drives it as a polled state machine through Poll().
+// eight memory-unit slots (port = i >> 1, slot = i & 1) and the hard disk ("u:"). The game only ever uses the hard disk.
+// The save code in src/profile/profiles.cpp (0x21D60-0x22432) drives it as a polled state machine: FindSave, CreateSave, Read,
+// Write or Close begins something and sets the unit's state, and Poll() says what has become of it.
 #ifndef CG1_SAVEDEVICE_H
 #define CG1_SAVEDEVICE_H
 
@@ -13,19 +14,20 @@ enum ESaveError
 {
     SAVEERR_NONE        = 0,
     SAVEERR_NO_DEVICE   = 1,    // ERROR_INVALID_DRIVE, ERROR_BAD_UNIT
+    SAVEERR_NOT_FORMATTED = 3,  // probably: the save flow makes SAVEFLOW_NOT_FORMATTED of it (gamemodes/savestate.h). Nothing sets it
     SAVEERR_DEVICE      = 5,    // ERROR_GEN_FAILURE
     SAVEERR_NOT_FOUND   = 9,    // file/path not found, no more files, bad name
     SAVEERR_CORRUPT     = 10,   // CRC, seek, write fault, ...
     SAVEERR_FULL        = 11,   // ERROR_HANDLE_DISK_FULL (39; ERROR_DISK_FULL 112 is SAVEERR_FAILED)
-    SAVEERR_12          = 12,
+    SAVEERR_12          = 12,   // Poll asks for it after FindSave; nothing sets it
     SAVEERR_FAILED      = 13,
 };
 
 // CSaveUnit::m_state: the unit's I/O state, also returned by CSaveDevice::Poll().
 enum ESaveState
 {
-    SAVESTATE_IDLE      = 0,
-    SAVESTATE_FREESPACE = 1,    // query free space, then IDLE
+    SAVESTATE_IDLE      = 0,    // Poll then asks for the free space
+    SAVESTATE_FREESPACE = 1,    // the free space is known: Poll sets m_maxSize and m_freeClusters, then IDLE
     SAVESTATE_OPEN      = 4,    // file created / opened
     SAVESTATE_CLOSED    = 5,
     SAVESTATE_READING   = 7,
@@ -34,6 +36,23 @@ enum ESaveState
     SAVESTATE_ERROR     = 13,
 };
 
+// CSaveDevice::CreateSave, how the file is opened (tested bit by bit).
+enum ESaveMode
+{
+    SAVEMODE_READ     = 1,
+    SAVEMODE_WRITE    = 2,      // the file is made if there is none
+    SAVEMODE_RECREATE = 4       // an existing file is emptied
+};
+
+// CSaveDevice::Poll: what to do when the reading or writing still goes on.
+enum ESavePoll
+{
+    SAVEPOLL_WAIT = 0,          // stand still until it is done
+    SAVEPOLL_LOOK = 1           // only look, and return at once; it takes what still goes on for a failure (WaitIO), so all who read or write wait
+};
+
+// A memory unit in a controller, or the hard disk. One file at a time; reading and writing go on in the background until Poll
+// finds them finished.
 struct CSaveUnit                    // one storage unit, 0x154 bytes
 {
     HANDLE      m_file;             // +0x000
@@ -42,7 +61,7 @@ struct CSaveUnit                    // one storage unit, 0x154 bytes
     char        m_path[MAX_PATH];   // +0x026 save-game directory from XCreateSaveGame
     char        m_port;             // +0x12A (-1 for the hard disk)
     char        m_slot;             // +0x12B
-    int         m_12C;
+    int         m_12C;              // +0x12C no reader found
     int         m_state;            // +0x130 ESaveState
     int         m_error;            // +0x134 ESaveError
     OVERLAPPED  m_overlapped;       // +0x138

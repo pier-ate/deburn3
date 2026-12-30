@@ -16,12 +16,12 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 static CVec4 *volatile g_esc;
 
-// 0x11A720: fwd=EAX, up=ECX, out matrix on the stack; builds a matrix in an aligned frame.
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
+// 0x11A720: up=EAX, fwd=ECX, out matrix on the stack; builds a matrix in an aligned frame.
+CMatrix LookAt(const CVec4 &up, const CVec4 &fwd)
 {
     CMatrix r, out;
-    g_s = (int)&fwd;
-    g_s2 = (int)&up;
+    g_s = (int)&up;
+    g_s2 = (int)&fwd;
     g_esc = &r.row[0];
     g_clob(1);
     out.row[0] = r.row[0];
@@ -75,7 +75,7 @@ void CTrackAudio::PlayPartRemove(int type, const CVec4 *pos, float t)
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 
 // 0x40AE0 (ret 4): normalises the look rows in place.
-void __stdcall NormaliseLook(CMatrix *m)
+void __stdcall InvertRigid(CMatrix *m)
 {
     CONV_STACK(m);
     g_esc = &m->row[0];
@@ -112,9 +112,8 @@ CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a)
 }
 
 // 0x109270: slot on the stack, ret 4; returns true (rigidbody.cpp, not decompiled).
-struct CLooseProp;
 static void (*volatile g_fp109270)();
-bool __stdcall PrepareCollidingBody(CLooseProp *s)
+bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
 {
     CONV_STACK(s);
     g_fp109270();
@@ -127,7 +126,7 @@ typedef void (CB3CollidingBody::*PFN_VtReset)();
 PIN_METHOD(CB3CollidingBody, Reset, PFN_VtReset);
 
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
-void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
+void SCarPartFx::Reset(SCarDefinition *def, SCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     g_s = (int)this;
@@ -135,7 +134,7 @@ void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
 }
 
 // 0x164080: this=EDI, car on the stack, ret 4.
-void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
+void CB3CrashAnalyser::AddCollidingBody(CCarEntity *car)
 {
     CONV_STACK(car);
     int k = g_s3;
@@ -144,7 +143,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     g_clob(2);
     g_s3 = k + m_numEntries;
     g_clob(3);
-    g_s3 = k + car->m_slot;
+    g_s3 = k + car->m_racerIndex;
 }
 
 // 0xFF270 Orthonormalise (matrix=ESI; PartIntegrate 0x122270 calls it with the matrix in ESI).
@@ -175,9 +174,9 @@ void CMatrix::Orthonormalise()          // esc564: a CMatrix member (this=ESI)
     m->row[1].y = 1.0f;
 }
 
-// esc465: 0x10C3B0 SignedAngleAbout (crashprops.cpp): a=EAX, b=ECX, axis on the stack; aligned frame
+// esc465: 0x10C3B0 SignedAngleAbout (crashdirector.cpp): a=EAX, b=ECX, axis on the stack; aligned frame
 // (the physics/partdamage stand-in's form). Undefined before: an opaque cdecl call in UpdateHingedPart.
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 static float g_angSink;
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {

@@ -1,6 +1,6 @@
 // Stand-ins: the event tables, the vehicle database and profile/profile's 0x1E1A0.
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "common/conv.h"
 #include "common/pin.h"
 extern const int g_eventGroupSizes[kNumEventGroups];

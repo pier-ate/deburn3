@@ -16,14 +16,15 @@
 #include <new>
 
 #include "audio/vehicleaudiomgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitylayout.h"
+#include "world/entitymgr.h"
 #include "fx/fxtypes.h"
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "game/gameobj.h"
 #include "hud/hudwidget.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 
 static float XbeFloat(unsigned va)
@@ -58,7 +59,7 @@ static bool Construct(unsigned initialiser)
         new (PortXbeAddress(0x567170)) CB3MenuFlowFSM;
         return true;
     case 0x2B7CD0:   // mov ebx,0x572980; call 0xFC3D0: g_netSession
-        ((CNetSession *)PortXbeAddress(0x572980))->Func_FC3D0();
+        new (PortXbeAddress(0x572980)) CNetSession;
         return true;
     case 0x2BB180:   // mov esi,0x40E120; call 0x134F80: g_vehicleAudioMgr
         new (PortXbeAddress(0x40E120)) CVehicleAudioMgr;
@@ -82,7 +83,7 @@ static bool Construct(unsigned initialiser)
                 for (unsigned i = 0; i < v.count; i++)
                     *(void **)PortXbeAddress(0x60EA00 + v.off + i * v.stride) = PortXbeAddress(v.vtbl);
         }
-        // the layout's +0x12B260 member is the Crash Breaker state (g_breakerState 0x739C60, vtable 0x3B122C):
+        // the layout's +0x12B260 member is the Crash Breaker state (g_crashScore 0x739C60, vtable 0x3B122C):
         // entitymgr.h's placeholder CEntTypeA has one virtual, the game calls slot 1 (Init 0x17D790) through it
         // (PrepareWorld): give it the real class's port vtable (default-init: only the vptr is written)
         new (PortXbeAddress(0x739C60)) CB3CrashScore;

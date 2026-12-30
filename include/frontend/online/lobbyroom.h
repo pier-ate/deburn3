@@ -24,9 +24,9 @@ public:
         STATE_PLAYER_MENU,              // 3 the menu of the chosen player
         STATE_ADDING_FRIEND,            // 4 asks the player as a friend; then the result's prompt
         STATE_TYPING_MAIL,              // 5
-        STATE_MAIL_SENT,                // 6
+        STATE_MAIL_SENT,                // 6 says what became of the message
         STATE_BLOCK_QUESTION,           // 7 "block messages from this person?"
-        STATE_LEAVEPROMPT,              // 8 leaving the lobby
+        STATE_LEAVEPROMPT,              // 8 no question: waits until the lobby is left
         STATE_WAITING                   // 9 the main menu, while the lobby leaves a game that was open
     };
 
@@ -39,15 +39,15 @@ public:
     void LayoutPlayerTable();                  // 0xA86D0 (this EAX)
     void PollFriendPrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
     void PollMailSentPrompt();                 // 0xA93B0 (this on the stack, ret 4): state 6
-    void LeaveState();                  // 0xA7FA0 (this ESI)
-    void RestoreState();                // 0xA7F50 (this EAX)
+    void StartChat();                  // 0xA7FA0 (this ESI): opens the chat keyboard in place of what is shown
+    void LeaveKeyboard();                // 0xA7F50 (this EAX): closes the keyboard, back to m_returnState
     void OnKeyboardDone();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
     void UpdateMenu();                  // 0xA71E0 (this EAX)
     void UpdateChat();                  // 0xA7410 (this on the stack, ret 4)
     void UpdateViewPlayers();                  // 0xA76D0 (this EBX)
     void UpdatePlayerSelected();                  // 0xA7A00 (this EAX; 0xA7A00-0xA7D33)
     void UpdateSendingMail();                  // 0xA9120 (this on the stack, ret 4)
-    void PollMutePrompt();                  // 0xA8F80 (this EAX)
+    void PollBlockQuestion();                  // 0xA8F80 (this EAX)
     void PollLobbyRequest();                  // 0xA8EA0 (no register arguments)
     void OpenChatKeyboard();                  // 0xA80F0 (this EAX)
     void ShowPlayerList();                  // 0xA8330 (this EDI)
@@ -80,26 +80,26 @@ typedef char CheckLayout_COnlineScreen3ABDF4[sizeof(CB3OnlineOpenLobbyPage) == 0
                                              offsetof(CB3OnlineOpenLobbyPage, m_labels) == 0x160 &&
                                              offsetof(CB3OnlineOpenLobbyPage, m_scroll) == 0x460 ? 1 : -1];
 
-// Closes the arrows widget (g_widgetMgr+0xAC4) if open (0xA8B80, lobbyroom.cpp). Must stay inline.
+// Closes the menu widget (g_widgetMgr+0xAC4) if open (0xA8B80, lobbyroom.cpp). Must stay inline.
 inline void CloseMenuWidget();
 
 void CloseChatKeyboard();                      // 0xA8BA0
 
-// Closes the entry widgets (0xA8D70).
-void CloseEntryWidgets();
+// Closes the list of players: the table, its cursor bar and the scroll bar (0xA8D70).
+void ClosePlayerList();
 
-#define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
+#define g_lobbyRoomScreen IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
 
-// Callback of the lobby library's player/game enumeration (0x1BB4B0): remembers the first name.
-bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
-                            int a7, CB3OnlineOpenLobbyPage *menu);    // 0xA8E40
+// Callback of CLobbyClient::GetPlayerInLobby (0x1BB4B0): remembers the name of the picked player.
+bool OnlineMenuNameCallback(const char *name, int id, int self, int unused1, int unused2, int unused3, int noText,
+                            int last, CB3OnlineOpenLobbyPage *menu);    // 0xA8E40
 
 
-// Row callback (0x1BB5B0, user = the menu): converts the name into the next row.
-bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
-                           int a7, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
-// Prompt callbacks (cdecl, called through pointers): 0xA9420 and 0xA94C0.
-void LobbyAddUserCallback(char flag, void *user);   // cb(ok, user) of the buddy client
-void LobbyBanBuddyCallback(char flag, void *user);
+// Callback of ForAllPlayersInLobby (0x1BB5B0): writes the name into the next row; `self` = it is this console's player.
+bool OnlineMenuRowCallback(const char *name, int id, bool self, int unused1, int unused2, int unused3, int noText,
+                           int last, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
+// The server's answers to "add friend" (0xA9420) and "block messages" (0xA94C0): show the matching message box.
+void LobbyAddUserCallback(char worked, void *user);
+void LobbyBanBuddyCallback(char worked, void *user);
 
 #endif

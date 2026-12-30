@@ -9,7 +9,7 @@ float          g_hudGridBottom, g_hudGridTop;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CGtTexture      *g_2dTexture, *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 CB3HUDManager           g_hudManager;                   // 0x0054F900
 

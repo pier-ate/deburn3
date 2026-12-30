@@ -26,7 +26,7 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 int g_language;
 // g_textBank escapes too: 0xB34F0 reloads it after each store into the screen (the game's code takes its address).
-void *volatile g_b34Esc[] = { &g_netSession, &g_feFade, &g_textBank };
+void *volatile g_b34Esc[] = { &g_netSession, &g_frontEndShared, &g_textBank };
 // 0xB3340 is decompiled now (src).
 // 0x1B9480 CLobbyClient::Prepare: this=ECX, six stack arguments, ret 0x18; calls out.
 bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
@@ -67,7 +67,7 @@ PIN_FUNC(XOnlineTitleUpdate);
 void SessionHelper_210CC0(int seq, int arg) { g_onlSink[3] = seq + arg; g_onlClob(); }
 PIN_FUNC(SessionHelper_210CC0);
 // 0x63B00: fade=EAX, result=ECX, flag=DL.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     // shaped like the real body (0x63B00 writes result and the flag byte into the fade, tests result < 3)
     char *self = (char *)fade;
@@ -83,11 +83,11 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 int XlUserGetState(XlUserRefT *r) { g_b34Ptr[3] = r; g_onlClob(); return g_onlSink[6]; }
 int XlUserGetError(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[7]; }
 int XlUserGetMessage(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[8]; }
-int XlUserEntryIndex(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
+int XlUserMessageIndex(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
 PIN_FUNC(XlUserGetState);
 PIN_FUNC(XlUserGetError);
 PIN_FUNC(XlUserGetMessage);
-PIN_FUNC(XlUserEntryIndex);
+PIN_FUNC(XlUserMessageIndex);
 // 0x3EB0D0: the message table (filled by a dynamic initialiser, or LTCG folds it).
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];
@@ -132,14 +132,14 @@ CB3OnlineSignInPage g_screen;
 int AlignedCaller(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
-    OnlineShowBackPrompt();
+    OnlineAskLeaveForDashboard();
     return OnlineMessageGroup(kind);
 }
 int AlignedCaller2(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
     FeSetPrompt(2, g_textBank->strings[kind], 0, false);     // another caller of SetPromptTexts
-    OnlineShowBackPrompt();
+    OnlineAskLeaveForDashboard();
     return kind + 1;
 }
 // esc30: the aligned frame lives in its own helper (esc29). PollUserState is reached only from Update (0xB32CC,
@@ -157,7 +157,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
     CScreen *vs = &g_screen;
     vs->Update();
     g_screen.PollExitPrompt();
-    g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
+    g_screen.Activate();           // 0x6E361 (SignInLoginFailedResult), 0x6E62E
     return AlignedHelper(kind);
 }
 

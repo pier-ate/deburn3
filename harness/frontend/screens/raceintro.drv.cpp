@@ -11,7 +11,7 @@
 #define SS_PLAY
 #include "screen_standins.h"
 #include "frontend/femode.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/fescreen.h"
 // 0x157720 FindCrashEventIndex: the real body (src/assets/assets_008.cpp, where it is `inline`; other files call the
 // out-of-line copy). esc674: screen_standins.h's SS_FINDVEHICLE model (xor of the id halves + LEAF_CLOBBER) kept
@@ -29,15 +29,15 @@ PIN_FUNC(FindCrashEventIndex);
 volatile int g_drvSink;
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
-void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };
+void *volatile g_esc342Fe[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
-    // Callers 0x66B70: this=ECX, canRestart=AL, b pushed.
+    // Callers 0x66B70: this=ECX, closesItself=AL, b pushed.
     if (n == 1)
         g_drvSink = g_screenMgr.m_challengeInfo.Open(false, true);
     else
-        g_drvSink = g_screenMgr.m_challengeInfo.Open(g_game.current->mode->CanRestart(), false);
+        g_drvSink = g_screenMgr.m_challengeInfo.Open(g_game.current->mode->HasRollingStart(), false);
 }
 
 // ---- the driver of screens_003.cpp until q2x (tools/filemerge.py) ----

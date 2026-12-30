@@ -1,29 +1,12 @@
-// What an AI driver is doing to another car (following, overtaking, attacking, flashing its lights): a state machine
+// What an AI driver is doing to another car (attacking it, blocking it, sounding the horn): a state machine
 // embedded at +0x170 in the driver's planner.
 #ifndef AI_AIBEHAVIOUR_H
 #define AI_AIBEHAVIOUR_H
 
 #include "core/vec4.h"
-#include "debug/entitymgr.h"            // g_worldTime
+#include "world/entitymgr.h"            // g_worldTime
 
-struct CRacer;
-
-struct CCarEntity;
-// The behaviour's owner as this code sees it: a racer, the same object as game/racers.h's CRacer.
-struct CAIOwner
-{
-    char  m_pad0000[0x11EE];
-    bool  m_boosting;                       // +0x11EE (racer+0x11EE; ai/aiarbitrator 0x16AF10)
-    char  m_pad11EF[0x1650 - 0x11EF];
-    int   m_target;                     // +0x1650 index into g_raceState.racers, -1 = none
-    char  m_pad1654[0x18FD - 0x1654];
-    bool  m_flash;                      // +0x18FD headlight flash this frame
-    char  m_pad18FE[0x2440 - 0x18FE];
-    CCarEntity *m_car;                  // +0x2440 (CAIDriver::m_car)
-    char  m_pad2444[0x2450 - 0x2444];
-    int   m_attackMode;                       // +0x2450
-};
-inline CAIOwner *AIOwner(CRacer *racer) { return (CAIOwner *)racer; }
+struct CRacer;                          // game/racers.h
 
 // A run-until timer on the world clock.
 struct CAITimer
@@ -42,19 +25,41 @@ struct CAITimer
     }
 };
 
-// The behaviour: its state, its target and the pattern of the headlights.
+// CAIBehaviour::m_state: how far an attack has got.
+enum EAttackState
+{
+    ATTACKSTATE_IDLE       = 0,         // looks for a target
+    ATTACKSTATE_APPROACH   = 1,         // gets into position beside it
+    ATTACKSTATE_WAIT       = 2,         // keeps the target and waits a second
+    ATTACKSTATE_STEER_OUT  = 3,         // steers away from it to get room
+    ATTACKSTATE_SLAM       = 4,         // slams into it
+    ATTACKSTATE_COOL_DOWN  = 5,         // no attack for a while
+    ATTACKSTATE_STEER_AWAY = 6,         // steers away after the hit
+    ATTACKSTATE_BLOCK      = 7          // drives in front of it
+};
+
+// CAIBehaviour::StartHornSignal: how likely the driver sounds the horn. Any other value: always.
+enum EHornChance
+{
+    HORNCHANCE_MOST = 0,                // nine times in ten; no caller
+    HORNCHANCE_HALF = 1                 // half the time: both callers, in score/score.cpp
+};
+
+// The behaviour: its state, its target and the pattern of the horn (the m_horn.. members).
 struct __declspec(align(16)) CAIBehaviour
 {
-    int    m_state;                     // +0x00 (5 after Start)
+    int    m_state;                     // +0x00 EAttackState
     char   m_pad04[0x10 - 0x04];
     CVec4  m_aimPoint;                        // +0x10
     bool   m_aimAtTarget;                        // +0x20
     bool   m_attacking;                        // +0x21
     bool   m_matchSpeed;                        // +0x22
-    bool   m_running;                        // +0x23 (1 after Reset)
-    bool   m_hit;                        // +0x24
+    bool   m_mayHitThings;                        // +0x23 (1 after Reset) the car may crash into walls and traffic: while false
+                                             // 0x105BD0 switches that off (m_collisionOff bits 0x18)
+    bool   m_hit;                        // +0x24 this racer has slammed another; set for a player's racer only (0x1989A0,
+                                             // src/score/score.cpp), so an AI driver never sees it
     char   m_pad25[0x28 - 0x25];
-    float  m_28;                        // +0x28 (-1)
+    float  m_28;                        // +0x28 (-1) no reader found
     union
     {
         CAITimer m_timer;               // +0x2C the current state's run-until timer
@@ -64,26 +69,26 @@ struct __declspec(align(16)) CAIBehaviour
             float m_startTime;          // +0x30 (-1 = none)
         };
     };
-    float  m_side;                        // +0x34
+    float  m_side;                        // +0x34 the sign says on which side of the target the owner is: > 0 on the left
     float  m_sideGap;                        // +0x38
     float  m_aheadGap;                        // +0x3C
     bool   m_linedUp;                        // +0x40
     bool   m_canBlock;                        // +0x41
     bool   m_canMatchSpeed;                        // +0x42
     char   m_pad43[0x44 - 0x43];
-    CAIOwner *m_owner;                  // +0x44
+    CRacer *m_owner;                    // +0x44 the racer that behaves so
     CRacer *m_target;                   // +0x48
-    float  m_flashTime;                 // +0x4C time left flashing; then the wait before the next
-    float  m_flashStep;                 // +0x50 time to the next pattern bit
-    unsigned m_flashPattern;            // +0x54 bit 0 = lights on, rotated every 0.05 s
-    bool   m_flashing;                  // +0x58
+    float  m_hornTime;                 // +0x4C time left of the horn signal; then the wait before the next
+    float  m_hornStep;                 // +0x50 time to the next pattern bit
+    unsigned m_hornPattern;            // +0x54 bit 0 = CRaceProgress::hornOn, rotated every 0.05 s
+    bool   m_hornSignal;                  // +0x58
 
     inline void Reset();
-    bool Start(CAIOwner *owner);        // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
+    bool Start(CRacer *owner);          // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
     void Update();                      // 0x169540 (ai/aibehaviour; this=EAX; the per-frame state machine)
     void UpdateGaps();                  // 0x16A7D0 (ai/aibehaviour; this=EAX)
-    void StartFlash(int mode);          // 0x16A830 (this=ESI, mode=EAX)
-    void UpdateFlash();                 // 0x16A8C0 (this=EAX)
+    void StartHornSignal(int mode);          // 0x16A830 (this=ESI, mode=EAX: EHornChance)
+    void UpdateHornSignal();                 // 0x16A8C0 (this=EAX)
     bool TryAttack();                   // 0x16A950 (this=ESI, ret AL)
 };
 

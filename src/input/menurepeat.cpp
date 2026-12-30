@@ -26,7 +26,8 @@ extern const int g_menuButtons[31] = {                  // 0x00384168
     2, 3, 0, 1, 16, 16, 13, 18, 21, 12, 19, 19, 22, 23, 20, 21, 22, 23, 18, 18, 18, 19, 18, 0, 1, 2, 3, 22, 23, 18, 19,
 };
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// CPadRepeat::UpdateBody (game/input.h) works with these numbers too, but has them written out; no code reads them here. This function
+// only keeps them in the file.
 inline float UnplacedConstants12(float r) { return r * krRepeatRelease + r * krRepeatSlow + r * krRepeatFast + r * krRepeatPressed + r * krRepeatSpeedUp + r * krRepeatIdle; }
 
 // FUNCTION: 0x000198e0 ?MaxF@@
@@ -39,7 +40,8 @@ void CPadRepeat::Update(float value, float dt, int repeat)
     UpdateBody(value, dt, repeat);
 }
 
-// Bends the stick past 3/4 into the digital value: (|s|-0.75)*4, squared. Must stay updating `digital` in place.
+// Adds the stick to the direction buttons (-1, 0 or 1): nothing up to 3/4 of its way, then the rest squared, 1 at the end. Must stay
+// updating `digital` in place.
 static inline void StickBoost(float &digital, float stick)
 {
     if (stick < -krStickFullTilt) {
@@ -53,12 +55,13 @@ static inline void StickBoost(float &digital, float stick)
 
 // FUNCTION: 0x00019a10
 // One frame of the menu input: x and y from the direction buttons and the left stick, then every menu slot's press and
-// auto-repeat. The two clamps must stay if / else if.
+// auto-repeat. The screens then read rep[..].pressed, mostly through CInput::MenuAccept and its neighbours (menuinput.cpp). The two
+// clamps must stay if / else if.
 void CMenuInput::Update(CPad *pad, float dt)
 {
     // Left stick: keep only the dominant axis.
-    float sx = pad->Value(24);
-    float sy = pad->Value(25);
+    float sx = pad->Value(kPadLeftStickX);
+    float sy = pad->Value(kPadLeftStickY);
     float ax = sx >= 0.0f ? sx : 0.0f - sx;
     float ay = sy >= 0.0f ? sy : 0.0f - sy;
     if (ax > ay)
@@ -66,7 +69,7 @@ void CMenuInput::Update(CPad *pad, float dt)
     else
         sx = 0.0f;
 
-    float h = pad->Value(3) - pad->Value(2);
+    float h = pad->Value(kPadRight) - pad->Value(kPadLeft);
     StickBoost(h, sx);
     if (h < -1.0f)
         h = -1.0f;
@@ -74,7 +77,7 @@ void CMenuInput::Update(CPad *pad, float dt)
         h = 1.0f;
     x = h;
 
-    float v = pad->Value(0) - pad->Value(1);
+    float v = pad->Value(kPadUp) - pad->Value(kPadDown);
     StickBoost(v, sy);
     if (v < -1.0f)
         v = -1.0f;
@@ -90,15 +93,15 @@ void CMenuInput::Update(CPad *pad, float dt)
     for (int i = 4; i < 31; i++) {
         float b = pad->Value(g_menuButtons[i]);
         if (i < 23 || i > 26) {
-            if (i == 6)
-                b = MaxF(b, pad->Value(17));
-            else if (i == 4)
-                b = MaxF(b, pad->Value(12));
-            rep[i].Update(b, dt, i == 8);
+            if (i == kMenuBack)
+                b = MaxF(b, pad->Value(kPadB));
+            else if (i == kMenuAccept)
+                b = MaxF(b, pad->Value(kPadStart));
+            rep[i].Update(b, dt, i == kMenuWhiteRepeat);
         }
     }
 
-    // Slots 23-26 are the axes again, without auto-repeat.
+    // Slots 23-26 (up, down, left, right) are the axes again, without auto-repeat.
     rep[25].UpdateBody(0.0f - x, dt, false);
     rep[26].UpdateBody(x, dt, false);
     rep[23].UpdateBody(y, dt, false);

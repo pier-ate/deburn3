@@ -5,7 +5,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/femode.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
@@ -15,7 +15,7 @@
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-void *volatile g_escape006[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_loading };
+void *volatile g_escape006[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_loading };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4; calls out.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

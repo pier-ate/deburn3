@@ -48,6 +48,9 @@ md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.detail = True
 
 
+BUILD_ERROR = "build_error.txt"         # in the output directory of a build that failed: what the tool said
+
+
 class BuildError(Exception):
     """A compile, lib or link step failed; the message is the tool's output."""
 
@@ -172,8 +175,9 @@ def build_support(outdir):
 def _build_support_uncached(outdir, pools):
     stub_objs = []
     for name, body in pools.items():
-        c = os.path.join(outdir, f"pool_{name}.cpp")
-        o = os.path.join(outdir, f"pool_{name}.obj")
+        stem = name.replace("::", ".")          # a static member of a class
+        c = os.path.join(outdir, f"pool_{stem}.cpp")
+        o = os.path.join(outdir, f"pool_{stem}.obj")
         with open(c, "w") as f:
             f.write(body)
         r = xdk.run("cl", ["/nologo", "/c", "/O1", c, f"/Fo{o}"], capture_output=True, text=True)
@@ -235,8 +239,21 @@ def link_dll(objs, support_obj, flags, outdir, extra=()):
     return dll, mapf
 
 
+def failed(outdir, text=None):
+    """Notes in outdir that the last build failed with `text`, and takes away the DLL and map of the build before it: a tool
+    that scores the directory (tuscore.py) would take them for today's. Without `text`: forgets the note."""
+    names = [BUILD_ERROR] if text is None else ["case.dll", "case.map"]
+    for name in names:
+        if os.path.exists(os.path.join(outdir, name)):
+            os.remove(os.path.join(outdir, name))
+    if text is not None:
+        with open(os.path.join(outdir, BUILD_ERROR), "w", encoding="utf-8") as f:
+            f.write(text)
+
+
 def build(cases, flags, outdir, nogl_tu=False):
     os.makedirs(outdir, exist_ok=True)
+    failed(outdir)
     try:
         # A file named *.nogl.cpp is compiled without /GL: a stand-in for non-LTCG code (RenderWare, CRT,
         # XDK libraries), which LTCG cannot see into (esc5: such callees count as alignment-needing, R7b).
@@ -249,6 +266,7 @@ def build(cases, flags, outdir, nogl_tu=False):
                 for i, case in enumerate(cases)]
         return link_dll(link_order(cases, objs), build_support(outdir), flags, outdir, link_flags(cases))
     except BuildError as e:
+        failed(outdir, str(e))
         sys.exit(str(e))
 
 
@@ -589,7 +607,9 @@ def score(orig_ins, new_ins, orig_img, new_img, unresolved=None):
 
 
 # "// FUNCTION: 0x<va> [symbol] [(NONMATCHING: note)]": the symbol is optional and must not start with "(".
-FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\(|NONMATCHING\b)(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
+# The declaration may be missing (last group empty): an annotation whose body stands elsewhere in the file. It must be found all the same;
+# find_targets() then asks for a symbol. (Before 2026-12-29 such a line was skipped without a word, unless a comment under it held a bracket.)
+FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\(|NONMATCHING\b)(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\(|)")
 
 
 def symbol_hint(decl):
@@ -611,9 +631,9 @@ def find_targets(paths):
         text = open(c, encoding="utf-8", errors="replace").read()
         out += re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", text)
         for va, sym, _, decl in FUNC_RE.findall(text):
-            sym = sym or symbol_hint(decl)
+            sym = sym or (symbol_hint(decl) if decl else None)
             if sym is None:
-                sys.exit(f"{c}: FUNCTION {va}: give an explicit symbol substring (operator/ctor/dtor)")
+                sys.exit(f"{c}: FUNCTION {va}: give an explicit symbol substring (operator/ctor/dtor, or no declaration below the line)")
             out.append((va, sym))
     return out
 

@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
 #include "race/playerflow.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "common/pin.h"
 #include "common/conv.h"
@@ -18,8 +18,8 @@ char g_playerFlowsStorage[0xC50 * 2];
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-bool FlowsPaused();
-int NoFlowActive();
+bool AftermathReached();
+int NoIntroRunning();
 void CPlayerFlow_Stop(CB3PlayerCameraManager *f);
 // Tick 0x167940 globals (owned by other TUs).
 #define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
@@ -30,7 +30,7 @@ void *volatile harness_escape_tick[] = { &g_lastStepFrames, &g_cameraPausedByKey
 char *g_cameraBufferBytes;                     // 0x0047A134
 
 // PrepareCameraBuffer 0x167220: globals and callees owned by other TUs.
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "camera/cameratuning.h"
 struct CRaceCamData;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
@@ -72,7 +72,7 @@ void CB3CrashAnalyser::Clear()
 // 0x163F70: this=ECX, owner=EAX.
 static void __fastcall FSinkBegin(int a, int b) { g_sink = a + b; g_fp(); }
 void (__fastcall *volatile g_fsinkBegin)(int, int) = &FSinkBegin;
-bool CB3CrashAnalyser::Begin(CFlowCar *owner)
+bool CB3CrashAnalyser::Begin(CCarEntity *owner)
 {
     FSinkBegin((int)this, *(int *)owner);
     g_fp();
@@ -101,15 +101,15 @@ void CB3BehaviourEffect::Start(int mode, int a)
     *((int *)this + 1) = a;
     g_fp();
 }
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 // 0x160B90 (p=EAX, caller-pop; large).
 void InitCamTuning(char *p) { *(int *)p = 0; *(int *)(p + 4) = 0; g_fp(); }
@@ -126,7 +126,7 @@ int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
 
 static volatile float g_fret;
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
+#define g_runWorldRequest IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 static unsigned __int64 (*volatile g_fp64)();
 // 0x15D090: this and two more on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
 void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
@@ -172,7 +172,7 @@ CB3PlayerCameraManager g_flowDummy;   // keeps the vtable (and Shutdown) alive
 char g_graphicsManagerStorage[sizeof(CGraphicsManager)];
 #pragma comment(linker, "/alternatename:?g_graphicsManager@@3VCGraphicsManager@@A=?g_graphicsManagerStorage@@3PADA")
 void *volatile g_pinGraphicsManager = g_graphicsManagerStorage;
-void NotifyLeader();
+void StartAftermathCamera();
 // 0x2F380 CGraphicsManager::SetView: this=EDI (live across two calls), lead on the stack, ret 4.
 void CGraphicsManager::SetView(int lead)
 {
@@ -252,18 +252,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow,
     g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);
     g_stateDummy3Ptr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
     flow->Setup(idx);
-    NotifyLeader();
+    StartAftermathCamera();
     flow->m_camera.Start();
     flow->m_camera.Update();
     ((CFlowCameraTrack *)&flow->m_camera)->Advance();
-    g_sink = flow->CanContinue();
-    g_fret = flow->ProgressPercent();
+    g_sink = flow->IsPlayerVisible();
+    g_fret = flow->ProgressDistance();
     flow->Shutdown();
     // 0x15b7d0 etc.: mov edi, idx; call 0x167c90 (esi = flow)
     flow->LeaveSubState(idx);
     flow->SetActiveBehaviour(idx);
-    g_sink = FlowsPaused();
-    g_sink = NoFlowActive();
+    g_sink = AftermathReached();
+    g_sink = NoIntroRunning();
     // 0x1AAA40: mov esi, 0x4cfb20; call 0x167aa0 (per flow)
     for (int i = 0; i < 2; i++)
         CPlayerFlow_Stop(&g_playerFlows[i]);

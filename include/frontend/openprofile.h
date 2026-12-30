@@ -5,7 +5,8 @@
 #include "frontend/screenmgr.h"
 
 // 0x7CD40 (screen=ESI; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): makes the profile screen
-// current and opens its widgets, in state 1 (normal) or 0x11 (g_frontEnd.m_profileResetPending set).
+// current and opens its widgets, in STATE_WARN_LOSS (the warning about unsaved progress) or in STATE_TYPE_NAME
+// (the keyboard, when no profile is in use yet: g_frontEnd.m_profileResetPending).
 bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen);
 
 #endif

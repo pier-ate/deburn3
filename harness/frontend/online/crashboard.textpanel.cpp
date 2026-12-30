@@ -5,7 +5,7 @@
 #include "frontend/online/terms.h"
 
 int g_esc275TpSink[4];
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_esc275TpSink[0] = (int)height + a + b;

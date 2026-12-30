@@ -8,7 +8,7 @@
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "net/netvoice.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "frontend/online/lobbypage.h"
 
@@ -27,7 +27,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 SProfileRecord *g_profile;
-void *volatile g_escB40[] = { &g_racePad, &g_racePad2, &g_gameMode, &g_onlineActivePlayer, &g_profile, &g_textBank, &g_netComms };
+void *volatile g_escB40[] = { &g_racePad, &g_racePad2, &g_gameMode, &g_padOfPlayer1, &g_profile, &g_textBank, &g_netComms };
 // 0x15530: this=EAX, name=ECX; clobbers like a call.
 void CViewSlot::SetName(const UTF16 *name) { g_sink[0] = (int)this; g_sink[2] = (int)name; g_clob(); }
 // EA's voice module (non-LTCG, cdecl; pointer arguments escape).

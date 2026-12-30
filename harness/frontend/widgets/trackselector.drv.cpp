@@ -4,13 +4,13 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
 #include "track/texdict.h"
 
 // FeFree inlined, as in the game's Release (w3b_feheap.h form).
-__forceinline void CFeTexDict::Free(int layer, void *mem)
+__forceinline void CFeSpritePool::Free(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
     CFeBlockList *list = &m_layers[layer].blocks;
@@ -27,8 +27,8 @@ __forceinline void CFeTexDict::Free(int layer, void *mem)
         block->next->prev = block;
     list->heap->freeList = block;
 }
-typedef void (CFeTexDict::*PFN_FeFree)(int, void *);
-PFN_FeFree volatile g_keepFeFree = &CFeTexDict::Free;
+typedef void (CFeSpritePool::*PFN_FeFree)(int, void *);
+PFN_FeFree volatile g_keepFeFree = &CFeSpritePool::Free;
 
 void CB3HSelectComponent::UpdateFrame(int arg) {}
 CB3HSelectComponent g_w568;
@@ -79,10 +79,10 @@ char IsInRegion(int entry, int region)
 
 // 0x2DDF0 CTexDict::Find (this=ESI, name on the stack, ret 4): the HUD stand-in body.
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }

@@ -49,78 +49,63 @@ const float krStrikeSlideShare     = -0.5f;
 const float krStrikeSlideTotal     = 2.0f;
 
 extern const float krPromptSizeTable[3] = { krPromptScaleSmall, krPromptScaleMiddle, krPromptScaleLarge }; // 0x0054FE20 1 1.25 1.5
-const float krStrikeSlideGrowthPixels = krStrikeSlideShare / 0.15f;     // 0x0054FE10 -3.33333
+// A letter that leaves is moved by (krStrikeShiftFadePart * fade + krStrikeShiftByFadeSquaredPart * fade^2) of the line's height: first
+// a little up, then down. At fade 1 it is krStrikeSlideTotal.
+const float krStrikeShiftFadePart = krStrikeSlideShare / 0.15f;         // 0x0054FE10 -3.33333
 const CVec4F kInfoColourLeft(0.5f, 0.9f, 0.9f, 1.0f);                   // 0x003FFA60
 const CVec4F kInfoColourRight(0.0f, 0.55f, 0.9f, 1.0f);                 // 0x003FFA70
-const float krStrikeSlideStart = krStrikeSlideTotal - krStrikeSlideGrowthPixels; // 0x0054FE0C 5.33333
+const float krStrikeShiftByFadeSquaredPart = krStrikeSlideTotal - krStrikeShiftFadePart; // 0x0054FE0C 5.33333
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants120(float r) { return r * krPromptShearShare + r * krPromptHalfA + r * krPromptSpaceShare + r * krPromptShadowDistance + r * krPromptFarShadow + r * krPromptHalfB + r * krPromptGlyphScaleA + r * krPromptGlyphScaleB + r * krPromptGlyphScaleC + r * krPromptGlyphScaleD + r * krPromptGlyphRaiseA + r * krPromptGlyphRaiseB + r * krPromptGlyphRaiseC + r * krPromptGlyphRaiseD + r * krPromptHalfC + r * krGradientBand1 + r * krPromptSwellRadius + r * krPromptSwellScale + r * krPromptHalfD + r * krPromptQuarter; }
 
-// The text part of a sprite (CHudSprite +0x20, filled by SetPromptText; CHudSprite names those
-// bytes u/v/textScale). Placeholder names.
-struct CPromptTextView
-{
-    struct CFont  *font;                // +0x00
-    const wchar_t *text;                // +0x04
-    float          scale;               // +0x08 1 / the text's width factor
-    float          progress;                // +0x0C
-    unsigned char  colourStyle;                // +0x10
-    char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  whiteness;                // +0x12
-    unsigned char  ignoreSizeCodes;                // +0x13
-    float          tableValue;          // +0x14 krPromptSizeTable[index]
-};
-
-// 0x5DFD0: lays the text out in g_2dCorners and returns the number of corners (0 for none). The text's width is read from the
-// last of them.
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);
-// The three draw callbacks.
-void PromptDrawA(CHudSprite *spr, void *ctx);       // 0x5AC20
-void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/strikeout.h)
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawPlain
+// The other two draw callbacks.
+void PromptDrawArriving(CHudSprite *spr, void *ctx);       // 0x5B670
+void PromptDrawDissolving(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/awardmessage.h)
 
 // FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@
-// Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
-// picks the draw callback by `c`, the type. a = colour style, b = size (index of krPromptSizeTable).
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
+// Sets up a text sprite from a string: positions it by its pivot, makes the letters narrower if it is wider than maxWidth and
+// picks the draw callback by the type (PROMPTTYPE_). style = PROMPTSTYLE_, sizeIndex = how wide the letters are (krPromptSizeTable;
+// their height is `height` in any case).
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int style, int sizeIndex, int type, float height, const wchar_t *text, int ignoreSizeCodes, float maxWidth)
 {
-    CONV_STACK(c);                      // ONLY-MATCHING
+    CONV_STACK(type);                     // ONLY-MATCHING
     CPromptTextView *view = (CPromptTextView *)&u;
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
     view->progress = 0.0f;
-    view->colourStyle = (unsigned char)a;
-    view->type = (char)c;
+    view->colourStyle = (unsigned char)style;
+    view->type = (char)type;
     view->whiteness = 0;
-    view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
+    view->letterWidth = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
-    float f;
+    float widthFactor;                  // the text's width over its height
     if (n > 0) {
-        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;
-        if (f <= 0.0f)
-            f = 1.0f;
+        widthFactor = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;
+        if (widthFactor <= 0.0f)
+            widthFactor = 1.0f;
     } else
-        f = 1.0f;
-    size.x = f * height;
+        widthFactor = 1.0f;
+    size.x = widthFactor * height;
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
-        f = ratio * f;
+        view->letterWidth *= ratio;
+        widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
-    view->scale = 1.0f / f;
+    view->scale = 1.0f / widthFactor;
     HudDrawFn fn;
-    switch (c) {
-    case 0:
-    case 1: fn = PromptDrawA; break;
-    case 2: fn = PromptDrawB; break;
-    case 3: fn = StrikeSpriteDraw; break;
+    switch (type) {
+    case PROMPTTYPE_STILL:
+    case PROMPTTYPE_TURNING:    fn = PromptDrawPlain; break;
+    case PROMPTTYPE_ARRIVING:   fn = PromptDrawArriving; break;
+    case PROMPTTYPE_DISSOLVING: fn = PromptDrawDissolving; break;
     }
     CVec2 offset = *pivot * size;
     this->pos = *pos - offset;
@@ -137,35 +122,6 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
 extern SVec4Init g_colourWhiteData;  // 0x003FFB40 (1, 1, 1, 1)
 #define g_colourWhite ((CVec4 &)g_colourWhiteData)
 
-// The text part's font (CFont of hud/hudwidget.h only names baseline): glyphs are bucketed by the low
-// 7 bits of the character code (see render/eatrax.h's CFont, which this file cannot include).
-struct CPromptGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct CPromptFont
-{
-    int            m_pad00;                // 0x00
-    C2DTexture    *texture;             // 0x04
-    CVec2          texSize;             // 0x08
-    float          baseline;            // 0x10
-    char           pad14[0x1C - 0x14];
-    CPromptGlyph  *last;                // 0x1C
-    CPromptGlyph  *buckets[128];        // 0x20
-
-    const CPromptGlyph *Find(unsigned short c) const
-    {
-        const CPromptGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
-
 #include "core/random.h"
 #include "core/maths.h"
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
@@ -178,14 +134,14 @@ static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, cons
 }
 
 // The three draw callbacks read krPromptShadowDistance (0x389D9C) and krPromptSwellScale by name; the other constants of the list
-// that they use must stay literals: one more file-scope name used in this file changes the code of StrikeSpriteDraw.
+// that they use must stay literals: one more file-scope name used in this file changes the code of PromptDrawDissolving.
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw
+// FUNCTION: 0x0005c380 PromptDrawDissolving
 // Draw callback of the text sprites that dissolve (prompt type 3): the glyph quads from MeasurePromptText are
-// drawn six times (a drop-shadow ring in black, then the text in its fading colour pair), each
-// quad skipped, or faded and slid down, by a random dissolve value.
+// drawn six times (a drop-shadow ring in black, then the text in its fading colour pair). Each letter leaves at a random
+// moment while `progress` falls from 1 to 0: it hops up a little, falls and fades, and is then no longer drawn.
 // Do not add or remove a local here: the number of locals decides where all of them lie.
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
+void PromptDrawDissolving(CHudSprite *spr, void *ctx)
 {
     CPromptTextView *view = (CPromptTextView *)ctx;
     float inv = 0.5f / spr->size.x;
@@ -193,20 +149,20 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     if (count == 0)
         return;
     if (view->progress >= 1.0f) {
-        PromptDrawA(spr, ctx);
+        PromptDrawPlain(spr, ctx);
         return;
     }
     CVec4 mid, lo;                          // must stay two vectors, not a struct
     switch (view->colourStyle) {
-    case 5:
+    case PROMPTSTYLE_INFO:
         mid.v = kInfoColourLeft.v;
         lo.v = kInfoColourRight.v;
         break;
-    case 4:
-        mid.v = g_hudManager.colourMid.v;
-        lo.v = g_hudManager.colourLo.v;
+    case PROMPTSTYLE_RED:
+        mid.v = g_hudManager.red.v;
+        lo.v = g_hudManager.yellow.v;
         break;
-    case 0:
+    case PROMPTSTYLE_PLAIN:
         mid.v = g_colourWhite.v;
         lo.v = mid.v;
         break;
@@ -216,21 +172,21 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
 
     const CVec2 &size = spr->size;
     CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);     // must stay a vector
-    CVec2 s2(size.x * edge.x, size.y * edge.y);
-    CVec2 e2 = s2 * 2.77777791f;            // 0x3B1FD0; probably 0.1 / 0.036
+    CVec2 edgeRight(size.x * edge.x, size.y * edge.y);       // to the lower right; edgeLeft: to the lower left
+    CVec2 farShadow = edgeRight * 2.77777791f;        // 0x3B1FD0; probably 0.1 / 0.036
     float shear = spr->size.x / spr->size.y;
-    shear *= s2.y;
+    shear *= edgeRight.y;
     shear *= view->scale;
     shear *= -0.4f;
-    CVec2 s1(shear - s2.x, s2.y);
-    s2.x += shear;
+    CVec2 edgeLeft(shear - edgeRight.x, edgeRight.y);
+    edgeRight.x += shear;
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
     CVec4 halfBlack = black * 0.5f;
 
     CRandom rng;
-    C2DTexture *tex = ((CPromptFont *)view->font)->texture;
+    C2DTexture *tex = (C2DTexture *)view->font->texture;
     if (tex != g_2dTexture) {
         if (g_2dBatchCount > 0)
             Flush2D();
@@ -240,6 +196,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         g_2dTexture = tex;
     }
 
+    // Letter by letter; the fixed seed gives each its own moment to leave, the same in every frame.
     CVec2 *quad = g_2dCorners;
     rng.b = 0x75bcd15;
     rng.a = -0x75bcd16;
@@ -255,20 +212,20 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
             shadowB.v = black.v;
             CVec2 pos = spr->pos;
             if (fade > 0.0f) {
-                float ff = fade * fade;
-                float f = 1.0f - ff;
-                col.w *= f;
-                shadowA.w *= f;
-                shadowB.w = shadowA.w * f;
-                float slide = ff * krStrikeSlideStart;
-                slide += fade * krStrikeSlideGrowthPixels;
+                float fadeSquared = fade * fade;
+                float alpha = 1.0f - fadeSquared;
+                col.w *= alpha;
+                shadowA.w *= alpha;
+                shadowB.w = shadowA.w * alpha;
+                float slide = fadeSquared * krStrikeShiftByFadeSquaredPart;
+                slide += fade * krStrikeShiftFadePart;
                 pos.y += slide * spr->size.y;
             }
-            StripAt(&shadowA, pos + e2, quad, quad + 508);
-            StripAt(&shadowB, pos + s1, quad, quad + 508);
-            StripAt(&shadowB, pos + s2, quad, quad + 508);
-            StripAt(&shadowB, pos - s1, quad, quad + 508);
-            StripAt(&shadowB, pos - s2, quad, quad + 508);
+            StripAt(&shadowA, pos + farShadow, quad, quad + 508);
+            StripAt(&shadowB, pos + edgeLeft, quad, quad + 508);
+            StripAt(&shadowB, pos + edgeRight, quad, quad + 508);
+            StripAt(&shadowB, pos - edgeLeft, quad, quad + 508);
+            StripAt(&shadowB, pos - edgeRight, quad, quad + 508);
             Draw2DTexturedStrip(&col, &pos, quad, 4, quad + 508);
         }
         count -= 6;
@@ -304,7 +261,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 // 0x003FFA80: styles 1 to 3 = gold, silver, bronze, four colour stops each (in the PS2 build twelve constants, kB3StylisedTextColourGoldA .. BronzeD; the white
-// behind them is kB3StylisedTextColourWhite, g_strikeColours kB3StylisedTextInfoColourL and R).
+// behind them is kB3StylisedTextColourWhite, kInfoColourLeft and Right are kB3StylisedTextInfoColourL and R).
 extern SVec4Init g_promptPaletteData[];
 #define g_promptPalette ((CVec4 (*)[4])g_promptPaletteData)
 
@@ -381,7 +338,7 @@ static __forceinline float Dot(const CVec2 &a, const CVec2 &b)
 }
 
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient along an axis (the gold,
-// silver and bronze texts); a quad that crosses the stops at 0.48 or 0.51 is cut into up to four strips, each pair of points
+// silver and bronze texts); a quad that crosses the stops at 0.48 or 0.51 is cut into up to three parts, each pair of points
 // with its own colour. PS2 map: CB3StylisedText2dObject::_DispatchMetallic. ONLY-MATCHING: do not write axis.x or axis.y in
 // this function and do not add an inlined call; see docs/research/ltcg-matching.md on
 // vectors that only inlined functions touch.
@@ -392,108 +349,108 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
     // Across dir, and as long as makes Dot(span, axis) 1: a point's place along the gradient is Dot(point, axis).
     CVec2 axis(-dir.y, dir.x);
     axis /= Cross(dir, span);
-    // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
-    CVec4 s0, s1, s2, s3;
+    // The four colour stops (at 0, 0.48, 0.51 and 1). Any other style leaves them unset.
+    CVec4 stopA, stopB, stopC, stopD;
     switch (style) {
-    case 1:
-        s0 = g_promptPalette[0][0]; s1 = g_promptPalette[0][1];
-        s2 = g_promptPalette[0][2]; s3 = g_promptPalette[0][3];
+    case PROMPTSTYLE_GOLD:
+        stopA = g_promptPalette[0][0]; stopB = g_promptPalette[0][1];
+        stopC = g_promptPalette[0][2]; stopD = g_promptPalette[0][3];
         break;
-    case 2:
-        s0 = g_promptPalette[1][0]; s1 = g_promptPalette[1][1];
-        s2 = g_promptPalette[1][2]; s3 = g_promptPalette[1][3];
+    case PROMPTSTYLE_SILVER:
+        stopA = g_promptPalette[1][0]; stopB = g_promptPalette[1][1];
+        stopC = g_promptPalette[1][2]; stopD = g_promptPalette[1][3];
         break;
-    case 3:
-        s0 = g_promptPalette[2][0]; s1 = g_promptPalette[2][1];
-        s2 = g_promptPalette[2][2]; s3 = g_promptPalette[2][3];
+    case PROMPTSTYLE_BRONZE:
+        stopA = g_promptPalette[2][0]; stopB = g_promptPalette[2][1];
+        stopC = g_promptPalette[2][2]; stopD = g_promptPalette[2][3];
         break;
     }
-    s0 = LerpSpillA(s0, g_colourWhite, fade) * *base;
-    s1 = LerpSpillA(s1, g_colourWhite, fade) * *base;
-    s2 = LerpSpillA(s2, g_colourWhite, fade) * *base;
-    s3 = LerpSpillA(s3, g_colourWhite, fade) * *base;
+    stopA = LerpSpillA(stopA, g_colourWhite, fade) * *base;
+    stopB = LerpSpillA(stopB, g_colourWhite, fade) * *base;
+    stopC = LerpSpillA(stopC, g_colourWhite, fade) * *base;
+    stopD = LerpSpillA(stopD, g_colourWhite, fade) * *base;
     if (count >= 4) {
         // Draw2DColouredVerts takes one colour per point, so both points of a pair get the pair's colour.
         CVec4 cols[8];
         CVec2 tex[8];
         CVec2 pts[8];
-        const CVec2 *c = corners;
+        const CVec2 *corner = corners;
         const CVec2 *uv = uvs;
         for (; count >= 4; count -= 6) {
-            float t0 = MaxF(Dot(c[0], axis), 0.0f);
-            float t1 = MinF(Dot(c[2], axis), 1.0f);
+            float start = MaxF(Dot(corner[0], axis), 0.0f);     // where the quad begins and ends along the gradient
+            float end = MinF(Dot(corner[2], axis), 1.0f);
             int n;
             // each colour's place between two stops is (t - lo) / (hi - lo)
-            if (t0 < 0.48f) {
-                cols[0] = LerpAB(s0, s1, t0 / 0.48f);
+            if (start < 0.48f) {
+                cols[0] = LerpAB(stopA, stopB, start / 0.48f);
                 cols[1] = cols[0];
-                if (t1 < 0.48f) {
-                    cols[2] = LerpAB(s0, s1, t1 / 0.48f);
+                if (end < 0.48f) {
+                    cols[2] = LerpAB(stopA, stopB, end / 0.48f);
                     cols[3] = cols[2];
                     n = 4;
                 } else {
-                    cols[2] = s1;
-                    cols[3] = s1;
-                    float f = (0.48f - t0) / (t1 - t0);
-                    pts[2] = c[0] + (c[2] - c[0]) * f;
-                    pts[3] = c[1] + (c[3] - c[1]) * f;
-                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
-                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    cols[2] = stopB;
+                    cols[3] = stopB;
+                    float atB = (0.48f - start) / (end - start);
+                    pts[2] = corner[0] + (corner[2] - corner[0]) * atB;
+                    pts[3] = corner[1] + (corner[3] - corner[1]) * atB;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * atB;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * atB;
                     // GAME BUG (0x5D1BB..0x5D1DB): the second stop is compared with 0.48 again, not 0.51,
-                    // so this arm is never taken and a quad ending between the stops gets all four strips.
-                    if (t1 < 0.48f) {
-                        cols[4] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
+                    // so this arm is never taken and a quad ending between the stops gets all three parts.
+                    if (end < 0.48f) {
+                        cols[4] = LerpAB(stopB, stopC, (end - 0.48f) / (0.51f - 0.48f));
                         cols[5] = cols[4];
                         n = 6;
                     } else {
-                        cols[4] = s2;
-                        cols[5] = s2;
-                        float g = (krGradientBand2 - t0) / (t1 - t0);
-                        pts[4] = c[0] + (c[2] - c[0]) * g;
-                        pts[5] = c[1] + (c[3] - c[1]) * g;
-                        tex[4] = uv[0] + (uv[2] - uv[0]) * g;
-                        tex[5] = uv[1] + (uv[3] - uv[1]) * g;
-                        cols[6] = LerpAB(s2, s3, (t1 - krGradientBand2) / (1.0f - 0.51f));
+                        cols[4] = stopC;
+                        cols[5] = stopC;
+                        float atC = (krGradientBand2 - start) / (end - start);
+                        pts[4] = corner[0] + (corner[2] - corner[0]) * atC;
+                        pts[5] = corner[1] + (corner[3] - corner[1]) * atC;
+                        tex[4] = uv[0] + (uv[2] - uv[0]) * atC;
+                        tex[5] = uv[1] + (uv[3] - uv[1]) * atC;
+                        cols[6] = LerpAB(stopC, stopD, (end - krGradientBand2) / (1.0f - 0.51f));
                         cols[7] = cols[6];
                         n = 8;
                     }
                 }
-            } else if (t0 < krGradientBand2) {        // 0.51f; must be the named constant here
-                cols[0] = LerpAB(s1, s2, (t0 - 0.48f) / (0.51f - 0.48f));
+            } else if (start < krGradientBand2) {        // 0.51f; must be the named constant here
+                cols[0] = LerpAB(stopB, stopC, (start - 0.48f) / (0.51f - 0.48f));
                 cols[1] = cols[0];
-                if (t1 < krGradientBand2) {
-                    cols[2] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
+                if (end < krGradientBand2) {
+                    cols[2] = LerpAB(stopB, stopC, (end - 0.48f) / (0.51f - 0.48f));
                     cols[3] = cols[2];
                     n = 4;
                 } else {
-                    float f = (krGradientBand2 - t0) / (t1 - t0);
-                    cols[2] = s2;
-                    cols[3] = s2;
-                    pts[2] = c[0] + (c[2] - c[0]) * f;
-                    pts[3] = c[1] + (c[3] - c[1]) * f;
-                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
-                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    float atC = (krGradientBand2 - start) / (end - start);
+                    cols[2] = stopC;
+                    cols[3] = stopC;
+                    pts[2] = corner[0] + (corner[2] - corner[0]) * atC;
+                    pts[3] = corner[1] + (corner[3] - corner[1]) * atC;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * atC;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * atC;
                     // GAME BUG (kept for matching): the end pair's colour (cols[4], cols[5]) is never
                     // set on this path (0x5D7B2..0x5DB2B), so it draws with whatever an earlier quad left there.
                     n = 6;
                 }
             } else {
-                cols[0] = LerpAB(s2, s3, (t0 - krGradientBand2) / (1.0f - 0.51f));
+                cols[0] = LerpAB(stopC, stopD, (start - krGradientBand2) / (1.0f - 0.51f));
                 cols[1] = cols[0];
-                cols[2] = LerpAB(s2, s3, (t1 - krGradientBand2) / (1.0f - 0.51f));
+                cols[2] = LerpAB(stopC, stopD, (end - krGradientBand2) / (1.0f - 0.51f));
                 cols[3] = cols[2];
                 n = 4;
             }
-            pts[0] = c[0];
-            pts[1] = c[1];
+            pts[0] = corner[0];
+            pts[1] = corner[1];
             tex[0] = uv[0];
             tex[1] = uv[1];
-            pts[n - 2] = c[2];
-            pts[n - 1] = c[3];
+            pts[n - 2] = corner[2];
+            pts[n - 1] = corner[3];
             tex[n - 2] = uv[2];
             tex[n - 1] = uv[3];
             Draw2DColouredVerts(origin, pts, n, tex, cols);
-            c += 6;
+            corner += 6;
             uv += 6;
         }
     }
@@ -554,7 +511,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     static const float kPromptZero = 0.0f;
     static const float kPromptFullLine = 1.0f;
     const unsigned short *text = (const unsigned short *)view->text;
-    ((CPromptFont *)view->font)->Find(*text);
+    view->font->Find(*text);
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     int n = 0;
@@ -565,13 +522,13 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     float half = scale->y * krPromptHalfA;
     static float kScale[4] = { krPromptGlyphScaleA, krPromptGlyphScaleB, krPromptGlyphScaleC, krPromptGlyphScaleD };
     static float kOffset[4] = { krPromptGlyphRaiseA, krPromptGlyphRaiseB, krPromptGlyphRaiseC, krPromptGlyphRaiseD };
-    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * krPromptSpaceShare;
+    float spaceAdv = view->font->Find(0x20)->advance * krPromptSpaceShare;
     CVec2 size;
     {
-        CVec2 texSize = ((CPromptFont *)view->font)->texSize;
+        CVec2 texSize = view->font->texSize;
         size = texSize * *scale;
     }
-    size.x = view->tableValue * size.x * view->scale;
+    size.x = view->letterWidth * size.x * view->scale;
     int idx = 3;
     float one = kPromptUnit;            // the pen's step below must stay a product of three factors
     if (*text == 0x5c && view->ignoreSizeCodes == 0) {
@@ -582,8 +539,8 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     CVec2 glyphScale;
     glyphScale = size * kScale[idx];
     CVec2 pen;
-    pen.y = ((kPromptFullLine - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
-    const CPromptGlyph *g = ((CPromptFont *)view->font)->Find(*text);
+    pen.y = ((kPromptFullLine - kScale[idx]) * view->font->baseline + kOffset[idx]) * sy;
+    const CFontGlyph *g = view->font->Find(*text);
     pen.x = kPromptZero - g->offset.x * glyphScale.x;
     for (;;) {
         if (g->uv.x >= kPromptZero) {
@@ -638,15 +595,15 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
             idx = *text - 0x31;
             text++;
             glyphScale = size * kScale[idx];
-            pen.y = ((kPromptFullLine - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
+            pen.y = ((kPromptFullLine - kScale[idx]) * view->font->baseline + kOffset[idx]) * sy;
         }
-        g = ((CPromptFont *)view->font)->Find(*text);
+        g = view->font->Find(*text);
         if (n > 0x1f6u)
             return n;
     }
 }
 
-// ONLY-MATCHING: PromptDrawA must call DrawGradientQuads through this wrapper.
+// ONLY-MATCHING: PromptDrawPlain must call DrawGradientQuads through this wrapper.
 static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs,
                                               const CVec4 *base, const CVec2 *origin, const CVec2 *corners,
                                               int count, int style, float fade)
@@ -693,14 +650,14 @@ static __forceinline void PromptAxes(const CVec4 &sc, float k, CVec2 &xAxis, CVe
     yAxis.y = sc.y;
 }
 
-// FUNCTION: 0x0005ac20 PromptDrawA
+// FUNCTION: 0x0005ac20 PromptDrawPlain
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
-// four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: HUD mid/lo colours,
-// 5: g_strikeColours; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
+// four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: the HUD's red to yellow,
+// 5: kInfoColourLeft/Right; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
 // sprite centre first.
-void PromptDrawA(CHudSprite *spr, void *ctx)
+void PromptDrawPlain(CHudSprite *spr, void *ctx)
 {
     int count = MeasurePromptText(&spr->size, (CPromptTextView *)ctx);
     if (count == 0)
@@ -708,14 +665,14 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CPromptTextView *view = (CPromptTextView *)ctx;
     // one statement per product of shear must stay: the compiler regroups a longer expression
     CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);   // must stay a vector
-    CVec2 offB(spr->size.x * edge.x, spr->size.y * edge.y);
-    CVec2 far2 = offB * 2.777778f;
-    float shear = offB.y / spr->size.y;
+    CVec2 edgeRight(spr->size.x * edge.x, spr->size.y * edge.y);
+    CVec2 farShadow = edgeRight * 2.777778f;
+    float shear = edgeRight.y / spr->size.y;
     shear *= spr->size.x;
     shear *= view->scale;
     shear *= -0.4f;
-    CVec2 offA(shear - offB.x, offB.y);
-    offB.x += shear;
+    CVec2 edgeLeft(shear - edgeRight.x, edgeRight.y);
+    edgeRight.x += shear;
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -723,7 +680,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CVec2 pos;
     CVec2 span;
     CVec2 dir;
-    if (view->type == 1 && !(Abs(view->progress) <= 1.5258789e-05f)) {
+    // Where the text and its axes lie: turned about its centre, or straight.
+    if (view->type == PROMPTTYPE_TURNING && !(Abs(view->progress) <= 1.5258789e-05f)) {
         CVec4 sc;
         sc.v = SinCosVec(view->progress).v;
         float k = spr->size.x / spr->size.y;
@@ -740,7 +698,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         pos = h + spr->pos - pos;
         dir = xAxis * spr->size.x;
         span = yAxis * spr->size.y;
-        RotatePair(xAxis, yAxis, offA, offB, one);
+        RotatePair(xAxis, yAxis, edgeLeft, edgeRight, one);
     } else {
         pos = spr->pos;
         dir.x = spr->size.x;
@@ -748,45 +706,47 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         span.x = 0.0f;
         span.y = spr->size.y;
     }
-    Set2DTexture(((CPromptFont *)view->font)->texture);
+    // The shadows: a far one in half black, then a black edge from four sides.
+    Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
-        CVec2 o1 = pos + far2;
-        Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+        CVec2 farOrigin = pos + farShadow;
+        Draw2DTexturedStrip(&halfBlack, &farOrigin, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = pos + offB;
-        Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerRight = pos + edgeRight;
+        Draw2DTexturedStrip(&black, &lowerRight, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = pos + offA;
-        Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerLeft = pos + edgeLeft;
+        Draw2DTexturedStrip(&black, &lowerLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o4 = pos - offB;
-        Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+        CVec2 upperLeft = pos - edgeRight;
+        Draw2DTexturedStrip(&black, &upperLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o5 = pos - offA;
-        Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+        CVec2 upperRight = pos - edgeLeft;
+        Draw2DTexturedStrip(&black, &upperRight, g_2dCorners, count, g_2dUVs);
     }
+    // The text itself, in the colours of its style.
     unsigned char style = view->colourStyle;
     switch (style) {
-    case 0:
+    case PROMPTSTYLE_PLAIN:
         Draw2DTexturedStrip(&spr->colour, &pos, g_2dCorners, count, g_2dUVs);
         return;
-    case 1:
-    case 2:
-    case 3:
+    case PROMPTSTYLE_GOLD:
+    case PROMPTSTYLE_SILVER:
+    case PROMPTSTYLE_BRONZE:
         PromptGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style,
                             (float)view->whiteness * 0.003921569f);
         return;
-    case 4:
-    case 5: {
+    case PROMPTSTYLE_RED:
+    case PROMPTSTYLE_INFO: {
         CVec4 from, to;
-        if (style == 4) {
-            from.v = g_hudManager.colourMid.v;
-            to.v = g_hudManager.colourLo.v;
+        if (style == PROMPTSTYLE_RED) {
+            from.v = g_hudManager.red.v;
+            to.v = g_hudManager.yellow.v;
         } else {
             from.v = kInfoColourLeft.v;
             to.v = kInfoColourRight.v;
@@ -807,7 +767,7 @@ static __forceinline float PromptEase(const float &t)
     return r;
 }
 
-// The cosine of each component (radialblur.h's CosV, 0x45910, inlined).
+// The cosine of each component (carmeshdraw.h's CosV, 0x45910, inlined).
 static __forceinline CVec4 PromptCos4(const CVec4 &a)
 {
     CVec4 r;
@@ -857,7 +817,7 @@ static __forceinline float SquaredLength(const CVec2 &a)
     return a.x * a.x + a.y * a.y;
 }
 
-// ONLY-MATCHING: accessors for the components of a vector. PromptDrawB must reach the components of offB, inv and uv through
+// ONLY-MATCHING: accessors for the components of a vector. PromptDrawArriving must reach the components of edgeRight, inv and uv through
 // these and not name them itself.
 static __forceinline float XOf(const CVec2 &v) { return v.x; }
 static __forceinline float YOf(const CVec2 &v) { return v.y; }
@@ -865,84 +825,86 @@ static __forceinline void AddX(CVec2 &v, float f) { v.x += f; }
 static __forceinline void DivX(CVec2 &v, float f) { v.x /= f; }
 static __forceinline void DivY(CVec2 &v, float f) { v.y /= f; }
 
-// FUNCTION: 0x0005b670 PromptDrawB
-// Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
-// is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
+// FUNCTION: 0x0005b670 PromptDrawArriving
+// Draw callback of prompt type 2 (the title of a crash or of bad news, red to yellow; it has no code for gold, silver and
+// bronze): while the sprite's animation value t (view +0x0C) is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
-// PromptDrawA's drop shadow, then a growing (1 + t) ghost copy fading out (alpha 1 - t) in 2D mode 1.
-// The colours fade in from white (Lerp(white, c, t)). At t >= 1 it is PromptDrawA.
+// PromptDrawPlain's drop shadow, then a growing (1 + t) ghost copy fading out (alpha 1 - t) in 2D mode 1.
+// The colours fade in from white (Lerp(white, c, t)). At t >= 1 it is PromptDrawPlain.
 // ONLY-MATCHING: do not add or remove a local, a named constant or an inlined call; the code of the whole function hangs on them.
-void PromptDrawB(CHudSprite *spr, void *ctx)
+void PromptDrawArriving(CHudSprite *spr, void *ctx)
 {
     CPromptTextView *view = (CPromptTextView *)ctx;
     int count = MeasurePromptText(&spr->size, view);
     if (count == 0)
         return;
     if (view->progress >= 1.0f) {
-        PromptDrawA(spr, ctx);
+        PromptDrawPlain(spr, ctx);
         return;
     }
-    CVec4 mid, lo;                          // must stay two vectors, as in StrikeSpriteDraw
+    CVec4 mid, lo;                          // must stay two vectors, as in PromptDrawDissolving
     switch (view->colourStyle) {
-    case 0:
+    case PROMPTSTYLE_PLAIN:
         mid.v = g_colourWhite.v;
         lo.v = g_colourWhite.v;
         break;
-    case 4:
-        mid.v = g_hudManager.colourMid.v;
-        lo.v = g_hudManager.colourLo.v;
+    case PROMPTSTYLE_RED:
+        mid.v = g_hudManager.red.v;
+        lo.v = g_hudManager.yellow.v;
         break;
-    case 5:
+    case PROMPTSTYLE_INFO:
         mid.v = kInfoColourLeft.v;
         lo.v = kInfoColourRight.v;
         break;
     }
     mid.v = LerpCall(g_colourWhite, mid, view->progress).v;
     lo.v = LerpCall(g_colourWhite, lo, view->progress).v;
-    CVec2 offB(view->scale * krPromptShadowDistance, krPromptShadowDistance);
-    offB *= spr->size;
-    CVec2 far2 = offB * 2.777778f;          // 0.1f / krPromptShadowDistance; must stay the number
+    CVec2 edgeRight(view->scale * krPromptShadowDistance, krPromptShadowDistance);
+    edgeRight *= spr->size;
+    CVec2 farShadow = edgeRight * 2.777778f;          // 0.1f / krPromptShadowDistance; must stay the number
     float shear = view->scale / spr->size.y * spr->size.x;
-    shear = shear * YOf(offB) * -krPromptShearShare;
-    CVec2 offA(shear - XOf(offB), YOf(offB));
-    AddX(offB, shear);
+    shear = shear * YOf(edgeRight) * -krPromptShearShare;
+    CVec2 edgeLeft(shear - XOf(edgeRight), YOf(edgeRight));
+    AddX(edgeRight, shear);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
     CVec4 halfBlack = black * krPromptHalfC;
-    float t15 = view->progress * krPromptSwellScale;
+    // The part of the text that has appeared (above 1 once it is all there), and how many letters that is.
+    float appeared = view->progress * krPromptSwellScale;
     float grow;
-    grow = MinF(1.0f, t15);
+    grow = MinF(1.0f, appeared);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
-    CVec2 c(spr->size.x, 0.5f);             // c and inv must stay filled in place, one component after the other
-    c.x *= t15;
-    c.y *= spr->size.y;
+    // Move their corners: the bulge about its centre, then the wobble.
+    CVec2 centre(spr->size.x, 0.5f);             // centre and inv must stay filled in place, one component after the other
+    centre.x *= appeared;
+    centre.y *= spr->size.y;
     count = quads * 6 - 2;
     float amp = MaxF(0.8f - view->progress, 0.0f);
     CVec2 inv(1.0f / spr->size.x, 1.0f);
     DivX(inv, view->scale);
     DivY(inv, spr->size.y);
     CVec2 wh(view->scale * spr->size.x, spr->size.y);
-    CVec2 *p = g_2dCorners;
+    CVec2 *corner = g_2dCorners;
     int j;      // the corner counter; the join fix-ups below also take it (4 after either loop)
     if (count > 0) {
-        CVec2 a = wh * amp;
-        for (int q = count; q > 0; q -= 6) {
+        CVec2 wobbleSize = wh * amp;
+        for (int vertex = count; vertex > 0; vertex -= 6) {
             for (j = 0; j < 4; j++) {
-                CVec2 d = *p - c;
-                d.x *= inv.x;       // must stay by component, not through the operator
-                d.y *= inv.y;
-                float r2 = SquaredLength(d);
-                if (r2 < 2.5600002f) {              // 1.6f * 1.6f and its reciprocal
-                    float f = 1.0f - r2 * 0.390625f;
-                    f = f * f * krPromptSwellScale + 1.0f;
-                    CVec2 s = wh * f;
-                    s *= d;
-                    *p = s + c;
+                CVec2 fromCentre = *corner - centre;
+                fromCentre.x *= inv.x;       // must stay by component, not through the operator
+                fromCentre.y *= inv.y;
+                float distSq = SquaredLength(fromCentre);
+                if (distSq < 2.5600002f) {              // 1.6f * 1.6f and its reciprocal
+                    float swell = 1.0f - distSq * 0.390625f;
+                    swell = swell * swell * krPromptSwellScale + 1.0f;
+                    CVec2 swollen = wh * swell;
+                    swollen *= fromCentre;
+                    *corner = swollen + centre;
                 }
-                CVec2 uv = MulInv(*p, inv);
+                CVec2 uv = MulInv(*corner, inv);
                 CVec4 ang;
                 ang.x = PromptEase(view->progress) * 23.0f + XOf(uv) * krPromptSwellScale;
                 ang.y = view->progress * 9.0f + YOf(uv) * 4.0f;
@@ -950,43 +912,43 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 ang.w = PromptEase(view->progress) * 19.0f + YOf(uv);
                 ang = PromptCos4(ang);  // must go back into the angles
                 CVec2 avg(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));
-                CVec2 wobble(Get(a.x) * avg.x, Get(a.y) * avg.y);
-                p->Set(Get(p->x) + wobble.x, Get(wobble.y) + p->y);
-                p++;
+                CVec2 wobble(Get(wobbleSize.x) * avg.x, Get(wobbleSize.y) * avg.y);
+                corner->Set(Get(corner->x) + wobble.x, Get(wobble.y) + corner->y);
+                corner++;
             }
-            p += 2;
+            corner += 2;
         }
     }
     // GAME BUG (0x5BD36, kept for matching): passes the corner counter (4), not count, so the joins are not updated
     PromptFixStripJoins(j);
-    Set2DTexture(((CPromptFont *)view->font)->texture);
+    Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
-        CVec2 o1 = AddXY(spr->pos, far2);
-        Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+        CVec2 farOrigin = AddXY(spr->pos, farShadow);
+        Draw2DTexturedStrip(&halfBlack, &farOrigin, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = AddXY(spr->pos, offB);
-        Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerRight = AddXY(spr->pos, edgeRight);
+        Draw2DTexturedStrip(&black, &lowerRight, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = AddXY(spr->pos, offA);
-        Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerLeft = AddXY(spr->pos, edgeLeft);
+        Draw2DTexturedStrip(&black, &lowerLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o4 = spr->pos - offB;
-        Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+        CVec2 upperLeft = spr->pos - edgeRight;
+        Draw2DTexturedStrip(&black, &upperLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o5 = spr->pos - offA;
-        Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+        CVec2 upperRight = spr->pos - edgeLeft;
+        Draw2DTexturedStrip(&black, &upperRight, g_2dCorners, count, g_2dUVs);
     }
-    if (view->colourStyle != 0) {
-        if (view->colourStyle > 3 && view->colourStyle <= 5) {
+    if (view->colourStyle != PROMPTSTYLE_PLAIN) {
+        if (view->colourStyle > PROMPTSTYLE_BRONZE && view->colourStyle <= PROMPTSTYLE_INFO) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             float fade = (float)view->whiteness * 0.003921569f;
-            // dir and span in this order, as in PromptDrawA (0x5BFCA)
+            // dir and span in this order, as in PromptDrawPlain (0x5BFCA)
             DrawFadeQuads(&spr->colour, &mid, &lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, fade);
         }
     } else {
@@ -994,23 +956,23 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     // the ghost: scaled by 1 + t about the (grown) text centre
     // must stay: the offset in one expression, with the scale written out in it
-    CVec2 g = spr->size * grow * 0.5f * (1.0f - (view->progress + 1.0f));
-    float k = view->progress + 1.0f;
-    p = g_2dCorners;
-    for (int q = 0; q < count; q += 6) {
+    CVec2 ghostShift = spr->size * grow * 0.5f * (1.0f - (view->progress + 1.0f));
+    float ghostScale = view->progress + 1.0f;
+    corner = g_2dCorners;
+    for (int vertex = 0; vertex < count; vertex += 6) {
         for (j = 0; j < 4; j++) {
-            *p = g + *p * k;
-            p++;
+            *corner = ghostShift + *corner * ghostScale;
+            corner++;
         }
-        p += 2;
+        corner += 2;
     }
     PromptFixStripJoins(j);     // GAME BUG (0x5C24E): as above
     CVec4 ghost;
     ghost.v = spr->colour.v;
     ghost.w = 1.0f - view->progress;
     Set2DMode(1);
-    if (view->colourStyle != 0) {
-        if (view->colourStyle > 3 && view->colourStyle <= 5) {
+    if (view->colourStyle != PROMPTSTYLE_PLAIN) {
+        if (view->colourStyle > PROMPTSTYLE_BRONZE && view->colourStyle <= PROMPTSTYLE_INFO) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             float fade = (float)view->whiteness * 0.003921569f;
@@ -1029,46 +991,44 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
 // Clears the event request to its defaults. Always returns true.
 bool CEventRequest::Reset()
 {
-    int *w = (int *)this;
-    char *bp = (char *)this;
-    const int zero = 0;
+    int *w = (int *)this;               // for the members that have no name, and the pairs of words that are one id
     m_state = 0;
     m_mode = 0;
-    m_rules[0] = 0;
-    m_rules[1] = 0;
-    m_rules[2] = 0;
-    w[6] = 5;
-    NumPlayers() = 0;
+    m_rules[0] = SINGLE_RACE;
+    m_rules[1] = MULTI_RACE;
+    m_rules[2] = MULTI_RACE;
+    m_numOpponents = 5;
+    m_numPlayers = 0;
     m_numCars = 4;
-    w[0x2c / 4] = 0;
-    w[0x30 / 4] = 0;
-    w[0x34 / 4] = 0;
+    m_pad2C = 0;
+    m_slot = 0;
+    m_pad34 = 0;
     m_languagePicked = false;
-    w[0x38 / 4] = 0;
-    w[8] = 1;
-    NumEvents() = 1;
-    for (int i = 0; i < 8; i++) {
-        w[0x3c / 4 + i] = 0;
-        w[0x5c / 4 + i] = 0;
+    m_startDamage = 0;
+    m_pad20 = 1;
+    m_numEvents = 1;
+    for (int i = 0; i < kMaxEventCars; i++) {
+        m_carClasses[i] = 0;
+        m_pad5C[i] = 0;
         m_cars[i].lo = 0;
         m_cars[i].hi = 0;
         m_colours[i] = 0;
     }
-    w[0xe0 / 4] = 0;
-    w[0xe4 / 4] = 0;
-    w[0xe8 / 4] = 0;
+    m_region = 0;
+    m_padE4 = 0;
+    w[0xe8 / 4] = 0;                    // m_track
     w[0xec / 4] = 0;
-    w[0x14c / 4] = 0;
+    m_trafficSet = 0;
     for (int i = 0; i < 5; i++) {
-        w[0x118 / 4 + i] = 0;
-        w[0x12c / 4 + i] = 0;
-        w[0xf0 / 4 + i * 2] = 0;
+        w[0x118 / 4 + i] = 0;           // m_series and m_pad11C
+        m_stages[i] = 0;
+        w[0xf0 / 4 + i * 2] = 0;        // m_events[i]
         w[0xf4 / 4 + i * 2] = 0;
     }
-    w[0x140 / 4] = 0;
+    w[0x140 / 4] = 0;                   // m_firstEvent
     w[0x144 / 4] = 0;
-    w[0x148 / 4] = 0;
-    w[0x150 / 4] = 0;
+    m_pad148 = 0;
+    w[0x150 / 4] = 0;                   // these two have no name: no reader found
     w[0x154 / 4] = 2;
     m_takedownTarget = 10;
     m_pad172 = false;
@@ -1077,9 +1037,9 @@ bool CEventRequest::Reset()
     m_twoPlayers = false;
     m_leaveLobby = false;
     float one = 1.0f;
-    *(float *)((char *)this + 0x164) = one;
-    *(float *)((char *)this + 0x168) = one;
-    *(float *)((char *)this + 0x16c) = one;
+    m_unread[0] = one;
+    m_unread[1] = one;
+    m_unread[2] = one;
     return true;
 }
 

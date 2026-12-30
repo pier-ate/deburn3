@@ -5,7 +5,7 @@ extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 #include "race/flowrecord.h"
 #include "camera/camerarig.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"
@@ -18,7 +18,7 @@ CB3Game g_game;                        // 0x004A71A0
 CB3Game *volatile g_racePin = &g_game;
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 volatile int g_sink;
-void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_numFlowCars, &g_raceFrameTime };
+void *volatile harness_escape[] = { g_flowRecords, g_crashedTraffic, &g_numCrashedTraffic, &g_raceFrameTime };
 
 bool FlowStepCallback(struct CFlowMsgSrc *src, int msg, struct CFlowMsgArg *arg, float *out);
 bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
@@ -33,7 +33,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node);
 int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt);
 void __fastcall FlowProjectCars(int unused, struct CFlowPathV *path, struct CFlowRecordV *rec, float *lo, float *hi);
 volatile float g_projLo, g_projHi;
-float __stdcall FlowEntryScore(struct CFlowEntryS *e, struct CFlowRecordS *rec);
+float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec);
 // 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
 volatile float g_lapScale;
 volatile int g_lapSink;
@@ -102,9 +102,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraMan
     case 9: g_sink = (int)FlowFastestEntry(rec); break;
     case 10: FlowMoveLeaf((const CVec4 *)ctx, rec, (SSphereNode *)node); break;
     case 11: g_sink = FlowScanEntries(rec, g_raceFrameTime, *(float *)ctx); break;
-    case 12: g_fsink3 = FlowEntryScore((CFlowEntryS *)node, (CFlowRecordS *)rec); break;
+    case 12: g_fsink3 = FlowEntryScore((CB3ChildBody *)node, rec); break;
     case 13: FlowStartShot(part, (CMatrix *)ctx, (CB3ChildBody *)node); break;
-    case 15: g_sink = rec->Begin((CFlowCar *)node); break;
+    case 15: g_sink = rec->Begin((CCarEntity *)node); break;
     case 16: rec->ApplyContacts(); break;
     case 19: rec->Setup(); break;
     case 20: g_nRec = rec; g_nV = (const CVec4 *)ctx; g_nB = node; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nRec->GetFrustumInterest(g_nV, g_nB)); break;
@@ -112,8 +112,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraMan
     case 25: g_nPart = part; g_nRig = (CCamRig *)ctx; g_nOwner = (CRigOwner *)node; g_nPart->GetRigImpact(g_nRig, g_nOwner); break;
     case 24: { const CVec4 *v = (const CVec4 *)ctx; float t, dd; FlowSegDist(&t, &dd, v, v + 2, v + 1, v + 3); g_fsink3 = t + dd; break; }
     case 22: g_nPart = part; g_nSnap = (CB3ClusterRig *)ctx; g_nW = which != 0; g_nF = node != 0; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nPart->ShotWeight(g_nW, g_nSnap, g_nF)); break;
-    case 17: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build(g_bPart, g_bLeaf)); break;
-    case 18: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build2(g_bPart, g_bLeaf)); break;
+    case 17: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->BuildStill(g_bPart, g_bLeaf)); break;
+    case 18: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->BuildFollowing(g_bPart, g_bLeaf)); break;
     case 26: { float lo, hi; FlowProjectCars(0, (struct CFlowPathV *)node, (struct CFlowRecordV *)rec, &lo, &hi); g_projLo = lo; g_projHi = hi; break; }
     case 14: g_sink = part->IsAboveGround(ctx); break;
     case 7: g_sink = (int)rec->SumWeights(node); g_sink = (int)rec->BestLeaf(node); break;

@@ -247,17 +247,17 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
     float now = g_worldTime;
     g_rwXbStageTexture[0] = g_hudTextures->Find(type->texName);
     switch (type->blend) {
-    case 1:
+    case MARKBLEND_ALPHA:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
-    case 2:
+    case MARKBLEND_ADD:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
-    case 3:
+    case MARKBLEND_SUBTRACT:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT);
@@ -280,12 +280,13 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             float t = (now - s->points[j].side.w) / type->fadeTime;
             if (t > 1.0f)
                 t = 1.0f;
-            unsigned char c0 = (unsigned char)FloatToInt((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
-            unsigned char c1 = (unsigned char)FloatToInt((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
-            unsigned char c2 = (unsigned char)FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
-            unsigned char c3 = (unsigned char)FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
+            unsigned char blue = (unsigned char)FloatToInt((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
+            unsigned char red = (unsigned char)FloatToInt((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
+            unsigned char green = (unsigned char)FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
+            unsigned char alpha = (unsigned char)FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
             float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
-            D3DCOLOR colour = (((c3 << 8 | c1) << 8 | c2) << 8) | c0;   // byte order as in the game
+            // The game's order: alpha, then [1] as red, [2] as green and [0] as blue. All marks are grey, so it does not show.
+            D3DCOLOR colour = (((alpha << 8 | red) << 8 | green) << 8) | blue;
             offset = offset * halfWidth;
             CVec4 v = Vec4Sub(pos, offset);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
@@ -304,11 +305,12 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
 const char *g_vehicleMaterialDir = "../export/ValueDB/VehicleMaterial/"; // 0x003E7BBC (nothing reads these three)
 const char *g_vehicleMaterialCfg = "../export/ValueDB/VehicleMaterial/default.cfg"; // 0x003E7BC0
 int g_3E7BC4 = 60;                                       // 0x003E7BC4
+// The kinds of skid mark: the usual one is 1 (black at a quarter of full opacity, gone after 15 s). render/skids.h says what the others are for.
 CSkidType g_skidTypes[SKID_NUM_TYPES] = {                // 0x003E7BC8
-    { "fxskid", 2, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
-    { "fxskid", 1, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },
-    { "fxskid", 1, 0.15f, 0.15f, { 10.0f, 10.0f, 10.0f, 64.0f }, { 10.0f, 10.0f, 10.0f, 0.0f }, 15.0f },
-    { "fxskid", 1, 0.25f, 0.25f, { 89.0f, 89.0f, 89.0f, 32.0f }, { 89.0f, 89.0f, 89.0f, 0.0f }, 15.0f },
+    { "fxskid", MARKBLEND_ADD, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
+    { "fxskid", MARKBLEND_ALPHA, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },
+    { "fxskid", MARKBLEND_ALPHA, 0.15f, 0.15f, { 10.0f, 10.0f, 10.0f, 64.0f }, { 10.0f, 10.0f, 10.0f, 0.0f }, 15.0f },
+    { "fxskid", MARKBLEND_ALPHA, 0.25f, 0.25f, { 89.0f, 89.0f, 89.0f, 32.0f }, { 89.0f, 89.0f, 89.0f, 0.0f }, 15.0f },
     { { 0 }, 0, 0.0f, 0.0f, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f },
 };
 // ==== end of data ====

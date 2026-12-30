@@ -2,17 +2,17 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "world/eventdata.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/trafficlight.h"
 #include "ai/airoad.h"
 #include "track/texdict.h"
 #include "hud/hudwidget.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "core/loadqueue.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "camera/trackscene.h"
 #include "camera/trackdata.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_pfp)();
 volatile int g_pfSink;
@@ -21,18 +21,18 @@ volatile int g_pfSink;
 class CB3World { public: char m_bytes[0x12B764 + 0x28]; };
 CB3World g_world;                       // 0x0060EA00
 // esc312: re-escaped g_memoryManager.mode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_prepare[] = { &g_memoryManager.m_crashPickups, &g_memoryManager.m_racePickups, &g_fileDevice, &g_hudTextures,
+void *volatile harness_escape_prepare[] = { &g_memoryManager.m_splitEventData, &g_memoryManager.m_raceEventData, &g_fileDevice, &g_hudTextures,
     &g_session, &g_trafficSystem, g_trafficPaths, &g_world, &g_memoryManager.mode };
 
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // 0x1B33A0: this=ESI, path/flags on the stack (ret 8).
@@ -51,7 +51,7 @@ int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 // 0x2DDF0: this=ESI, name on the stack (ret 4).
-// esc355: the real body (texdict.cpp) over a naked _stricmp (loadscreen.wstring.cpp's); the opaque form
+// esc355: the real body (texdict.cpp) over a naked _stricmp (raceresults.wstring.cpp's); the opaque form
 // came out this on the stack, ret 8 (standinaudit DIFF:regs+ret).
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 {
@@ -81,10 +81,10 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
         ret
     }
 }
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }
@@ -183,13 +183,13 @@ void CTrackSplines::Relocate(int base)
 void CTrackData::Relocate()
 {
     entries = (CTrackEntry *)((char *)this + (int)entries);
-    table18 += (int)this;
-    table1C += (int)this;
-    table20 += (int)this;
+    splits += (int)this;
+    corners += (int)this;
+    roadPoints += (int)this;
     for (int i = 0; i < numEntries; i++) {
         CTrackEntry *e = &entries[i];
-        e->a = (char *)e + (int)e->a;
-        e->b += (int)e;
-        e->c += (int)e;
+        e->points = (char *)e + (int)e->points;
+        e->distances += (int)e;
+        e->nodes += (int)e;
     }
 }

@@ -4,7 +4,7 @@
 #include "common/pin.h"
 #include "audio/soundparams.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_coreFp)();
 volatile int g_coreSink;
@@ -77,11 +77,11 @@ static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
 #ifndef SOUNDCORE_PLAY_NOESCAPE
     g_coreEscape = params;
 #endif
-    g_coreSink = params->m_voice + player->m_pad[1];
+    g_coreSink = params->m_startSample + player->m_pad[1];
     g_coreFp();
     g_coreSink = player->m_pad[4] + player->m_pad[5];
     g_coreFp();
-    g_coreSink = params->m_priority + player->m_pad[2];
+    g_coreSink = params->m_group + player->m_pad[2];
     return (CVoice *)(params->m_sound + player->m_pad[3]);
 }
 CVoice *CSoundPlayer::Play(const CSoundParams *params)
@@ -90,7 +90,7 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
 }
 
 // 0x1CD9F0: this=EAX, params on the stack, ret 4.
-CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
+CVoice *CSoundPlayer::PlayOnStream(const CSoundParams *params)
 {
     CONV_STACK(params);
 #ifndef SOUNDCORE_PLAY_NOESCAPE
@@ -153,11 +153,11 @@ void CVoice::SetParams(const CSoundParams *params)
 #ifndef SOUNDCORE_SET_NOESCAPE
     g_coreEscapeSet = params;
 #endif
-    g_coreSink = m_id + params->m_voice;
+    g_coreSink = m_id + params->m_startSample;
     g_coreFp();
-    g_coreSink = m_id + params->m_priority + flags37;
+    g_coreSink = m_id + params->m_group + flags37;
     g_coreFp();
-    g_coreSink = params->m_voice + m_id + (int)m_fadeA + (int)m_fadeB;
+    g_coreSink = params->m_startSample + m_id + (int)m_fadeA + (int)m_fadeB;
     for (int i = g_coreLoop; i != 0; i = g_coreLoop + i)
         g_coreFp();
 }
@@ -226,7 +226,7 @@ void CSoundPlayer::StopAll()
 // 0x1CC0C0: this=EAX.
 void CVoicePool::StopAll()
 {
-    g_coreSink = m_pad[0];
+    g_coreSink = *(char *)this;
     g_coreFp();
 }
 
@@ -257,7 +257,7 @@ void CSoundBankList::Unload(void *bank)
 }
 
 // 0x1CA5A0: this=ESI, returns AL.
-bool CSoundMgr::IsIdle()
+bool CSoundMgr::ReleaseSlots()
 {
     g_coreFp();
     g_coreSink = m_bankMemory;

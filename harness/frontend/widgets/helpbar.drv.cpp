@@ -4,18 +4,18 @@
 #include "frontend/helpbar.h"
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
-// esc678: FE_W3B_SET without its CFeTexDict::Alloc / Free stand-ins (the real batch2d.cpp bodies come from
-// helpbar.r2d6.cpp): only the FeFreeRootSprite stand-in and the globals.
+// esc678: FE_W3B_SET without its CFeSpritePool::Alloc / Free stand-ins (the real batch2d.cpp bodies come from
+// helpbar.r2d6.cpp): only the FeFreeNode stand-in and the globals.
 #define FE_FREEROOT_FUNC
 #include "frontend/widgets/widget_standins.h"
 #include "render/graphicsmgr.h"
-void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+void *volatile g_feEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 #include "common/xmmparam.h"
 #include "common/align.h"
 #include "core/vec4.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/fetext.h"
 #include "frontend/scrollbar.h"
 #include "hud/hudplayer_min.h"          // CHud (hudwidget.h's CFont clashes with eatrax.h's)
@@ -30,14 +30,13 @@ CB3HelpBarComponent g_w4C0;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 float g_fe_570848, g_fe_570868, g_fe_57087C;  
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_crashSceneActive (tools/escadd.py: 0xCA8F0 57 -> 30, its score in the whole-program link).
-void *volatile g_escape4C0[] = { &g_feFade.m_texDict.m_textureId, &g_singleHelp, /* not g_fe_570868: esc245, 0xC9870 */ &g_feFade.m_colour30, &g_graphicsManager.m_font, &g_feFade.m_strings.m_next, &g_crashSceneActive, &g_feFade.m_progress /* m45x: 0xCA8F0 */ };
-// 0xC9B00 line layout: now the real draft body in src/frontend/widgets/helpbar.cpp (p559).
-C2DTexture *g_2dTexture;
+void *volatile g_escape4C0[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_singleHelp, /* not g_fe_570868: esc245, 0xC9870 */ &g_frontEndShared.m_colour30, &g_graphicsManager.m_font, &g_frontEndShared.m_strings.m_next, &g_crashSceneActive, &g_frontEndShared.m_progress /* m45x: 0xCA8F0 */ };
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
@@ -54,7 +53,7 @@ static volatile float g_sf[16];
 // Callees of 0xCA700.
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 CB3HUDManager g_hudManager;
-void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_engineDuckTime, &g_hudManager, &g_sfx };   // g_hudManager: its colourLo/colourHi
+void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_engineDuckTime, &g_hudManager, &g_sfx };   // g_hudManager: its yellow/orange
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }
 PIN_FUNC(FmSink);

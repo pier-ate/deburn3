@@ -3,8 +3,8 @@
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  *
- * All functions take the semaphore _rwaStreamSemaphore, leave a command for the engine (stream/rwastreameng.c) and return; the engine looks
- * at the end of a frame.
+ * The functions that change something take the semaphore _rwaStreamSemaphore, leave a command for the engine (stream/rwastreameng.c) and
+ * return; the engine looks at the end of a frame. Those that only ask look into the engine themselves, some without the semaphore.
  */
 #include <string.h>
 #include "renderware/audio/rwathread.h"
@@ -22,8 +22,8 @@ static void *StreamAttrGetSourceState(RwaObject *object, RwInt32 index, void *va
 static void *StreamAttrGetVoiceState(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrSetSubstreamVolume(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSubstreamVolume(RwaObject *object, RwInt32 index, void *value);
-static void *StreamAttrSetVolume(RwaObject *object, RwInt32 index, void *value);
-static void *StreamAttrGetVolume(RwaObject *object, RwInt32 index, void *value);
+static void *StreamAttrSetPitch(RwaObject *object, RwInt32 index, void *value);
+static void *StreamAttrGetPitch(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetNumSegments(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSegmentInfo(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSubstreamInfo(RwaObject *object, RwInt32 index, void *value);
@@ -50,7 +50,7 @@ static RwaAttribute streamSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDStreamOpen, rwaUUIDTypePointer, StreamAttrOpen),
     RWAATTRIBUTEROW(rwaUUIDStreamSetPlayState, rwaUUIDTypeUInt32, StreamAttrSetPlayState),
     RWAATTRIBUTEROW(rwaUUIDStreamSetSubstreamVolume, rwaUUIDTypePointer, StreamAttrSetSubstreamVolume),
-    RWAATTRIBUTEROW(rwaUUIDStreamSetVolume, rwaUUIDTypeReal, StreamAttrSetVolume),
+    RWAATTRIBUTEROW(rwaUUIDStreamSetPitch, rwaUUIDTypeReal, StreamAttrSetPitch),
 };
 
 // GLOBAL: 0x003C1490
@@ -60,7 +60,7 @@ static RwaAttribute streamGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDStreamGetSourceState, rwaUUIDTypeUInt32, StreamAttrGetSourceState),
     RWAATTRIBUTEROW(rwaUUIDStreamGetVoiceState, rwaUUIDTypeUInt32, StreamAttrGetVoiceState),
     RWAATTRIBUTEROW(rwaUUIDStreamGetSubstreamVolume, rwaUUIDTypePointer, StreamAttrGetSubstreamVolume),
-    RWAATTRIBUTEROW(rwaUUIDStreamGetVolume, rwaUUIDTypeReal, StreamAttrGetVolume),
+    RWAATTRIBUTEROW(rwaUUIDStreamGetPitch, rwaUUIDTypeReal, StreamAttrGetPitch),
     RWAATTRIBUTEROW(rwaUUIDStreamGetNumSegments, rwaUUIDTypeUInt32, StreamAttrGetNumSegments),
     RWAATTRIBUTEROW(rwaUUIDStreamGetSegmentInfo, rwaUUIDTypePointer, StreamAttrGetSegmentInfo),
     RWAATTRIBUTEROW(rwaUUIDStreamGetSubstreamInfo, rwaUUIDTypePointer, StreamAttrGetSubstreamInfo),
@@ -70,7 +70,7 @@ static RwaAttribute streamGetTable[] = {
 /* The engine's module: not static, so these stand among the common variables. */
 // GLOBAL: 0x0076411C
 void      *_rwaStreamSemaphore;
-/* set to 0 with the class and never used in the game; what they are is a guess */
+/* these three are made with the class and never used in the game; what they are is a guess */
 // GLOBAL: 0x00764120
 RwUInt32   _rwaStreamThreadCount;
 // GLOBAL: 0x00764128
@@ -107,10 +107,10 @@ static __inline void StreamSetSubstreamVolume(RwaStream *stream, const RwaStream
     ReleaseSemaphore(_rwaStreamSemaphore, 1, NULL);
 }
 
-static __inline void StreamSetVolume(RwaStream *stream, RwReal volume)
+static __inline void StreamSetPitch(RwaStream *stream, RwReal pitch)
 {
     WaitForSingleObject(_rwaStreamSemaphore, INFINITE);
-    _rwaStreamCommandSetVolume(&stream->data.engine.command, volume, &stream->data.engine.graph);
+    _rwaStreamCommandSetPitch(&stream->data.engine.command, pitch, &stream->data.engine.graph);
     ReleaseSemaphore(_rwaStreamSemaphore, 1, NULL);
 }
 
@@ -265,9 +265,9 @@ void RwaStreamSetSubstreamVolume(RwaStream *stream, const RwaStreamSubstreamVolu
 }
 
 // FUNCTION: 0x001F9460
-void RwaStreamSetVolume(RwaStream *stream, RwReal volume)
+void RwaStreamSetPitch(RwaStream *stream, RwReal pitch)
 {
-    StreamSetVolume(stream, volume);
+    StreamSetPitch(stream, pitch);
 }
 
 // FUNCTION: 0x001F94A0
@@ -415,16 +415,16 @@ static void *StreamAttrGetSubstreamVolume(RwaObject *object, RwInt32 index, void
 }
 
 // FUNCTION: 0x001F9840
-static void *StreamAttrSetVolume(RwaObject *object, RwInt32 index, void *value)
+static void *StreamAttrSetPitch(RwaObject *object, RwInt32 index, void *value)
 {
-    StreamSetVolume((RwaStream *)object,*(const RwReal *)value);
+    StreamSetPitch((RwaStream *)object,*(const RwReal *)value);
     return object;
 }
 
 // FUNCTION: 0x001F9890
-static void *StreamAttrGetVolume(RwaObject *object, RwInt32 index, void *value)
+static void *StreamAttrGetPitch(RwaObject *object, RwInt32 index, void *value)
 {
-    *(RwReal *)value = ((RwaStream *)object)->data.engine.volume;
+    *(RwReal *)value = ((RwaStream *)object)->data.engine.pitch;
     return object;
 }
 

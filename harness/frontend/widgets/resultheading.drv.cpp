@@ -6,10 +6,10 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 
-void *volatile g_escape4B0[] = { &g_feFade.m_white, &g_feFade.m_progress, &g_feFade.m_phase };
+void *volatile g_escape4B0[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_progress, &g_frontEndShared.m_phase };
 
 float g_fe_5704D4; 
-void *volatile g_escape4B0b[] = { &g_feFade.m_white, &g_fe_5704D4 };
+void *volatile g_escape4B0b[] = { &g_frontEndShared.m_white, &g_fe_5704D4 };
 
 CB3EventFinishedComponent g_w4B0;
 

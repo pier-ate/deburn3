@@ -74,7 +74,7 @@ typedef struct RwError {
 
 #define rwID_COREPLUGIN 1
 
-/* Codes with the top bit set belong to the core plugin. */
+/* Codes with the top bit set are the core plugin's own: RwErrorSet stores them with plugin 0 and the others with the caller's plugin. */
 #define E_RW_NOERROR             ((RwInt32)0x80000000)
 #define E_RW_STREAMACCESSDENIED  ((RwInt32)0x80000008)
 #define E_RW_NOMEM               ((RwInt32)0x80000013)
@@ -194,8 +194,8 @@ struct RwPluginRegEntry {
 struct RwPluginRegistry {
     RwInt32 sizeOfStruct;       /* grows with every plugin */
     RwInt32 origSizeOfStruct;
-    RwInt32 maxSizeOfStruct;    /* not 0: the objects are static blocks of this size */
-    RwBool  staticAlloc;
+    RwInt32 maxSizeOfStruct;    /* not 0: sizeOfStruct may not exceed it */
+    RwBool  staticAlloc;        /* set together with a limit for the plugins' data; nothing reads it */
     RwPluginRegEntry *firstRegEntry;
     RwPluginRegEntry *lastRegEntry;
 };
@@ -258,7 +258,7 @@ typedef struct RwV3d { RwReal x, y, z; } RwV3d;
 /*
  * The brackets are not idle, not even the ones that say nothing: the compiler counts them (modulo 4), and the count so far decides the order
  * of the factors in the products behind it, and with that the registers. With these numbers the three camera functions 0x001D88E0, 0x001D8A80
- * and 0x001D8FA0 match, so they should be RenderWare's own (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)").
+ * and 0x001D8FA0 match, so they should be RenderWare's own (docs/research/renderware-matching.md, "Rules from the open core files").
  */
 #define RwV3dScaleMacro(o, a, s)                                    \
     do {                                                            \

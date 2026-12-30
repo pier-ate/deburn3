@@ -5,11 +5,14 @@ usage: python tools/gametext.py 0x97D 1234 ..        # these numbers (0x = hexad
        python tools/gametext.py --find gameplay      # all texts with this word in them, capitals or not
        python tools/gametext.py --offset 0x25F4      # the text that code reads at strings + 0x25F4 (= number 0x97D)
 
+Prints the number, its name in include/core/textids.h if it has one there, and the text.
+
 Reads /Data/Globalus.bin, the American English texts, from the disc image (tools/xdvdfs.py finds it) and keeps a copy in build/gametext/. The texts
 belong to the game: quote one in a comment where it helps, but do not commit lists of them.
 """
 import argparse
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -42,6 +45,13 @@ def load():
         return parse(f.read())
 
 
+def names():
+    """number -> its TEXT_ name"""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, "include", "core", "textids.h"), encoding="utf-8") as f:
+        return {int(n, 16): name for name, n in re.findall(r"^\s*(TEXT_\w+)\s*=\s*(0x[0-9A-Fa-f]+)", f.read(), re.M)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("numbers", nargs="*")
@@ -59,9 +69,10 @@ def main():
         want.append(a.offset // 4)
     if a.find:
         want += [i for i, t in enumerate(texts) if t and a.find.lower() in t.lower()]
+    named = names()
     for n in want:
         t = texts[n] if 0 <= n < len(texts) else None
-        print(f"0x{n:03X} ({n})\t{'(no text)' if t is None else t.replace(chr(10), ' / ')}")
+        print(f"0x{n:03X} ({n})\t{named.get(n, '(no name)')}\t{'(no text)' if t is None else t.replace(chr(10), ' / ')}")
 
 
 if __name__ == "__main__":

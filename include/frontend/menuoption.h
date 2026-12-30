@@ -3,7 +3,9 @@
 #ifndef FRONTEND_MENUOPTION_H
 #define FRONTEND_MENUOPTION_H
 
-// The bounds of a range option: bytes 0 and 2 are the minimum and the maximum.
+// The bounds of a range option. The screens keep two unsigned shorts, the minimum and the maximum, and hand them over as this
+// struct, which sees only their low bytes. That is enough: InitRange takes nothing but the difference (1900 to 2004: 104), and
+// the screen itself keeps the value within the bounds.
 struct COptionRange
 {
     char min;                           // +0x0

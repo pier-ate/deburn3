@@ -1,3 +1,3 @@
-// The harness of src/online/statkeys.cpp, which this file was part of (q2x, tools/filesplit.py).
+// The harness of src/online/lobbyerrorbox.cpp, which this file was part of (q2x, tools/filesplit.py).
 // HARNESS-LINK: /FORCE:UNRESOLVED
-#include "statkeys.drv.cpp"
+#include "lobbyerrorbox.drv.cpp"

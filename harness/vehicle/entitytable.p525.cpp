@@ -8,9 +8,10 @@
 #include "traffic/carview.h"
 #include "audio/sound3d.h"
 #include "vehicle/entitycontacts.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "camera/cartables.h"
 #include "vehicle/vehiclesim.h"
+#include "physics/cardamage.h"
 
 static int g_p525s;
 static int p525Sink(int x) { return g_p525s += x; }
@@ -20,10 +21,10 @@ static float RtF(float x) { return x + (float)g_p525rt; }
 static int RtI(int x) { return x + g_p525rt; }
 
 // Tuning values the game reads from .data (dynamic initialisers so LTCG cannot fold them).
-extern float g_blastRangeB;           // 0x003EBE84
-extern float g_blastRangeA;           // 0x003EBE88
-extern float g_blastForceB;            // 0x003EBE8C
-extern float g_blastForceA;            // 0x003EBE90
+extern float g_blastRangeNarrow;           // 0x003EBE84
+extern float g_blastRangeWide;           // 0x003EBE88
+extern float g_blastForceNarrow;            // 0x003EBE8C
+extern float g_blastForceWide;            // 0x003EBE90
 extern int g_blastDirs;                 // 0x003EBE94
 extern float g_blastDebrisScale;      // 0x003EBE98
 extern float g_blastSpinScale;        // 0x003EBE9C
@@ -79,22 +80,22 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
     g_p525s += (int)this + *(int *)c;
 }
 
-// 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashprops.cpp): a leaf that touches only
+// 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashdirector.cpp): a leaf that touches only
 // EAX, ECX, EDX and XMM0.
-void SetPartTarget(const CPartVec3 *target, CVehicle *car)
+void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
 {
-    CPartState *s = (CPartState *)car->m_damage;
-    int *t = (int *)((char *)s + 0x1000);
+    SCarDamage *s = car->m_damage;
+    int *t = (int *)s->explosionPos;
     t[0] = ((const int *)target)[0];
     t[1] = ((const int *)target)[1];
     t[2] = ((const int *)target)[2];
     float time = g_worldTime;
-    s->m_flags |= 0x18;
-    s->m_targetTime = time;
-    ((CPartState *)car->m_damage)->m_dirty |= 0xF0;
-    s->m_flags &= 0xF9;
-    if (2 != s->m_mode) {
-        s->m_mode = 2;
-        s->m_flags |= 1;
+    s->pending |= 0x18;
+    s->explosionTime = time;
+    car->m_damage->pointMask |= 0xF0;
+    s->pending &= 0xF9;
+    if (2 != s->level) {
+        s->level = 2;
+        s->pending |= 1;
     }
 }

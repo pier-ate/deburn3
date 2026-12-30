@@ -1,10 +1,11 @@
-// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car, or looks along the
-// road. Slot 4 gives the pose of a frame, as in the other cameras.
+// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car, or looks back along
+// the road. Slot 4 gives the pose of a frame, as in the other cameras.
 #ifndef CAMERA_ROADSIDECAMERA_H
 #define CAMERA_ROADSIDECAMERA_H
 
 #include "camera/camerarig.h"           // CCamOut
 
+// The view of a spectator, as on television; for example when a race is over and the car drives on by itself.
 class CB3BehaviourTrackSide
 {
 public:
@@ -24,9 +25,9 @@ public:
     int     m_stream;               // +0x14 passed to Place
     unsigned short m_node;        // +0x18 road node of the shot (from racer +0x18C8)
     char    m_pad1A[0x1C - 0x1A];
-    int     m_lane;               // +0x1C lane side (0/1) the shot stands on
-    int     m_mode;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
-                                //       aiming in Update), other: nothing
+    int     m_lane;               // +0x1C FOLLOW_RACER: 0 the shot stands beside the leftmost lane, 1 the rightmost
+    enum { FOLLOW_RACER = 0, ALONG_ROAD = 1 };
+    int     m_mode;               // +0x20 stands beside an outer lane and turns after the racer, or on the road, looking back along it
 };
 typedef char CheckOffset_CB3BehaviourTrackSide_mode[offsetof(CB3BehaviourTrackSide, m_mode) == 0x20 ? 1 : -1];
 

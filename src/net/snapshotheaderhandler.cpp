@@ -1,4 +1,5 @@
-// The handler of the message that carries the header of the race's snapshot (vtable 0x003AC6E8 is the player's).
+// The handler of the message that carries the header of the snapshot: the recording of the best crash of a Crash Party round, which
+// its player sends to the others.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -18,8 +19,8 @@
 #include "core/inobject.h"
 #include <string.h>
 #include <math.h>
-#include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "net/netsession.h"
+#include "vehicle/snapshotbuffer.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
@@ -27,29 +28,29 @@
 #include "core/vec4init.h"
 #include "core/matrix.h"
 #include "core/anglebetween.h"  // AngleBetween 0xFF160 (header inline, out of line here)
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "audio/trackaudio.h"
 #include "audio/sound3d.h"   // g_slotCars, CSlotCar
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "race/flowrecord.h"
 #include "app/racetask.h"
 #include "cg1/netclock.h"
-#include "cg1/peerjoin.h"
+#include "cg1/networkheadset.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "vehicle/entitytable.h"
-#include "vehicle/crashprops.h"
-#include "hud/racestate.h"
+#include "vehicle/crashdirector.h"
+#include "hud/playercars.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
 #include "score/scoreprogress.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
-// 0x005A3760: the lobby clock base (the front end's g_onlineMenus+0x6 in onlinefe.h; a dword here).
+// 0x005A3760: the network clock when the event began, -1 = not yet (CNetSession::m_clockBase).
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
 #include "game/snapshotin.h"                    // g_snapshotIn.header (0x004D5144)
 
@@ -64,17 +65,18 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
     return 0;
 }
 void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
+// The message with the header of the snapshot; the snapshot itself follows in pieces (CNetMsgData).
 struct SMsgSnapHeader
 {
     CNetMsgHeader hdr;                          // +0x00
     int           data[0x18];                   // +0x10
 };
 
-// FUNCTION: 0x000fe100 HandleSnapHeader
+// FUNCTION: 0x000fe100 ?HandleSnapHeader@@
 // Takes the snapshot header a player sent and notes that it came.
 void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
-    CNetPlayer *player = MsgPlayer(session, msg->seq);
+    CNetPlayer *player = MsgPlayer(session, msg->senderId);
     if (player && g_snapshotIn.header) {
         if (msg->flags & NETMSG_PENDING) {
             memcpy(g_snapshotIn.header, ((SMsgSnapHeader *)msg)->data, sizeof(((SMsgSnapHeader *)msg)->data));

@@ -21,7 +21,7 @@ void *volatile harness_escape[] = { &g_carMgr, &g_frameTime, &g_towBreakDistSq }
 typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, DoCrashBreaker, PFN_120800);
 
-// q30x: slots 1 and 3 of the table 0x3B11EC (debug/entitymgr_types.h g_vtPoolCar): their addresses are taken.
+// q30x: slots 1 and 3 of the table 0x3B11EC (world/entitytypes.h g_vtPoolCar): their addresses are taken.
 typedef void (CB3TrafficPhysics::*PFN_1213A0)();
 PIN_METHOD(CB3TrafficPhysics, ReleaseCrashed, PFN_1213A0);
 PIN_METHOD(CB3TrafficPhysics, StopCrashing, PFN_1213A0);
@@ -59,5 +59,5 @@ static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int
     DampPitch(other, car);                       // 0x12133E: eax = edi, ecx = esi
     DampYaw(other, car);                       // 0x1212f9: eax = edi, ecx = esi
     DampRoll(other, car);                       // 0x121345
-    CopySnapshot((CCarSnapshot *)((char *)other + 0x70), (CCarSnapshot *)((char *)car + 0x1360));   // 0x120BCB
+    CopyCarDefinition((SCarDefinition *)((char *)other + 0x70), (SCarDefinition *)((char *)car + 0x1360));   // 0x120BCB
 }

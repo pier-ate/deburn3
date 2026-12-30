@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "common/xmmparam.h"
 #include "vehicle/playercar.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "traffic/carview.h"
 
 static volatile int g_p168;

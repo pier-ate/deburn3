@@ -9,10 +9,13 @@
 #include "camera/trackdata.h"
 #include "audio/enginesoundcfg.h"
 
-// The file's own constants, in the game's order. The numbers must be at least two objects, because of where they begin in
-// memory (one array would stand on a multiple of 8); where they are divided is not known.
-extern const int g_trackNumber3A0B5C = 39;               // 0x003A0B5C
-extern const int g_trackNumbers3A0B60[17] = { 26, 33, 92, 54, 56, 44, 29, 32, 29, 64, 80, 75, 49, 32, 45, 35, 96 }; // 0x003A0B5C: no reader found
+// The file's own constants, in the game's order: how many sections the camera's curve of each race track has. The PS2
+// prototype has 18 single constants; here they must be at least two objects, because of where they begin in memory (one
+// array would stand on a multiple of 8). Lakeside, then Downtown, Waterfront, the American motorway 1, American
+// point-to-point 1 and 2, Alpine, Vineyard, Winter City, Riviera, the European motorways 2 and 1, European point-to-point
+// 1 and 2, Golden City, Dockside, Island Paradise and the Asian motorway 1.
+extern const int g_numSectionsLakeside = 39;             // 0x003A0B5C
+extern const int g_numSectionsRaceSplines[17] = { 26, 33, 92, 54, 56, 44, 29, 32, 29, 64, 80, 75, 49, 32, 45, 35, 96 }; // 0x003A0B60: no reader found
 void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out);
 
 // FUNCTION: 0x00158e30
@@ -41,8 +44,9 @@ static inline float ClampValue(float v, float lo, float hi)
 }
 
 // FUNCTION: 0x00158f40
-// Piecewise-linear lookup of inputs[input] in the
-// curve's points (clamped to the curve's range); output slot 0 is multiplied, others assigned.
+// Piecewise-linear lookup of inputs[input] in the curve's points (clamped to the curve's range); output slot 0, the volume, is
+// multiplied, so that several curves can turn it down, the others are assigned. At or past the last point the loop runs out with
+// i on that point and the point behind the curve is read too; it does no harm, as x lies exactly on point i.
 void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)   // must not be static: the link orders the functions by name
 {
     float v = inputs[curve->input];

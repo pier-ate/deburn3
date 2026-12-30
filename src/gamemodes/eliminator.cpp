@@ -24,30 +24,31 @@
 #include "gamemodes/offlinemodes.h"
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"
 #include "hud/hudplayer_min.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "frontend/online/lobbypage.h"
 #include "game/eventrequest.h"
 #include "frontend/flow.h"
 #include "frontend/carview.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -57,22 +58,15 @@
 #include "core/conv.h"
 #include <string.h>
 
-// A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
-struct CRacerVtView
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
-    virtual void S4(); virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void OnSetActive(bool restart);
-};
-
 #define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_trafficActive's block; set when a human finishes)
 
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
-void ProgressReplayHook(CRaceProgress *p);      // 0x198390
+void FillCrashScore(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?Update@CB3OfflineLapEliminatorLogic@@UAEXXZ
-// Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numActiveRacers counts all that still
-// race), that racer has won, and the score is copied to finalScore. Then the shared 0x26D30.
+// Slot 2: an AI racer that is out is taken off the road once its crash is over; when only one racer is left (numActiveRacers
+// counts all that still race), that racer has won, and the score is copied to finalScore. Then the shared 0x26D30.
+// The end of the race is CRacer::Retire written out; its parts for the crash events never run here.
 void CB3OfflineLapEliminatorLogic::Update()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -80,7 +74,7 @@ void CB3OfflineLapEliminatorLogic::Update()
         if (racer->progress.finishReason == FINISH_OUT && !racer->progress.crashing && racer->progress.active &&
             racer->progress.kind == RACERKIND_AI) {
             racer->progress.active = false;
-            ((CRacerVtView *)racer)->OnSetActive(false);
+            ((CB3RaceCar *)racer)->OnSetActive(false);
         }
     }
     if (g_raceState.numActiveRacers == 1) {
@@ -96,19 +90,19 @@ void CB3OfflineLapEliminatorLogic::Update()
             progress->state = RACESTATE_FINISHED;
             if (g_session) {
                 CB3StageLogic *mode = g_session->mode;
-                if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
+                if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
                     if (!g_snapshotReplaying)
-                        ProgressReplayHook(progress);
+                        FillCrashScore(progress);
                 }
                 if (g_session) {
                     mode = g_session->mode;
-                    if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
+                    if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
                         if (g_snapshotReplaying)
                             break;
                         int score = progress->crashTotal;
-                        int bronze = (int)g_currentEvent->bronzeTarget;
-                        int silver = (int)g_currentEvent->silverTarget;
-                        int gold = (int)g_currentEvent->goldTarget;
+                        int bronze = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_BRONZE];
+                        int silver = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_SILVER];
+                        int gold = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_GOLD];
                         if (score >= gold)
                             progress->crashMedal = MEDAL_GOLD;
                         else if (score >= silver)
@@ -127,6 +121,7 @@ void CB3OfflineLapEliminatorLogic::Update()
 }
 
 // FUNCTION: 0x00024df0
+// One lap for each racer but the winner.
 void CB3OfflineLapEliminatorLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
@@ -158,12 +153,13 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
         }
         if (count == 1)
             EliminateRacer(g_raceState.racers[best]);
-        if (racer->progress.kind == 0)
-            g_sfx.Play(g_sfx.m_gameBank, 0x5A48FEB638600000ui64, 0.75f, 1.0f, false, 0.0f);
+        if (racer->progress.kind == RACERKIND_PLAYER)
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_CHECK, 0.75f, 1.0f, false, 0.0f);
     }
 }
 
 // FUNCTION: 0x00024ee0
+// Every car goes back on the road after a crash, except the player's once they are out.
 bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 {
     if (g_playerCar->m_racerIndex == racerIndex && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
@@ -173,35 +169,35 @@ bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
-// Puts a racer out of the race: it gets the next number, retires, and its car is thrown off the road. The other players
-// see a message with the number of racers left.
-void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
+// Puts a racer out of the race: it gets the next number, retires, and its car blows up, sent spinning by a kick from below. The
+// players who still race see which place is out ("6th PLACE ELIMINATED!" to "3rd", the four messages from AWARD_6TH_ELIMINATED).
+void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *racer)
 {
-    finisher->progress.eliminationOrder = (short)++m_numEliminated;
-    finisher->Retire(FINISH_OUT);
-    bool wasZero = finisher->progress.livesLeft == 0;
-    finisher->progress.livesLeft = 0;
+    racer->progress.eliminationOrder = (short)++m_numEliminated;
+    racer->Retire(FINISH_OUT);
+    bool wasZero = racer->progress.livesLeft == 0;
+    racer->progress.livesLeft = 0;
     if (wasZero != true) {
         if (wasZero)
             g_raceState.numActiveRacers++;
         else
             g_raceState.numActiveRacers--;
     }
-    int slot = finisher->progress.slot;
+    int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
-    if (!finisher->progress.crashing) {
-        StartCrashOfRaceCar(g_crashActionDirector, car, slot, 0, 0);
-        car->FireAirRamWithDirection(10, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
-        ((CCarEntity *)car)->m_damage->pending |= 0x18;
+    if (!racer->progress.crashing) {
+        StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
+        car->FireAirRamWithDirection(RAM_REAR | RAM_RIGHT, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
+        ((CCarEntity *)car)->m_damage->pending |= DAMAGEFX_EXPLOSION | DAMAGEFX_BURNT;
     }
-    if (finisher->progress.kind == 0)
+    if (racer->progress.kind == RACERKIND_PLAYER)
         g_trafficSpawnStopped = 1;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
-        if (other && other->progress.active && other != finisher) {
+        if (other && other->progress.active && other != racer) {
             int place = 5 - g_raceState.numActiveRacers;
             if (place >= 0 && place < 4)
-                other->progress.combo.Post(0x89 + place, 0, -1, false);
+                other->progress.combo.Post(AWARD_6TH_ELIMINATED + place, 0, -1, false);
         }
     }
 }

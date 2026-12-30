@@ -46,11 +46,13 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;          // 0x004A1D0C
 extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 the dome's vertices
 extern int          g_skyDomeUpperIndexData;            // 0x004A1CFC the dome's indices
-extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (render/world environment.cpp)
-extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; debug/entitymgr.cpp)
+int g_skyBackdropTex;                                        // 0x0045BC10 the sky's textures: world/environment.cpp sets all three
+int g_skyCubeTex;                                            // 0x0045D118
+int g_skyViewTex;                                            // 0x0045D11C
+extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; world/entitymgr.cpp)
 
 
-// One vertex of the effect dome (0x20 bytes; the second texture coordinate set is only filled for pass 1).
+// One vertex of the sky dome (0x20 bytes; the second texture coordinate set is only filled for pass 1).
 struct SDomeVert
 {
     float    x, y, z;
@@ -60,10 +62,20 @@ struct SDomeVert
 };
 extern SDomeVert g_domeVerts[33 * 8 - 1];       // 0x004D7060 (33 rings of 8 without the last vertex, which is not uploaded)
 extern int   g_skyDomeLowerIndexData;                  // 0x004A1D00 (second index buffer pointer)
+char g_skyDomeUpperIndices[2688];                            // 0x0045BC18 (0x540 indices of two bytes)
+char g_skyDomeLowerIndices[2688];                            // 0x0045C698
+char g_unknown45BB90[0x80];                                  // 0x0045BB90 nothing touches it (it can also be carmeshdraw.cpp's)
+int g_skyDomeIndexCount;                                     // 0x0045D120
+int g_45D124;                                                // 0x0045D124 only cleared, by CB3World::Construct
+
 
 // FUNCTION: 0x00032020
 // Builds one half of the sky dome (pass 0: the lower one, mirrored by k; pass 1: the upper one): 33 rings of 8 vertices
 // into the locked vertex buffer, and 1344 indices into the index memory. The angle round the dome gives u, the height v.
+// Nothing draws the lower half: only this function reads g_skyDomeLowerIndexData.
+// The array has no place for the last vertex, the top of the last ring. The loop writes it all the same, over krSkyTop, which is not
+// read again after the second call; and the last triangle takes the first vertex of the lower half for it. That is not seen, because
+// the triangle then lies in a plane through the camera.
 // Must stay: the vertices as one flat array with one running index, the order of the stores, and the sine, the cosine
 // and u written out at each use (the compiler computes them once).
 void BuildSkyDome(int pass)
@@ -106,7 +118,7 @@ void BuildSkyDome(int pass)
     vRange -= vLo;
     int vert = 0;
     for (int ring = 0; ring < rings; ring++) {
-        float t = 0.0f;
+        float elevation = 0.0f;                     // the angle up from the rim
         g_domeVerts[vert].x = (float)(cosf(angle) * 1.0);   // ONLY-MATCHING: the rim's radius 1.0, as a double
         g_domeVerts[vert].y = y0;
         g_domeVerts[vert].z = (float)(sinf(angle) * 1.0);
@@ -116,11 +128,11 @@ void BuildSkyDome(int pass)
         g_domeVerts[vert].v = inv * y0 * vRange + vLo;
         vert++;
         for (int j = 0; j < segments; j++) {
-            float a = t * toQuarter;
-            float sq = a * a;
+            float up = elevation * toQuarter;       // 0 at the rim, 1 at the top
+            float sq = up * up;
             float rr = 1.0f - sq;
             g_domeVerts[vert].x = cosf(angle) * rr;
-            float yy = (a * 2.0f - sq) * k;
+            float yy = (up * 2.0f - sq) * k;
             g_domeVerts[vert].y = yy;
             g_domeVerts[vert].z = sinf(angle) * rr;
             g_domeVerts[vert].diffuse = 0xFF00;
@@ -132,7 +144,7 @@ void BuildSkyDome(int pass)
                 g_domeVerts[vert].v2 = 1.0f - yy * toV2;
             }
             vert++;
-            t = t + krDomeRingRowSpacing;
+            elevation = elevation + krDomeRingRowSpacing;
         }
         angle = krRingRimStep + angle;
     }
@@ -145,31 +157,31 @@ void BuildSkyDome(int pass)
     int n = 0;
     for (int ring = 0; ring < half; ring++) {
         short first = points * ring;
-        short a = base + first;
-        int j = 0;                                  // must stay between a and b
-        short b = base + first + points;
+        short ringA = base + first;                 // the first vertices of two neighbouring rings
+        int j = 0;                                  // must stay between ringA and ringB
+        short ringB = base + first + points;
         do {
-            idx[n] = a + j;
-            idx[n + 1] = b + j;
-            idx[n + 2] = a + j + 1;
+            idx[n] = ringA + j;
+            idx[n + 1] = ringB + j;
+            idx[n + 2] = ringA + j + 1;
             n += 3;
-            idx[n] = b + j;
-            idx[n + 1] = a + j + 1;
-            idx[n + 2] = b + j + 1;
+            idx[n] = ringB + j;
+            idx[n + 1] = ringA + j + 1;
+            idx[n + 2] = ringB + j + 1;
             n += 3;
             j++;
         } while (j < segments);
-        short a2 = base + points * (ring + half);
+        short farRingA = base + points * (ring + half);     // the same half the way round
         j = 0;
-        short b2 = base + points * (ring + half + 1);
+        short farRingB = base + points * (ring + half + 1);
         do {
-            idx[n] = a2 + j;
-            idx[n + 1] = b2 + j;
-            idx[n + 2] = a2 + j + 1;
+            idx[n] = farRingA + j;
+            idx[n + 1] = farRingB + j;
+            idx[n + 2] = farRingA + j + 1;
             n += 3;
-            idx[n] = b2 + j;
-            idx[n + 1] = a2 + j + 1;
-            idx[n + 2] = b2 + j + 1;
+            idx[n] = farRingB + j;
+            idx[n + 1] = farRingA + j + 1;
+            idx[n + 2] = farRingB + j + 1;
             n += 3;
             j++;
         } while (j < segments);
@@ -201,15 +213,24 @@ void EndEffectPass()
     g_rwXbStageTexture[1] = NULL;
 }
 
+// The passes that draw something. The callers also pass 0 and 5, which draw nothing. 2 returns at once; nobody passes it,
+// and what it was is not known.
+enum ESkyPass
+{
+    SKYPASS_VIEW     = 1,               // in a player's view
+    SKYPASS_CUBE     = 4,               // in the picture of the surroundings that the cars reflect
+    SKYPASS_MIRRORED = 6                // the mirrored sky for the water (CEnvironment::DrawEffectsAndFlare), shaders as in a view
+};
+
 // FUNCTION: 0x00032580
-// Draws the sky dome for one pass (mode 1, 4 or 6; 2 and the rest draw nothing), centred on the camera and scaled to
+// Draws the sky dome for one pass (ESkyPass; the others draw nothing), centred on the camera and scaled to
 // 1000 less than the distance of the far plane.
 void DrawSkyDome(int mode)
 {
     if (mode == 2)
         return;
     float scale = g_graphicsManager.m_farDistance - 1000.0f;
-    g_rwXbStageTexture[0] = g_sunTexA ? g_effectTarget : 0;
+    g_rwXbStageTexture[0] = g_skyBackdropTex ? g_effectTarget : 0;
     CVec4 pos = *(const CVec4 *)g_graphicsManager.m_eye;
     __declspec(align(16)) float m[16];
     m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
@@ -220,19 +241,19 @@ void DrawSkyDome(int mode)
     m[15] = 1.0f;
     XGMATRIX world = *(XGMATRIX *)m;
     D3DDevice_SetStreamSource(0, g_effectVB, 0x20);
-    if (mode == 1) {
+    if (mode == SKYPASS_VIEW) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
-        g_rwXbStageTexture[1] = (void *)g_sunTexB;
-        RwXbSetStageState(1, 1, 3);
-    } else if (mode == 4) {
+        g_rwXbStageTexture[1] = (void *)g_skyViewTex;
+        RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    } else if (mode == SKYPASS_CUBE) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeMode4VS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
-        g_rwXbStageTexture[1] = (void *)g_sunTexC;
-    } else if (mode == 6) {
+        g_rwXbStageTexture[1] = (void *)g_skyCubeTex;
+    } else if (mode == SKYPASS_MIRRORED) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
-        g_rwXbStageTexture[1] = (void *)g_sunTexB;
+        g_rwXbStageTexture[1] = (void *)g_skyViewTex;
     } else {
         return;
     }
@@ -241,7 +262,7 @@ void DrawSkyDome(int mode)
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     float half[4] = { krHalfFrame, 0.5f, 0.5f, 1.0f };
     D3DDevice_SetPixelShaderConstant(0, half, 1);
-    LightDraw(5, 0x540, g_skyDomeUpperIndexData);
+    LightDraw(D3DPT_TRIANGLELIST, 0x540, g_skyDomeUpperIndexData);
     D3DDevice_SetStreamSource(0, NULL, 0);
 }
 

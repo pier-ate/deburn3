@@ -15,7 +15,7 @@ extern const float g_k395D58;     // 0x00395D58 (rdataconst.h)
 #include "app/feloadtask.h"
 #include <xtl.h>
 #include "cg1/audiostream.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 
 static void (*volatile g_fp)();
@@ -24,20 +24,20 @@ void *volatile g_esc;
 extern CRandom g_soundRandom;
 
 extern "C" {
-void RwSoundStop(RwSound *s, int f) { g_esc = s; g_sink = f; g_fp(); }
-void RwSoundSetCallback(RwSound *s, void *cb) { g_esc = s; g_esc = cb; g_fp(); g_sink = 2; }
-void RwSoundStopHandle(void *h, int f) { g_esc = h; g_sink = f; g_fp(); g_sink = 4; }
-void RwSoundDetachHandle(void *h, int f) { g_esc = h; g_sink = f; g_fp(); g_sink = 3; }
-int RwSoundHandleBusy(void *h) { g_esc = h; g_fp(); return g_sink; }
+void RwSoundPlay(RwSound *s, int f) { g_esc = s; g_sink = f; g_fp(); }
+void RwSoundSetWave(RwSound *s, void *cb) { g_esc = s; g_esc = cb; g_fp(); g_sink = 2; }
+void RwVoicePlay(void *h, int f) { g_esc = h; g_sink = f; g_fp(); g_sink = 4; }
+void RwVoiceSetWave(void *h, int f) { g_esc = h; g_sink = f; g_fp(); g_sink = 3; }
+int RwVoiceIsPlaying(void *h) { g_esc = h; g_fp(); return g_sink; }
 void AudioSetListenerMode(int m) { g_sink = m; g_fp(); }
-void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_esc = v; g_sink = ch; g_esc = (void *)(int)l; g_fp(); }
+void RwMixLevelsSet(void *v, int ch, float l) { g_esc = v; g_sink = ch; g_esc = (void *)(int)l; g_fp(); }
 void RwVoiceSetMixFlag(void *h, int f) { g_esc = h; g_sink = f; g_fp(); }
 }
-PIN_FUNC(RwVoiceSetChannelLevel); PIN_FUNC(RwVoiceSetMixFlag);
+PIN_FUNC(RwMixLevelsSet); PIN_FUNC(RwVoiceSetMixFlag);
 extern "C" void RwStreamQuery(int h, SRwStreamQuery *q) { g_esc = q; g_sink = h; g_fp(); q->count = g_sink; q->pad08 = g_sink + 1; }
 extern "C" void RwStreamGetVoice(int h, SRwVoiceQuery *q) { g_esc = q; g_sink = h; g_fp(); q->voice = g_sink; }
 PIN_FUNC(RwStreamQuery); PIN_FUNC(RwStreamGetVoice);
-PIN_FUNC(RwSoundStop); PIN_FUNC(RwSoundSetCallback); PIN_FUNC(RwSoundStopHandle);
+PIN_FUNC(RwSoundPlay); PIN_FUNC(RwSoundSetWave); PIN_FUNC(RwVoicePlay);
 static volatile float g_gainVal;
 extern "C" {
 float RwSoundGetGain(void *h);
@@ -45,7 +45,7 @@ void RwSoundSetPosition(void *h, int p) { g_esc = h; g_sink = p; g_fp(); g_sink 
 int RwSoundGetPosition(void *h);
 }
 PIN_FUNC(RwSoundGetGain); PIN_FUNC(RwSoundSetPosition); PIN_FUNC(RwSoundGetPosition);
-PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
+PIN_FUNC(RwVoiceSetWave); PIN_FUNC(RwVoiceIsPlaying); PIN_FUNC(AudioSetListenerMode);
 
 void CAudioListener::Update() { g_sink = 1; }
 void CAudioListener::Init(int i) { g_sink = i; }
@@ -63,17 +63,17 @@ PIN_FUNC(RwStreamSetState);
 extern float g_streamBasePitch;
 extern float g_engineVolumeScale;
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
-extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
-extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }
+extern "C" void RwStreamSetPitch(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
+extern "C" void RwStreamSetPosition(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }
 extern "C" int RwaVoiceGetWave(int v) { g_cs3 = v; g_fp(); return g_cs3; }
 extern "C" int RwaWaveGetSamplesFromBytes(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_cs3; }
-PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(RwaVoiceGetWave); PIN_FUNC(RwaWaveGetSamplesFromBytes);
+PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetPitch); PIN_FUNC(RwStreamSetPosition); PIN_FUNC(RwaVoiceGetWave); PIN_FUNC(RwaWaveGetSamplesFromBytes);
 // 0x1CB2D0: obj=ESI (used twice after the call, never written).
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g_esc = (void *)fmt; g_fp(); buf[0] = 0; return g_sink; }
 PIN_FUNC(sprintf);
-extern unsigned char g_audioLangA;
-extern unsigned char g_audioLangB;
-extern unsigned char g_audioLangC;
+extern unsigned char g_variantDigitAt;
+extern unsigned char g_variantCountAt;
+extern unsigned char g_minSettingsHeard;
 
 CVoiceSlotPool g_pool;
 CSoundFormatHolder g_fmt;
@@ -104,11 +104,11 @@ extern "C" unsigned RwListCount(void *list) { g_esc = list; g_fp(); return g_cs8
 extern "C" void *RwListGet(void *list, unsigned i) { g_esc = list; g_cs8 = i; g_fp(); return (void *)g_cs8; }
 extern "C" void RwListDestroy(void *list) { g_esc = list; g_fp(); }
 extern "C" void RwListFree(void *list) { g_esc = list; g_fp(); }
-extern "C" void RwHandleRelease(int h) { g_cs8 = h; g_fp(); }
+extern "C" void RwMixLevelsDestroy(int h) { g_cs8 = h; g_fp(); }
 extern "C" int RwStreamGetState(int h) { g_cs8 = h; g_fp(); return g_cs8; }
-extern "C" void RwStreamGetInfo(int h, SRwStreamInfo *info) { g_cs8 = h; g_esc = info; info->value = g_cs8; info->level = 1.0f; g_fp(); }
+extern "C" void RwStreamGetInfo(int h, SRwStreamInfo *info) { g_cs8 = h; g_esc = info; info->segment = g_cs8; info->seconds = 1.0f; g_fp(); }
 PIN_FUNC(RwListCount); PIN_FUNC(RwListGet); PIN_FUNC(RwListDestroy); PIN_FUNC(RwListFree);
-PIN_FUNC(RwHandleRelease); PIN_FUNC(RwStreamGetState); PIN_FUNC(RwStreamGetInfo);
+PIN_FUNC(RwMixLevelsDestroy); PIN_FUNC(RwStreamGetState); PIN_FUNC(RwStreamGetInfo);
 // 0x1C9900: this on the stack, ret 4.
 struct SBankRaw;
 // The CRT's _stricmp (0x244C51) is outside LTCG: a naked cdecl stand-in (as harness/track/texdict.drv.cpp).
@@ -308,7 +308,7 @@ __declspec(noinline) void UnloadSiteMember(char *owner, void **slot)
     ((CSoundBankList *)(owner + 0x4E4))->Unload(*slot);
 }
 
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "vehicle/carentity.h"
 
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
@@ -324,14 +324,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 5: return g_handle.IsActive();
     case 6: g_levels.SetLevel(a, f); return 0;
     case 7: return g_table.Layout(a, b);
-    case 8: return g_voices.CountKind1();
-    case 9: return HexDigitValue(c, out);
+    case 8: return g_voices.CountOpening();
+    case 9: return Base36DigitValue(c, out);
     case 10: g_voice.Stop(); return 0;
     case 11: return g_slots.Layout(a);
     case 12: g_lset.Release(); return 0;
     case 13: return (int)g_pool.Alloc();
     case 14: g_pool.SetPaused(c != 0); return 0;
-    case 15: return g_fmt.FormatTime();
+    case 15: return g_fmt.NumSamples();
     case 35: return (int)g_pool.AllocStream();   // 0x1495A6 (this=EBX)
     case 16: PlayStream(&g_sv, 0, c != 0); return 0;
     case 17: g_vpool.StopAll(); return 0;
@@ -347,21 +347,21 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
     case 28: ((CSoundMgr *)g_mgr)->ResumeVoices(); return 0;
     case 38: return ((CSoundMgr *)g_mgr)->OpenEngine(a, b, 0, 1);   // 0x1352bc (this=EDI, four pushes)
-    case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.countA; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
+    case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.extraA; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
     case 37: ((CSoundMgr *)g_mgr)->PauseVoices(); return 0;
     // 0x1CA9A0: the game calls it from 0x13F3F0 and 0x159060 with a stack CSoundParams (both args pushed);
     // one call site with a computed pointer let LTCG pass `place` in EBX (esc388). k1t: both sites, the second one real
     // (audioengine.emitter.cpp); its address is no longer taken, see there.
-    case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((SVoice *)out, (const SEmitterPlace *)&sp); return 0; }
-    case 72: ((SBalance *)out)->PlaceEmitter((SVoice *)id, (const CEngineEmitterPlayer *)out, f, f + 1.0f); return 0;
+    case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((CPlayerChannel *)out, &sp); return 0; }
+    case 72: ((SEngineVoiceLevels *)out)->PlaceEmitter((CPlayerChannel *)id, (const CEngineEmitterPlayer *)out, f, f + 1.0f); return 0;
     case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp, 0); return 0; }   // 0x1CAE30
-    case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
+    case 36: return ((CSoundMgr *)g_mgr)->ReleaseSlots();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Close();
     case 30: return g_mstream.Write(out, a);
     case 31: return g_mstream.Read(out, a);
     case 32: { CSoundParams sp; sp.m_looped = c != 0; sp.m_volume = f; sp.m_sound = (CSound *)out; return (int)PlayVoice(&sp, &g_player); }
     case 55: ((CSoundMgr *)g_mgr)->InitEngine((const SSoundConfig *)out); return 0;   // 0x135123 (this=ESI, config pushed)
-    case 57: return (int)g_player.PlayLooped((const CSoundParams *)out);   // 0x137799 (this=EAX, params pushed)
+    case 57: return (int)g_player.PlayOnStream((const CSoundParams *)out);   // 0x137799 (this=EAX, params pushed)
     case 40: g_voice3.SetMixLevels(f, f + 1.0f, f + 2.0f, f + 3.0f, f + 4.0f, f + 5.0f, c); return 0;
     case 56: g_lref.Update((const CVec3f *)out, f); return 0;   // 0x13FCC7 (this=ESI, pos=EAX, time pushed)
     case 41: g_lref.SetAt((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)
@@ -389,7 +389,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
 }
 
 
-// p154_aud: LoadChannelLayer's callees (0x1CA820 itself is in the source under test).
+// p154_aud: CreateChannelVoice's callees (0x1CA820 itself is in the source under test).
 const unsigned char kRwGuid36EA4C[16] = {0x46, 0x37, 0xdc, 0x61, 0x48, 0x5c, 0x00, 0x4d};
 extern int g_audio3F7B90;
 extern "C" int RwaClassFindByUUID(int a, const void *guid, int b) { g_esc = (void *)guid; g_sink = a + b; g_fp(); return g_sink; }

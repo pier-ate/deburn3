@@ -1,5 +1,6 @@
-// Only the constants of the headers below, with their start-up functions (0x2C3180 on). In the game this is probably one file
-// with 0x163D60, which stands in cameratuning.cpp.
+// Only the constants of the headers below, with their start-up functions (0x2C3180 on). Nothing reads these copies; they only keep the
+// data of the files behind this one at its place in the game's file. In the game this is probably one file with CKey::Tangent
+// (0x163D60: the direction of a camera path at one of its keys), which stands in cameratuning.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

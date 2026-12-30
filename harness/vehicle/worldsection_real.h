@@ -1,4 +1,4 @@
-// The real body of WorldSectionAt 0x1AD4A0 (MATCH in src/debug/entitymgr.cpp; keep in step) with its callee
+// The real body of WorldSectionAt 0x1AD4A0 (MATCH in src/world/entitymgr.cpp; keep in step) with its callee
 // BlockContains 0x1AD430, for harness files: the function loops over up to nine blocks and only reads memory.
 #pragma once
 #include <xmmintrin.h>

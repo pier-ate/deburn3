@@ -1,5 +1,5 @@
 // Harness driver for src/game/game_005.cpp: call sites shaped like the originals.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/fefade.h"
 
 struct CCar { char pad[0x18f8]; bool b18f8; char pad2[0x19a8 - 0x18f9]; bool b19a8; char pad3[0x27d0 - 0x19a9]; char player; };

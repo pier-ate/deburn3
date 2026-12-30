@@ -1,5 +1,5 @@
-// Two black bars that slide in at the top and the bottom of the screen, with a small picture and a word (text 0x1AE) in the
-// upper left corner. In the crash events for two players there are no bars.
+// Two black bars that slide in at the top and the bottom of the screen, with a circle and an "R" (text 0x1AE) in the
+// upper left corner, over a replay (CB3ReplayPage). On the split screen (g_splitScreenStage), in a race or a crash event, there are no bars.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,12 +23,12 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "frontend/replaysymbol.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"
 #include "core/vec4.h"
 #include "core/textbank.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "frontend/feicons.h"
 #include "frontend/feheap.h"
@@ -37,6 +37,8 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// The circle is 32 pixels large and 30 from the left, 22 from the top; krBarTextClearance is half its size, krTitleColumnX and
+// krHeadingMiddleY are its middle, where the "R" stands.
 const float krTitleTextSize  = 22.0f;
 const float krTitleSlideTime = 0.6f;
 const float krBarSlideTime   = 0.3f;
@@ -51,33 +53,32 @@ const float krBarExtentX = krMenuTotalWidth;                            // 0x005
 
 
 // FUNCTION: 0x000d5dd0 ?Prepare@CB3ReplaySymbolComponent@@QAE_NXZ
-// Shows the bars, the picture (m_iconA) and the word (m_iconB).
+// Shows the bars, the circle (m_circle) and the "R" in it (m_letter).
 bool CB3ReplaySymbolComponent::Prepare()
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int layer = m_layer;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     int top = layer + 1;
-    if (!(g_session && g_session == &g_special)) {
-        m_barA = g_feFade.m_texDict.Alloc(root, layer);
-        m_barB = g_feFade.m_texDict.Alloc(root, layer);
+    if (!(g_session && g_session == &g_splitScreenStage)) {
+        m_topBar = g_frontEndShared.m_spritePool.Alloc(root, layer);
+        m_bottomBar = g_frontEndShared.m_spritePool.Alloc(root, layer);
     }
-    m_iconA = g_feFade.m_texDict.Alloc(root, top);
-    m_iconB = g_feFade.m_texDict.Alloc(root, top);
+    m_circle = g_frontEndShared.m_spritePool.Alloc(root, top);
+    m_letter = g_frontEndShared.m_spritePool.Alloc(root, top);
     {
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(krTitleIconSize, krTitleIconSize);
         CVec2 uv0(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 pos(30.0f, krTitleTextSize);
-        ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
+        CVec2 pos(30.0f, krTitleTextSize);      // 22, here not a text size
+        ((CFeSprite *)m_circle)->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white,
                                          g_circleTexture, &uv0, &uv1, 0);
     }
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(krTitleColumnX, krHeadingMiddleY);
-        m_iconB->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_white, g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_letter->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_white, g_textBank->strings[TEXT_REPLAY_R], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     SlideBars(0.0f);
     return true;
@@ -87,7 +88,7 @@ bool CB3ReplaySymbolComponent::Prepare()
 // Places the two bars: `phase` 0 = just outside the screen, 1 = fully in.
 void CB3ReplaySymbolComponent::SlideBars(float phase)
 {
-    if (g_session && g_session == &g_special)
+    if (g_session && g_session == &g_splitScreenStage)
         return;
     float w;
     {
@@ -99,7 +100,7 @@ void CB3ReplaySymbolComponent::SlideBars(float phase)
         pivot.x = 0.0f;
         w = krBarExtentX;
         size.x = w;
-        ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feFade.m_black, Draw2DSprite);
+        ((CFeSprite *)m_topBar)->Place(anchor, pivot, size, g_frontEndShared.m_black, Draw2DSprite);
     }
     {
         CVec2 anchor(0.0f, krLayoutSizeY);
@@ -107,29 +108,29 @@ void CB3ReplaySymbolComponent::SlideBars(float phase)
         CVec2 size;
         size.y = krBarHeight;
         size.x = w;
-        ((CFeSprite *)m_barB)->Place(anchor, pivot, size, g_feFade.m_black, Draw2DSprite);
+        ((CFeSprite *)m_bottomBar)->Place(anchor, pivot, size, g_frontEndShared.m_black, Draw2DSprite);
     }
 }
 
 // FUNCTION: 0x000d6070
-// Slot 0: slides the bars while the screen opens or closes; the picture and the word are only seen once it is open.
+// Slot 0: slides the bars while the screen opens or closes; the circle and the "R" are only seen once it is open.
 void CB3ReplaySymbolComponent::UpdateFrame(int arg)
 {
-    CVec4 colour = g_feFade.m_white;
-    int phase = g_feFade.m_phase;
-    if (phase >= 2) {
-        if (phase > 4) {                // the order of the tests must stay
-            if (phase != 5)
+    CVec4 colour = g_frontEndShared.m_white;
+    int phase = g_frontEndShared.m_phase;
+    if (phase >= CFrontEndShared::PHASE_FADE_IN) {
+        if (phase > CFrontEndShared::PHASE_BACK) {      // the order of the tests must stay
+            if (phase != CFrontEndShared::PHASE_SHOWN)
                 goto zero;
             goto keep;
         }
-        SlideBars(g_feFade.m_progress);
+        SlideBars(g_frontEndShared.m_progress);
     }
 zero:
     colour.w = 0.0f;
 keep:
-    m_iconA->colour = colour;
-    m_iconB->colour = colour;
+    m_circle->colour = colour;
+    m_letter->colour = colour;
 }
 
 // FUNCTION: 0x000d60f0
@@ -138,15 +139,15 @@ void CB3ReplaySymbolComponent::Release()
 {
     int layer = m_layer;
     m_active = false;
-    g_feFade.m_texDict.Free(layer + 1, m_iconA);
-    m_iconA = 0;
-    g_feFade.m_texDict.Free(layer + 1, m_iconB);
-    m_iconB = 0;
-    if (!(g_game.current && g_game.current == &g_special)) {
-        g_feFade.m_texDict.Free(layer, m_barA);
-        m_barA = 0;
-        g_feFade.m_texDict.Free(layer, m_barB);
-        m_barB = 0;
+    g_frontEndShared.m_spritePool.Free(layer + 1, m_circle);
+    m_circle = 0;
+    g_frontEndShared.m_spritePool.Free(layer + 1, m_letter);
+    m_letter = 0;
+    if (!(g_game.current && g_game.current == &g_splitScreenStage)) {
+        g_frontEndShared.m_spritePool.Free(layer, m_topBar);
+        m_topBar = 0;
+        g_frontEndShared.m_spritePool.Free(layer, m_bottomBar);
+        m_bottomBar = 0;
     }
 }
 

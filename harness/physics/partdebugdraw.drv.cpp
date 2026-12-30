@@ -13,7 +13,7 @@ static void (*volatile g_fp)();
 CVec4 g_v[8];
 float g_f[8];
 
-extern "C" __declspec(dllexport) void HarnessEntry(CPhysicsDebug *dbg, CDebugArrow *q, int n)
+extern "C" __declspec(dllexport) void HarnessEntry(SCarPartFx *dbg, CDebugArrow *q, int n)
 {
     // 0x132192: lea edi,[verts]; lea ecx,[colour]; push d, c, b, a.
     CVec4 colour = g_v[0];
@@ -21,7 +21,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPhysicsDebug *dbg, CDebugArr
     for (int i = 0; i < n; i++) {
         q->Set(colour, a, b, c, d);
         g_fp();
-        DrawDebugLines(dbg->m_matrix, q->v, 6);
+        DrawLines(&dbg->def->m, q->v, 6);
     }
     // 0x1322E1: push colour, z1, y1, x1, z0, y0, x0, this.
     CVec4 c2 = g_v[5];
@@ -31,13 +31,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPhysicsDebug *dbg, CDebugArr
 
 // 0x1335DF (app/carviewer 0x134D0): ecx = the physics block, push the debug block (esi+0x300) and the object.
 static CVec4 *volatile g_alignSink;
-static __declspec(noinline) void CallOverlay(CPhysicsBody *body, CPhysicsDebug *dbg, const CMatrix *m)
+static __declspec(noinline) void CallOverlay(SCarDamage *body, SCarPartFx *dbg, SCarDefinition *def)
 {
     CVec4 loc = g_v[7];
     g_alignSink = &loc;
-    body->DrawOverlay(dbg, m);
+    body->DrawOverlay(dbg, def);
 }
-extern "C" __declspec(dllexport) void HarnessEntry2(CPhysicsBody *body, CPhysicsDebug *dbg, const CMatrix *m)
+extern "C" __declspec(dllexport) void HarnessEntry2(SCarDamage *body, SCarPartFx *dbg, SCarDefinition *def)
 {
-    CallOverlay(body, dbg, m);
+    CallOverlay(body, dbg, def);
 }

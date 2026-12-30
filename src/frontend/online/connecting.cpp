@@ -1,4 +1,4 @@
-// The "connecting" screen (CB3OnlineConnectingPageStorage): waits for Xbox Live, starts the net session and connects to EA's lobby server.
+// The "connecting" screen (CB3OnlineConnectingPage): waits for Xbox Live, starts the net session and connects to EA's lobby server.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/layout.h"
 #include "core/inobject.h"
 #include "frontend/online/connecting.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "net/netmsg.h"
 #include "frontend/barsprites.h"
 #include "frontend/widgetmgr.h"
@@ -68,28 +68,29 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
 }
 
 // FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
-// Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
+// Makes this the current screen with "CONNECTING..." in a box; Update then starts the net session's manager first and connects
+// after that (ActivateConnecting connects at once).
 bool CB3OnlineConnectingPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *heap = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x32;
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    unsigned short *heap = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x32;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_text = heap;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
-    m_state = 0;
-    m_phase = 1;
-    m_text = g_textBank->strings[0x69];
+    m_state = STATE_STARTING_NETWORK;
+    m_phase = PHASE_MANAGER;
+    m_text = g_textBank->strings[TEXT_CONNECTING];
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_CONNECTING], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
     } else {
@@ -98,53 +99,54 @@ bool CB3OnlineConnectingPage::Activate()
     return true;
 }
 
-// FUNCTION: 0x00096120 ?Activate2@CB3OnlineConnectingPage@@
+// FUNCTION: 0x00096120 ?ActivateConnecting@CB3OnlineConnectingPage@@
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
-bool CB3OnlineConnectingPage::Activate2()
+bool CB3OnlineConnectingPage::ActivateConnecting()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *heap = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x32;
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    unsigned short *heap = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x32;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_text = heap;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x66], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
-    m_state = 1;
+                                      (int)g_textBank->strings[TEXT_CONNECTING_TO_EA_DOTS], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+    m_state = STATE_CONNECTING;
     StartConnect();
     return true;
 }
 
 // FUNCTION: 0x000962C0 ?StartConnect@CB3OnlineConnectingPage@@
-// Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
+// Rebuilds the text box and panel, starts connecting to the lobby server and creates the friends' client with the two texts
+// that friends see: "Online" in this game, "Playing Burnout 3: Takedown" in others.
 bool CB3OnlineConnectingPage::StartConnect()
 {
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
         if (g_widgetMgr.m_text.m_panel) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
             g_widgetMgr.m_text.m_panel = 0;
         }
         g_widgetMgr.m_text.m_text = 0;
     }
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_CONNECTING], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     g_netSession.m_lobby.ConnectToServer(kLobbyServer, 0x5532);
-    char user[100];
-    char password[100];
-    UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-    g_buddyClient.Create(user, password, g_onlineLocales[g_language], g_language);
-    m_text = g_textBank->strings[0x69];
+    char sameGame[100];
+    char otherGame[100];
+    UnicodeToUtf8(g_textBank->strings[TEXT_ONLINE], sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
+    g_buddyClient.Create(sameGame, otherGame,g_onlineLocales[g_language], g_language);
+    m_text = g_textBank->strings[TEXT_CONNECTING];
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
     } else {
@@ -156,13 +158,13 @@ bool CB3OnlineConnectingPage::StartConnect()
 // FUNCTION: 0x000964f0 ?Update@CB3OnlineConnectingPage@@
 void CB3OnlineConnectingPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (m_state) {
-    case 0:
-        PollAuth();
+    case STATE_STARTING_NETWORK:
+        PollStartNetwork();
         break;
-    case 1:
+    case STATE_CONNECTING:
         PollConnected();
         break;
     }
@@ -182,7 +184,7 @@ static __forceinline int PollLinkState()
     return g_xnetLink.m_status;
 }
 
-// The same poll with its result dropped (phase 1). ONLY-MATCHING: volatile, because the game still reads m_status (0x966BF).
+// The same poll with its result dropped. ONLY-MATCHING: volatile, because the game still reads m_status (0x966BF).
 static __forceinline int PollLinkDrop()
 {
     unsigned short clock = (unsigned short)g_netClock;
@@ -194,49 +196,51 @@ static __forceinline int PollLinkDrop()
     return status;
 }
 
-// FUNCTION: 0x00096520 ?PollAuth@CB3OnlineConnectingPage@@QAEXXZ
-// Authentication: phase 0 waits for the Xbox Live link and starts the lobby connection, 1 starts
-// the session and waits for it, 2 waits for the lobby connection.
-void CB3OnlineConnectingPage::PollAuth()
+// FUNCTION: 0x00096520 ?PollStartNetwork@CB3OnlineConnectingPage@@QAEXXZ
+// Before the connection, by m_phase: waits for the Xbox Live link and prepares the lobby client, prepares the net
+// session, starts its manager and then connects to the lobby server. Activate begins with the manager and nothing sets
+// PHASE_LINK: the first two steps never run, and RESULT_LINK_FAILED never comes from here.
+void CB3OnlineConnectingPage::PollStartNetwork()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    if (m_phase == 0) {
+    if (m_phase == PHASE_LINK) {
         switch (PollLinkState()) {
-        case 1:
+        case XNETLINK_BUSY:
             return;
-        case 2:
+        case XNETLINK_READY:
             g_netConnecting = false;
             g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                              NetSessionLobbyCallbackB, &g_netSession, g_language);
-            m_phase = 2;
+            m_phase = PHASE_SESSION;
             return;
-        case 3:
+        case XNETLINK_FAILED:
             g_netConnecting = false;
-            g_feFade.m_result = 0x14;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_LINK_FAILED;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
-    } else if (m_phase == 2) {
+    } else if (m_phase == PHASE_SESSION) {
         if (g_netSession.Prepare(0)) {
-            m_phase = 1;
-            g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x68], 0, 0, 80.0f);
+            m_phase = PHASE_MANAGER;
+            g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_ACCESSING_NETWORK], 0, 0, 80.0f);
         }
-    } else if (m_phase == 1) {
+    } else if (m_phase == PHASE_MANAGER) {
         bool started = g_netSession.PrepareManager(&g_xnetLink, 0x102B50, 0, g_audioTime);
         PollLinkDrop();
         if (started) {
-            m_phase = 3;
+            m_phase = PHASE_STARTED;
             g_netConnecting = false;
-            m_state = 1;
+            m_state = STATE_CONNECTING;
             StartConnect();
         }
     }
 }
 
 // FUNCTION: 0x000966f0 ?PollConnected@CB3OnlineConnectingPage@@
+// Waits for the lobby server and leaves when connected or when that failed.
 void CB3OnlineConnectingPage::PollConnected()
 {
     // Called through a pointer: the game's call is virtual (g_netSession.m_lobby.f() would be direct).
@@ -245,18 +249,18 @@ void CB3OnlineConnectingPage::PollConnected()
     case LOBBYREQ_PENDING:
         return;
     case LOBBYREQ_FAILED:
-        g_feFade.m_result = 0x15;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_CONNECT_FAILED;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     case LOBBYREQ_DONE:
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }

@@ -7,6 +7,7 @@
 #include "core/vec2.h"
 #include "core/vec4.h"
 #include "frontend/feheap.h"
+#include "cg1/feicondata.h"
 
 
 // A node: its rectangle relative to its parent, its colour and its children.
@@ -15,9 +16,9 @@ struct CGt2dFrame
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    CVec2        savedPos;              // +0x20
-    CVec2        savedSize;             // +0x28
-    CVec4        savedColour;           // +0x30
+    CVec2        worldPos;              // +0x20
+    CVec2        worldSize;             // +0x28
+    CVec4        worldColour;           // +0x30
     CFeBlockList kids;                  // +0x40 {pool, first child}
     CGt2dFrame     *parent;                // +0x48
 
@@ -30,9 +31,9 @@ struct CGt2dFrame
 };
 
 struct CFeSpriteDef;
-void FeFreeRootSprite(CFeSpriteDef *node);  // 0x001C1610 (node=EAX)
+void FeFreeNode(CFeSpriteDef *node);  // 0x001C1610 (node=EAX)
 
-// The owner of a root node (+0x14): 0x1C17A0 saves the node's rectangle and clips its children.
+// The owner of a root node (+0x14): 0x1C17A0 saves the node's rectangle and places its children in it.
 struct CGt2dScene
 {
     char     m_pad00[0x14];
@@ -40,17 +41,6 @@ struct CGt2dScene
     void SaveRect();                    // 0x001C17A0 (this=EDI)
 };
 
-// Icon draw data of the online cells (0x1C4A00): colour, size, pivot, uvs and texture.
-struct CTexture;
-struct CFeIconData
-{
-    CVec4     colour;                   // +0x00
-    CVec2     size;                     // +0x10
-    CVec2     pivot;                    // +0x18
-    CVec2     uv0;                      // +0x20
-    CVec2     uv1;                      // +0x28
-    CTexture *texture;                  // +0x30
-};
 // The icon's transform block (the `b` argument of the draw callbacks; only the fields used here).
 struct CFeIconXform
 {
@@ -62,7 +52,7 @@ struct CFeIconXform
 
 struct SFeIconRect { CVec2 pos; CVec2 size; CVec4 colour; };    // the transformed rectangle handed to the sprite's draw callback
 
-// Image box of the text-or-plain draw (0xCF510 passes its +0x50 view); only the fields used by 0x1C4510.
+// The plain coloured box of the text-or-plain draw (0xCF510 passes its +0x50 view); only the fields used by 0x1C4510.
 struct CFeImageBox
 {
     CVec4 colour;                       // +0x00
@@ -72,16 +62,16 @@ struct CFeImageBox
 // 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see sprites.cpp.
 // Must keep xf before icon.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size);
-// 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
+// 0x001C4A00: measure callback of a cell with a picture; draws nothing, out gets the size of the picture.
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data);
 
-// 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
-// string, scaled by the font's texture size.
 struct CFont;
-// 0x001C0F50 (font=EDI, text=EDX, result XMM0): the width of a string, scaled by the font.
+// 0x001C0F50 (font=EDI, text=EDX, result XMM0): the width of a string, from the left edge of the first character to the right edge
+// of the last. The result is for text of height 1: multiply it by the height of the text.
 float HudFontTextWidth(const CFont *font, const unsigned short *text);
+// 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the same with the space around the characters, how far the text moves the pen.
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
-// 0x001C1250 (render2d/sprites; cdecl-looking, callee-pop ret 0x18): draws a wide string in a font at
+// 0x001C1250 (render2d/sprites; ret 0x18): draws a wide string in a font at
 // (x, y) with a glyph size and an RGBA colour. app/appstate passes x/y as ints (DrawDebugString).
 void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour);
 
@@ -91,15 +81,15 @@ void FontEqualiseDigits(CFont *font);
 struct CFeTextCell;
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell);
 
-// The cell draw callbacks of sprites.cpp (cdecl; the screens store their addresses in cell
-// tables).
+// The cell callbacks of sprites.cpp (cdecl; the screens store their addresses in cell tables). The last two draw
+// nothing: they give a cell's size.
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3A80
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);        // 0x001C3DB0
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);     // 0x001C4030
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x001C4750
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x001C4850
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x001C4750
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x001C4850
 
 // 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);

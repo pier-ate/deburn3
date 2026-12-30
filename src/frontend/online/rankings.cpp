@@ -1,6 +1,5 @@
-// The online leaderboard screen: one of nine boards (cash, takedowns, distances, records per track and per crash
-// junction ...), shown from the top, around the player's own rank or for the player's friends, five ranks at a time.
-// Some names in the code still call it a "settings" screen.
+// The online leaderboard screen: one of nine boards (Burnout points, crash total, takedowns, distances, records per track and
+// per crash junction), shown from the top, around the player's own rank or for the player's friends, five ranks at a time.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,17 +25,17 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "frontend/online/rankings.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
-#include "assets/vehicledb.h"          // FindCrashEventIndex
+#include "game/b3game.h"
+#include "assets/progressiondata.h"    // FindCrashEventIndex
 #include "camera/tracktables.h"         // FindTrackIndex
 #include "frontend/fetext.h"            // FormatMoney, FormatTime
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "frontend/fecommon.h"          // FormatDistanceText
-#include "frontend/fesprite.h"          // g_feFade.m_text
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/fesprite.h"          // g_frontEndShared.m_text
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"                 // Max
@@ -50,16 +49,19 @@
 #include "core/vec2init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-const float krFirstColumnLeft   = 0.0f;
+// What BuildTable uses them for: krCellTextHeight is the height of every text, krRankRowHeight
+// that of the ranks' rows, krOwnRowGap, krCaptionRowGap, krFirstRankRowGap and krRankRowGap are the gaps above the rows,
+// krPositionColumnGap, krBoardColumnGap and krPlayerNameGap those left of the columns.
+const float krOwnRowGap   = 0.0f;
 const float krHeadingIndent     = 0.0f;
-const float krRowTextHeight     = 32.0f;
-const float krRankColumnGap     = 18.0f;
-const float krNameColumnGap     = 2.0f;
-const float krValueColumnGap    = 8.0f;
-const float krTopMargin         = 12.0f;
-const float krRowGap            = 5.0f;
-const float krSectionGap        = 20.0f;
-const float krHeadingTextHeight = 26.0f;
+const float krRankRowHeight     = 32.0f;
+const float krCaptionRowGap     = 18.0f;
+const float krFirstRankRowGap     = 2.0f;
+const float krRankRowGap    = 8.0f;
+const float krPositionColumnGap         = 12.0f;
+const float krBoardColumnGap            = 5.0f;
+const float krPlayerNameGap        = 20.0f;
+const float krCellTextHeight = 26.0f;
 
 const float krTableLeft = krTilePixels * 3.0f;                          // 0x0056F41C 48
 const float krResultTableTopEdge = krTilePixels * 7.0f;                 // 0x0056F404 112
@@ -74,12 +76,12 @@ inline float UnplacedConstants270(float r) { return r * krHeadingIndent + r * kr
 extern int g_rankBoardIds[];            // 0x003EB0A8 the server's board number for each board 0..8
 
 // FUNCTION: 0x000b23f0
-// Formats column `column` of leaderboard entry `rank` into dst: the field text is a plain number
-// that is shown as a count, money, a distance, or a time in milliseconds by column ("-" stays text).
-void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
+// Formats the value of leaderboard entry `rank` into dst: the field text is a plain number
+// that is shown as a count, money, a distance, or a time in milliseconds by board (an EBoard; "-" stays text).
+void __stdcall FormatRankField(int rank, unsigned short *dst, int board)
 {
     CONV_STACK(dst);
-    CONV_STACK(column);
+    CONV_STACK(board);
     char fieldText[0x20];
     if (rank >= 0 && rank < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 2, rank, fieldText, 0x20);
@@ -88,10 +90,10 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
         return;
     }
     int value = atoi(fieldText);
-    switch (column) {
-    case 0:
-    case 2:
-    case 5:
+    switch (board) {
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_TOP_DRIVERS:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_ONLINE_TAKEDOWNS:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_TRACK_TAKEDOWNS:
         {
             unsigned magnitude = value;
             UTF16 *out = dst;
@@ -102,16 +104,16 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
             IntToWStr(out, magnitude, 1, g_thousandSep);
         }
         break;
-    case 3:
-    case 4:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_ONCOMING:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_DRIFT:
         FormatDistanceText(dst, (float)value);
         break;
-    case 6:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_LAP_TIME:
         FormatTime(dst, (float)value * 0.001f);
         break;
-    case 1:
-    case 7:
-    case 8:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_CRASH_MASTERS:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_CRASH:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_TEAM_CRUSH:
         FormatMoney(dst, value);
         break;
     }
@@ -132,7 +134,7 @@ static __forceinline SEventRecords *EventRec(CB3OnlineRecordsDisplayMenuPage *s)
 #include "profile/calculateddata.h"
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                              // 0x001C3750 (a draw callback)
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
 
 // The sign and digits of a signed count.
 static __forceinline void FormatSignedCount(unsigned short *dst, int value)
@@ -151,14 +153,14 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int ownEntry = lobby->FindOwnRankEntry();
-    unsigned short *rankText = m_texts[ROW_OWN][COL_VALUE];
+    unsigned short *valueText = m_texts[ROW_OWN][COL_VALUE];
     char field[0x20];
     if (ownEntry != -1) {
         int entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery))
             RankQueryGetField(lobby->m_rankQuery, 0, entry, field, 0x20);
         Utf8ToUnicode(field, m_texts[ROW_OWN][COL_POSITION], 0x20);
-        FormatRankField(ownEntry, rankText, m_board);
+        FormatRankField(ownEntry, valueText, m_board);
         m_carIcons[ROW_OWN].id = 0;
         entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery)) {
@@ -180,39 +182,39 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
         Utf8ToUnicode("-", m_texts[ROW_OWN][COL_COUNTRY], 0x20);
         switch (m_board) {
         case BOARD_TOP_DRIVERS:
-            FormatSignedCount(rankText, g_profile->burnoutPoints);
+            FormatSignedCount(valueText, g_profile->burnoutPoints);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_CRASH_MASTERS:
-            FormatMoney(rankText, g_profile->crashDamage);
+            FormatMoney(valueText, g_profile->crashDamage);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_ONLINE_TAKEDOWNS:
-            FormatSignedCount(rankText, g_profile->onlineTakedowns);
+            FormatSignedCount(valueText, g_profile->onlineTakedowns);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_ONCOMING:
-            FormatDistanceText(rankText, g_calculatedData.m_oncomingDistance);
+            FormatDistanceText(valueText, g_calculatedData.m_oncomingDistance);
             m_carIcons[ROW_OWN].id = GetLongestOncomingVehicle(g_profile);
             break;
         case BOARD_DRIFT:
-            FormatDistanceText(rankText, g_calculatedData.m_driftDistance);
+            FormatDistanceText(valueText, g_calculatedData.m_driftDistance);
             m_carIcons[ROW_OWN].id = GetLongestDriftVehicle(g_profile);
             break;
         case BOARD_TRACK_TAKEDOWNS:
-            FormatSignedCount(rankText, TrackRec(this)->tables[1].rows[0].value);
+            FormatSignedCount(valueText, TrackRec(this)->tables[1].rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[1].rows[0].car);
             break;
         case BOARD_LAP_TIME:
-            FormatTime(rankText, *(float *)&TrackRec(this)->tables[0].rows[0].value);
+            FormatTime(valueText, *(float *)&TrackRec(this)->tables[0].rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[0].rows[0].car);
             break;
         case BOARD_CRASH:
-            FormatMoney(rankText, EventRec(this)->crashTotals.rows[0].value);
+            FormatMoney(valueText, EventRec(this)->crashTotals.rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->crashTotals.rows[0].car);
             break;
         case BOARD_TEAM_CRUSH:
-            FormatMoney(rankText, EventRec(this)->results.rows[0].value);
+            FormatMoney(valueText, EventRec(this)->results.rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->results.rows[0].car);
             break;
         }
@@ -225,27 +227,28 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
         m_cells[ROW_OWN][COL_CAR].measure = 0;
     }
     m_cells[ROW_OWN][COL_NAME].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_NAME].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_NAME].measure = (PTableCellCb)FeGetCellTextSize;
     m_cells[ROW_OWN][COL_POSITION].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_POSITION].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_POSITION].measure = (PTableCellCb)FeGetCellTextSize;
     m_cells[ROW_OWN][COL_VALUE].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_VALUE].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_VALUE].measure = (PTableCellCb)FeGetCellTextSize;
     m_cells[ROW_OWN][COL_COUNTRY].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_COUNTRY].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_COUNTRY].measure = (PTableCellCb)FeGetCellTextSize;
 }
 
 
 // SetupRankingData must call FormatRankField through this helper: called directly, functions further down take their
 // parameters in other registers.
-static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int column)
+static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int board)
 {
-    FormatRankField(rank, dst, column);
+    FormatRankField(rank, dst, board);
 }
 
 // FUNCTION: 0x000b1ea0 ?SetupRankingData@@YG_NPAVCB3OnlineRecordsDisplayMenuPage@@H@Z
-// Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
+// Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours (darker for an empty rank, "-"),
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
-// prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
+// prompt and returns false; otherwise it takes one off the cursor if that is not below the number of rows shown (only one,
+// however far it is off), and (re)opens the list widget.
 // The grid must be indexed [row][col] with the variable, even where the column is known.
 bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int first)
 {
@@ -253,18 +256,18 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         screen->m_phase = CB3OnlineRecordsDisplayMenuPage::PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         const unsigned short *const *strings = g_textBank->strings;
-        const unsigned short *text = strings[0x4DA];
+        const unsigned short *text = strings[TEXT_NO_RANKINGS_FOUND];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
-        if (g_promptButtons[2].first <= 9)
-            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-        if (g_promptButtons[2].second <= 9)
-            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-        g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+        if (g_promptButtons[MSGBOX_OK].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+        if (g_promptButtons[MSGBOX_OK].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+        g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
         return false;
     }
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
@@ -277,31 +280,31 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
                     if (strcmp(field, "-") == 0) {
-                        screen->m_labels[row][0].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][1].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][2].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][3].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][4].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][0].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][1].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][2].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][3].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][4].colour = g_frontEndShared.m_dimmed;
                     } else {
-                        screen->m_labels[row][0].colour = g_feFade.colour;
-                        screen->m_labels[row][1].colour = g_feFade.colour;
-                        screen->m_labels[row][2].colour = g_feFade.colour;
-                        screen->m_labels[row][3].colour = g_feFade.colour;
-                        screen->m_labels[row][4].colour = g_feFade.colour;
+                        screen->m_labels[row][0].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][1].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][2].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][3].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][4].colour = g_frontEndShared.colour;
                     }
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_VALUE) {
                     FormatRankFieldW(first, screen->m_texts[row][col], screen->m_board);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_NAME) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, -3, first, field, 0x20);
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_COUNTRY) {
                     if (screen->m_board == CB3OnlineRecordsDisplayMenuPage::BOARD_ONCOMING) {
                         if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
@@ -313,7 +316,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
                     }
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_CAR) {
                     icon->colour = 0;
                     screen->m_cells[row][col].draw = 0;
@@ -343,117 +346,117 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         void *block = g_widgetMgr.m_tableSelect.m_bar;
         g_widgetMgr.m_tableSelect.m_active = false;
         if (block) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, block);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, block);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     g_widgetMgr.m_tableSelect.m_list = view;
     g_widgetMgr.m_tableSelect.m_table = g_widgetMgr.m_table.m_text;
-    g_widgetMgr.m_tableSelect.m_active = true;
-    g_widgetMgr.m_tableSelect.m_0B = false;
+    g_widgetMgr.m_tableSelect.CFeWidget::Prepare();
     g_widgetMgr.m_tableSelect.m_shown = -1;
-    g_widgetMgr.m_tableSelect.m_firstCell = 2;
+    g_widgetMgr.m_tableSelect.m_firstLine = 2;
     return true;
 }
 
 // FUNCTION: 0x000b2350 ?ShowResultPrompt@CB3OnlineRecordsDisplayMenuPage@@
-// Shows one of two failure texts as a prompt (0: the request failed, else: no entries) and waits for "back".
+// Shows one of two failure texts as a prompt with OK (0: the request failed, else: no entries); PollBack waits for the answer.
+// Every call passes 0.
 // FeSetPrompt must be called in each arm.
-void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
+void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int noEntries)
 {
     m_phase = PHASE_FAILED;
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
+    g_netSession.m_lobby.m_requestDone = true;
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    if (second == 0)
-        FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
+    if (noEntries == 0)
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_RANKINGS_FAILED], ANSWER_OK, false);
     else
-        FeSetPrompt(2, g_textBank->strings[0x4DA], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_NO_RANKINGS_FOUND], ANSWER_OK, false);
 }
 
-extern int g_settingsCaptionIds[5];     // 0x003EB094
-#define g_rankingsValueCaptionId g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
+extern int g_rankingsCaptionIds[5];     // 0x003EB094
+#define g_rankingsValueCaptionId g_rankingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
 
 // FUNCTION: 0x000b0460 PrepareRecordsDisplayPage
-// Makes the leaderboard screen the current screen: the 7x5 text slots and the name buffer come from the
-// text heap, the title text and the value column's caption are picked by the board `mode` (0..8), then the first
-// menu is built. `vehicle` is the board's track or crash junction, where it has one.
-bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
+// Makes the leaderboard screen the current screen: the 7x5 text slots and the table's work text come from the
+// text heap, the title text and the value column's caption are picked by the board (an EBoard), then the first
+// menu is built. `place` is the board's track or crash junction, where it has one.
+bool __stdcall PrepareRecordsDisplayPage(void *screen, int board, CgsID place)
 {
     CONV_STACK(screen);
-    CONV_STACK(mode);
-    CONV_STACK(vehicle);
-    CB3OnlineRecordsDisplayMenuPage *settingsScreen = (CB3OnlineRecordsDisplayMenuPage *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    CONV_STACK(board);
+    CONV_STACK(place);
+    CB3OnlineRecordsDisplayMenuPage *page = (CB3OnlineRecordsDisplayMenuPage *)screen;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
-    unsigned short **textSlots = settingsScreen->m_texts[0];
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    unsigned short **textSlots = page->m_texts[0];
     for (char row = 0; row < CB3OnlineRecordsDisplayMenuPage::ROWS; row++) {
         for (char col = 0; col < CB3OnlineRecordsDisplayMenuPage::COLS; col++) {
-            unsigned short *text = g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x20;
+            unsigned short *text = g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x20;
             textSlots[row * 5 + col] = text;
         }
     }
-    unsigned short *nameBuffer = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
-    settingsScreen->m_workText = nameBuffer;
+    unsigned short *workText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
+    page->m_workText = workText;
     Utf8ToUnicode(g_netSession.m_lobby.m_userName,
-                  settingsScreen->m_texts[CB3OnlineRecordsDisplayMenuPage::ROW_OWN][CB3OnlineRecordsDisplayMenuPage::COL_NAME], 0x20);
-    settingsScreen->m_board = (char)mode;
-    switch ((char)mode) {
+                  page->m_texts[CB3OnlineRecordsDisplayMenuPage::ROW_OWN][CB3OnlineRecordsDisplayMenuPage::COL_NAME], 0x20);
+    page->m_board = (char)board;
+    switch ((char)board) {
     case CB3OnlineRecordsDisplayMenuPage::BOARD_TOP_DRIVERS:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x287]);
-        g_rankingsValueCaptionId = 0x2A2;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TOP_DRIVERS]);
+        g_rankingsValueCaptionId = TEXT_RANKING_SCORE_TOTAL;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_CRASH_MASTERS:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x288]);
-        g_rankingsValueCaptionId = 0x2A3;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CRASH_MASTERS]);
+        g_rankingsValueCaptionId = TEXT_RANKING_CRASH_TOTAL;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_ONLINE_TAKEDOWNS:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28A]);
-        g_rankingsValueCaptionId = 0x2A4;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AGGRESSIVE_RACERS]);
+        g_rankingsValueCaptionId = TEXT_RANKING_TAKEDOWNS;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_ONCOMING:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28D]);
-        g_rankingsValueCaptionId = 0x2A5;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RANKING_LONGEST_ONCOMING]);
+        g_rankingsValueCaptionId = TEXT_RANKING_DISTANCE;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_DRIFT:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28E]);
-        g_rankingsValueCaptionId = 0x2A5;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RANKING_LONGEST_DRIFT]);
+        g_rankingsValueCaptionId = TEXT_RANKING_DISTANCE;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_TRACK_TAKEDOWNS:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x292]);
-        g_rankingsValueCaptionId = 0x2A8;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TOP_TAKEDOWNS]);
+        g_rankingsValueCaptionId = TEXT_RECORD_TAKEDOWNS;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_LAP_TIME:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x293]);
-        g_rankingsValueCaptionId = 0x2A9;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TOP_LAP_TIMES]);
+        g_rankingsValueCaptionId = TEXT_RECORD_LAP_TIME;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_CRASH:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29C]);
-        g_rankingsValueCaptionId = 0x2A3;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RANKING_CRASH]);
+        g_rankingsValueCaptionId = TEXT_RANKING_CRASH_TOTAL;
         break;
     case CB3OnlineRecordsDisplayMenuPage::BOARD_TEAM_CRUSH:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29D]);
-        g_rankingsValueCaptionId = 0x2A3;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RANKING_TEAM_CRUSH]);
+        g_rankingsValueCaptionId = TEXT_RANKING_CRASH_TOTAL;
         break;
     }
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    settingsScreen->BuildTable();
-    settingsScreen->m_first = 0;
-    settingsScreen->m_total = 1;
-    settingsScreen->m_key = vehicle;
-    settingsScreen->OpenMenu();
+    page->BuildTable();
+    page->m_first = 0;
+    page->m_total = 1;
+    page->m_key = place;
+    page->OpenMenu();
     return true;
 }
 
@@ -471,7 +474,7 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -493,15 +496,15 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
         } while (col < COLS);
         row++;
     } while (row < ROWS);
-    m_menu[PAGE_OWN].text = g_textBank->strings[0x9D0];
+    m_menu[PAGE_OWN].text = g_textBank->strings[TEXT_MY_LEADERBOARD];
     m_menu[PAGE_OWN].disabled = false;
     m_menu[PAGE_OWN].isNew = false;
-    m_menu[PAGE_TOP_100].text = g_textBank->strings[0x9D1];
+    m_menu[PAGE_TOP_100].text = g_textBank->strings[TEXT_TOP_100];
     m_menu[PAGE_TOP_100].disabled = false;
     m_menu[PAGE_TOP_100].isNew = false;
     CFeListPos *menuList;
     if (g_buddyClient.m_connected && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
-        m_menu[PAGE_FRIENDS].text = g_textBank->strings[0x99];
+        m_menu[PAGE_FRIENDS].text = g_textBank->strings[TEXT_FRIENDS_TITLE];
         m_menu[PAGE_FRIENDS].disabled = false;
         m_menu[PAGE_FRIENDS].isNew = false;
         menuList = &m_page;
@@ -516,8 +519,8 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
 }
 
 // FUNCTION: 0x000b08a0 ?SetupTableData@CB3OnlineRecordsDisplayMenuPage@@
-// From phase 0 to 1: closes whatever widgets are open, lays out the table and its scroll bar, and
-// shows the "please wait" prompt.
+// From the menu to the first request: closes whatever widgets are open, lays out the table and its scroll bar, and
+// shows "retrieving ranking list".
 void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
 {
     if (g_widgetMgr.m_table.m_active)
@@ -529,17 +532,17 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_vSelect.m_active)
         g_widgetMgr.m_vSelect.Release();
 
-    CVec2 boxAlign(krBoardSizeX, krTableSizeY);
-    CVec2 boxPos(0.0f, 0.0f);
-    CVec2 boxSize(krTableLeft, krResultTableTopEdge);
-    g_widgetMgr.m_table.PrepareSplitBackground(&boxSize, &boxPos, &boxAlign, &m_table);
+    CVec2 boxSize(krBoardSizeX, krTableSizeY);
+    CVec2 boxPivot(0.0f, 0.0f);
+    CVec2 boxAnchor(krTableLeft, krResultTableTopEdge);
+    g_widgetMgr.m_table.PrepareSplitBackground(&boxAnchor, &boxPivot, &boxSize, &m_table);
 
     float listHeight = krScrollBarHeightInPixels;
     CFeListPos *visibleRange = &m_view;
@@ -553,28 +556,28 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
     m_phase = PHASE_WAIT_LOBBY;
 
     const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *promptText = strings[0x4D8];
+    const unsigned short *promptText = strings[TEXT_RETRIEVING_RANKINGS];
     const unsigned short *button1Text = 0;
     const unsigned short *button2Text = 0;
-    if (g_promptButtons[0].first <= 9)
-        button1Text = strings[g_buttonTextIds[g_promptButtons[0].first]];
-    if (g_promptButtons[0].second <= 9)
-        button2Text = strings[g_buttonTextIds[g_promptButtons[0].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(0, promptText, button1Text, button2Text, 0xF, false);
+    if (g_promptButtons[MSGBOX_TEXT].first <= 9)
+        button1Text = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].first]];
+    if (g_promptButtons[MSGBOX_TEXT].second <= 9)
+        button2Text = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_TEXT, promptText, button1Text, button2Text, ANSWER_NONE, false);
 }
 
 // FUNCTION: 0x000b0ac0 ?RequestRows@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
-// Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
-// of the current board (boards 5/6 are per track, 7/8 per crash junction): the top, a range, or (page 2
-// with a buddy list) the friends of the buddy list (`pending` is IsFriend's answer); moves on to phase 3, or shows the failure
-// prompt when the request fails (or on a page above 2).
+// PHASE_WAIT_OWN_RANK: when the request has finished, asks for the leaderboard rows
+// of the current board (some boards are per track, some per crash junction): those around the player
+// ("my leaderboard"), those from the top, or the player's friends (`isFriend` is IsFriend's answer); moves on to
+// the next phase, or shows the failure prompt when the request fails.
 // Each arm must test its own request, and `i` must be declared before `count`.
 void CB3OnlineRecordsDisplayMenuPage::RequestRows()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int index = 0;
     switch (lobby->GetLobbyStatus()) {
-    case 2: {
+    case LOBBYREQ_DONE: {
         FillOwnRow();
         char board = m_board;
         if (board == BOARD_TRACK_TAKEDOWNS || board == BOARD_LAP_TIME)
@@ -582,12 +585,12 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
         else if (board == BOARD_CRASH || board == BOARD_TEAM_CRUSH)
             index = FindCrashEventIndex(m_key);
         if (m_page.pos == PAGE_OWN) {
-            if (g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1) != 1)
+            if (g_netSession.m_lobby.RequestRankAroundSelf(0, g_rankBoardIds[board], index, -1) != LOBBYREQ_FAILED)
                 m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
-        } else if (m_page.pos == PAGE_TOP_100|| !g_buddyClient.m_connected) {
-            if (g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[board], index, 0, -1) != 1)
+        } else if (m_page.pos == PAGE_TOP_100 || !g_buddyClient.m_connected) {
+            if (g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[board], index, 0, -1) != LOBBYREQ_FAILED)
                 m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
@@ -597,16 +600,16 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
             int i, count;
             for (i = 0, count = 0; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
                 char name[16];
-                bool pending;
+                bool isFriend;
                 g_buddyClient.GetBuddyName(i, name);
-                g_buddyClient.IsFriend(name, &pending);
-                if (pending) {
+                g_buddyClient.IsFriend(name, &isFriend);
+                if (isFriend) {
                     strncpy(names[count], name, 16);
                     list[count] = names[count];
                     count++;
                 }
             }
-            if (g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[m_board], index, 0, list, count) != 1)
+            if (g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[m_board], index, 0, list, count) != LOBBYREQ_FAILED)
                 m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
@@ -615,60 +618,61 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
         }
         break;
     }
-    case 1:
+    case LOBBYREQ_FAILED:
         m_phase = PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
-        FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_RANKINGS_FAILED], ANSWER_OK, false);
         break;
     }
 }
 
 // FUNCTION: 0x000b0d20 ?RequestOwnRank@CB3OnlineRecordsDisplayMenuPage@@
-// Phase 1 (waiting for the lobby): when the request has finished, asks for the player's own
-// rank on the current board (boards 5/6 are per track, 7/8 per crash junction) and moves
+// PHASE_WAIT_LOBBY: when the request has finished, asks for the player's own
+// rank on the current board (some boards are per track, some per crash junction) and moves
 // on; a failed request shows the failure prompt.
 void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    int entryIndex = 0;
+    int placeIndex = 0;
     switch (lobby->GetLobbyStatus()) {
-    case 2: {
+    case LOBBYREQ_DONE: {
         char boardType = m_board;
         if (boardType == BOARD_TRACK_TAKEDOWNS || boardType == BOARD_LAP_TIME)
-            entryIndex = FindTrackIndex(m_key);
+            placeIndex = FindTrackIndex(m_key);
         else if (boardType == BOARD_CRASH || boardType == BOARD_TEAM_CRUSH)
-            entryIndex = FindCrashEventIndex(m_key);
-        if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[boardType], entryIndex) != 1)
+            placeIndex = FindCrashEventIndex(m_key);
+        if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[boardType], placeIndex) != LOBBYREQ_FAILED)
             m_phase = PHASE_WAIT_OWN_RANK;
         else
             ShowResultPrompt(0);
         break;
     }
-    case 1:
+    case LOBBYREQ_FAILED:
         m_phase = PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
-        FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_RANKINGS_FAILED], ANSWER_OK, false);
         break;
     }
 }
 
 // FUNCTION: 0x000b0e50 ?UpdateWaitRanks@CB3OnlineRecordsDisplayMenuPage@@
-// Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
-// centres the view on the player's own rank (when on the first page), loads the rows and opens the
-// list.
+// PHASE_WAIT_RANKS: a failed request shows the result prompt; a finished one
+// centres the view on the player's own rank (for "my leaderboard"), loads the rows and opens the
+// list. The cursor gets the own row's number less 2, not the own row: the top row, one of the next two when the player is one of
+// the last two, or below 0 when the player is one of the first two.
 void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetLobbyStatus()) {
-    case 2 :
+    case LOBBYREQ_DONE:
         {
             CFeListPos *view = &m_view;
             CFeListPos *list = &m_list;
@@ -691,11 +695,13 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
             }
             if (SetupRankingData(this, *first)) {
                 m_phase = PHASE_BROWSING;
-                m_startCopy = m_start = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
+                m_startCopy = m_start = RankQueryGetSize(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
                 int rows = Max(m_total, RankQueryCount(g_netSession.m_lobby.m_rankQuery) + m_start);
-                // The store and the reads must go through `list` (+0x20 = m_total, +0x18 = m_start, +0x10 = m_first).
-                *(int *)((char *)list + 0x20) = rows;
-                list->pos = (unsigned short)(*(unsigned short *)((char *)list + 0x18) + *(unsigned short *)((char *)list + 0x10));
+                // The store and the reads must go through `list`: `page` is this page again.
+                CB3OnlineRecordsDisplayMenuPage *page =
+                    (CB3OnlineRecordsDisplayMenuPage *)((char *)list - offsetof(CB3OnlineRecordsDisplayMenuPage, m_list));
+                page->m_total = rows;
+                list->pos = (unsigned short)(*(unsigned short *)&page->m_start + *(unsigned short *)&page->m_first);
                 list->count = rows;
                 if (g_widgetMgr.m_messageBox.m_active) {
                     g_widgetMgr.m_messageBox.DoRelease();
@@ -703,33 +709,31 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
             }
             break;
         }
-    case 1 :
+    case LOBBYREQ_FAILED:
         {
             m_phase = PHASE_FAILED;
             g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // m_failed must be stored first
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             if (g_widgetMgr.m_messageBox.m_active) {
                 g_widgetMgr.m_messageBox.DoRelease();
             }
-            const unsigned short *text = g_textBank->strings[0x4D9];
+            const unsigned short *text = g_textBank->strings[TEXT_RANKINGS_FAILED];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            // Prompt 2's buttons (0x3EBCA8/0x3EBCAC).
-            if (g_promptButtons[2].first <= 9) {
-                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[MSGBOX_OK].first <= 9) {
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
             }
-            if (g_promptButtons[2].second <= 9) {
-                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
+            if (g_promptButtons[MSGBOX_OK].second <= 9) {
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
             }
-            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
             break;
         }
     }
 }
 
 // FUNCTION: 0x000b1080 ?UpdateMenu@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
-// Phase 0 (the menu): accept starts the query, back / the 0x10 button leaves with a sound, up/down move
-// the selection.
+// PHASE_MENU: accept starts the query, back leaves, Y opens the friends list, up/down move the selection.
 void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
 {
     unsigned short *selectedIndex = &m_page.pos;
@@ -739,7 +743,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
     } else {
         if (g_game.input.MenuUp(0) && *selectedIndex != 0) {
             (*selectedIndex)--;
@@ -751,17 +755,17 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
         }
         if (!g_game.input.MenuPressedY(0))
             return;
-        g_feFade.m_result = 0x24;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
     }
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 4;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        if (g_sfx.m_inGame)
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
@@ -779,27 +783,27 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 
-// FUNCTION: 0x000b1190 ?UpdateNormal@CB3OnlineRecordsDisplayMenuPage@@
-// Phase 4 (browsing the rank list): accept stores the highlighted entry and leaves, back returns
-// to the start phase, the 0x10 button leaves with a sound, up/down/page keys move the view and
+// FUNCTION: 0x000b1190 ?UpdateBrowsing@CB3OnlineRecordsDisplayMenuPage@@
+// PHASE_BROWSING: accept opens the highlighted player's statistics, back returns
+// to the menu, Y opens the friends list, up/down and the triggers (five ranks at a time) move the view and
 // refill the rows (SetupRankingData) when it scrolls past the first or last row.
 // The equal ends of the branches must be written out in each.
-void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
+void CB3OnlineRecordsDisplayMenuPage::UpdateBrowsing()
 {
     if (g_game.input.MenuAccept(0)) {
         int entry = m_view.pos + m_first;
         if (entry >= 0 && entry < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
             RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, m_name, 0x10);
-        g_feFade.m_result = 0x2C;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = PHASE_WAIT_RANKS;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_PLAYER_STATS;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -808,16 +812,16 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         return;
     }
     if (g_game.input.MenuPressedY(0)) {
-        g_feFade.m_result = 0x24;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            if (g_sfx.m_inGame)
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -891,8 +895,8 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
 }
 
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
-extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+extern int g_rankingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 
 // FUNCTION: 0x000b1660 ?BuildTable@CB3OnlineRecordsDisplayMenuPage@@
 // Builds the table: column widths and offsets, the colour / text / font of every cell (row 1
@@ -907,55 +911,55 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
     m_table.cells = m_cells[0];
     m_table.workText = m_workText;
     m_table.maxSize = CVec2(-1.0f, -1.0f);
-    m_colTracks[COL_POSITION].gap = krTopMargin;
+    m_colTracks[COL_POSITION].gap = krPositionColumnGap;
     m_colTracks[COL_POSITION].size = 55.0f;
     m_colTracks[COL_POSITION].flexible = false;
-    m_colTracks[COL_VALUE].gap = krRowGap;
+    m_colTracks[COL_VALUE].gap = krBoardColumnGap;
     m_colTracks[COL_VALUE].size = 140.0f;
     m_colTracks[COL_VALUE].flexible = false;
-    m_colTracks[COL_NAME].gap = krSectionGap;
+    m_colTracks[COL_NAME].gap = krPlayerNameGap;
     m_colTracks[COL_NAME].size = 149.0f;
     m_colTracks[COL_NAME].flexible = false;
-    m_colTracks[COL_COUNTRY].gap = krRowGap;
+    m_colTracks[COL_COUNTRY].gap = krBoardColumnGap;
     m_colTracks[COL_COUNTRY].size = 80.0f;
     m_colTracks[COL_COUNTRY].flexible = false;
-    m_colTracks[COL_CAR].gap = krRowGap;
+    m_colTracks[COL_CAR].gap = krBoardColumnGap;
     m_colTracks[COL_CAR].size = 64.0f;
     m_colTracks[COL_CAR].flexible = false;
-    m_rowTracks[ROW_OWN].gap = krFirstColumnLeft;
-    m_rowTracks[ROW_OWN].size = krHeadingTextHeight;
+    m_rowTracks[ROW_OWN].gap = krOwnRowGap;
+    m_rowTracks[ROW_OWN].size = krCellTextHeight;
     m_rowTracks[ROW_OWN].flexible = false;
-    m_rowTracks[ROW_CAPTIONS].gap = krRankColumnGap;
-    m_rowTracks[ROW_CAPTIONS].size = krRowTextHeight;
+    m_rowTracks[ROW_CAPTIONS].gap = krCaptionRowGap;
+    m_rowTracks[ROW_CAPTIONS].size = krRankRowHeight;
     m_rowTracks[ROW_CAPTIONS].flexible = true;
-    m_rowTracks[2].gap = krNameColumnGap;
-    m_rowTracks[2].size = krRowTextHeight;
+    m_rowTracks[2].gap = krFirstRankRowGap;
+    m_rowTracks[2].size = krRankRowHeight;
     m_rowTracks[2].flexible = false;
-    m_rowTracks[3].gap = krValueColumnGap;
-    m_rowTracks[3].size = krRowTextHeight;
+    m_rowTracks[3].gap = krRankRowGap;
+    m_rowTracks[3].size = krRankRowHeight;
     m_rowTracks[3].flexible = false;
-    m_rowTracks[4].gap = krValueColumnGap;
-    m_rowTracks[4].size = krRowTextHeight;
+    m_rowTracks[4].gap = krRankRowGap;
+    m_rowTracks[4].size = krRankRowHeight;
     m_rowTracks[4].flexible = false;
-    m_rowTracks[5].gap = krValueColumnGap;
-    m_rowTracks[5].size = krRowTextHeight;
+    m_rowTracks[5].gap = krRankRowGap;
+    m_rowTracks[5].size = krRankRowHeight;
     m_rowTracks[5].flexible = false;
-    m_rowTracks[6].gap = krValueColumnGap;
-    m_rowTracks[6].size = krRowTextHeight;
+    m_rowTracks[6].gap = krRankRowGap;
+    m_rowTracks[6].size = krRankRowHeight;
     m_rowTracks[6].flexible = false;
     int i;
     for (i = 0; i < ROWS; i++) {
-        m_carIcons[i].size = CVec2(64.0f, krRowTextHeight);
+        m_carIcons[i].size = CVec2(64.0f, krRankRowHeight);
         m_carIcons[i].pivot = CVec2(0.5f, 0.5f);
         for (int j = 0; j < COLS; j++) {
             if (i == ROW_CAPTIONS) {
-                Label(i * 5 + j).colour = g_feFade.m_text;
-                Label(i * 5 + j).text = g_textBank->strings[g_settingsCaptionIds[j]];
+                Label(i * 5 + j).colour = g_frontEndShared.m_text;
+                Label(i * 5 + j).text = g_textBank->strings[g_rankingsCaptionIds[j]];
             } else {
-                Label(i * 5 + j).colour = g_feFade.colour;
+                Label(i * 5 + j).colour = g_frontEndShared.colour;
                 Label(i * 5 + j).text = m_texts[0][i * 5 + j];
             }
-            Label(i * 5 + j).height = krHeadingTextHeight;
+            Label(i * 5 + j).height = krCellTextHeight;
             Label(i * 5 + j).font = g_graphicsManager.m_fontSmall;
             Label(i * 5 + j).style = 0;
             if (j == COL_VALUE) {
@@ -985,7 +989,7 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
             } else {
                 Cell(j + first).draw = (PTableCellCb)DrawFeCellFitB;
                 Cell(j + first).record = &Label(j + first);
-                Cell(j + first).measure = (PTableCellCb)FeDrawCellText;
+                Cell(j + first).measure = (PTableCellCb)FeGetCellTextSize;
             }
             j++;
         } while (j < COLS);
@@ -994,10 +998,10 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
 }
 
 // FUNCTION: 0x000b0a30 ?Update@CB3OnlineRecordsDisplayMenuPage@@
-// The screen's update: one step per phase (0 menu, 1 to 3 waiting for the server, 4 browsing, 5 failure prompt).
+// The screen's update: one step per phase.
 void CB3OnlineRecordsDisplayMenuPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (m_phase) {
     case PHASE_MENU:
@@ -1013,7 +1017,7 @@ void CB3OnlineRecordsDisplayMenuPage::Update()
         UpdateWaitRanks();
         return;
     case PHASE_BROWSING:
-        UpdateNormal();
+        UpdateBrowsing();
         return;
     case PHASE_FAILED:
         PollBack();
@@ -1022,16 +1026,16 @@ void CB3OnlineRecordsDisplayMenuPage::Update()
 }
 
 // FUNCTION: 0x000b15a0 ?PollBack@CB3OnlineRecordsDisplayMenuPage@@
-// Phase 5: when the failure prompt is answered, goes back to the menu.
+// PHASE_FAILED: when the failure prompt is answered, goes back to the menu.
 void CB3OnlineRecordsDisplayMenuPage::PollBack()
 {
     CB3MessageBoxComponent *w = &g_widgetMgr.m_messageBox;
-    if (w->Poll(0, true) == 0) {
+    if (w->Poll(0, true) == ANSWER_OK) {
         if (m_phase == PHASE_MENU) {
-            g_feFade.m_result = 3;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         } else {
             OpenMenu();
@@ -1042,6 +1046,6 @@ void CB3OnlineRecordsDisplayMenuPage::PollBack()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-int g_settingsCaptionIds[5] = { 670, 674, 671, 672, 646 }; // 0x003EB094
+int g_rankingsCaptionIds[5] = { TEXT_RANKING_POSITION, TEXT_RANKING_SCORE_TOTAL, TEXT_RANKING_NAME, TEXT_RANKING_COUNTRY, TEXT_RECORD_CAR }; // 0x003EB094
 int g_rankBoardIds[10] = { 0, 1, 2, 3, 4, 7, 6, 8, 9, 0 }; // 0x003EB0A8
 // ==== end of data ====

@@ -29,7 +29,7 @@ extern char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern float g_fe_56F208, g_fe_56F1F4;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
-void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feFade.m_white, &g_graphicsManager.m_font };
+void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_frontEndShared.m_white, &g_graphicsManager.m_font };
 
 void CB3OnlinePlayerStatsPage::Release() {}
 CB3OnlinePlayerStatsPage g_screenList;
@@ -41,7 +41,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     g_acSink[0] = (int)pos + (int)limit + (int)buf + (int)xf + (int)cell;
     g_acClob();
 }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     g_acSink[1] = (int)out + unused + (int)cell;
     g_acClob();
@@ -61,7 +61,7 @@ void CAcPinned::Touch()
 typedef void (CAcPinned::*PFN_AcTouch)();
 PFN_AcTouch volatile g_acPinTouch = &CAcPinned::Touch;
 void CB3TableComponent::DoRelease() { ((CAcPinned *)this)->Touch(); g_acSink[3] = 1; }
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k)
 }
 
 // ---- the driver of rankresults.cpp until q2x (tools/filemerge.py) ----
-void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
+void *volatile g_escapeColours[] = { &g_frontEndShared, &g_frontEndShared.m_dimmed };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
@@ -126,5 +126,5 @@ char g_screenStorage[0x1000];
 extern "C" __declspec(dllexport) int HarnessEntry_online_005(const char *name)
 {
     ALIGN_PROVIDER();
-    return OnlineListOpenOn(g_screenStorage, name);   // 0x6CB4E: push name; push screen; call
+    return OpenPlayerStats(g_screenStorage, name);   // 0x6CB4E: push name; push screen; call
 }

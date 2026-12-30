@@ -1,6 +1,6 @@
 // esc487: the real bodies of SetItem 0xEF600's register-convention callees, which were opaque cdecl calls under
 // /FORCE:UNRESOLVED (an opaque call clobbers every XMM, so x could not stay in XMM5 across them and went to the
-// stack): CFeSpriteDef::SetupText 0xF9C00 (render/boxsprite), WStrCopy 0x1B2DF0 / IntToWStr 0x1B2EF0 (string/wstring),
+// stack): CFeSpriteDef::SetupBox 0xF9C00 (render/boxsprite), WStrCopy 0x1B2DF0 / IntToWStr 0x1B2EF0 (string/wstring),
 // CTexDict::Find 0x2DDF0 (track/texdict; _stricmp is the CRT's, non-LTCG).
 #include "../../../src/frontend/render/boxsprite.cpp"
 #include "../../../src/cg1/string/wstring.cpp"

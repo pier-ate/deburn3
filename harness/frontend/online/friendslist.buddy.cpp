@@ -18,7 +18,7 @@ int BuddyApiUnmute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, voi
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 5 + (int)cb; g_pbClob(); return g_pbSink[0]; }
 int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 11 + (int)cb; g_pbClob(); return g_pbSink[0]; }
-void BuddyRosterSetMark(BuddyRosterT *e, int mark) { g_pbEsc = e; g_pbSink[3] = mark; g_pbClob(); }
+void BuddyRosterFreeMsgs(BuddyRosterT *e, int mark) { g_pbEsc = e; g_pbSink[3] = mark; g_pbClob(); }
 int BuddyApiAnswerFriend(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + m + (int)cb; g_pbClob(); return g_pbSink[0]; }
 }
@@ -30,7 +30,7 @@ PIN_FUNC(BuddyApiAnswerFriend);
 PIN_FUNC(BuddyRosterIsMuted);
 PIN_FUNC(BuddyApiUnmute);
 PIN_FUNC(BuddyApiMute);
-PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyRosterFreeMsgs);
 int BuddyTranslateError(int code)
 {
     switch (code) {
@@ -45,8 +45,8 @@ int BuddyTranslateError(int code)
     default:  return 0x12;
     }
 }
-void CSfxPlayer::PlayBack() { g_pbSink[2] = m_started; g_pbClob(); }
+void CSfxPlayer::PlayBack() { g_pbSink[2] = m_selectStarted; g_pbClob(); }
 void FriendRevokedCallback(char flag, void *user) { g_pbSink[1] = flag; g_pbEsc = user; g_pbClob(); }
-void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[0] = error; }
+void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[0] = error; }
 void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 3; }
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 5; }

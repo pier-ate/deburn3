@@ -1,6 +1,6 @@
 // Drawing the front end's framed panel (SetupPanelEx in panelexsprite.cpp sets it up). It belongs to that file, but some twenty
 // test drivers include panelexsprite.cpp beside a DrawFePanelEx of their own.
-#define OWN_g_feArrowTexture            // this file defines g_feArrowTexture
+#define OWN_g_feSharedIconTextures            // this file defines g_feSharedIconTextures
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "render/texrect.h"
@@ -10,11 +10,12 @@
 // 0x001C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// The panel corner textures (elements of the icon texture array).
-#define g_fePanelTexB       (g_feArrowTexture[6])       // 0x0046466C
-#define g_fePanelTexA       (g_feArrowTexture[7])       // 0x00464670
-#define g_fePanelTexC       (g_feArrowTexture[8])       // 0x00464674
-#define g_fePanelTexD       (g_feArrowTexture[9])       // 0x00464678
+// The panel corner textures (elements of the icon texture array): B the large and A the small one, C and D the same for
+// FEPANEL_PLAIN and FEPANEL_OTHER_TEX.
+#define g_fePanelTexB       (g_feSharedIconTextures[6])       // 0x0046466C
+#define g_fePanelTexA       (g_feSharedIconTextures[7])       // 0x00464670
+#define g_fePanelTexC       (g_feSharedIconTextures[8])       // 0x00464674
+#define g_fePanelTexD       (g_feSharedIconTextures[9])       // 0x00464678
 // The file's own constants are in panelexsprite.cpp.
 extern const CVec2    kPanelCorner[2];  // 0x00409800 (32, 32), 0x00409808 (16, 16): corner size in pixels
 extern const float    krPanelLine;      // 0x00572808 (1.9)
@@ -28,20 +29,7 @@ struct SFePanelCtx
 {
     CVec2    invSize;                   // +0x00 one pixel in sprite units
     unsigned flags;                     // +0x08 FEPANEL_*
-    int      style;                     // +0x0C not 0: the wide frame
-};
-
-enum
-{
-    FEPANEL_OPEN_START  = 0x001,        // the first corner is pulled out by the edge width
-    FEPANEL_OPEN_END    = 0x002,        // the last one
-    FEPANEL_SMALL       = 0x004,        // 16-pixel corners
-    FEPANEL_LINE_LEFT   = 0x008,
-    FEPANEL_LINE_RIGHT  = 0x010,
-    FEPANEL_GRADIENT_A  = 0x020,        // direction of the top and bottom lines' gradient
-    FEPANEL_GRADIENT_B  = 0x040,
-    FEPANEL_PLAIN       = 0x080,        // the list colour instead of the frame's
-    FEPANEL_OTHER_TEX   = 0x100,        // the other corner textures
+    int      style;                     // +0x0C not 0: the "wide" frame, in one blue; its lines are 1.9 pixels, not 2
 };
 
 // ONLY-MATCHING: the components must be read by value through these.
@@ -57,11 +45,11 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
 {
     const SFePanelCtx *ctx = (const SFePanelCtx *)ctxp;
     CVec4 fill = spr->colour;
-    CVec4 lo = g_feFade.m_panelB * spr->colour;
-    CVec4 hi = g_feFade.m_panelA * spr->colour;
+    CVec4 lo = g_frontEndShared.m_panelB * spr->colour;
+    CVec4 hi = g_frontEndShared.m_panelA * spr->colour;
     // matching: the game computes this product twice; equal arms on the address keep VC from sharing it
-    CVec4 wideLo = *(ctxp ? &g_feFade.m_panelWide : &g_feFade.m_panelWide) * spr->colour;
-    CVec4 wideHi = g_feFade.m_panelWide * spr->colour;
+    CVec4 wideLo = *(ctxp ? &g_frontEndShared.m_panelWide : &g_frontEndShared.m_panelWide) * spr->colour;
+    CVec4 wideHi = g_frontEndShared.m_panelWide * spr->colour;
     if (ctx->style) {
         lo = wideLo;
         hi = wideHi;
@@ -96,7 +84,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         }
         Set2DTexture(tex);
         if (ctx->flags & FEPANEL_PLAIN) {
-            lo = g_feFade.m_black;
+            lo = g_frontEndShared.m_black;
             fill = lo;
         } else if (ctx->flags & FEPANEL_OTHER_TEX) {
             fill = lo;

@@ -1,31 +1,30 @@
-// Places an engine sound in the world (nothing to do with cameras): position and speed of the car, volumes and balance.
+// Places an engine sound in the world (nothing to do with cameras): position and speed of the car, volume, frequency and balance.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
 #include <float.h>
 #include "core/conv.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "vehicle/carentity.h"
 #include "audio/sound3d.h"              // CSlotCar
+#include "cg1/audioengine.h"            // CPlayerChannel
 
-extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
-// PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
-
-// FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
-// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of a and b is bigger.
-// Must stay: the return inside case 2, volScale right after volL, and ratio set by if / else.
-void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const
+// FUNCTION: 0x00159060 ?PlaceEmitter@SEngineVoiceLevels@@
+// Does nothing unless the channel is playing, or paused while it played (VOICEF_HELD). The balance runs from -1 to 1 by which of the
+// two sides is louder: 0 when they are equal, -1 with the left alone, 1 with the right alone.
+// Must stay: the return inside case PAUSED, gain right after volume, and ratio set by if / else.
+void SEngineVoiceLevels::PlaceEmitter(CPlayerChannel *channel, const CEngineEmitterPlayer *player, float volumeScale, float frequencyScale) const
 {
-    CONV_STACK(voice);
+    CONV_STACK(channel);
     bool active = false;
-    switch (voice->m_type) {
-    case 0:
-    case 1:
-    case 3:
-        active = RwSoundHandleBusy(voice->m_handle) != 0;
+    switch (channel->state) {
+    case VOICESTATE_PLAYING:
+    case VOICESTATE_FADE_OUT:
+    case VOICESTATE_FADE_IN:
+        active = RwVoiceIsPlaying(channel->handleA) != 0;
         break;
-    case 2:
-        if (voice->m_flags & 8)
+    case VOICESTATE_PAUSED:
+        if (channel->flags & VOICEF_HELD)
             active = true;
         else
             return;
@@ -34,56 +33,39 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
     if (active == false)
         return;
 
-    SEmitterPlace p;
-    p.pos[2] = p.pos[1] = p.pos[0] = FLT_MIN;
-    p.vel[0] = 0.0f;
-    p.vel[1] = 0.0f;
-    p.vel[2] = 0.0f;
-    p.zero18 = 0;
-    p.volL = -1.0f;
-    p.f20 = -1.0f;
-    p.volR = -1.0f;
-    p.minDist = FLT_MIN;
-    p.f34 = 0.0f;
-    p.refDist = 50.0f;
-    p.maxDist = 15.0f;
-    p.handle = -1;
-    p.b44 = 0;
-    p.b45 = 0;
-    p.b46 = 0;
-
-    const CVec4 &carVel = ((const CSlotCar *)g_playerSlots[player->m_slot].car)->velocity;
+    CSoundParams p;
+    const CVec4 &carVel = g_playerSlots[player->m_slot].car->Velocity();
     CVec4 v(carVel.v);
-    p.vel[0] = v.x;
-    p.vel[1] = v.y;
-    p.vel[2] = v.z;
-    p.pos[0] = player->m_pos[0];
-    p.pos[1] = player->m_pos[1];
-    p.pos[2] = player->m_pos[2];
+    p.m_vx = v.x;
+    p.m_vy = v.y;
+    p.m_vz = v.z;
+    p.m_x = player->m_pos[0];
+    p.m_y = player->m_pos[1];
+    p.m_z = player->m_pos[2];
 
     float hi, lo;
-    bool aBigger;
-    if (a > b) {
-        hi = a;
-        lo = b;
-        aBigger = true;
+    bool leftLouder;
+    if (left > right) {
+        hi = left;
+        lo = right;
+        leftLouder = true;
     } else {
-        hi = b;
-        lo = a;
-        aBigger = false;
+        hi = right;
+        lo = left;
+        leftLouder = false;
     }
     float ratio;
     if (hi != 0.0f)
         ratio = (1.0f / hi) * lo;
     else
         ratio = 1.0f;
-    if (aBigger)
+    if (leftLouder)
         ratio = ratio - 1.0f;
     else
         ratio = 1.0f - ratio;
-    p.balance = ratio;
-    p.volL = scaleL * gainL;
-    p.volScale = p.volL;
-    p.volR = scaleR * gainR;
-    PlaceVoice(voice, &p);
+    p.m_channelPan = ratio;
+    p.m_volume = volume * volumeScale;
+    p.m_gain = p.m_volume;
+    p.m_frequency = frequency * frequencyScale;
+    PlaceVoice(channel, &p);
 }

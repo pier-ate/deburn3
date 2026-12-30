@@ -32,7 +32,7 @@ void CSoundPlayer::StopAll()
 // 0x1CC0C0: this=EAX.
 void CVoicePool::StopAll()
 {
-    g_rlSink = m_pad[0];
+    g_rlSink = *(char *)this;
     g_rlFp();
 }
 // 0x1CE1F0: this=EBX.
@@ -51,7 +51,7 @@ extern "C" void AudioEndFrame() { g_rlFp(); g_rlSink = 5; }
 PIN_FUNC(AudioBeginFrame);
 PIN_FUNC(AudioEndFrame);
 // 0x14CEC0: this=EAX.
-void CAudioGame1150::Release()
+void CTrackAudioPlace::Release()
 {
     g_rlSink = m_pad[0];
     g_rlFp();

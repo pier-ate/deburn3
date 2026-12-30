@@ -1,14 +1,14 @@
 // Harness driver for src/render/blursetup.cpp: call sites shaped like those in 0x459C0.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "core/matrix.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
-#include "hud/racestate.h"
-#include "render/water.h"
+#include "hud/playercars.h"
+#include "render/viewrender.h"
 #include "common/conv.h"
 #include "common/align.h"
 #pragma inline_depth(0)
@@ -45,6 +45,13 @@ extern "C" __declspec(dllexport) float HarnessEntry(float s, float t)
 }
 
 // ---- 0x459C0 (BlurSetup) ----
+// score/boostfx.cpp's, which BlurSetup contains.
+extern __forceinline float BoostBlurStrength(float carried, float onsetPulse)
+{
+    float b = onsetPulse - 1.0f;
+    float a = carried - 1.0f;
+    return (1.0f - a * a) * (1.0f - b * b) * 0.65f;
+}
 struct SBlurParams;
 bool BlurSetup(int player, SBlurParams *p);
 CVec4 g_blurOne;                        // 0x003FC750
@@ -60,7 +67,7 @@ bool CB3PlayerCameraManager::TestFlag(int bit) const
 }
 static void (*volatile g_fp)();
 static void *volatile g_normEscape;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_blurDir
 void *volatile harness_escape[] = { &g_blurOne, &g_audioTime, &g_worldTime, &g_raceState, g_playerFlowsStorage };
 extern "C" __declspec(dllexport) bool HarnessBlur(SBlurParams *p, int player)

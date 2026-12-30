@@ -6,11 +6,11 @@
 extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 #include "core/inobject.h"
 #include "common/pin.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
-#include "game/raceobj.h"               // g_race.crashSetup2P
+#include "game/b3game.h"                // g_race.splitScreenStage
 #include "vehicle/playercar.h"
 #include "traffic/carview.h"
 
@@ -23,10 +23,10 @@ typedef void (CB3CollidingBody::*PFN_f)(float);
 PIN_METHOD(CB3CollidingBody, UpdateBodyPart, PFN_f);   // virtual slot 0
 #include "core/vec4init.h"
 CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);      // 0x004A3830
-PIN_METHOD(CB3CollidingBody, ResetTarget, PFN_v);
+PIN_METHOD(CB3CollidingBody, FreePart, PFN_v);
 PIN_METHOD(CB3CollidingBody, Arm, PFN_ci);
 PIN_METHOD(CB3CollidingBody, Reset, PFN_v);
-PIN_METHOD(CB3CollidingBody, SetFlagAndReset, PFN_v);   // virtual slot 3 of 0x3B1108
+PIN_METHOD(CB3CollidingBody, ResetAndSkipStep, PFN_v);   // virtual slot 3 of 0x3B1108
 PIN_METHOD(CB3CollidingBody, CollideLoosePart, PFN_v);   // virtual slot 4: keeps its declared thiscall
 
 bool (*volatile g_cb)(CMeshItem *, CB3CollidingBody *) = CollectSurfaceCallback;
@@ -39,14 +39,12 @@ CMat3 *volatile g_mat3;
 float *volatile g_overlapOut;
 volatile float g_f1, g_f2, g_f3;
 const CVec4 *volatile g_axis;
-const CMatrix *volatile g_boxA, *volatile g_boxB;
-void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_game.crashSetup2P };
+const COrientedBox *volatile g_boxA, *volatile g_boxB;
+const CMatrix *volatile g_matB;
+void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_game.splitScreenStage };
 
-struct CImpulseBody;
-struct COrientedBox;
 CVec4 DeepestCorner(const COrientedBox *box, const CVec4 *p);
 COrientedBox *volatile g_obox;
-float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
 {
     // 0x107357: edi = car
@@ -54,7 +52,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const 
     // 0x106319: eax = [edi+0x204]; mov edx,edi; call
     SetCarMatrix(car, m);
     // virtual slots
-    car->ResetTarget();
+    car->FreePart();
     car->Arm((char)n, 0);
     car->Reset();
     RemoveRollMomentum(pc);
@@ -62,16 +60,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const 
     g_velOut = pc->VelocityAt(p);
     StopImmediately(pc);
     g_velOut = DeepestCorner(g_obox, g_pt);   // 0x108BFD (box=ECX, p on the stack)
-    g_f1 = ContactImpulse((CImpulseBody *)pc, g_axis, g_pt, g_dir, g_f1, g_pt);   // 0x10771C / 0x10A010
+    g_f1 = ContactImpulse((CB3CollidingBody *)pc, g_axis, g_pt, g_dir, g_f1, g_pt);   // 0x10771C / 0x10A010
     g_sepSink += IsSeparatingAxis(g_axis, g_boxA, g_boxB, g_overlapOut);   // 0x10869C
-    g_sepSink += BodiesTouch(g_boxA, g_m2, 1, g_boxB, g_m1, g_m1, g_pt, g_dir);   // 0x113A5D
+    g_sepSink += BodiesTouch(g_boxA, g_m2, 1, g_matB, g_m1, g_m1, g_pt, g_dir);   // 0x113A5D
     Mat3Transpose(g_mat3);                 // 0x10920B
     ((CVehicle *)pc)->SetInertia(g_f1, g_f2, g_f3);   // 0x109CC8 / 0x1203BA
 }
 
 // 0x1068A0: this=ESI (callers 0x110390 / 0x110780: lea esi,[ebp+0xd3380]; loop over 0x40 slots of 0x4E0).
-struct CLooseBodyPart;
-void ConstructBodyPart(CLooseBodyPart *s);
+#include "vehicle/looseobjects.h"
 #include "vehicle/contactstore.h"
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
@@ -91,7 +88,7 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CVehicle *car)
 }
 
 // 0x108240: called from 0x1084E0 (box=ECX, out6=EDX, hidden return slot + in on the stack).
-CBoxLimits *volatile g_boxLim;
+COrientedBox *volatile g_boxLim;
 float *volatile g_out6;
 const CVec4 *volatile g_in108240;
 CVec4 g_res108240;
@@ -101,19 +98,14 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
 }
 
 // 0x109270: called from 0x1068A0 / 0x119F40 / 0x11A020 / 0x122500 with the slot pushed.
-struct CLooseProp;
-bool __stdcall PrepareCollidingBody(CLooseProp *s);
-CLooseProp *volatile g_slot109270;
+CB3CollidingBody *volatile g_slot109270;
 extern "C" __declspec(dllexport) void HarnessEntry5()
 {
     g_sepSink += PrepareCollidingBody(g_slot109270);
 }
 
 // 0x1069C0 (callers 0x11148F, 0x1115B0 in AddBodyPart): part=EAX, car=ECX, kind pushed, obj=ESI.
-struct CCarObject;
-struct CMgrObj;
-bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj);
-extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car, char kind, CMgrObj *obj)
+extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car, char kind, CLooseBodyPart *obj)
 {
     BindMgrObj(car, part, kind, obj);
 }
@@ -127,13 +119,13 @@ extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
     v->StartLoosePart();
 }
 
-// 0x10A490: called from 0x113840 (HandleCarContact): carB=EDI, carA=ESI, five stack arguments, ret 0x14.
-struct CHitCar;
-float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
-CHitCar *volatile g_hitB;
-CHitCar *volatile g_hitA;
+// 0x10A490: called from 0x113840 (LooseObjectTrafficResponse): carB=EDI, carA=ESI, five stack arguments, ret 0x14.
+struct CB3TrafficVehicle;
+float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int restitutionBits, CVec4 *force);
+CB3TrafficVehicle *volatile g_hitB;
+CCarEntity *volatile g_hitA;
 volatile int g_hitStamp;
-// The game's site (HandleCarContact): point = res, normal = &res->normal (res+0x10), vel and force are locals.
+// The game's site (LooseObjectTrafficResponse): point = res, normal = &res->normal (res+0x10), vel and force are locals.
 struct CHitRes6 { CVec4 point; CVec4 normal; };
 CHitRes6 *volatile g_hitRes6;
 extern "C" __declspec(dllexport) void HarnessEntry6()

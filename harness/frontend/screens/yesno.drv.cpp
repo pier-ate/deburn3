@@ -13,7 +13,7 @@ int            g_buttonTextIds[10];
 // esc284: g_promptButtons unescaped (game: R283 W0 A0): void *volatile g_p19Escape[] = { g_promptButtons};
 
 // Every callee of the original is an aligned (NEED) callee.
-void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
+void CFrontEndShared::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
 bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();

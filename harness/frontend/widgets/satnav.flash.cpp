@@ -3,7 +3,7 @@
 #include "../../../src/render/matrix2d.cpp"
 #include "cg1/twod.h"
 #include "cg1/wstring.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
@@ -11,13 +11,11 @@
 static void (*volatile g_flFp)();
 static const void *volatile g_flEsc;
 static volatile int g_flSink[4];
-
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-C2DTexture *g_2dTexture;                // 0x4A1B78
+extern S2dScratch g_2dScratch;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
 UTF16 g_minusSign = '-';                // 0x3F7B0C
-HudDrawFn g_hudFontTextDraw;            // 0x3A7B88
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dTexture, g_2dBatchCount
 void *volatile g_flGlobals[] = { 0  };
 

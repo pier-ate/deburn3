@@ -13,7 +13,7 @@ static void (*volatile g_ecClob)();
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
 extern const int g_carTextIds[67] = { 0x611 };
-extern const int g_optionTextIds[36] = { 0x524 };
+extern const int g_trackTextIds[36] = { 0x524 };
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 // w55c: no clobbering call: the game's FormatMoney only reads g_minusSign / g_thousandSep and writes through out,
@@ -25,13 +25,13 @@ void FormatMoney(UTF16 *out, int value)
     g_ecSink[1] = (int)out;
     EcFast(0, value);
 }
-// 0x7BDD0 FormatBankText: cdecl.
-void FormatBankText(unsigned short *out, ...)
+// 0x7BDD0 FormatCountOf: cdecl.
+void FormatCountOf(unsigned short *out, ...)
 {
     g_ecSink[2] = (int)out;
     g_ecClob();
 }
-PIN_FUNC(FormatBankText);
+PIN_FUNC(FormatCountOf);
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack.
 // w55c: the game's IntToWStr is a leaf that writes only through dst: a clobbering stand-in made ShowSummary reload
 // g_minusSign / g_thousandSep per site (the game keeps them in SI / DI).
@@ -61,9 +61,9 @@ UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
     *last = 0;
     return last;
 }
-// 0x817D0 FormatCountText: cdecl.
-void FormatCountText(UTF16 *dst, int value) { g_ecSink[10] = (int)dst + value; g_ecClob(); }
-PIN_FUNC(FormatCountText);
+// 0x817D0 FormatPercentText: cdecl.
+void FormatPercentText(UTF16 *dst, int value) { g_ecSink[10] = (int)dst + value; g_ecClob(); }
+PIN_FUNC(FormatPercentText);
 // 0x81800 FormatDistanceText: dst=ESI, metres on the stack.
 void FormatDistanceText(UTF16 *dst, float metres)
 {

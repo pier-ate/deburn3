@@ -26,7 +26,7 @@ static RwBool _rxPipelinesOpen = FALSE;
 // GLOBAL: 0x0041AE00
 static RxHeap *_rxHeapGlobal = NULL;
 
-/* A pipeline's nodes, their outputs and their sorting data are three arrays of maxNodesPerPipe elements in one block. */
+/* A locked pipeline's nodes, their outputs and their sorting data are three arrays of maxNodesPerPipe elements in one block. */
 typedef struct RxNodeOutputs {
     RwUInt32 outputs[RXNODEMAXOUTPUTS];
 } RxNodeOutputs;

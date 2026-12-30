@@ -1,5 +1,4 @@
-// Helpers of a menu-flow state in src/frontend/flow/gamelobby.cpp (0x6D100-0x6E0C0) that apply the
-// result of an online lobby request to the lobby screen (g_screenMgr+0x3810, 0x55CBA0).
+// Free functions around the lobby's menu-flow state (CB3OnlineLobbyState, frontend/menuflow.h; src/frontend/flow/gamelobby.cpp).
 #ifndef FRONTEND_ONLINE_LOBBYFLOW_H
 #define FRONTEND_ONLINE_LOBBYFLOW_H
 
@@ -8,26 +7,13 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/joingame.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
-// The state whose OnMessage (0x6D4C0) switches on the byte at +0x18.
-struct CLobbyFlowState
-{
-    char m_pad00[0x18];
-    char m_done;                        // +0x18 set once the result was applied
-    void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
-    void JoinResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
-    void RejoinResult(int result);      // also 0x6E060: does the same as JoinResult, but must stay a function of its own (OnMessage 0x6D4C0)
-    void ShowLobbyCar();                // 0x6DE50 (this on the stack, ret 4): shows the lobby car pick for the game's class
-    void ApplyHostResult(int result);   // 0x6D9C0 (this ESI, result EAX)
-    void HandleResult(int result);      // 0x6DAC0 (this EAX, result ECX): acts on a lobby screen result code (0..0x2C)
-};
-
-// 0x98E80 / 0x995F0: open the online screen `screen` with the
-// request block `request` (= g_screenMgr.m_onlineGameCreateOptions + 4, 0x55DF90). 0x98E80 takes both on the stack
-// (ret 8); 0x995F0 takes the request in EAX and (screen, flag) on the stack (ret 8).
+// 0x98E80 / 0x995F0: open the online screen `screen` for the game `request` (an SLobbyGameInfo): the one that is to be made
+// (g_screenMgr.m_onlineGameCreateOptions + 4, 0x55DF90), or in the lobby the copy in the lobby page (m_gameInfo). `newGame` as at
+// gameoptions.cpp. 0x98E80 takes both on the stack (ret 8); 0x995F0 takes the request in EAX and the others on the stack (ret 8).
 bool __stdcall PrepareGameCreatePage(void *screen, void *request);   // returns true
-bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag);   // returns true
+bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool newGame);   // returns true
 
 void LobbyFlowBackToLobby(int result);                             // 0x6DE20 (result EAX)
 

@@ -26,11 +26,11 @@
 #include "core/rdataconst.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "core/matrix.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
@@ -38,7 +38,7 @@
 #include "camera/camerarig.h"
 #include "camera/cameratuning.h"        // CShotTree (0x1659A0)
 #include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
-#include "vehicle/netsnapshot.h"        // g_session
+#include "vehicle/snapshotbuffer.h"     // g_session
 #include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "app/appstate.h"               // g_app
 #include "app/racetask.h"               // g_onlineStage
@@ -53,9 +53,9 @@ const float krFlowOne         = 1.0f;
 const float krFlowZero        = 0.0f;
 const float krFlowRayLength   = 200.0f;
 const float krFlowRayWidth    = 10.0f;
-const float krFlowHiddenShare = 0.25f;
+const float krFlowFarShare = 0.25f;
 
-const float krReachRayInvLength = 1.0f / (krFlowRayLength * krFlowRayLength); // 0x005A9278 2.5e-05
+const float krReachRayOverLengthSq = 1.0f / (krFlowRayLength * krFlowRayLength); // 0x005A9278 2.5e-05
 const float krRayFlowReachOneOverWidthSq = 1.0f / (krFlowRayWidth * krFlowRayWidth); // 0x005A9288 0.01
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
@@ -88,13 +88,13 @@ void CB3CrashAnalyser::Setup()
 }
 
 // FUNCTION: 0x00163f70
-// Starts the record for `owner`: clears the tree and state, then registers the owner's car, or (when
-// the owner's driver is not on this record's slot / is busy) every car on the slot.
-bool CB3CrashAnalyser::Begin(CFlowCar *owner)
+// Starts the record for the crash of `owner`: clears the tree and state, then registers in a crash event only the owner's car;
+// else the cars of all racers and, unless the owner is a player, the traffic cars it has already wrecked.
+bool CB3CrashAnalyser::Begin(CCarEntity *owner)
 {
     CSphereTree::Init();
     m_owner = owner;
-    m_slot = owner->m_slot;
+    m_slot = owner->m_racerIndex;
     m_ownerSlice = -1;
     m_cur = -1;
     m_numEntries = 0;
@@ -103,13 +103,13 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
     m_active = true;
     m_sinceAward = 0.0f;
     if (!g_game.IsCrashMode()) {
-        CFlowDriver *d = m_owner->m_driver;
-        if (d->m_slot != m_slot || d->m_racerKind != RACERKIND_PLAYER)
+        CRacer *d = m_owner->m_racer;
+        if (d->progress.slot != m_slot || d->progress.kind != RACERKIND_PLAYER)
             ForCars();
         if (g_raceState.numRacers > 0) {
             int i = 0;
             do {
-                AddCollidingBody((CFlowCar *)g_slotCars[i].car);
+                AddCollidingBody(g_slotCars[i].car);
                 i++;
             } while (i < g_raceState.numRacers);
         }
@@ -119,13 +119,14 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
     return true;
 }
 
+// Registers the traffic wrecks that belong to the owner's crash.
 // FUNCTION: 0x00164040
 void CB3CrashAnalyser::ForCars()
 {
-    for (int i = 0; i < g_numFlowCars; i++) {
-        CFlowCar *car = g_flowCars[i];
-        if (car->m_slot == m_slot)
-            AddCollidingBody(car);
+    for (int i = 0; i < g_numCrashedTraffic; i++) {
+        CPoolCar *car = g_crashedTraffic[i];
+        if (car->m_racerIndex == m_slot)
+            AddCollidingBody((CCarEntity *)car);
     }
 }
 
@@ -134,7 +135,7 @@ void CB3CrashAnalyser::ForCars()
 // slot m_nextEntry (a full ring first detaches the entry there from the tree, skipping the current entry).
 // The entry takes the car's position and radius, goes on the pending list and has its
 // scores cleared; the owner's entry becomes the current one.
-void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
+void CB3CrashAnalyser::AddCollidingBody(CCarEntity *car)
 {
     int n = m_numEntries;
     int i;
@@ -177,7 +178,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     e->node.m_link.m_prev = &m_pending;
     m_pending.m_next->m_prev = &e->node.m_link;
     m_pending.m_next = &e->node.m_link;
-    *(float *)&e->m_contactStamp = 0.0f;    // must be stored as a float
+    *(float *)&e->m_contactImpulse = 0.0f;    // must be stored as a float
     e->m_sinceContact = 0.0f;
     e->m_score = 0.0f;
     e->m_closeness = 0.0f;
@@ -188,7 +189,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     e->m_awarded = false;
     if (car == m_owner) {
         m_cur = e->m_index;
-        m_ownerSlice = e->m_car->m_driver->m_slice;
+        m_ownerSlice = e->m_car->m_racer->progress.slice;
     }
     if (i == m_numEntries) {
         if (m_numEntries < 30)
@@ -196,34 +197,6 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
         m_nextEntry = (m_nextEntry + 1) % 30;
     }
 }
-
-// The car as the 0x164200 scoring reads it.
-struct CFlowCarS
-{
-    char     pad00[0xBC];
-    float    m_speed;                   // +0xBC
-    char     padC0[0x210 - 0xC0];
-    bool     m_crashed;                     // +0x210
-    char     pad211[4];
-    char          m_kind;               // +0x215
-    char     pad216[0x13F4 - 0x216];
-    CRacer  *m_racer;                   // +0x13F4
-};
-struct CFlowEntryS
-{
-    char        pad00[0x40];
-    CFlowCarS  *m_car;                  // +0x40
-    char        pad44[0x50 - 0x44];
-    float       m_closeness;                   // +0x50
-    float       m_passTime;                   // +0x54
-};
-struct CFlowRecordS
-{
-    char        pad000[0x1000];
-    CFlowCarS  *m_curCar;               // +0x1000
-    char        pad1004[0x1048 - 0x1004];
-    bool        m_racerClose;                 // +0x1048
-};
 
 // FlowEntryScore must have an unused vector among its locals, and it must come from a helper like this.
 static __forceinline void FlowAlign16()
@@ -233,30 +206,31 @@ static __forceinline void FlowAlign16()
 }
 
 // FUNCTION: 0x00164200
-// Scores how interesting an entry's car is for the camera: its speed in mph, three times that if it is about to come
-// close to another car, plus 100 for the owner's car. Racers count by how near they are in the race, not by speed;
-// traffic counts 50 and loose props 12.5 (probably: kinds 4 and 7). e->m_car must be read at each use.
-float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
+// Scores how interesting an entry's car is for the camera. The owner's car: 100 and its speed in mph, three times the speed if it is
+// about to come close to another car. The speed is worked out for the others too, but then replaced: a traffic wreck counts 50, a part
+// that has come off a car 12.5, another racer 100 in a crash event and otherwise 0, except one that comes from behind within 500 m: up
+// to 10000, and the more the further back it still is; such a one also sets m_racerClose. e->m_car must be read at each use.
+float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec)
 {
     FlowAlign16();
     float score = e->m_car->m_speed * kMpsToMph;     // m/s to mph
-    char k = e->m_car->m_kind;
+    char k = e->m_car->m_driverKind;
     if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_closeness > 0.0f && 1.0f > e->m_passTime) {
         float mph = e->m_car->m_speed * kMpsToMph;      // must be a local
         score = mph * 2.0f + score;
     }
-    if (e->m_car == rec->m_curCar) {
+    if (e->m_car == rec->m_owner) {
         score += 100.0f;
     } else {
-        switch (e->m_car->m_kind) {
-        case 1:
-        case 2:
-        case 3:
+        switch (e->m_car->m_driverKind) {
+        case DRIVERKIND_LOCAL:
+        case DRIVERKIND_AI:
+        case DRIVERKIND_NETWORK:
             if (g_game.IsCrashMode()) {
                 score = 100.0f;
             } else {
-                CFlowCarS *other = rec->m_curCar;
-                CFlowCarS *car = e->m_car;
+                CCarEntity *other = rec->m_owner;
+                CCarEntity *car = e->m_car;
                 CRaceProgress *pa = &car->m_racer->progress;
                 CRaceProgress *pb = &other->m_racer->progress;
                 score = 0.0f;
@@ -270,10 +244,10 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
                 }
             }
             break;
-        case 4:
+        case DRIVERKIND_TRAFFIC:
             score = 50.0f;
             break;
-        case 7:
+        case DRIVERKIND_PART:
             score = 12.5f;
             break;
         }
@@ -288,8 +262,8 @@ static inline bool IsFlowFxKind(unsigned char t)
 
 // FUNCTION: 0x001643b0
 // For every active contact between two cars, resets the entries whose car is one of the
-// pair and stamps them with the contact's first dword. The two entities must be named members (e0, e1), not an array,
-// and the two cases must be written out, each with its own order of stores.
+// pair (it no longer is about to hit something) and notes in them how hard the contact was (m_impulse). The two entities must
+// be named members (e0, e1), not an array, and the two cases must be written out, each with its own order of stores.
 void CB3CrashAnalyser::ApplyContacts()
 {
     if (g_fxContactCount <= 0)
@@ -304,14 +278,14 @@ void CB3CrashAnalyser::ApplyContacts()
                 char *car = (char *)e->m_car;
                 if (car != c->e0->owner) {
                     if (car == c->e1->owner) {
-                        e->m_contactStamp = c->m_stamp;
+                        e->m_contactImpulse = c->m_impulse;
                         e->m_passTime = 0.0f;
                         e->m_sinceContact = e->m_closeness = 0.0f;
                         e->m_closestTo = 0;
                         e->m_touched = true;
                     }
                 } else {
-                    e->m_contactStamp = c->m_stamp;
+                    e->m_contactImpulse = c->m_impulse;
                     e->m_closeness = e->m_sinceContact = 0.0f;
                     e->m_passTime = 0.0f;
                     e->m_closestTo = 0;
@@ -323,22 +297,23 @@ void CB3CrashAnalyser::ApplyContacts()
 }
 
 // FUNCTION: 0x00164480
-// Distance of the point c - d from the segment direction b - a: *outDist is the squared distance to
-// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate).
-void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d)
+// How close two cars come to each other if both keep their velocity: *outDist is the square of that distance, *outT in how many
+// seconds (-1 when they go the same way at the same speed). In other words, the distance of the point posA - posB from the line along
+// velB - velA, and the position along it.
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *velA, const CVec4 *posA, const CVec4 *velB, const CVec4 *posB)
 {
-    CVec4 dir = Vec4Sub(*b, *a);
-    CVec4 e;
-    e = Vec4Sub(*c, *d);
+    CVec4 dir = Vec4Sub(*velB, *velA);
+    CVec4 apart;
+    apart = Vec4Sub(*posA, *posB);
     if (LengthSq(dir) < kVec4ZeroLenSq) {
-        *outDist = LengthSq(e);
+        *outDist = LengthSq(apart);
         *outT = -1.0f;
         return;
     }
     float len = dir.NormaliseLength();
-    float t = dir.Dot(e);
-    float ee = LengthSq(e);
-    *outDist = ee - t * t;
+    float t = dir.Dot(apart);
+    float lengthSq = LengthSq(apart);
+    *outDist = lengthSq - t * t;
     *outT = t / len;
 }
 
@@ -348,21 +323,21 @@ struct __declspec(align(16)) SFlowProximity
     CVec4       vel;                // +0x00 the car's velocity (car+0xB0)
     CVec4       pos;                // +0x10 its position (matrix row 3)
     float       reachSq;            // +0x20 the entry's sphere radius, squared
-    float       closeness;          // +0x24 best 1 - dist / reach so far (0 = none)
+    float       closeness;          // +0x24 best 1 - dist / reach so far, both squared (0 = none)
     float       time;               // +0x28 when that closest approach happens
     CB3ChildBody *other;              // +0x2C the entry it comes closest to
     CB3ChildBody *entry;              // +0x30
 };
 
-// Kinds 1..4 of a car take part in the near-miss test. Must be a helper.
-static __forceinline bool FlowIsRacingKind(const CFlowCar *car)
+// The racers' cars and crashed traffic cars take part in the near-miss test. Must be a helper.
+static __forceinline bool FlowIsRacingKind(const CCarEntity *car)
 {
-    char kind = car->m_kind;
-    return kind == 1 || kind == 2 || kind == 3 || kind == 4;
+    char kind = car->m_driverKind;
+    return kind == DRIVERKIND_LOCAL || kind == DRIVERKIND_AI || kind == DRIVERKIND_NETWORK || kind == DRIVERKIND_TRAFFIC;
 }
 
 // FUNCTION: 0x001645a0
-// Near misses between the record's cars: for every pair of racing cars (kind 1..4) the
+// Near misses between the record's cars: for every pair of cars (FlowIsRacingKind) the
 // closest approach along their relative velocity; when it comes within the sum of the two squared
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
 // +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
@@ -372,81 +347,72 @@ void CB3CrashAnalyser::UpdateCollisionOdds()
 {
     SFlowProximity prox[30];
     int n = 0;
+    // Where each of those cars is and where it goes.
     for (int i = 0; i < m_numEntries; i++) {
-        CB3ChildBody *e = &m_entries[i];
-        if (FlowIsRacingKind(e->m_car)) {
-            prox[n].vel = e->m_car->m_velocity;
-            prox[n].pos = e->m_car->m_matrix->row[3];
-            prox[n].reachSq = e->node.m_sphere.w * e->node.m_sphere.w;
+        CB3ChildBody *entry = &m_entries[i];
+        if (FlowIsRacingKind(entry->m_car)) {
+            prox[n].vel = entry->m_car->Velocity();
+            prox[n].pos = entry->m_car->m_matrix->row[3];
+            prox[n].reachSq = entry->node.m_sphere.w * entry->node.m_sphere.w;
             prox[n].closeness = 0.0f;
             prox[n].time = 0.0f;
             prox[n].other = 0;
-            prox[n].entry = e;
+            prox[n].entry = entry;
             n++;
         } else {
-            e->m_closeness = 0.0f;
-            e->m_passTime = 0.0f;
-            e->m_closestTo = 0;
+            entry->m_closeness = 0.0f;
+            entry->m_passTime = 0.0f;
+            entry->m_closestTo = 0;
         }
     }
+    // How close every two of them will come, and when.
     for (int i = 0; i < n; i++) {
-        SFlowProximity *a = &prox[i];
+        SFlowProximity *first = &prox[i];
         for (int j = i + 1; j < m_numEntries; j++) {
-            SFlowProximity *b = &prox[j];
-            float t;
+            SFlowProximity *second = &prox[j];
+            float passTime;
             float dist;
-            FlowSegDist(&t, &dist, &a->vel, &a->pos, &b->vel, &b->pos);
-            if (t > 0.0f) {
-                float reach = a->reachSq + b->reachSq;
+            FlowSegDist(&passTime, &dist, &first->vel, &first->pos, &second->vel, &second->pos);
+            if (passTime > 0.0f) {
+                float reach = first->reachSq + second->reachSq;
                 if (reach > dist) {
-                    float f = 1.0f - dist / reach;
-                    if (f > a->closeness) {
-                        a->closeness = f;
-                        a->time = t;
-                        a->other = b->entry;
+                    float closeness = 1.0f - dist / reach;
+                    if (closeness > first->closeness) {
+                        first->closeness = closeness;
+                        first->time = passTime;
+                        first->other = second->entry;
                     }
-                    if (f > b->closeness) {
-                        b->closeness = f;
-                        b->time = t;
-                        b->other = a->entry;
+                    if (closeness > second->closeness) {
+                        second->closeness = closeness;
+                        second->time = passTime;
+                        second->other = first->entry;
                     }
                 }
             }
         }
     }
     for (int i = 0; i < n; i++) {
-        CB3ChildBody *e = prox[i].entry;
-        e->m_closeness = prox[i].closeness;
-        e->m_passTime = prox[i].time;
-        e->m_closestTo = prox[i].other;
+        CB3ChildBody *entry = prox[i].entry;
+        entry->m_closeness = prox[i].closeness;
+        entry->m_passTime = prox[i].time;
+        entry->m_closestTo = prox[i].other;
     }
 }
 
 CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x164830 (defined below)
 
-// The car as FlowFastestEntry reads it.
-struct CFlowCarV
-{
-    char  pad00[0xBC];
-    float m_speed;                      // +0xBC
-    char  padC0[0x215 - 0xC0];
-    char          m_kind;               // +0x215 1..4 = racer kinds that count
-    char  pad216[0x2428 - 0x216];
-    bool  m_isTrailer;                       // +0x2428
-};
-
 // An entry seen from its car member (+0x40): FlowFastestEntry must walk this pointer.
 struct CFlowEntryTailV
 {
-    CFlowCarV *m_car;                   // entry +0x40
+    CCarEntity *m_car;                  // entry +0x40
     char       pad04[0x10 - 0x04];
     float      m_closeness;                    // entry +0x50
     float      m_passTime;                    // entry +0x54
 };
 
 // FUNCTION: 0x00164830
-// The entry of the record whose car is fastest (above 20 mph), among cars of kinds
-// 1..4 that will come close to another car within 1.5 seconds; null if none.
+// The entry of the record whose car is fastest (above 20 mph), among those (no trailers)
+// that will come close to another car within 1.5 seconds; null if none.
 // The loop must count down a copy of n, and the last kind test must read t->m_car again.
 CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 {
@@ -457,9 +423,9 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
         CFlowEntryTailV *t = (CFlowEntryTailV *)&rec->m_entries[0].m_car;
         int left = n;
         do {
-            CFlowCarV *car = t->m_car;
-            if (car->m_kind == 1 || car->m_kind == 2 || car->m_kind == 3 || car->m_kind == 4) {
-                if (!(t->m_car->m_kind == 4 && car->m_isTrailer)) {
+            CCarEntity *car = t->m_car;
+            if (car->m_driverKind == DRIVERKIND_LOCAL || car->m_driverKind == DRIVERKIND_AI || car->m_driverKind == DRIVERKIND_NETWORK || car->m_driverKind == DRIVERKIND_TRAFFIC) {
+                if (!(t->m_car->m_driverKind == DRIVERKIND_TRAFFIC && ((CPoolCar *)car)->m_isTrailer)) {
                     if (t->m_closeness > 0.0f && t->m_passTime < 1.5f) {
                         float speed = car->m_speed * kMpsToMph;
                         if (speed > bestSpeed) {
@@ -553,27 +519,27 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
-// A racing car (kinds 1-3), as the query callback tests it.
-static __forceinline bool FlowIsRacer(const CFlowCar *car)
+// A racer's car, as the query callback tests it.
+static __forceinline bool FlowIsRacer(const CCarEntity *car)
 {
-    char kind = car->m_kind;
-    return kind == 2 || kind == 3 || kind == 1;
+    char kind = car->m_driverKind;
+    return kind == DRIVERKIND_AI || kind == DRIVERKIND_NETWORK || kind == DRIVERKIND_LOCAL;
 }
 
 // The state the query callback (0x164AD0) accumulates into.
 struct __declspec(align(16)) CFlowQueryCtx
 {
     CVec4     m_pos;                    // +0x00 the owner's position
-    CFlowCar *m_owner;                  // +0x10
+    CCarEntity *m_owner;                // +0x10
     float     m_best;                   // +0x14
-    bool      m_live;                   // +0x18
+    bool      m_live;                   // +0x18 m_racerClose, outside crash events
 };
 
 // FUNCTION: 0x00164ad0
 // `score` must be declared between the two tests of `live`: it keeps the compiler from merging them.
-// Sphere-query callback of GetFrustumInterest: adds a node's flow weight to ctx->m_best. The owner's own
-// car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
-// play (in live play only racing cars count, with their score); outside live play the weight also falls
+// Sphere-query callback of GetFrustumInterest: adds a car's weight to ctx->m_best. The owner's own
+// car counts 10. While a racer comes from behind (m_live) only racers' cars (kinds 1-3) count, with their score. Otherwise
+// racers' cars count 1000 and the others their score, and the weight falls
 // off with the distance from the owner (x2 within 10, x1.5 within 20, x1 within 40, x0.25 within 100,
 // none beyond). A node fully inside the query (result 2) adds weight x1.2; a partly inside one adds it
 // in proportion to the overlap (box +0x20) over the node's diameter.
@@ -581,7 +547,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
 {
     CFlowQueryCtx *q = (CFlowQueryCtx *)ctx;
     CB3ChildBody *e = (CB3ChildBody *)((CFlowNode *)node)->m_leaf;
-    CFlowCar *car = e->m_car;
+    CCarEntity *car = e->m_car;
     if (car == q->m_owner) {
         q->m_best = q->m_best + kTen;
         return true;
@@ -606,7 +572,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
         else if (dist < 40.0f)
             f = 1.0f;
         else if (dist < kHundred)
-            f = krFlowHiddenShare;
+            f = krFlowFarShare;
         else
             f = 0.0f;
     }
@@ -618,11 +584,13 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     return true;
 }
 
+// The sphere round a car in the record's tree (SSphereNode).
 struct CFlowMsgSrc
 {
     char  pad00[0x0C];
     float m_radius;                         // +0x0C
 };
+// The result of the test of such a sphere (SSphereHit): how far it reaches into the one asked for.
 struct CFlowMsgArg
 {
     char  pad00[0x20];
@@ -630,7 +598,7 @@ struct CFlowMsgArg
 };
 
 // FUNCTION: 0x00164c30
-// Callback: adds one flow step to *out.
+// Sphere-query callback of ShotWeight: counts the cars in view, 1 for a whole one and its visible share for one at the edge.
 bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 {
     if (msg == 2) {
@@ -642,7 +610,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 }
 
 // FUNCTION: 0x00164c80
-// How much of interest a camera at `b` would see inside `query`. With IsCrashMode the attractors along the view
+// How much of interest a camera at `b` would see inside `query`. In a crash event the pickups along the view
 // come first: if there are any, their weight is the answer.
 // `dir` must be made from a copy of query[1].
 float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
@@ -651,14 +619,14 @@ float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
     float x = 0.0f;
     if (g_game.IsCrashMode()) {
         CVec4 dir = -CVec4(query[1]);
-        CFlowCar *o1 = m_owner;
+        CCarEntity *o1 = m_owner;
         x = ((CFlowRay *)b)->Reach(&dir, &o1->m_matrix->row[3]);
         if (x != 0.0f)
             return x;
     }
     {
         CFlowQueryCtx ctx;
-        CFlowCar *owner = m_owner;
+        CCarEntity *owner = m_owner;
         ctx.m_best = 0.0f;
         ctx.m_pos = owner->m_matrix->row[3];
         ctx.m_owner = owner;
@@ -668,57 +636,43 @@ float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
     }
 }
 
-// Table of 20 attractor slots at 0x734FC0 (the slot array that CEventMarkers::m_pickupMarkers declares at the same address),
-// 0x10 bytes each; the live count is the byte at 0x73554C.
-struct SFlowAttractor
-{
-    CVec4         m_pos;            // +0x00 (a CVec4 copy source, not necessarily aligned)
-    unsigned char m_kind;           // +0x10 weight class 1..7
-};
-struct SFlowSlot
-{
-    SFlowAttractor *m_entity;       // +0x00
-    int             m_takenTime;
-    char            m_disabled;     // +0x08
-    char            pad09[7];
-};
-#define g_flowSlots IN_OBJECT(g_world, 0x1265c0, SFlowSlot (*)[20])  // 0x00734FC0
-#define g_flowSlotCount IN_OBJECT(g_world, 0x126b4c, unsigned char *)  // 0x0073554C
+#define g_flowSlots IN_OBJECT(g_world, 0x1265c0, CB3CrashPickup (*)[20])  // 0x00734FC0 (g_eventMarkers.m_pickups)
+#define g_flowSlotCount IN_OBJECT(g_world, 0x126b4c, unsigned char *)  // 0x0073554C (g_eventMarkers.m_numPickups)
 
 // FUNCTION: 0x00164db0
-// Sums the weights of the attractors that lie ahead of the ray (this = origin) and close to it: for every enabled
-// slot with positive projection t on `dir` from the origin, the squared distance from `pos` and the squared
-// distance of the entity from the ray each give a falloff factor; the kind picks the weight.
+// Sums the weights of the pickups that lie ahead of the ray (this = origin) and close to it: for every pickup not yet
+// taken with positive projection t on `dir` from the origin, the squared distance from `pos` and the squared
+// distance of the pickup from the ray each give a falloff factor; its kind picks the weight.
 // The difference vectors must be an array.
 float CFlowRay::Reach(const void *dir, const void *pos)
 {
     float total = 0.0f;
     for (int i = 0; i < g_flowSlotCount; i++) {
-        const SFlowSlot *s = &g_flowSlots[i];
-        if (!s->m_disabled) {
-            const SFlowAttractor *e = s->m_entity;
+        const CB3CrashPickup *pickup = &g_flowSlots[i];
+        if (!pickup->m_taken) {
+            const CB3CrashModePickupStruct *rec = pickup->m_rec;
             CVec4 v[2];                         // from the origin; from the nearest point on the ray
-            CVec4 p1 = e->m_pos;
-            v[0] = Vec4Sub(p1, m_origin);
+            CVec4 pickupPos = rec->m_pos;
+            v[0] = Vec4Sub(pickupPos, m_origin);
             float t = v[0].Dot(*(const CVec4 *)dir);
             if (t > 0.0f) {
-                CVec4 p2 = e->m_pos;
-                CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pos);
-                float f = 1.0f - d2.Dot(d2) * krReachRayInvLength;
-                if (f > 0.0f) {
+                CVec4 pickupPos2 = rec->m_pos;
+                CVec4 fromCar = Vec4Sub(pickupPos2, *(const CVec4 *)pos);
+                float nearCar = 1.0f - fromCar.Dot(fromCar) * krReachRayOverLengthSq;
+                if (nearCar > 0.0f) {
                     v[1] = Vec4Sub(v[0], *(const CVec4 *)dir * t);
-                    float g = 1.0f - v[1].Dot(v[1]) * krRayFlowReachOneOverWidthSq;
-                    if (g > 0.0f) {
-                        float w = 0.0f;
-                        switch (e->m_kind) {
-                        case 6: w = 50000.0f; break;
-                        case 5: w = 25000.0f; break;
-                        case 7: w = k10000; break;
-                        case 3: w = k5000; break;
-                        case 2: w = 2000.0f; break;
-                        case 1: w = 1000.0f; break;
+                    float nearRay = 1.0f - v[1].Dot(v[1]) * krRayFlowReachOneOverWidthSq;
+                    if (nearRay > 0.0f) {
+                        float weight = 0.0f;
+                        switch (rec->m_kind) {
+                        case PICKUP_MULTIPLIER_2: weight = 50000.0f; break;
+                        case PICKUP_MULTIPLIER_1: weight = 25000.0f; break;
+                        case PICKUP_CRASHBREAKER: weight = k10000; break;
+                        case PICKUP_CASH_3: weight = k5000; break;
+                        case PICKUP_CASH_2: weight = 2000.0f; break;
+                        case PICKUP_CASH_1: weight = 1000.0f; break;
                         }
-                        total = w * g * f + total;
+                        total = weight * nearRay * nearCar + total;
                     }
                 }
             }
@@ -727,7 +681,7 @@ float CFlowRay::Reach(const void *dir, const void *pos)
     return total;
 }
 
-// A car as the flow record walks it: slot 5 of its vtable answers whether the car has left the flow.
+// A car as the flow record walks it: slot 5 of its vtable answers whether the car is outside the loaded part of the track.
 struct CFlowCarVt
 {
     virtual void Update() = 0;
@@ -743,7 +697,7 @@ struct CFlowCarVt
 };
 
 // FUNCTION: 0x00164fb0
-// Per-frame update of an active record: drops the entries whose cars left the flow, scores and
+// Per-frame update of an active record: drops the entries whose cars left the loaded part of the track, scores and
 // re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights.
 // `car` must be read before the m_dead test.
 void CB3CrashAnalyser::UpdateAnalysis(float dt)
@@ -773,7 +727,7 @@ void CB3CrashAnalyser::UpdateAnalysis(float dt)
             e->m_passTime = -1.0f;
             e->m_touched = false;
         } else {
-            e->m_score = FlowEntryScore((CFlowEntryS *)e, (CFlowRecordS *)this);
+            e->m_score = FlowEntryScore(e, this);
             if (!car->m_atRest)
                 FlowMoveLeaf(&car->m_matrix->row[3], this, &e->node);
             e->m_sinceContact = e->m_sinceContact + dt;

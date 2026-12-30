@@ -95,7 +95,8 @@ static RwaFreeList valueFreeList2 = {0};
 // GLOBAL: 0x0041C528
 static RwBool typesOpen = 0;
 
-/* The ranges stand in two tables: values, and where the types copy them to; here both are the same address, so the copy changes nothing. */
+/* The ranges of the types. A row of typeDescs names a range (values) and the place its type copies it to (storage). For the numbers both are
+   the same address, so the copy changes nothing; the bool's range is copied to boolStorage. */
 // GLOBAL: 0x003C1DD0
 static RwUInt32 realRange[2] = {0x00800000, 0x7F7FFFFF};        /* FLT_MIN, FLT_MAX: not the smallest number */
 // GLOBAL: 0x003C1DD8

@@ -1,5 +1,6 @@
-// The configuration of a car's engine sound, as loaded into memory. One per car; the vehicle
-// audio object keeps a pointer to it at +0x34 (callers 0x1498B7, 0x1498E2).
+// The configuration of a car's engine sound, as loaded into memory. A car's model has two (render/carmeshdraw.h's cfg): the first
+// for the set with more recordings (CVehicleSoundSet::m_isHighDetail), the second for the other sets. The set in use keeps a
+// pointer to its one at +0x34 (vehiclesoundset.cpp).
 //
 // - limits: per-parameter limits on the change between two frames (LimitParamChange, 0x1595A0);
 // - groups: per sound layer, a list of curves mapping one input parameter to one output slot
@@ -9,8 +10,10 @@
 #ifndef AUDIO_ENGINESOUNDCFG_H
 #define AUDIO_ENGINESOUNDCFG_H
 
+// How far an input of the engine sound may fall (min, negative) and rise (max) in one frame.
 struct CParamRange { float min, max; };
 
+// A point of a curve: at the input x the output is y.
 struct CCurvePoint { float x, y; };
 
 struct CSoundCurve                      // a curve through points, 8 bytes
@@ -31,16 +34,18 @@ struct CCurveGroup                      // the curves of one sound layer, 16 byt
     char          pad0E[2];
 };
 
+// What a layer is. Only the set with more recordings asks (CVehicleSoundBank); the others play every layer as LAYER_VOICE.
 enum ELayerKind
 {
-    LAYER_CHANNEL = 0,                  // a recording on a channel of the player's own (CPlayerChannel)
-    LAYER_FILTER  = 1,                  // the settings of the player's filter (CEngineDsp)
-    LAYER_VOICE   = 2                   // a recording at the car's place
+    LAYER_CHANNEL = 0,                  // a recording at the car's place, on one of the sound player's 16 channels (CPlayerChannel)
+    LAYER_FILTER  = 1,                  // no recording: the settings of one of the two filters (CEngineDsp)
+    LAYER_VOICE   = 2                   // a recording at the car's place, on one of its ordinary voices
 };
 
 enum { CURVE_OUTPUTS = 20 };
 
-// The configuration.
+// How the engine of one car model sounds: which recordings are mixed, and how loud and how high each is at which engine speed.
+// It is part of the car's model file; its pointers are offsets until Relocate has run.
 struct CEngineSoundCfg
 {
     CParamRange   limits[6];            // +0x00

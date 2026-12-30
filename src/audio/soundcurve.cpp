@@ -1,5 +1,5 @@
 // How loud and how high a sound is by its distance and speed (CSoundCurve), and the tuning values of the traffic,
-// horn, crash and boost sounds (CAudioGame1A90::Init).
+// horn, crash and boost sounds (CAmbientSlotsPlace::Init).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,30 +25,30 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 
 // The file's own constants, in the game's order.
-extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 read by the skid of the ambient loops (0x142E70, trafficaudio.cpp)
-#define krSkidMaxRpm g_k39C514
+extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 stands for the speed of sound in EvalPitch
+#define krDopplerSoundSpeed g_k39C514
 // enginesoundcfg.h's curve record shares its name with trafficaudio.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
 #undef CSoundCurve
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 #include "game/racers.h"
@@ -59,78 +59,83 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include <stdio.h>
 
 // FUNCTION: 0x00143190
-// The volume at the distance `a` and the engine speed `b`: a low, a middle and a high part are mixed by b, and each
-// fades with the distance in its own way. The steps must stay statements of their own.
-float CSoundCurve::Eval(float a, float b)
+// The volume at `distance` when the racer drives at `speed`: a part for a standing racer and two for a fast one, and each fades
+// with the distance in its own way. The unit of `speed` differs: miles per hour for the sounds of the traffic (0x1489B0), metres
+// per second for an engine (0x149DB0). The steps must stay statements of their own.
+float CSoundCurve::Eval(float distance, float speed)
 {
-    float x = a > m_maxDistance ? 0.0f : 1.0f - a / m_maxDistance;
-    float p1 = x;
+    float nearness = distance > m_maxDistance ? 0.0f : 1.0f - distance / m_maxDistance;
+    float midFade = nearness;
     for (int i = 0; i < m_midSquarings; i++)
-        p1 = p1 * p1;
-    float p2 = x;
+        midFade = midFade * midFade;
+    float nearFade = nearness;
     for (int i = 0; i < m_nearSquarings; i++)
-        p2 = p2 * p2;
-    float t = b / m_maxSpeed;
-    float hi = m_level;
-    hi = hi * p2;
-    hi = hi * m_nearGain;
-    hi = hi * t;
-    float mid = m_idleGain * x;
-    float u = 1.0f - t;
-    mid = mid * u;
-    float lo = m_midGain * p1;
-    lo = lo * t;
-    return hi + mid + lo;
+        nearFade = nearFade * nearFade;
+    float fast = speed / m_maxSpeed;
+    float nearPart = m_level;
+    nearPart = nearPart * nearFade;
+    nearPart = nearPart * m_nearGain;
+    nearPart = nearPart * fast;
+    float idlePart = m_idleGain * nearness;
+    float slow = 1.0f - fast;
+    idlePart = idlePart * slow;
+    float midPart = m_midGain * midFade;
+    midPart = midPart * fast;
+    return nearPart + idlePart + midPart;
 }
 
-// Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
-extern float g_pitchCurveGainA[4];      // 0x0047A034
-extern float g_pitchCurveGainB[4];      // 0x0047A044
-extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
+// Tuning tables of CSoundCurve::EvalPitch, filled by Init below.
+float CB3SoundDoppler::garPointScalar[4];                              // 0x0047A034
+float CB3SoundDoppler::garBasePitch[4];                              // 0x0047A044
+float CB3SoundDoppler::garPointDistances[4];                              // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // FUNCTION: 0x001432A0
-// Pitch-side response: blends the A/B gain pairs of the two table segments that bracket |b|.
-float CSoundCurve::EvalPitch(float a, float b)
+// The pitch of something that passes (the Doppler effect): `speed` is that at which it goes away (below 0: it comes nearer).
+// Blends the A/B gain pairs of the two entries of CB3SoundDoppler::garPointDistances around the distance, which counts as
+// negative while it comes nearer: higher before it passes, lower after. Gains A take the pitch by speed and level, gains B
+// that by the speed of sound; Init sets all of A to 0.
+float CSoundCurve::EvalPitch(float speed, float distance)
 {
-    float x = a < 0.0f ? -b : b;
-    float t = a / m_pitchMaxSpeed;
-    float s = (krSkidMaxRpm - a) * 0.000735294132f;
-    if (x >= g_pitchCurveSpeed[0])
+    float signedDistance = speed < 0.0f ? -distance : distance;
+    float speedPart = speed / m_pitchMaxSpeed;
+    float shift = (krDopplerSoundSpeed - speed) * 0.000735294132f;       // 1 / 1360
+    if (signedDistance >= CB3SoundDoppler::garPointDistances[0])
     {
-        float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, kHundredth, 2.0f);
+        float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
+        return ClampF(drive * CB3SoundDoppler::garPointScalar[0] + CB3SoundDoppler::garBasePitch[0] * shift, kHundredth, 2.0f);
     }
-    if (g_pitchCurveSpeed[3] >= x)
+    if (CB3SoundDoppler::garPointDistances[3] >= signedDistance)
     {
-        float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, kHundredth, 2.0f);
+        float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
+        return ClampF(drive * CB3SoundDoppler::garPointScalar[3] + CB3SoundDoppler::garBasePitch[3] * shift, kHundredth, 2.0f);
     }
-    int k, i;
-    for (int j = 1; j < 4; j++) {
-        if (x >= g_pitchCurveSpeed[j]) {
-            k = j - 1;
-            i = j;
+    int farther, nearer;                // the points above and below signedDistance
+    for (int i = 1; i < 4; i++) {
+        if (signedDistance >= CB3SoundDoppler::garPointDistances[i]) {
+            farther = i - 1;
+            nearer = i;
             break;
         }
     }
-    float d = g_pitchCurveSpeed[k] - g_pitchCurveSpeed[i];
-    float f = (d - (x - g_pitchCurveSpeed[i])) / d;
-    float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-    float r = (v * g_pitchCurveGainA[k] + g_pitchCurveGainB[k] * s) * (1.0f - f)
-            + (v * g_pitchCurveGainA[i] + g_pitchCurveGainB[i] * s) * f;
-    return ClampF(r, kHundredth, 2.0f);
+    float span = CB3SoundDoppler::garPointDistances[farther] - CB3SoundDoppler::garPointDistances[nearer];
+    float share = (span - (signedDistance - CB3SoundDoppler::garPointDistances[nearer])) / span;
+    float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
+    float pitch = (drive * CB3SoundDoppler::garPointScalar[farther] + CB3SoundDoppler::garBasePitch[farther] * shift) * (1.0f - share)
+                + (drive * CB3SoundDoppler::garPointScalar[nearer] + CB3SoundDoppler::garBasePitch[nearer] * shift) * share;
+    return ClampF(pitch, kHundredth, 2.0f);
 }
 
-// ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
+// ---- CAmbientSlotsPlace::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
 // ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
-extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
-extern const char *g_trafficGroup;          // 0x003EC278 "Sound/Traffic"
-extern const char *g_trafficGroupLarge;     // 0x003EC27C "Sound/CrashingTraffic/Skids/Large"
-extern const char *g_trafficGroupSmall;     // 0x003EC280 "Sound/CrashingTraffic/Skids/Small"
-extern const char *g_boostCfgPath;          // 0x003EC284 "../export/ValueDB/Sound/Boost.cfg"
-extern const char *g_boostGroup;            // 0x003EC288 "Sound/Boost"
-extern const char *g_pitchCurveGroup;      // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
-extern int         g_trafficSoundMonitorId;        // 0x003EC290 (-1 until Init has run)
+// 0x3EC274-0x3EC290 stand in the game's order: the compiler lays them out as defined.
+const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg"; // 0x003EC274
+const char *g_trafficGroup = "Sound/Traffic";            // 0x003EC278
+const char *g_trafficGroupLarge = "Sound/CrashingTraffic/Skids/Large"; // 0x003EC27C
+const char *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small"; // 0x003EC280
+const char *g_boostCfgPath = "../export/ValueDB/Sound/Boost.cfg"; // 0x003EC284
+const char *g_boostGroup = "Sound/Boost";                // 0x003EC288
+const char *g_pitchCurveGroup = "Sound/Doppler";         // 0x003EC28C group of the pitch curve tables
+int g_trafficSoundMonitorId = -1;                               // 0x003EC290 (-1 until Init has run)
 
 // CValueRegistry::RegisterFloat / the int variant as the game's compiler inlined them into Init
 // (as RegisterFloatInline in vehicleaudio.cpp): no range, count 0, flags 0.
@@ -180,17 +185,17 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
 #define TUNE_OUT(name, group, field) \
     g_valueDB->m_registry.RegisterFloat(name, group, &v->m_##field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 
-// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ
+// FUNCTION: 0x001434e0 ?Init@CAmbientSlotsPlace@@QAEXXZ
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
-// pitches, crash skids, horns) and the pitch curve tables with the ValueDB. The order of the default values, the
-// AssignRef stores and the one `tag` buffer for all registrations must stay.
-void CAudioGame1A90::Init()
+// pitches, crash skids, horns), those of the whoosh (Sound/Boost.cfg) and the pitch curve tables with the ValueDB. The
+// order of the default values, the AssignRef stores and the one `tag` buffer for all registrations must stay.
+void CAmbientSlotsPlace::Init()
 {
     CAmbientSlots *v = (CAmbientSlots *)this;
     char tag[16];
     for (int i = 0; i < 16; i++) {
         v->m_slots[i].InitTuning();
-        CAmbientLoop *loop = &v->m_loops[i];
+        CB3SoundCrashedTraffic *loop = &v->m_loops[i];
         loop->m_framesLeft = 0;
         loop->m_owner = 0;
         loop->m_skidBank = 0;
@@ -300,22 +305,22 @@ void CAudioGame1A90::Init()
     TUNE_OUT("Small Crashing Traffic Min Pitch", g_trafficGroupSmall, crashSmall.minPitch);
     TUNE_OUT("Small Crashing Traffic Max Pitch", g_trafficGroupSmall, crashSmall.maxPitch);
 
-    // The pitch curve of CSoundCurve::EvalPitch: speed thresholds and two gain sets.
-    g_pitchCurveSpeed[0] = 50.0f;
-    g_pitchCurveSpeed[1] = 2.5f;
-    g_pitchCurveSpeed[2] = -2.5f;
-    g_pitchCurveSpeed[3] = -50.0f;
-    g_pitchCurveGainA[0] = 0.0f;
-    g_pitchCurveGainA[1] = 0.0f;
-    g_pitchCurveGainA[2] = 0.0f;
-    g_pitchCurveGainA[3] = 0.0f;
-    g_pitchCurveGainB[0] = 0.95f;
-    g_pitchCurveGainB[1] = 1.0f;
-    g_pitchCurveGainB[2] = 1.1f;
-    g_pitchCurveGainB[3] = 1.05f;
-    g_valueDB->m_registry.RegisterFloat("Point Distances", g_pitchCurveGroup, g_pitchCurveSpeed, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
-    g_valueDB->m_registry.RegisterFloat("Point Scalar", g_pitchCurveGroup, g_pitchCurveGainA, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
-    g_valueDB->m_registry.RegisterFloat("Base Pitch", g_pitchCurveGroup, g_pitchCurveGainB, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    // The pitch curve of CSoundCurve::EvalPitch: the distances and two gain sets.
+    CB3SoundDoppler::garPointDistances[0] = 50.0f;
+    CB3SoundDoppler::garPointDistances[1] = 2.5f;
+    CB3SoundDoppler::garPointDistances[2] = -2.5f;
+    CB3SoundDoppler::garPointDistances[3] = -50.0f;
+    CB3SoundDoppler::garPointScalar[0] = 0.0f;
+    CB3SoundDoppler::garPointScalar[1] = 0.0f;
+    CB3SoundDoppler::garPointScalar[2] = 0.0f;
+    CB3SoundDoppler::garPointScalar[3] = 0.0f;
+    CB3SoundDoppler::garBasePitch[0] = 0.95f;
+    CB3SoundDoppler::garBasePitch[1] = 1.0f;
+    CB3SoundDoppler::garBasePitch[2] = 1.1f;
+    CB3SoundDoppler::garBasePitch[3] = 1.05f;
+    g_valueDB->m_registry.RegisterFloat("Point Distances", g_pitchCurveGroup, CB3SoundDoppler::garPointDistances, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    g_valueDB->m_registry.RegisterFloat("Point Scalar", g_pitchCurveGroup, CB3SoundDoppler::garPointScalar, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    g_valueDB->m_registry.RegisterFloat("Base Pitch", g_pitchCurveGroup, CB3SoundDoppler::garBasePitch, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
     if (g_trafficSoundMonitorId == -1)
         g_trafficSoundMonitorId = 0;
 }
@@ -329,6 +334,3 @@ extern const char *g_boostCfgPath;
 extern const char *g_boostGroup;
 extern const char *g_pitchCurveGroup;
 extern int g_trafficSoundMonitorId;
-extern float g_pitchCurveGainA[4];
-extern float g_pitchCurveGainB[4];
-extern float g_pitchCurveSpeed[4];

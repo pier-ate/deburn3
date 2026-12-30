@@ -15,10 +15,10 @@ CFeUVRect g_iconRects[16];
 
 static volatile int g_ddcf0Sink;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_ddcf0Sink = (int)spr; }
-void FeEndView(int unused, const CFeBounds *bounds) { ASM_OPAQUE(); g_ddcf0Sink = unused + (int)bounds; }
+void FeEndView(int unused, const CSpeedBlurSettings *bounds) { ASM_OPAQUE(); g_ddcf0Sink = unused + (int)bounds; }
 
-// m42x: CTexDictNodes::AllocNode (layer, parent), the real body from src/hud/hudscore.cpp (folded into CFeTexDict::Alloc 0x1C6850 by /OPT:ICF)
-struct CTexDictNodes : CFeTexDict
+// m42x: CTexDictNodes::AllocNode (layer, parent), the real body from src/hud/hudscore.cpp (folded into CFeSpritePool::Alloc 0x1C6850 by /OPT:ICF)
+struct CTexDictNodes : CFeSpritePool
 {
     CFeSpriteDef *AllocNode(int layer, int parent);
 };

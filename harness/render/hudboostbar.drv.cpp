@@ -21,11 +21,11 @@ void *volatile harness_escape_vctor[] = { (void *)&VctorPinAB368 };
 
 // 0x49E40 callees (2D library): Flush2D, SetPalette (non-LTCG, callee-pop), Draw2DRects (corners=EAX, colour=ECX).
 
-C2DTexture *g_boostSpriteTex;
-
-C2DTexture *g_2dTexture, *g_2dBoundTexture;
-extern unsigned int g_2dBatchCount;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostSpriteTex, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
+C2DTexture *CB3HUDComponent::mpBoostBlueFlameTexture;
+extern C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): CB3HUDComponent::mpBoostBlueFlameTexture, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
 void *volatile g_boostSpriteEsc[] = { (void *)&D3DDevice_SetPalette };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }
@@ -41,7 +41,7 @@ float g_nearMissChainTime = 5.0f;  float g_boostMsgSlide; float g_boostMsgRise;
 // &g_boostMsgX stays unescaped: the game loads it ahead of the m->next/m_msgList stores (address never taken).
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostMsgDrop
 void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_nearMissChainTime };
-SBoostMsgSrc g_msgSrc;
+CThresholdTracker g_msgSrc;
 // 0x4D310 (MessagesUpdate) is the game's caller of 0x4D130: it needs a provider frame (calls with this=EDI).
 // 0x4D130 call sites: `this` in EDI, idx in EAX, src in EDX, `now` pushed, dt in XMM3.
 static __declspec(noinline) void MsgHelper()
@@ -102,18 +102,18 @@ static __declspec(noinline) void InitHelper()
     g_widget->Init(3, 1, g_a, g_fadeIn, g_b != 0, g_widget);
 }
 
-// 0x4B63E in DrawBoostGlow 0x4B4D0 (`and esp,-16`): msg=EAX, pos (the sprite's) and a scale local pushed.
-int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
+// 0x4B63E in DrawBoostMessage 0x4B4D0 (`and esp,-16`): msg=EAX, pos (the sprite's) and a scale local pushed.
+int BoostMessageLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
 SBoostMsg *g_glowMsg;
 CVec2 g_glowPos;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 static __declspec(noinline) void GlowHelper()
 {
     CVec4 keep;
     keep.x = g_dt; keep.y = g_dt; keep.z = 0.0f; keep.w = 0.0f;
     g_esc = &keep;
     CVec2 scale(g_dt, g_dt);
-    g_esc = (void *)(int)BoostGlowLayout(&g_glowMsg, &g_glowPos, &scale);
+    g_esc = (void *)(int)BoostMessageLayout(&g_glowMsg, &g_glowPos, &scale);
 }
 
 // .rdata float objects the src reads (core/rdataconst.h convention).
@@ -127,7 +127,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x4C0A9 / 0x4D2E2
     CB3HUDBoostBar *bw = g_widget;
     ((CBoostSprite *)g_spr[0])->InitFlame(g_at, g_piv, g_tint, &bw->m_flames);
-    // InitGlow (0x4B1C0): its only caller is 0x4D2E2, inside UpdateBoostMessage (src).
+    // InitMessage (0x4B1C0): its only caller is 0x4D2E2, inside UpdateBoostMessage (src).
     g_boostWidgets[1].m_flames.Reset();
     SinCosHelper();
     // 0x266790 builds the button UV rectangle (0x4D990)
@@ -137,18 +137,18 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     MsgHelper();
     w->Update(g_dt);
     w->UpdateTransition(g_dt, g_fadeIn, g_a, g_b);
-    DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
+    DrawBoostHalo(g_boostDrawSpr, g_boostShade, g_boostAlpha);
     InitHelper();
 }
-// DrawBoostGlow's inputs (values come from the game's data; addresses in the comments).
+// DrawBoostMessage's inputs (values come from the game's data; addresses in the comments).
 
 
 
 
-C2DTexture *g_boostPipTex;
+C2DTexture *CB3HUDComponent::mpBoostStarsTexture;
 #include "hud/signstyle.h"
 SHudSignStyle g_signStyle[3];           // 0x0054F510
 CB3HUDManager g_hudManager;             // 0x0054F900
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3BC, g_bf3F8, g_bf3FC, g_bf454
-// esc567 (tools/escprune.py): &g_boostPipTex no longer escaped: 0x4B4D0 973 -> 971, no MATCH lost.
+// esc567 (tools/escprune.py): &CB3HUDComponent::mpBoostStarsTexture no longer escaped: 0x4B4D0 973 -> 971, no MATCH lost.
 void *volatile g_drawGlowEsc[] = { g_signStyle,&g_hudManager };

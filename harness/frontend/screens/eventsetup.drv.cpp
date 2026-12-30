@@ -10,7 +10,7 @@ extern const float g_k398CC0 = 240.0f;
 #include "common/xmmparam.h"
 #include "common/pin.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "assets/events.h"
 #include "frontend/fecommon.h"
 
@@ -22,17 +22,17 @@ static CVec2 *volatile g_al;
 #define g_ssClob g_clob
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_al = &al_v
 
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 float g_feFadeDuration;  
 CB3Game     g_game;
-// esc567 (tools/escprune.py): &g_feFade.m_phase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
+// esc567 (tools/escprune.py): &g_frontEndShared.m_phase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
 // (&g_textBank must stay: 0x8D330, 0x8D490, 0x8D590 lose their MATCH without it).
-void *volatile g_escapeBF1C[] = { &g_textBank, (void *)krItemTextCentreX, g_widgetMgrStorage, &g_game, &g_sfx, &g_feFade.m_result, &g_feFade.m_pad };
+void *volatile g_escapeBF1C[] = { &g_textBank, (void *)krValueColumnX, g_widgetMgrStorage, &g_game, &g_sfx, &g_frontEndShared.m_result, &g_frontEndShared.m_pad };
 
 // 0x8D020 (this on the stack, ret 4).
 // 0x17790 MenuAccept: this=ESI, player=AL; 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown /
@@ -73,13 +73,13 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_sk[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // Stand-ins for the callees of 0x8D020 (p383_fron).
 #include "assets/idlist.h"
 #include "../../../src/cg1/valuedb/cgsid.cpp"
 #include "../../../src/assets/vehiclelist.cpp"
 #include "frontend/randomunlock.h"
-extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+extern const int g_trackTextIds[36]; const int g_trackTextIds[36] = { 0x524, 0x525 };
 void *volatile g_escape8D020[] = { &g_game.trackList };
 const CgsID g_trackVariantsB[2] = { 3, 4 };
 int FindTrackIndex(CgsID id)
@@ -127,12 +127,12 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     g_sk[12] = p[4] + item;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ALIGNED_FRAME();
     g_sk[3] = (int)header;
-    g_sk[11] = header->numRows;
+    g_sk[11] = header->count;
     g_skf[0] = centreX;
     XmmBusy1();
     g_skf[1] = centreX;
@@ -158,9 +158,9 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 void CB3SingleEventGameOptionsPage::Release() {}
 CB3SingleEventGameOptionsPage g_screen;
 
-static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenu(count); g_sk[12] = g_sk[13]; }
-static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuTwo(count); g_sk[12] = g_sk[13]; }
-static __declspec(noinline) void CallerE(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuThree(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowCrashMenu(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowBurningLapMenu(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerE(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowRaceMenu(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerB(CScreen *s) { ALIGNED_FRAME(); s->Update(); g_sk[14] = g_sk[15]; }
 static __declspec(noinline) void CallerC(CScreen *s) { ALIGNED_FRAME(); s->Update(); g_sk[13] = g_sk[14]; }
 
@@ -174,7 +174,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     CallerA(count);
     CallerD(count);
     CallerE(count);
-    g_screen.ShowMenu(count);
+    g_screen.ShowCrashMenu(count);
     g_screen.Start(count);              // 0x8C920 (p560): this=ESI, mode=EAX
 }
 // ---- the driver of screens_031.cpp until q2x (tools/filemerge.py) ----

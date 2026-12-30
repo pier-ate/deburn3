@@ -1,4 +1,5 @@
-// A box with a long text that scrolls, for example the terms of use of the online game. A bar can mark one line.
+// A box with a long text that scrolls, for example the terms of use of the online game. A bar, a frame that
+// is not filled, can mark one line. Its functions 0xD06B0 and 0xD06D0 are in passcode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,6 +27,7 @@
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
 #include "frontend/barsprites.h"
+#include "frontend/textboxparams.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
@@ -38,20 +40,10 @@ const float krWindowRowTotalHeight = krTextSize + krLineGap;            // 0x005
 
 CVec2 s_border(16.0f, 16.0f);                   // 0x407B00 the margin; must not be static
 
-// How the 2D library shall set the text (0x570F10).
-struct CFeTextWindow
-{
-    CVec2          origin;              // +0x00
-    float          height;              // +0x08 (26)
-    float          scale;               // +0x0C (1)
-    void          *font;                // +0x10
-    short          firstLine;           // +0x14 the first line that is drawn
-    short          numLines;            // +0x16 how many are drawn
-};
-static CFeTextWindow s_window;
+static CFeTextBoxParams s_window;       // 0x570F10 how the 2D library shall set the text
 
 struct CFont;
-struct CFeFade;
+struct CFrontEndShared;
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -99,16 +91,17 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 }
 
 // FUNCTION: 0x000d0150 ?Setup@CB3PageTextComponent@@QAE_NPBUCVec2f@@0PBGH@Z
-// Opens the box at `pos`, `size` large, with `text`. The text stands under a node that cuts it off at the edges; there is no
-// bar yet. `pivot` must be declared before `anchor`.
+// Opens the box at `pos`, `size` large, with `text`; `mode` = the flags of SetupTextBox (every caller: 0x65, left, and words
+// that are too long are broken). The text's layer is cut off at the edges of the node m_clip; there is no bar yet. Of the text only
+// the lines from s_window.firstLine on are drawn, up to and with s_window.lastLine, so scrolling must keep that number up to
+// date. `pivot` must be declared before `anchor`.
 bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
     CONV_STACK(text);
     CONV_STACK(mode);
-    m_active = true;
-    m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CFeWidget::Prepare();
+    CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CGt2dFrame *clip = FeAddChildInline(root);
     m_clip = (CFeSpriteDef *)clip;
     FeResetRect(m_clip);
@@ -120,23 +113,23 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
         CVec2 sz(size->x - s_border.x, size->y - (s_border.y + 2.0f));
         m_clip->size = sz;
     }
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_clip;
-    s_window.scale = 1.0f;
-    s_window.height = krTextSize;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_clip;
+    s_window.lineGap = 1.0f;
+    s_window.size = krTextSize;
     {
         CVec2 o(0.0f, 0.0f);
-        s_window.origin = o;
+        s_window.offset = o;
     }
     s_window.font = g_graphicsManager.m_fontSmall;
     s_window.firstLine = 0;
-    s_window.numLines = (short)(int)(size->y / krWindowRowTotalHeight + 2.0f);
-    m_text = g_feFade.m_texDict.Alloc((int)root, m_layer + 1);
+    s_window.lastLine = (short)(int)(size->y / krWindowRowTotalHeight + 2.0f);
+    m_text = g_frontEndShared.m_spritePool.Alloc((int)root, m_layer + 1);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
-    m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_feFade, text, &s_window, mode, 0);
-    m_frame = (CFeSpriteDef *)g_feFade.m_texDict.Alloc((int)root, m_layer);
+    m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_frontEndShared, text, &s_window, mode, 0);
+    m_frame = (CFeSpriteDef *)g_frontEndShared.m_spritePool.Alloc((int)root, m_layer);
     CVec2 zero(0.0f, 0.0f);
-    ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, 0x1b, 0);
+    ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, FEPANEL_BOX, 0);
     m_cursor = 0;
     m_cursorY = pos->y + s_border.y;
     m_origin = m_text->pos;
@@ -148,21 +141,21 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
 void CB3PageTextComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_text);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_text);
     if (m_cursor)
-        g_feFade.m_texDict.Free(m_layer + 1, m_cursor);
-    g_feFade.m_texDict.Free(m_layer, m_frame);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_cursor);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_frame);
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = 0;
     m_text = 0;
     m_cursor = 0;
     m_frame = 0;
-    FeFreeRootSprite(m_clip);
+    FeFreeNode(m_clip);
     m_clip = 0;
 }
 
 // FUNCTION: 0x000d0440
-// Moves the bar down by a line, or the text up once the bar is at the bottom. Returns false at the end of the text. The goto
-// must stay.
+// Moves the bar down by a line, or the text up once the bar is at the bottom. Returns false at the end of the text. The first
+// part is for a text that is shorter than the box. PlaceCursor must have made the bar. The goto must stay.
 bool CB3PageTextComponent::ScrollDown()
 {
     CFeSpriteDef *text = m_text;
@@ -225,12 +218,12 @@ bool CB3PageTextComponent::ScrollUp()
 // Puts the bar on the current line; makes it first if there is none.
 void CB3PageTextComponent::PlaceCursor()
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_cursor)
-        m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_cursor = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
     CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // must not be krWindowRowTotalHeight: the game reads the number 27 at 0x3897A8 (0xD0667)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(frame->pos.x + s_border.x * 0.5f, m_cursorY);
-    m_cursor->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
+    m_cursor->SetupBox(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
 }

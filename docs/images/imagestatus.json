@@ -1,13 +1,13 @@
 {
  "at_address": 4257,
- "date": "2026-12-28",
+ "date": "2026-12-30",
  "final": {
   "identical": 4257,
   "total": 4257
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "finallink_i60own",
+ "link": "own",
  "parts": {
   "C runtime": {
    "libdone": 41421
@@ -20,18 +20,17 @@
    "todo": 4
   },
   "Game data": {
-   "copied": 128818,
-   "done": 466328,
-   "other": 52,
-   "wrong": 4
+   "copied": 128708,
+   "done": 466858,
+   "other": 24
   },
   "Graphics libraries": {
    "libdone": 77584
   },
   "Library data": {
-   "copied": 15408,
-   "libdone": 82014,
-   "other": 36
+   "copied": 2230,
+   "libdone": 94816,
+   "other": 8
   },
   "Network libraries": {
    "copied": 104907,
@@ -45,8 +44,7 @@
   },
   "RenderWare": {
    "copied": 946,
-   "done": 256274,
-   "todo": 8
+   "done": 256298
   },
   "Start-up functions": {
    "done": 477584,
@@ -60,20 +58,20 @@
   },
   "Voice library": {
    "copied": 6884,
-   "libdone": 145699,
-   "todo": 140
+   "libdone": 145831,
+   "todo": 8
   }
  },
- "placed_by_tool": 434160,
- "redirected_operands": 46,
+ "placed_by_tool": 197298,
+ "redirected_operands": 3,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
-  "copied": 271299,
-  "done": 3121262,
-  "libdone": 875490,
-  "other": 40785,
-  "todo": 152,
-  "wrong": 4
+  "copied": 258011,
+  "done": 3121816,
+  "libdone": 888424,
+  "other": 40729,
+  "todo": 12,
+  "wrong": 0
  }
 }

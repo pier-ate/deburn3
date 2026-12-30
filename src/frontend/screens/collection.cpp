@@ -1,5 +1,6 @@
-// A screen of the driver details that shows one of three collections as a row of pictures with a text
-// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_collection says which. g_carousel is that row, not a lobby.
+// A screen of the REWARDS menu that shows one of three collections as a row of pictures with a text
+// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090): the signature takedowns, the postcards of the special events or the
+// crash headlines; m_collection (FEICONKIND_) says which. g_carousel is the row.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,11 +36,11 @@ inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
 #include "frontend/carousel.h"
 #include "frontend/fecommon.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // 0xD6160 / 0xD61E0 (rewardimage.cpp): the text for entry `index` in `mode`, when it is won / not won yet.
-const unsigned short *ModeTextOn(int index, int mode);
-const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget);
+const unsigned short *RewardTextWon(int index, int mode);
+const unsigned short * __stdcall RewardTextNotWon(int index, int mode, CB3RewardImageComponent *widget);
 
 // FUNCTION: 0x00081090
 // Becomes the current screen and shows the first entry of the collection `mode`.
@@ -47,17 +48,17 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     SetCollection(mode);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x103, 3);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CANCEL | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_helpBar.Prepare();
     g_widgetMgr.m_carousel.Prepare(0, 1, m_collection, 1);
@@ -66,38 +67,38 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 }
 
 // FUNCTION: 0x00081140 ?Update@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ
-// Per-frame update (phase 5 only): back leaves, up/down step the row by one entry.
+// Per-frame update: back leaves, up/down step the row by one entry.
 void CB3MyBurnoutRewardsHeadlinesPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        if (g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
+        if (g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_pos > 0) {
             g_sfx.PlayVertical();
-            int index = g_carousel.m_selected - 1;
-            ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
+            int index = g_carousel.m_pos - 1;
+            g_carousel.BeginStepBack();
             g_widgetMgr.m_rewardImage.Release();
             ShowEntry(index);
         }
     } else if (g_game.input.MenuDown(0)) {
-        if (((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
+        if (g_carousel.CanStepForward()) {
             g_sfx.PlayVertical();
-            int index = g_carousel.m_selected + 1;
-            ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
+            int index = g_carousel.m_pos + 1;
+            g_carousel.BeginStepForward();
             g_widgetMgr.m_rewardImage.Release();
             ShowEntry(index);
         }
@@ -112,39 +113,41 @@ void CB3MyBurnoutRewardsHeadlinesPage::Release()
 }
 
 // FUNCTION: 0x000812a0
-// Sets the collection and its title.
+// Sets the collection (FEICONKIND_) and its title.
 void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 {
     m_collection = mode;
     switch (mode) {
-    case 2:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1753]);    // +0x1B64
+    case FEICONKIND_SIGNATURE:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SIGNATURE_TAKEDOWNS]);    // +0x1B64
         break;
-    case 1:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1752]);    // +0x1B60
+    case FEICONKIND_POSTCARD:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SPECIAL_EVENT_POSTCARD]);    // +0x1B60
         break;
-    case 0:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1751]);    // +0x1B5C
+    case FEICONKIND_HEADLINE:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_CRASH_HEADLINE]);    // +0x1B5C
         break;
     }
 }
 
 // FUNCTION: 0x00081320
-// Shows the picture and the text of entry `index`; both depend on the entry's flag (probably: already won).
+// Shows the picture and the text of entry `index`; both depend on whether it is won already.
 void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
 {
-    unsigned char flag;
-    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
-        flag = g_carousel.m_entries[index + 20].unlocked;
+    // Cars have a second list while the class changes.
+    unsigned char unlocked;
+    if (g_carousel.m_kind == FEICONKIND_CAR &&
+        (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
+        unlocked = g_carousel.m_entriesB[index].unlocked;
     else
-        flag = g_carousel.m_entries[index].unlocked;
+        unlocked = g_carousel.m_entriesA[index].unlocked;
     const unsigned short *text;
-    if (flag) {
+    if (unlocked) {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, m_collection);
-        text = ModeTextOn(index, m_collection);
+        text = RewardTextWon(index, m_collection);
     } else {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 1, m_collection);
-        text = ModeTextOff(index, m_collection, &g_widgetMgr.m_rewardImage);
+        text = RewardTextNotWon(index, m_collection, &g_widgetMgr.m_rewardImage);
     }
     g_widgetMgr.m_helpBar.SetText(text, 1, 0, krPopupTop);
 }

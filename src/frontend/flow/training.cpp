@@ -37,36 +37,36 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFrontEndShared::RESULT_DONE:
             switch (g_screenMgr.m_myBurnoutTraining.m_selection) {
-            case 0:
-                g_flowFilm.heading = 0x982;
+            case CB3MyBurnoutTrainingPage::ENTRY_RACE:
+                g_flowFilm.heading = TEXT_RACE_TRAINING;
                 g_flowFilm.length = krLongMovieLength;
                 switch (g_language) {
-                case 10: g_flowFilm.film = 0x12; break;
-                case 11: g_flowFilm.film = 0x19; break;
-                case 5:  g_flowFilm.film = 0x18; break;
-                case 3:  g_flowFilm.film = 0x15; break;
-                case 4:  g_flowFilm.film = 0x14; break;
-                case 6:  g_flowFilm.film = 0x16; break;
-                case 2:  g_flowFilm.film = 0x17; break;
-                default: g_flowFilm.film = 0x13; break;
+                case LANGUAGE_DUTCH:    g_flowFilm.film = FEMOVIE_RACE_TRAINING_DUTCH; break;
+                case LANGUAGE_SWEDISH:  g_flowFilm.film = FEMOVIE_RACE_TRAINING_SWEDISH; break;
+                case LANGUAGE_SPANISH:  g_flowFilm.film = FEMOVIE_RACE_TRAINING_SPANISH; break;
+                case LANGUAGE_GERMAN:   g_flowFilm.film = FEMOVIE_RACE_TRAINING_GERMAN; break;
+                case LANGUAGE_FRENCH:   g_flowFilm.film = FEMOVIE_RACE_TRAINING_FRENCH; break;
+                case LANGUAGE_ITALIAN:  g_flowFilm.film = FEMOVIE_RACE_TRAINING_ITALIAN; break;
+                case LANGUAGE_JAPANESE: g_flowFilm.film = FEMOVIE_RACE_TRAINING_JAPANESE; break;
+                default:                g_flowFilm.film = FEMOVIE_RACE_TRAINING_ENGLISH; break;
                 }
                 g_menuFlow.SetState(kMenuStateMyBurnoutVideos, 0);
                 break;
 
-            case 1:
-                g_flowFilm.heading = 0x983;
+            case CB3MyBurnoutTrainingPage::ENTRY_CRASH:
+                g_flowFilm.heading = TEXT_CRASH_TRAINING;
                 g_flowFilm.length = krShortMovieSeconds;
                 switch (g_language) {
-                case 10: g_flowFilm.film = 0x0A; break;
-                case 11: g_flowFilm.film = 0x11; break;
-                case 5:  g_flowFilm.film = 0x10; break;
-                case 3:  g_flowFilm.film = 0x0D; break;
-                case 4:  g_flowFilm.film = 0x0C; break;
-                case 6:  g_flowFilm.film = 0x0E; break;
-                case 2:  g_flowFilm.film = 0x0F; break;
-                default: g_flowFilm.film = 0x0B; break;
+                case LANGUAGE_DUTCH:    g_flowFilm.film = FEMOVIE_CRASH_TRAINING_DUTCH; break;
+                case LANGUAGE_SWEDISH:  g_flowFilm.film = FEMOVIE_CRASH_TRAINING_SWEDISH; break;
+                case LANGUAGE_SPANISH:  g_flowFilm.film = FEMOVIE_CRASH_TRAINING_SPANISH; break;
+                case LANGUAGE_GERMAN:   g_flowFilm.film = FEMOVIE_CRASH_TRAINING_GERMAN; break;
+                case LANGUAGE_FRENCH:   g_flowFilm.film = FEMOVIE_CRASH_TRAINING_FRENCH; break;
+                case LANGUAGE_ITALIAN:  g_flowFilm.film = FEMOVIE_CRASH_TRAINING_ITALIAN; break;
+                case LANGUAGE_JAPANESE: g_flowFilm.film = FEMOVIE_CRASH_TRAINING_JAPANESE; break;
+                default:                g_flowFilm.film = FEMOVIE_CRASH_TRAINING_ENGLISH; break;
                 }
                 g_menuFlow.SetState(kMenuStateMyBurnoutVideos, 0);
                 break;
@@ -77,7 +77,7 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

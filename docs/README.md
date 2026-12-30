@@ -19,10 +19,19 @@ Words that all pages use:
 
 ## Read first
 
+These two are enough to begin:
+
 | Doc | What it covers |
 |---|---|
+| [SOURCE_QUALITY.md](SOURCE_QUALITY.md) | The quality map: what its colours mean, what a readability review takes and how it is recorded ([quality_reviews.json](quality_reviews.json)) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): setting up, where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
 | [research/game-architecture.md](research/game-architecture.md) | How the game is built: code layout, the global objects, start-up and frame, save format, maths library |
+
+When you need them:
+
+| Doc | What it covers |
+|---|---|
+| [research/original-bugs.md](research/original-bugs.md) | Likely mistakes of the original game, found by reading its code; `src/` keeps them, the PC version may correct them |
 | [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | How to rework a function so that it still matches: layout, annotations, the loop, stand-ins |
 | [../PROGRESS.md](../PROGRESS.md) | Current status and the latest work |
 | [PLAN.md](PLAN.md) | The original plan in phases, with what became of it |
@@ -76,9 +85,11 @@ Words that all pages use:
 | [PLAYING.md](PLAYING.md), [research/emulator.md](research/emulator.md) | Running an Xbox build in the emulator xemu, by hand and from scripts |
 | [research/mvp-link.md](research/mvp-link.md) | *Diary.* The first playable build, made before everything was decompiled |
 
-## What was removed on 2026-12-28, and how to read it
+## What was removed, and how to read it
 
-The working papers of the decompilation are no longer in the tree. The git tag `decomp-archive` has all of them, and pages and comments still name some:
+The working papers of the decompilation are no longer in the tree (taken out on 2026-12-28 and 2026-12-30). The git tag `decomp-archive-2` has them, and pages
+and comments still name some. A report named without a folder (`rvc.md`, `pa3.md`) was in `docs/research/batches/`. The older tag `decomp-archive` has four more
+reports (`hk2_07`, `mvploop82`, `sv15_04`, `w26c`) and the owner's answers about the menus (`docs/research/frontend-widgets-questions.md`).
 
 | Was | What it was |
 |---|---|
@@ -92,9 +103,9 @@ The working papers of the decompilation are no longer in the tree. The git tag `
 | `tools/` | about 180 scripts that looked for reasons why a function did not match yet, and those that ran the rounds |
 
 ```sh
-git show decomp-archive:docs/research/batches/esc676.md       # read one
-git grep -n 0x185360 decomp-archive -- docs/                  # search them all
-git checkout decomp-archive -- tools/slotmap.py               # bring one back
+git show decomp-archive-2:docs/research/batches/esc676.md     # read one
+git grep -n 0x185360 decomp-archive-2 -- docs/                # search them all
+git checkout decomp-archive-2 -- tools/slotmap.py             # bring one back
 ```
 
 When you write here: give evidence (addresses, file names), say how sure you are, and mark a guess as one.

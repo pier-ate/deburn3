@@ -1,5 +1,5 @@
-// The settings screen of a game for several players on one console (CB3PartyCrashSetupPage, g_screenMgr+0xB40; probably the crash
-// party): five rows with a value each.
+// The settings screen of a PARTY CRASH, a game for several players on one console (CB3PartyCrashSetupPage, g_screenMgr+0xB40): five
+// rows with a value each, party type, players, rounds, lock car type and random junctions.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -39,14 +39,14 @@ inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
 
 // The page's choice tables.
 static const int kModeValues[2] = { 0, 1 };             // 0x391C8C m_coop by m_typeChoice
-static const int kModeTextIds[2] = { 0x2B8, 0x2B7 };    // 0x391C94 SOLO, CO-OP
+static const int kModeTextIds[2] = { TEXT_PARTY_SOLO, TEXT_PARTY_CO_OP };    // 0x391C94 SOLO, CO-OP
 static const int kSecondValues[2] = { 0, 1 };           // 0x391C9C m_changeCars by m_lockChoice
-static const int kThirdTextIds[2] = { 0x1A0, 0x1A1 };   // 0x391CA4 YES, NO (LOCK CAR TYPE)
-static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC YES, NO (RANDOM JUNCTIONS)
+static const int kThirdTextIds[2] = { TEXT_YES, TEXT_NO };   // 0x391CA4 YES, NO (LOCK CAR TYPE)
+static const int kFourthTextIds[2] = { TEXT_YES, TEXT_NO };  // 0x391CAC YES, NO (RANDOM JUNCTIONS)
 static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4 the numbers of players of the co-op game
 
 // FUNCTION: 0x00085700 ?Activate@CB3PartyCrashSetupPage@@
-// Activation (called from the flow state at 0x6B590): formats the three numbers,
+// Activation (called from the flow state at 0x6B590): writes the three numbers of players of the co-op game as texts,
 // counts the connected pads and opens the title and widgets.
 bool CB3PartyCrashSetupPage::Activate()
 {
@@ -77,51 +77,52 @@ bool CB3PartyCrashSetupPage::Activate()
     m_minRounds = 1;
     m_maxRounds = 5;
 
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14F]);
-    LayoutRows(0);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PARTY_CRASH]);
+    LayoutRows(ROW_PARTY_TYPE);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    m_state = 0;
+    m_state = STATE_MENU;
     return true;
 }
 
 // FUNCTION: 0x00085840 ?Update@CB3PartyCrashSetupPage@@
-// Idle update: state 0 and 1 hand over to their handlers once the screen is up.
+// The per-frame update once the screen is up. Nothing sets STATE_SCROLL.
 void CB3PartyCrashSetupPage::Update()
 {
     CONV_ALIGN_NEED();
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     switch (m_state) {
-    case 0:
+    case STATE_MENU:
         UpdateMenu();
         break;
-    case 1:
+    case STATE_SCROLL:
         UpdateScroll();
         break;
     }
 }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
-static __forceinline void SetRowItem(int row, int on)
+static __forceinline void SetRowItem(int row, int value)
 {
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(row, on, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, value, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x00085880 ?LayoutRows@CB3PartyCrashSetupPage@@QAEXH@Z
-// Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
-void CB3PartyCrashSetupPage::LayoutRows(int a)
+// Lays out the five rows of the screen, hands them to the options widget and sets each row's value. `selected`: the row
+// the cursor is on.
+void CB3PartyCrashSetupPage::LayoutRows(int selected)
 {
-    m_list.pos = a;
+    m_list.pos = selected;
     CFeListPos *list = &m_list;
-    list->count = 5;
-    COption *row = &m_options[0];
-    row->label = g_textBank->strings[0x2B6];
+    list->count = NUM_ROWS;
+    COption *row = &m_options[ROW_PARTY_TYPE];
+    row->label = g_textBank->strings[TEXT_OPTION_PARTY_TYPE];
     row->choices = kModeTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
@@ -129,8 +130,8 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->choiceDisabled = 0;
     row->shortened = 0;
 
-    row = &m_options[2];
-    row->label = g_textBank->strings[0x2BD];
+    row = &m_options[ROW_ROUNDS];
+    row->label = g_textBank->strings[TEXT_OPTION_ROUNDS];
     COptionRange *range = (COptionRange *)&m_minRounds;
     row->choices = range;
     row->count = (char)(range->max - range->min);
@@ -139,8 +140,8 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->choiceDisabled = 0;
     row->shortened = 0;
 
-    row = &m_options[3];
-    row->label = g_textBank->strings[0x9A7];
+    row = &m_options[ROW_LOCK_CAR_TYPE];
+    row->label = g_textBank->strings[TEXT_OPTION_LOCK_CAR_TYPE];
     row->choices = kThirdTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
@@ -148,8 +149,8 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->choiceDisabled = 0;
     row->shortened = 0;
 
-    row = &m_options[4];
-    row->label = g_textBank->strings[0xB25];
+    row = &m_options[ROW_RANDOM_JUNCTIONS];
+    row->label = g_textBank->strings[TEXT_OPTION_RANDOM_JUNCTIONS];
     row->choices = kFourthTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
@@ -157,14 +158,15 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->choiceDisabled = 0;
     row->shortened = 0;
 
-    row = &m_options[1];
+    // The players: 4, 6 or 8 in pairs, else 2 to 8.
+    row = &m_options[ROW_PLAYERS];
     if (kModeValues[m_typeChoice] == 1) {
-        row->label = g_textBank->strings[0x2AF];
+        row->label = g_textBank->strings[TEXT_OPTION_PLAYERS];
         row->choices = m_coopPlayersTexts;
         row->count = 3;
         row->kind = OPTION_TEXTS;
     } else {
-        row->label = g_textBank->strings[0x2AF];
+        row->label = g_textBank->strings[TEXT_OPTION_PLAYERS];
         range = (COptionRange *)&m_minPlayers;
         row->choices = range;
         row->count = (char)(range->max - range->min);
@@ -172,26 +174,27 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     }
     row->disabled = false;
     // ONLY-MATCHING: this one store must go through a pointer of its own.
-    COption *row1 = &m_options[1];
-    row1->choiceDisabled = 0;
+    COption *playersRow = &m_options[ROW_PLAYERS];
+    playersRow->choiceDisabled = 0;
     row->shortened = 0;
 
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, 240.0f, &m_options[0]);
-    SetRowItem(0, m_typeChoice);
-    SetRowItem(1, m_playersChoice);
-    SetRowItem(2, m_roundsChoice);
-    SetRowItem(3, m_lockChoice);
-    SetRowItem(4, m_randomChoice);
-    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(0, m_severalPads);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const CFeListPos *)list, 240.0f, &m_options[0]);
+    SetRowItem(ROW_PARTY_TYPE, m_typeChoice);
+    SetRowItem(ROW_PLAYERS, m_playersChoice);
+    SetRowItem(ROW_ROUNDS, m_roundsChoice);
+    SetRowItem(ROW_LOCK_CAR_TYPE, m_lockChoice);
+    SetRowItem(ROW_RANDOM_JUNCTIONS, m_randomChoice);
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_PARTY_TYPE, m_severalPads);
 }
 
 // FUNCTION: 0x00085AC0 ?UpdateMenu@CB3PartyCrashSetupPage@@QAEXXZ
-// Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
-// highlighted row, left/right change its value.
+// The input of the row list: accept takes the settings over and leaves, back leaves, up/down move the highlighted row,
+// left/right change its value. With one controller the party type is SOLO and can't be changed.
 void CB3PartyCrashSetupPage::UpdateMenu()
 {
     CONV_ALIGN_NEED();
 
+    // A controller was plugged in or pulled out: the menu again.
     char active = 0;
     CPad *pad = g_game.input.pads;
     for (int n = 4; n != 0; n--, pad++)
@@ -216,31 +219,32 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         m_rounds = (char)m_roundsChoice;
         m_random = !m_randomChoice;
         if (kModeValues[m_typeChoice] == 1)
-            m_carsPerRound = (char)kValues[m_playersChoice];    // 0x391CB4
+            m_numPlayers = (char)kValues[m_playersChoice];    // 0x391CB4
         else
-            m_carsPerRound = (char)m_playersChoice;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 0;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+            m_numPlayers = (char)m_playersChoice;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
+    // Another row; on a row that can't be changed "select" would not be shown.
     CFeListPos *list;
     if (g_game.input.MenuUp(0)) {
         list = &m_list;
-        unsigned short p = list->pos;
-        if (p) {
-            list->pos = p - 1;
+        unsigned short pos = list->pos;
+        if (pos) {
+            list->pos = pos - 1;
             goto moved;
         }
     }
@@ -250,10 +254,10 @@ void CB3PartyCrashSetupPage::UpdateMenu()
             goto lr;
 moved:
         if (m_options[list->pos].disabled) {
-            g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts & ~4ULL, 3);
+            g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts & ~4ULL, PADARROW_UP_DOWN);     // HINT_SELECT
             g_sfx.PlayVertical();
         } else {
-            g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts | 4, 3);
+            g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts | HINT_SELECT, PADARROW_UP_DOWN);
             g_sfx.PlayVertical();
         }
         return;
@@ -268,46 +272,48 @@ lr:
 void CB3PartyCrashSetupPage::UpdateScroll()
 {
     CONV_ALIGN_NEED();
-    int *cursor;
-    int lo;
-    int hi;
+    // What the selected row changes, and the range of its values.
+    int *value;
+    int first;
+    int end;
 
-    int state = m_list.pos;
-    switch (state) {
-    case 0:
+    int row = m_list.pos;
+    switch (row) {
+    case ROW_PARTY_TYPE:
         if (!m_severalPads)
             return;
-        cursor = &m_typeChoice;
-        lo = 0;
-        hi = 2;
+        value = &m_typeChoice;
+        first = 0;
+        end = 2;
         break;
-    case 1:
-        cursor = &m_playersChoice;
+    case ROW_PLAYERS:
+        value = &m_playersChoice;
         if (kModeValues[m_typeChoice] == 1) {
-            lo = 0;
-            hi = 3;
+            first = 0;
+            end = 3;
         } else {
-            lo = m_minPlayers;
-            hi = m_maxPlayers + 1;
+            first = m_minPlayers;
+            end = m_maxPlayers + 1;
         }
         break;
-    case 2:
-        cursor = &m_roundsChoice;
-        lo = m_minRounds;
-        hi = m_maxRounds + 1;
+    case ROW_ROUNDS:
+        value = &m_roundsChoice;
+        first = m_minRounds;
+        end = m_maxRounds + 1;
         break;
-    case 3:
-        cursor = &m_lockChoice;
-        lo = 0;
-        hi = 2;
+    case ROW_LOCK_CAR_TYPE:
+        value = &m_lockChoice;
+        first = 0;
+        end = 2;
         break;
-    case 4:
-        cursor = &m_randomChoice;
-        lo = 0;
-        hi = 2;
+    case ROW_RANDOM_JUNCTIONS:
+        value = &m_randomChoice;
+        first = 0;
+        end = 2;
         break;
     }
 
+    // Left on any pad, or right.
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     bool left = false;
@@ -318,15 +324,15 @@ void CB3PartyCrashSetupPage::UpdateScroll()
         }
     }
     if (left) {
-        if (--*cursor < lo)
-            *cursor = hi - 1;
+        if (--*value < first)
+            *value = end - 1;
     } else if (g_game.input.MenuRight(0)) {
-        if (++*cursor >= hi)
-            *cursor = lo;
+        if (++*value >= end)
+            *value = first;
     }
 
-    SetRowItem(m_list.pos, *cursor);
-    if (state == 0) {
+    SetRowItem(m_list.pos, *value);
+    if (row == ROW_PARTY_TYPE) {
         if (kModeValues[m_typeChoice] == 1)
             m_playersChoice = 0;
         else

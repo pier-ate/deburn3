@@ -10,7 +10,7 @@ RwUInt32 g_rwXbRenderStateDirty[168];
 RwUInt32 g_rwXbRenderStateList[168];
 RwInt32  g_rwXbRenderStateNumDirty;
 }
-unsigned int g_2dBatchCount;
+extern unsigned int g_2dBatchCount;
 static void (*volatile g_hook)();
 void Flush2D() { g_hook(); g_2dBatchCount = 0; }
 

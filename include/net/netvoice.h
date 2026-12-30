@@ -1,13 +1,13 @@
-// Voice chat part of the network comms object. That object is a 0x8300-byte member of the
-// network session (session 0x00572980 + 0xFAC = 0x0057392C; the session constructor 0xFC420
+// Voice chat part of the network comms object. That object is a 0x82FC-byte member of the
+// network session (session 0x00572980 + 0xFAC = 0x0057392C; CNetSession::Construct 0xFC420
 // passes session+0xFAC to 0xFFF00) and its voice fields sit at +0x820C..+0x82FC. The voice back
-// end is the EA SDK's Voip module (net/dirtysock_min.h).
+// end is the EA SDK's Voip module (net/dirtysock.h).
 #ifndef NET_NETVOICE_H
 #define NET_NETVOICE_H
 
 #include "core/inobject.h"
 #include "core/defs.h"
-#include "net/dirtysock_min.h"
+#include "net/dirtysock.h"
 
 enum
 {
@@ -20,6 +20,24 @@ enum EVoiceMode
     VOICE_HEADSET  = 0,         // 'spkr' 0
     VOICE_SPEAKERS = 1,         // 'spkr' 1
     VOICE_OFF      = 2,         // microphone and speaker masks cleared
+};
+
+// How this player talks, as CNetComms::GetVoiceIcon answers it.
+enum
+{
+    VOICEICON_NONE     = 0,     // no headset, or no voice chat
+    VOICEICON_HEADSET  = 2,
+    VOICEICON_OFF      = 4,
+    VOICEICON_SPEAKERS = 5
+};
+
+// The voice state that the consoles send each other for the lobby's table (CNetMsgVoiceState).
+enum
+{
+    NETVOICE_NONE     = 0,
+    NETVOICE_HEADSET  = 1,
+    NETVOICE_SPEAKERS = 2,
+    NETVOICE_OFF      = 4
 };
 
 // One remote talker, 0x1C bytes.
@@ -42,7 +60,7 @@ public:
     int        m_voiceMode;                     // +0x82F4 EVoiceMode
     int        m_voiceModeWanted;               // +0x82F8
 
-    bool VoiceInit();                                   // net/netmsgdata
+    bool VoiceInit();                                   // 0x00104440, net/voiceinit.cpp
     // 0x001044C0; CycleVoiceMode (0x104720) expands it.
     bool HasHeadset()
     {

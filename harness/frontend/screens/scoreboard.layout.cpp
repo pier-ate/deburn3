@@ -5,9 +5,9 @@
 #include "frontend/online/boardinput.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fetextrecord.h"
-#include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
-#include "score/scoremessage.h"
+#include "net/netsession.h"
+#include "vehicle/snapshotbuffer.h"
+#include "score/crashmessage.h"
 #include "gamemodes/modetext.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -50,7 +50,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
 }
 void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box) { g_lySink[4] = (int)out + (int)box; g_lyClob(); }
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) / 0xED6C0 (this on the stack, ret 4).
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_lySink[6] = a;
@@ -90,7 +90,7 @@ char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-char g_feBoardBars[16];
+CFeSpriteDef *g_feBoardBars[10];
 float g_fe_56AA74; float g_fe_56AA6C; float g_fe_56AA44; float g_fe_56AA20; 
 extern UTF16 g_feBoardTexts[9][5][35];    // f40b: defined in scoreboard.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
 struct SResultStyle { CVec4 colour; CVec2 pivot; CVec2 scale; float height; int font; const UTF16 *text; int style, m_30; };
@@ -98,7 +98,7 @@ extern struct SBoardStyle g_feBoardStyles[];  // 0x0056D6B0
 #define g_feBoardScoreStyle IN_OBJECT(g_feBoardStyles, 0x80, SResultStyle *)  // 0x0056D730
 SFeStyle g_feBoardStyleTemplate;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
-SFeStep g_feBoardCells[9][5];             // esc491: the shared type (frontend/online/boardinput.h)
+SFeBoardCell g_feBoardCells[9][5];             // esc491: the shared type (frontend/online/boardinput.h)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBoardStyleTemplate
 // m15w: 0x56D890 is g_feBoardRecordTemplate.m_40 (scoreboard.drv.cpp), no global of its own
 void *volatile g_lyEscape[] = { g_feBoardTexts, &g_feBoardScoreStyle, g_feBoardCells, &g_numLocalRacers,
@@ -114,5 +114,5 @@ static void SetupBoxMetrics()
     g_fe_56AA6C = (float)g_lySink[3];
 }
 static int g_setupDummy2 = (SetupBoxMetrics(), 0);
-SFeCell g_feBoardTracks[14];
+SFeBoardTrack g_feBoardTracks[14];
 void *volatile g_lyEscape2[] = { g_feBoardTracks };

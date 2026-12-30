@@ -16,7 +16,7 @@
 #include "common/align.h"
 
 unsigned short *g_postEventScratch[2];
-void *volatile g_escapeP[] = { &g_feFade.m_strings.m_next, &g_postEventScratch };
+void *volatile g_escapeP[] = { &g_frontEndShared.m_strings.m_next, &g_postEventScratch };
 
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)
@@ -26,12 +26,12 @@ int CSaveDevice::CountSaves(const char *root)
     return g_ssSink[20];
 }
 // 0x18810: no arguments.
-void StopSaveFlow() { g_ssClob(); g_ssSink[21] = 1; }
+void StartBootCheck() { g_ssClob(); g_ssSink[21] = 1; }
 // 0x189C0: no arguments.
 void ResetSaveFlows() { g_ssClob(); g_ssSink[22] = 1; g_ssClob(); }
 CSaveJob g_saveJob;             // 0x44CAA8
 void *volatile g_escapeS[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree };
-void *volatile g_escapeP2[] = { &g_onlinePlayers };
+void *volatile g_escapeP2[] = { &g_pads };
 static void *volatile g_acPtr[4];
 // 0x1CFF88 XLaunchNewImageA: __stdcall, ret 8.
 DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
@@ -106,19 +106,19 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short 
     return true;
 }
 
-CPopupView *volatile g_otherPopup;
+CB3BootMemoryCardPage *volatile g_otherPopup;
 
 void CB3BootMemoryCardPage::Release() { ResetSaveFlows(); }   // 0x7F9C0 (screens/saveprofile) stand-in
 static CB3BootMemoryCardPage s_ac0e8;           // emits the vtable (Update reached only through it)
 CB3BootMemoryCardPage *volatile g_ac0e8 = &s_ac0e8;
 extern "C" __declspec(dllexport) void HarnessEntry(int id)
 {
-    CPopupViewEx *p = (CPopupViewEx *)g_otherPopup;
+    CB3BootMemoryCardPage *p = g_otherPopup;
     p->Show();
     p->Notify(id);
     p->Start();
     // esc36: reached through the vtable in the game; an indirect call keeps this=ECX (a direct call
     // re-homes it in ESI), from a non-aligned context so the target realigns itself.
     g_ac0e8->Update();
-    ((CSfxPlayer *)g_escapeP[0])->Play((void *)1, kSoundFeStart, 1.0f, 1.0f, false, 0.0f);   // other objects/banks exist (keeps bank=EAX)
+    ((CSfxPlayer *)g_escapeP[0])->Play((void *)1, SOUND_SELECT, 1.0f, 1.0f, false, 0.0f);   // other objects/banks exist (keeps bank=EAX)
 }

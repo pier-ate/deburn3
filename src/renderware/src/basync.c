@@ -1,7 +1,12 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/src/basync.c: bringing dirty frame hierarchies up to date.
  *
- * Two walks exist: one that calculates the matrices (LTM) and tells the objects on the frames, one for the matrices alone.
+ * Three walks exist: one that calculates the matrices (LTM) and tells the objects on the frames (0x001E1450), one that only tells the
+ * objects (0x001E14D0) and one for the matrices alone (0x001E1630).
+ *
+ * Matrices are calculated only at and below frames that moved, but every object in a dirty hierarchy is told, moved or not:
+ * rwFRAMEPRIVATESUBTREESYNCOBJ is set and cleared and never tested. A walk for the matrices alone leaves the hierarchy on the list, so
+ * the objects are told at the next _rwFrameSyncDirty.
  */
 #include "renderware/rwcore.h"
 

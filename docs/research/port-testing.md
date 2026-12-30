@@ -403,7 +403,7 @@ include/game/racers.h). The fields used (addresses for racer 0):
 | the finish counter (g_raceState + 8) | 0x73A18C | read |
 
 **`force_finish`: a finish line everywhere.** ScoreUpdate 0x1935F0 (src/score/score.cpp) checks the lap gate
-(`ScoreGateCheckA` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (scoregate.cpp) is a
+(`CheckLapGate` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (scoregate.cpp) is a
 sphere test plus a facing test; ScoreLapEvent 0x194600 advances the lap and, at numLaps, calls
 CRacer::Retire(1) 0x18E050: finished, place = ++finish counter. The macro builds a gate in memory that never runs
 in retail, the CHEATS screen g_screenMgr+0xC0 (0x559450..0x5595A4; its menu flow state C_vt_003AC100 has no
@@ -470,7 +470,7 @@ without B3_AUDIO_NULLSYNC; the original in xemu with the same pokes and presses 
 `x_tour_complete`, explore suite, with an xemu side; g_frameCount watched at 1 Hz: 55 frames / s throughout).
 - Where: the hang dump's stack (build/port/deburn46.map) is CB3Game::Update > CFeObject::Func_636D0 >
   C_vt_003AC15C::OnMessage > FlowStepC 0x65BF0 > CCarUnlockScreen::Show 0x71000 > CSoundMgr::Service: Show's
-  `do { g_soundMgr.Service(); } while (!m_stream4->Play(movie.xwb, 1, 0));` (src/frontend/screens/moviegains.cpp).
+  `do { g_soundMgr.Service(); } while (!m_stream4->Play(movie.xwb, 1, 0));` (src/frontend/screens/caraward.cpp).
 - Why (`B3_HANGMEM`, a new watchdog aid: dwords of game data printed with each hang dump): m_stream4 is stream 0 of
   g_audioStreamPool 0x40B318, in STREAM_OPENING (m_state +0x24 = 1, m_file +0x244 set): its bank open is a pending
   disc request. With `$B3_DVDSYNC` (porttest's deterministic disc) requests are served only at a Swap or inside a
@@ -584,7 +584,7 @@ same game step, and five of the seven are real comparisons.
 1. **xemurun game-time events** (emulator.md "Game-time events"): pokes, pins, peeks, memory snapshots and shots at
    a race step (`rS`, the port's `racestep`), N Swaps after one (`rS+N`), or N Swaps after a chain anchor's Swap
    (`stepK+fN`, the port's `frames N` after `wait screen=`). The guest is stopped once per Swap at the top of
-   CB3Game::Update (a write watchpoint on g_game.idHi 0x4D1FDC): the point where the port's script runs, so a write
+   CB3Game::Update (a write watchpoint on g_game.randomB 0x4D1FDC): the point where the port's script runs, so a write
    lands before the next step's pad poll and a shot shows the frame the port's shot shows (xemu displays a Swap's
    frame two Swaps late: the xemu shot specs are +2). porttest's `[scene.xemu] pokes` take the same forms
    (`step12+r540+4`, `step13+f120`, `step12+r530-r99999/1`, `step12+0.3-r0/swap`).
@@ -592,7 +592,7 @@ same game step, and five of the seven are real comparisons.
    CFrameTimer::Update returns the minimum steps, as the port's virtual clock does; the port is unchanged by it).
    Without it a slow xemu runs two steps on some Swaps and the per-Swap code (g_feRandom, the sound service's
    generators, the crash cameras' Tick) runs a different number of times per step.
-3. **The event cars' generator** (`fe_rng` / `xemu_fe_rng`). g_feRandom 0x4D1FD8 (= g_game.idLo / idHi) is stepped
+3. **The event cars' generator** (`fe_rng` / `xemu_fe_rng`). g_feRandom 0x4D1FD8 (= g_game.randomA / randomB) is stepped
    once per Swap from boot on, and CEventCars::PickRandomCars 0x5FFD0 picks the rivals' cars and colours from it at
    the car select's A: on the original its state there followed the wall clock of every menu before, so race cars 1,
    2 and 5 were already 4 cm apart at race step 1 (a different car model sits at another height and length). It is
@@ -602,7 +602,7 @@ same game step, and five of the seven are real comparisons.
    g_aiRandom, g_trafficRandom, g_fxRng, g_trailRng, g_random64ACE8, the music / DSP ones; g_soundRandom (seeded from
    GetSystemTime: the music shuffle and the sound player's jitter) and g_random40FBB8 (g_soundMgr) differ, audio
    only. B3_RNGLOG's `scrape` column reads 0 in the port: the port's g_scrapeRandom is not at the Xbox address
-   0x460768 (deburn3.map: .bss 0xA3EE70, sparks.cpp's own), a column of the log, not a game difference.
+   0x460768 (deburn3.map: .bss 0xA3EE70, scrapes.cpp's own), a column of the log, not a game difference.
 4. **The inputs**: RT is held from before the race clock starts on both sides (the port's `hold rt 0` right after
    the car select's A; xemu: the keyboard's RT during the training video, or a pad write at `r0`), so every race step
    sees it whatever the wall clock. The presses that matter after that (the pause's START, the intro cards' A, the
@@ -624,7 +624,7 @@ port's `--env B3_STATELOG=6 --env B3_STATELOG_V=1`, compared per race step):
 - The first difference is in the cars' orientation matrices while they settle on the grid (race step 80, the low
   bits of car 1's rotation rows: `--snap-at` of the data range vs the port's `dump`, diffed dword by dword), not in a
   generator or an input. Likely cause (not proven): the game's fast normalise uses the SSE `rsqrtss` estimate
-  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, markerboard.cpp), whose low bits are the CPU's own:
+  (include/core/vec4.h 0xFF030, anglebetween.h, crashdirector.cpp, markerboard.cpp), whose low bits are the CPU's own:
   QEMU computes it exactly (1/sqrt), the port gets the host CPU's estimate, and a real Xbox its Pentium III's; the
   port's other float code (another compiler) adds its own last-bit differences. Shots after ~10 s of driving
   therefore cannot match, whatever the timing.
@@ -678,7 +678,7 @@ the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both 
 - `B3_STATEDUMP=9767` of two runs that differed, diffed past the port-side heap pointers (they differ in every run):
   besides g_playerFlows' pose records, three bytes **CPlayerFlow +0x408 / +0x448 / +0x488 = 0 vs 11**, the dvd device's
   counters and g_frameTimer+8 (the counter's absolute value).
-- The writer: **EnterCrash 0x169390** (src/race/crashcamerastate.cpp; the flow state C_vt_003A94F4's ENTER, run at every
+- The writer: **EnterCrash 0x169390** (src/race/rollingstartcamerastate.cpp; the flow state C_vt_003A94F4's ENTER, run at every
   race start): `QueryPerformanceCounter`, a CRandom seeded with `~low, low`, `variant = rnd.Int() % 12` into those
   three bytes: the flow cameras' variant. The port's virtual counter (device.cpp, `$B3_VCLOCK`) was the host's real
   counter at its first read plus the vertical blanks, so its low dword differed in every run. On the console it
@@ -687,7 +687,7 @@ the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both 
 Fixes (test aids only, inert in normal play; pc-port.md "Deterministic race intros"):
 - `B3_FIXEDTIME=1` also starts the virtual counter at 1000 s (device.cpp PortQueryPerformanceCounter), so every
   absolute read of it is the same run to run.
-- `B3_CRASHSEED=<n>` (port/src/race/crashcamerastate.cpp, a partial override): EnterCrash's read returns n as its low dword.
+- `B3_CRASHSEED=<n>` (port/src/race/rollingstartcamerastate.cpp, a partial override): EnterCrash's read returns n as its low dword.
   porttest sets `B3_CRASHSEED=0` in every virtual-clock run; the original gets the same with a one-time code patch
   (below).
 
@@ -796,7 +796,7 @@ eliminator. Merged so that each keeps its own anchors:
   grand_prix.keys' FINAL STANDINGS A moved from +7 s to +16 s (the guest runs at ~25 fps while a halt shot is armed).
   The GP's races still end on the wall-clock force_finish pokes.
 - **Known limit: the Swap watch next to wall-clock pins and a halt shot.** A first try put gp_final on game time
-  (`step20+f302/3/12`, as el_finish). That keeps xemurun's Swap watch (g_game.idHi) armed from the rivals' pin at
+  (`step20+f302/3/12`, as el_finish). That keeps xemurun's Swap watch (g_game.randomB) armed from the rivals' pin at
   step 11 through all three races, where the force_finish pins halt the guest every 0.5 s on the wall clock and
   gp1_intro's halt-shot breakpoint is armed too: two captures hung at race 1 (`halt()`: the GDB stub never answered
   the interrupt, `TimeoutError` in read_packet). Each pair alone works (race / eliminator: watch + halt shot;
@@ -804,7 +804,7 @@ eliminator. Merged so that each keeps its own anchors:
   events and its wall-clock pins apart in time, or make the pins game-time (`rS-rS1/1`).
 - **xemurun**: `--snap-at` and `--halt-shot` both kept; `--stop-after-shots` waits for the named shots, the game-time
   shots and the halt shots at every one of its three checks. The halt shots' breakpoint (CB3Game::Update 0x165F0)
-  and the game-time Swap stop (a write watchpoint on g_game.idHi at 0x16617) are different GDB stops and coexist.
+  and the game-time Swap stop (a write watchpoint on g_game.randomB at 0x16617) are different GDB stops and coexist.
 - **porttest `--env`**: one option for timing / determinism / run (`partition`, so `NAME=` alone is allowed);
   refused for `baseline`.
 
@@ -864,11 +864,12 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   on one address (on5)"):
   - `--races N`: N races in a row.
     - After each race but the last, every player's finish is forced (`force_finish`).
-    - A on RESULTS leads to SELECT GAMERTAG; the script signs in again and goes to Room 1, pressing A through the
-      BURNOUT POINTS screens.
+    - A on RESULTS: the game signs in again and enters Room 1 through LOBBY SELECT by itself; the script presses A
+      through the BURNOUT POINTS screens. (Builds before 022216b9c, 2026-12-25, went to SELECT GAMERTAG, an error of
+      the decompilation; the script waited for that screen until 2026-12-29 and fails with those builds now.)
     - The host creates the game again, and the others join it 30 s later.
     - The next race is awaited by the world clock going back (g_worldTime 0x60EA20 < 5 s).
-    - Marks race<k> / raced<k> / back<k> / signin<k> / lobby<k>; the `race` milestone needs every race.
+    - Marks race<k> / raced<k> / finished<k> / back<k> / room<k> / lobby<k>; the `race` milestone needs every race.
   - `--players N` (2-8): instances a, b, c, ... named Alpha, Bravo, Charlie, ... with port offsets 40000 + 10 i
     (`--port-offsets` overrides). Each joiner starts once the previous one logged `script mark joined`.
   - `--profile-names`: no `B3_ONLINE_NAME`, so every instance signs in with its profile's name, BURNOUT. The `names`
@@ -887,6 +888,21 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
     distinct addresses keep the direct path closed; with one shared address the first run picked srflx/prflx), and
     `nat` also wants `relay` in every selected pair.
   - `udp_rx` also counts datagrams received over ICE (relay mode receives none on the plain socket).
+- **cp1 option `--crash-party`** (with `--players N`): a Crash Party of 3 rounds instead of a race, up to the start of round 2.
+  - The mode is chosen in CREATE GAME's second page (GAME MODE, one step left of the first; junction 1).
+  - Everyone drives straight on until the crash is over, presses Continue once all results are in, and A presses Next Round
+    during the winner's replay. Nothing is forced.
+  - Milestone `race` = every instance began round 2. The line `A after the order` lists the players whom A noted as having the
+    order: only the first one, a bug of the original (0x2BE90) that has no effect in play (batches/cp1.md) and is not fixed.
+  - `--owner-waits` pins the others' `m_dropped` to 0 on A's console from the order on. In this mode the game leaves it at 1,
+    so that A's STATE_WAIT_ORDER_SENT ends at once; with the pin and three players A waits for ever, so this run must fail.
+  - `--after-order LINES`: extra script lines of A after the order.
+- **cp2 options `--double-impact`, `--team-crush`** (two players): these modes up to the results of round 2. The player limit is
+  set to 2 in CREATE GAME, without which both modes are grey. Milestone `race` = both instances have the results of round 2.
+  - `--kill-b round1|before-order|after-order` (`--kill-delay S`) ends B's process, so that no "leave" message goes out; the
+    milestones then look at A alone. `--order-delay FRAMES`: how long A stays at the results before the order.
+  - `--force LINES`: extra script lines of A just before the order, for forced runs. Results: batches/cp2.md.
+- Limit of the test:
   - Never run two onlinetests at once: both bind the same UDP ports (41000, 41010, ...), and the second's instances
     fail to bind (`bind FAILED` in err.log).
 

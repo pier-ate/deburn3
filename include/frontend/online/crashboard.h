@@ -7,7 +7,7 @@
 #include "frontend/online/onlinescreens.h"
 
 // One row of the table at 0x004686C0 (eight of them, 0x38 bytes each): a player's result, for every online mode. The
-// names are those of the columns that show the values. The first 0x30 bytes are the result message PackPeer
+// names are those of the columns that show the values. The first 0x30 bytes are the result message PackResult
 // (0x102B80) fills for the other consoles.
 struct SOnlineBoardRow
 {
@@ -59,25 +59,24 @@ class CB3OnlineCrashResultsPage : public CResultBoardPage
 public:
     void Update();                       // 0x96A90 (crashboard.cpp)
     void Release();                       // 0x20CD0 (the shared empty function)
-    void AddRow(int arg);                // 0x96B00
-    void ReplaceRow(int arg);                // 0x96B30
+    void AddRow(const SOnlineBoardRow *newRow);         // 0x96B00
+    void ReplaceRow(const SOnlineBoardRow *newRow);     // 0x96B30
     void Refresh();                     // 0x97520 (this EAX): lays the sorted table out
     // Shared by the results screens (src/frontend/screens/boardinput.cpp).
     bool Open(unsigned flags);          // 0x89FE0 (this EAX, flags on the stack, ret 4): becomes the current screen
-    void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the widget mask
-    void UpdateInput(const struct COnlinePlayerInput *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
-    void ResetDetail(const struct COnlinePlayerInput *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
-    // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
-    void StoreRow(int arg);
-    void ApplyIncrease(int arg);
-    void PollPromptsReady();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
-    void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down
-    void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
-    void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
-    const unsigned short *m_shownTitle; // +0x40 the title text that is up (CB3StageLogic::GetResultsPageString)
+    void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the button prompts, HINT_
+    void UpdateInput(const struct CPad *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
+    void UpdateWaitOthers(const struct CPad *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
+    // Shared with the sibling screens (0x8A2B0; `this` is unused, ret 4): copies the row to the first free place of g_onlineBoard.
+    void StoreRow(const SOnlineBoardRow *newRow);
+    void PollLeaveEarlyPrompt();            // 0x8AA40 (this EAX): "not all have finished", YES starts the 20 s countdown prompt
+    void PollCountdown();               // 0x8AB50 (this EAX): "leaving in ... seconds"; CANCEL stops it
+    void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): leaves by itself 115 s after all have finished
+    void PollQuitPrompt();                 // 0x8A940 (this EAX): "quit?" (NO shows the board again, YES leaves)
+    const unsigned short *m_shownHelp; // +0x40 the help text that is up (CB3StageLogic::GetResultsPageString)
     char m_pad44[0x48 - 0x44];
-    bool m_showTotal;                         // +0x48 (Refresh shows the total in the caption when set)
-    bool m_twoPlayers;                          // +0x49 (Refresh highlights the local player's row when set)
+    bool m_showTotal;                         // +0x48 with two players: a last row with the sum of their scores
+    bool m_twoPlayers;                          // +0x49 the first two entries side by side; else only the local player's
     char m_pad4A[0x50 - 0x4A];
 };
 typedef char CheckSize_COnlineScreen3ABF84[sizeof(CB3OnlineCrashResultsPage) == 0x50 ? 1 : -1];

@@ -2,10 +2,10 @@
 // game-mode slot 58 reached through g_game.current->mode.
 #include "frontend/widgets/widget_standins.h"
 #include "common/align.h"
-#include "net/netsession_min.h"
-#include "gamemodes/modec.h"
+#include "net/netsession.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/gamemode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "../../gamemodes/moderules.standins.h"
 
 extern "C" char g_netSessionStorage[0x30E00];
@@ -17,11 +17,11 @@ void *volatile g_e59Escape[] = { g_netSessionStorage, g_playerOrder, g_playerSco
 
 // 0x0FE590: inlined into 0xE59A0 (declared inline in the original); `extern inline` emits the out-of-line copy
 // 0xE5570 calls (esc514/esc607)
-extern inline SNetSlot *CNetSession::FindSlot(int id)
+extern inline SNetPlayerResult *CNetSession::FindResult(int id)
 {
-    for (int i = 0; i < m_numSlots; i++) {
-        if (id == m_slots[i].id)
-            return &m_slots[i];
+    for (int i = 0; i < m_numResults; i++) {
+        if (id == m_results[i].id)
+            return &m_results[i];
     }
     return 0;
 }

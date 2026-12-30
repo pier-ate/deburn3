@@ -275,7 +275,7 @@ struct XnAddr {
 static_assert(sizeof(XnAddr) == 0x24, "XNADDR");
 
 // XNQOS with one XNQOSINFO (what XNetQosLookup / XNetQosServiceLookup hand out): bFlags at +8, the median round
-// trip at +0x16, the bit rates at +0x18 / +0x1C (NetConnDnsT, EaDnsResultT)
+// trip at +0x16, the bit rates at +0x18 / +0x1C (NetConnQosT, ProtoPingQosT)
 struct XnQos {
     uint32_t cxnqos, cxnqosPending;
     uint8_t bFlags, bReserved;
@@ -353,8 +353,8 @@ unsigned int __stdcall XNetGetTitleXnAddr(void *pxna) { return TitleXnAddr(pxna)
 int __stdcall XNetStartup(void *) { return StartSockets() ? 0 : 0x80004005; }
 int __stdcall XOnlineStartup(int) { return 0; }
 // 0x31B080 XOnlineCleanup / 0x339827 the socket layer's cleanup: the host's sockets stay up for the next sign-in
-void XOnlineCleanup(void) {}
-void XNetCleanup(void) {}
+void __stdcall XOnlineCleanup(void) {}
+void __stdcall XNetCleanup(void) {}
 // 0x339834 (SocketDestroy's tail call)
 int __stdcall XnetCleanup(void) { return 0; }
 // 0x3392A9 XNetRegisterKey, 0x3392B4 XNetUnregisterKey, 0x3392F8 XNetQosListen
@@ -391,7 +391,7 @@ int __stdcall XNetQosServiceLookup(int, int, void *ppqos)
         *(XnQos **)ppqos = NewQos();
     return 0;
 }
-// 0x339307 XNetQosLookup (12 arguments, the result object last): the EA SDK's server ping (EaDns*, 0x2266D0)
+// 0x339307 XNetQosLookup (12 arguments, the result object last): the EA SDK's server ping (ProtoPing*, 0x2266D0)
 int __stdcall XNetQosLookup(int, void *, void *, void *, int, void *, void *, int, int, int, int, void **ppqos)
 {
     if (ppqos)
@@ -544,7 +544,7 @@ int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *info)
     return 0;
 }
 // 0x31AB16 XOnlineGetUserSession: another user's session by XUID (12 bytes by value) into a result block whose XNADDR is at
-// +0x18, XNKID +0x3C, XNKEY +0x44 (SocketLookupT, EaDnsNodeT+0x1C). The port's XUIDs carry the IPv4 (LocalXuid).
+// +0x18, XNKID +0x3C, XNKEY +0x44 (SocketLookupT, ProtoPingNodeT+0x1C). The port's XUIDs carry the IPv4 (LocalXuid).
 static int LookupUser(uint32_t lo, uint32_t hi, int *task, void *result)
 {
     if (result) {
@@ -673,7 +673,7 @@ int __stdcall XnetRecvFrom(int s, void *buf, int len, int flags, void *from, int
     return r;
 }
 
-// 0x339374 getsockname, 0x33937F getpeername, 0x3393AB select: BuddySockControl 0x220DF0 (src/eaonline/buddyclient.cpp)
+// 0x339374 getsockname, 0x33937F getpeername, 0x3393AB select: SocketInfo 0x220DF0 (src/eaonline/buddyclient.cpp)
 int __stdcall XnetGetSockName(int s, void *addr, int *len)
 {
     socklen_type l = (socklen_type)*len;
@@ -921,7 +921,7 @@ static void NetWatch()
             memcpy(last[i], now, sizeof now);
         }
     }
-    // CNetSession::ResetNetworkTime's marks (src/net/sessionslots.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
+    // CNetSession::ResetForNewEvent's marks (src/net/sessionresults.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
     // menu flow's state, to tell its resets of the players' messages from others
     static unsigned lastFe[5];
     unsigned fe[5] = {*(const unsigned *)(ns + 0x30DE4), *(const unsigned *)(ns + 0x30DE8),
@@ -952,7 +952,7 @@ static void NetWatch()
             fprintf(stderr, "\n");
             memcpy(lastp[i], now, sizeof now);
             if (p) {
-                // the send slots (m_inSlots +0x2C, 0x18 bytes: type, size, message; m_numMsgSlots +0x4AC)
+                // the send slots (m_sendSlots +0x2C, 0x18 bytes: type, size, message; m_numMsgSlots +0x4AC)
                 char line[600];
                 int n = snprintf(line, sizeof line, "deburn3: online: watch player[%d] slots:", i);
                 int ns2 = *(const int *)(p + 0x4AC);
@@ -996,7 +996,7 @@ static void NetLog(int dir, const char *buf, int len)
         return;
     // the game session's players (g_netSession 0x572980: m_players +8, m_numPlayers +0x28, local id +0x78, host id
     // +0x80; a CNetPlayer's id +8, link state +0x4F0, and the (id, state) table its last type 9 message reported
-    // at +0x580 / +0x5A0: include/net/netsession_min.h)
+    // at +0x580 / +0x5A0: include/net/netsession.h)
     const char *ns = (const char *)(uintptr_t)0x572980;
     int np = *(const int *)(ns + 0x28);
     n = snprintf(line, sizeof line, "deburn3: online: session local %d host %d players %d:", *(const int *)(ns + 0x78),

@@ -24,13 +24,14 @@ enum
     kPadNumButtons = 28,
 };
 
-// Raw state of one Xbox controller, refreshed by the input code (0x1B50C0 range).
+// State of one Xbox controller, refreshed once per step of the game (CXInputPad::Update 0x1B5180, from CInput::Poll). Which input has
+// which index: kPadUp .. below. The right trigger and the axes (23 to 27) never count as down.
 struct CPadDevice                       // 0x120 bytes
 {
     char  pad00[8];
     bool  connected;                    // +0x08
-    bool  wasDown[kPadNumButtons];      // +0x09 previous frame
-    bool  isDown[kPadNumButtons];       // +0x25 this frame
+    bool  wasDown[kPadNumButtons];      // +0x09 in the step before
+    bool  isDown[kPadNumButtons];       // +0x25 now: the value is above 0.2
     char  pad41[3];
     float value[kPadNumButtons];        // +0x44 analogue value per button / axis half
     char  padB4[0x11c - 0xb4];
@@ -118,10 +119,27 @@ struct CPadRepeat                       // 12 bytes
     }
 };
 
+// The menu inputs, the index of CMenuInput::rep. g_menuButtons says which pad input each one reads.
 enum
 {
     kMenuLeft, kMenuRight, kMenuUp, kMenuDown,
-    kMenuNumRepeats = 31,               // 0x18110 resets 31; slots 23-26 are the axes without repeat
+    kMenuAccept,                        // 4 A or Start
+    kMenuSelect,                        // 5 only A
+    kMenuBack,                          // 6 B or Back
+    kMenuWhiteRepeat = 8,               // White, the only button with auto-repeat
+    kMenuStart,                         // 9
+    kMenuY,                             // 10
+    kMenuLeftTrigger = 12,
+    kMenuRightTrigger,                  // 13
+    kMenuBlack,                         // 14
+    kMenuWhite,                         // 15
+    kMenuLeftTriggerAgain,              // 16
+    kMenuRightTriggerAgain,             // 17
+    kMenuX = 19,
+    kMenuXAgain,                        // 20 X, for a second use of the button on the same page
+    kMenuYAgain,                        // 21 Y
+    kMenuXAgain2,                       // 22 X
+    kMenuNumRepeats = 31,              // 0x18110 resets 31; slots 23-26 are the axes without repeat
 };
 
 struct CPad;
@@ -198,7 +216,7 @@ struct CPad
     float ButtonB();                   // 0x00021080
     float ButtonX();                   // 0x000210E0
     float ButtonYPress();              // 0x00021140
-    // The same as the inline ButtonA, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
+    // The same as the inline ButtonA, which CB3HUDImpactTime::Update (0x51230) uses, as an ordinary function at 0x000211B0
     // (padcombo.cpp; this=ECX, ret XMM0), called by CVehicle::GetDrivingControls (0x1180B9). Both must stay.
     float ClampedButtonA();
     float ButtonA()
@@ -222,10 +240,19 @@ enum
 };
 
 // Per-port connection state at the start of CInput (only `state` is known).
+enum { PADPORT_EMPTY = 0, PADPORT_INSERTED = 2 };       // CPadPort::state (kXPadInserted, cg1/xinputpad.h; set in cg1/input/pad.cpp)
 struct CPadPort                         // 0x20 bytes
 {
-    int   state;                        // +0x00 2 = device inserted
+    int   state;                        // +0x00 PADPORT_INSERTED while a controller is there
     char  pad04[0x1C];
+};
+
+// The "jolt type (0=samll,1=large)" of the tuning values g_rumble..JoltType..: which of the controller's two motors a jolt is for
+// (CInput::Jolt).
+enum EJoltType
+{
+    JOLTTYPE_SMALL = 0,
+    JOLTTYPE_LARGE = 1
 };
 
 struct CInput
@@ -233,7 +260,7 @@ struct CInput
     CPadPort    ports[kNumPads];        // +0x000
     CPadDevice *active[kNumPads];       // +0x080 opened devices, by port
     int         numActive;              // +0x090
-    bool        rumbleEnabled;          // +0x094
+    bool        rumblePaused;          // +0x094 SetRumblePaused has stopped the motors for a pause. Only that function reads it; rumbleOff keeps them off
     char        pad095[3];
     CPadDevice devices[kNumPads];       // +0x098 (0x004AE2A4, also reached as g_padDevices)
     CPad  pads[kNumPads];               // +0x518, stride 0x188
@@ -249,11 +276,11 @@ struct CInput
     float largeTime[kNumPlayers];       // +0xB64 large-motor jolt time left
     float largeAmount[kNumPlayers];     // +0xB6C large-motor jolt amount
     float largeFade[kNumPlayers];       // +0xB74 fade time at the end of the jolt
-    bool  rumbleOff;                    // +0xB7C global switch (pause etc.)
+    bool  rumbleOff;                    // +0xB7C no rumble for anybody: during a pause, and online while the pause menu is open
     bool  stop[kNumPlayers];            // +0xB7D request: clear this player's rumble
     char  padB7F;
-    float m_b80[kNumPlayers];           // +0xB80 (-1 when idle)
-    float m_b88[kNumPlayers];           // +0xB88 (-1 when idle)
+    float m_b80[kNumPlayers];           // +0xB80 (-1 when idle) written, never read
+    float m_b88[kNumPlayers];           // +0xB88 (-1 when idle) written, never read
 
     // Menu queries (input/menuinput.cpp, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
     // for any pad; it arrives in AL and is passed straight on to GetPads.
@@ -271,12 +298,12 @@ struct CInput
     bool StartButtonPressed(bool edge, char player);        // 0x000179D0 (value 12), sets acceptPad
     bool MenuPressedLeftTrigger(char player);                    // 0x00017A70
     bool MenuPressedRightTrigger(char player);                    // 0x00017AB0
-    bool MenuLeftTrigger(char player);                    // 0x00017AF0 the left trigger again (slot 16; no callers)
-    bool MenuRightTrigger(char player);                    // 0x00017B30 the right trigger again (slot 17; no callers)
+    bool MenuLeftTrigger(char player);                    // 0x00017AF0 the left trigger again (slot 16; for the pages of the rankings)
+    bool MenuRightTrigger(char player);                    // 0x00017B30 the right trigger again (slot 17; for the pages of the rankings)
     bool AnyComboHeld();                                // 0x00017B70 (any pad)
     void GetPads(CPad *out[kNumPads], char player);     // 0x00017BB0 (this=EDX, out=EDI, player=AL)
 
-    // The pads (input/menuinput.cpp, 0x18110-0x182D5) and the rumble output (input/outputrumble.cpp, 0x21B40).
+    // The pads (input/menuinput.cpp, 0x18110-0x182D5) and the rumble output (input/padassignment.cpp, 0x21B40).
     bool  ResetMenus();                                 // 0x00018110 (this=EDX)
     void  Update();                                     // 0x00018170 (this=EAX), per frame
     float IdleTime(char player);                        // 0x000181C0 time since the last input
@@ -300,7 +327,7 @@ struct CInput
             }
         }
     }
-    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/
+    void  SetRumblePaused(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/; true stops the motors of all pads
 
     bool CanRumble(char player, unsigned mask)
     {
@@ -327,10 +354,10 @@ struct CInput
     void InitDevices();
 };
 
-// The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/raceobj.h).
+// The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/b3game.h).
 #define g_padDevices IN_OBJECT(g_game, 0x7104, CPadDevice (*)[kNumPads])  // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
 
-#define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (rumble blocked: probably "paused")
+#define g_replayPlaying IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 a replay is being played: no rumble, no pause, no results at the end
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 
 #endif

@@ -3,7 +3,7 @@
 // (EAX/ECX/EDX) is clobbered, as with the real SDK code; otherwise callers keep values in EDX
 // across the call.
 #include "common/pin.h"
-#include "net/dirtysock_min.h"
+#include "net/dirtysock.h"
 
 static int g_voipSink;
 static int VoipSinkFn(int x) { return g_voipSink += x; }

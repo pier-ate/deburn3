@@ -12,7 +12,7 @@
 #include "camera/trackscene.h"
 
 // The file's own constants, in the game's order. Tables of the cars (index = the car's place in
-// g_carIds) and of the traffic models (index = place in g_trafficIds). The long ones come from the XBE (tools/gentables.py).
+// g_carIds) and of the traffic models (index = place in g_trafficIds).
 extern const CgsID g_carIds[NUM_CARS] = {           // 0x0039FC90
 #include "carids.inc"
 };
@@ -25,17 +25,17 @@ extern const int g_carTextIds[NUM_CARS] = {         // 0x0039FFB8 text id of the
 extern const int g_hudCarText[NUM_CARS] = {         // 0x003A00C8 text id on the tag over a car (0x18EF10)
 #include "cartagids.inc"
 };
-extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8 how the car is unlocked: the kind ..
+extern const int g_carUnlockKind[NUM_CARS] = {           // 0x003A01D8 how the car is unlocked: the kind (CARUNLOCK_) ..
 #include "carclass.inc"
 };
-extern const int g_carRank[NUM_CARS] = {            // 0x003A02E8 .. and its argument
+extern const int g_carUnlockArg[NUM_CARS] = {            // 0x003A02E8 .. and its argument
 #include "carrank.inc"
 };
-extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8 text ids of the unlock screen: name ..
-#include "carnameids.inc"
+extern const int g_carEarnedTextIds[NUM_CARS] = {         // 0x003A03F8 text ids of the unlock screen: how the car is earned ..
+#include "carearnedtextids.inc"
 };
-extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508 .. and description
-#include "cardescids.inc"
+extern const int g_carEarnedTitleIds[NUM_CARS] = {         // 0x003A0508 .. and the title of its award
+#include "carearnedtitleids.inc"
 };
 // Per car: force and range of the wave a wrecked car sends out (vehicle/entitytable.cpp 0x115130). Steps of 0.5 and 10 over the
 // basic car. The game fills the table in a start-up function (0x2C1870), so every entry must be computed from the two
@@ -56,7 +56,7 @@ SBlastTune g_blastTable[NUM_CARS] = {                    // 0x005A8D18
     WRECK_WAVE(0), WRECK_WAVE(1), WRECK_WAVE(1), WRECK_WAVE(1), WRECK_WAVE(2), WRECK_WAVE(2), WRECK_WAVE(2), WRECK_WAVE(3),
     WRECK_WAVE(3), WRECK_WAVE(3), WRECK_WAVE(3),
 };
-extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620 the event that unlocks a car, by rank
+extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620 the races that unlock a car; g_carUnlockArg is the place in it
 #include "carunlockevents.inc"
 };
 extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = {            // 0x003A06F0
@@ -106,15 +106,15 @@ int FindTrafficIndex(CgsID id)
 }
 
 // FUNCTION: 0x00158b10
-// The highest rank in (current, limit] among cars of class cls; failing that, the lowest rank
-// above limit; -1 if there is none.
+// Of the cars that are unlocked in the way `cls` (CARUNLOCK_, g_carUnlockKind) the number that one needs (g_carUnlockArg): the highest above
+// `current` and up to `limit`, which has just been reached; failing that, the lowest above `limit`, the next goal; -1 if there is none.
 int FindNextCar(int current, int limit, int cls)
 {
     int best = -1;
     int over = INT_MAX;
     for (int i = 0; i < NUM_CARS; i++) {
-        if (g_carClass[i] == cls) {
-            int rank = g_carRank[i];
+        if (g_carUnlockKind[i] == cls) {
+            int rank = g_carUnlockArg[i];
             if (rank > current) {
                 if (rank <= limit) {
                     if (rank > best)

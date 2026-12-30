@@ -100,7 +100,7 @@ void *_rpMeshOpen(void *instance, RwInt32 offset, RwInt32 size)
     return instance;
 }
 
-/* an empty header is a constant of the geometry module, not memory from the heap */
+/* a header that is all zero is not from the heap: probably nullMeshHeader (bameshop.c) */
 // FUNCTION: 0x001EDD00
 RwBool _rpMeshDestroy(RpMeshHeader *mesh)
 {
@@ -111,6 +111,8 @@ RwBool _rpMeshDestroy(RpMeshHeader *mesh)
     return TRUE;
 }
 
+/* for each mesh its number of indices and its material's place in matList, then the indices as 32 bit numbers unless the owner is
+   native; a material that is not in the list is written as the first */
 // FUNCTION: 0x001EDD40
 RwStream *_rpMeshWrite(const RpMeshHeader *meshHeader, const void *object, RwStream *stream, const RpMaterialList *matList)
 {
@@ -162,6 +164,7 @@ RwStream *_rpMeshWrite(const RpMeshHeader *meshHeader, const void *object, RwStr
     return stream;
 }
 
+/* what _rpMeshWrite wrote, in one block: the header, the meshes, their indices */
 // FUNCTION: 0x001EDEA0
 RpMeshHeader *_rpMeshRead(RwStream *stream, const void *object, const RpMaterialList *matList)
 {

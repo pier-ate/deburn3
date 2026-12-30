@@ -46,8 +46,8 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
     g_sink[3] = (int)screen;
     g_sink[4] = (int)screen;
 }
-// 0x7DFA0 FeProfileNameConfirm: screen=EAX.
-void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
+// 0x7DFA0 FeProfileNameCancel: screen=EAX.
+void FeProfileNameCancel(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     g_sink[5] = (int)screen;
     W4A_NEEDS_ALIGNED();

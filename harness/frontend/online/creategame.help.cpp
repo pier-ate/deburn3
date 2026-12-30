@@ -15,9 +15,9 @@ static volatile float g_hlF, g_hlF2;
 static void *volatile g_hlAlignedPtr;
 static void *volatile g_hlEsc[4];
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -40,8 +40,8 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return spr;
 }
 
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -61,7 +61,7 @@ void CFeTexDict::Free(int layer, void *mem)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_hlF = height;
@@ -92,7 +92,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 extern CVec2 g_createGameHelpPanelPivot;
 CFeTextBoxParams g_feTextBoxParams;
 void *volatile g_hlEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_createGameHelpPanelPivot, &g_graphicsManager.m_font,
-                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
+                                &g_feTextBoxParams, &g_frontEndShared.m_spritePool.m_rootNode };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_hlSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 // sv36_05: another of SetupPanelEx's game callers writes a CVec2 in its own body (R11), so the game's

@@ -5,7 +5,7 @@ RankQueryT g_eaQuery;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    RankQuerySelect(&g_eaQuery, 1, -100, 4);
+    RankQueryStepIndex(&g_eaQuery, 1, -100, 4);
     RankQueryFreeSlot(&g_eaQuery, 2);
     RankQueryCreate(0);
     const char *apNames[2] = { "a", "b" };
@@ -17,10 +17,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     RankQueryReset(&g_eaQuery, 1);
     RankQueryGetFlags(&g_eaQuery, 1, &uFlags);
     RankQueryCount(&g_eaQuery);
-    RankQueryFunc_21AD80(&g_eaQuery, 0, -98);
+    RankQueryGetSize(&g_eaQuery, 0, -98);
     RankQueryDestroy(&g_eaQuery);
     RankQueryOpen(&g_eaQuery, "view", (RankNotifyT)0x23456, (void *)0x34567);
-    RankQuerySetRange(&g_eaQuery, 1, 2, 3);
+    RankQuerySelectBoard(&g_eaQuery, 1, 2, 3);
     RankQueryRequest(&g_eaQuery, 0, 5, 6, apNames, 2, (RankNotifyT)0x23457, (void *)0x34568);
     RankQueryListDone(0, 0, (void *)&g_eaQuery);
     RankQueryGetField(&g_eaQuery, 1, 2, (char *)0x45678, 16);

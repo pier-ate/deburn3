@@ -25,7 +25,7 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
 // copy the value pData into pBuf (at most iLength - 1 characters, % escapes decoded); pDefault when pData is 0
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault);    // 0x214040
 
-// "%d.%d.%d %d:%02d:%02d" UTC date fields (uTime 0 = now); -1 when the time cannot be broken down
+// the time as "year.month.day hour:minute:second" UTC (uTime 0 = now)
 int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int uTime);     // 0x213C50
 // "$hex" / decimal / "yyyy.mm.dd hh:mm:ss" -> seconds since 1970; uDefault (0 = now) when it does not parse
 unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault);                     // 0x214520
@@ -36,9 +36,9 @@ int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *p
 int TagFieldGetNumber(const char *pData, int iDefval);                             // 0x213DA0 (decimal, optional sign)
 int TagFieldGetFlags(const char *pData, int iDefval);                              // 0x213DF0 (letters @A-Z0-3 -> bits 0-30)
 unsigned int TagFieldGetAddress(const char *pData, unsigned int uDefval);         // 0x213E30 (dotted a.b.c.d)
-int TagFieldGetToken(const char *pData, int iDefval);                              // 0x213E80 (up to 4 chars, space-padded)
+int TagFieldGetToken(const char *pData, int iDefval);                              // 0x213E80 (up to 4 chars, spaces in front)
 int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen);   // 0x213AB0
-int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *pValue);             // 0x213D00
+int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *pValue);             // 0x213D00 (copies the field pName of the record pValue)
 int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken);                    // 0x2138E0
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields);                              // 0x213D40
 int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim); // 0x213EC0

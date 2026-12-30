@@ -334,7 +334,7 @@ the native exe headless (596 frames/s): **about 86 % of native**. The native bui
   memory twice, so a physical address is the linear address of a 112 MB .bss arena. The game's `& 0x7FFFFFFF` /
   `& 0x0FFFFFFF` (resource Register, moviectl, radialblur, staticworld) leave such addresses as they are because all
   memory is below 0x10000000; the two places that add an alias are web substitutions (graphicsmgr.cpp
-  `Data | 0x80000000`, water.cpp `pBits | 0xF0000000` -> the address itself).
+  `Data | 0x80000000`, viewrender.cpp `pBits | 0xF0000000` -> the address itself).
 - **Code pointers in the data image**: tools/webdata.py rebuilds portcode's table for the wasm objects (wasm symbol
   tables read by tools/wasmobj.py, names demangled with llvm-cxxfilt, bound by qualified name as portcode.py does; each
   function referenced with its exact `.functype`). The table is the native one entry for entry (1,118 targets, same
@@ -399,7 +399,7 @@ the native exe headless (596 frames/s): **about 86 % of native**. The native bui
    parameters are locals): `(const CFeIdPair *)&type` in CB3OnScreenKeyboardComponent::Func_CF2E0 (the name keyboard's
    Done key did nothing: the boot scene stopped there), FormatBankText's `&out + 1` varargs. Web substitutions; 
    tools/webparamaddr.py lists the candidates (22, these two real).
-7. MSVC extensions clang rejects: `__m128::m128_f32` (movie/lightrig), the address of a returned temporary's member
+7. MSVC extensions clang rejects: `__m128::m128_f32` (render2d/viewfrustum), the address of a returned temporary's member
    (physics/partdamage `&PartMatrix(3).row[3]`), a string literal passed as `void *` (buddyclient), Emscripten's xmmintrin.h
    naming a struct `__unaligned` (an MS keyword under -fms-extensions: renamed in the prelude), em_asm.h specialising
    both `wchar_t` and `unsigned short` (pre-included with wchar_t standing for its own type).
@@ -679,7 +679,7 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
    of the saturating trunc_sat), and port/web/f2u_fixes.json: the 79 float -> unsigned sites of the tree get the
    native intermediate cast in the build copy (`(unsigned char)(x)` -> `(unsigned char)(int)(x)`, unsigned int via
    `(long long)`); webbuild applies them by line / column with a text check and lists sites whose text moved.
-4. **bool bytes holding other values** (UBSan: corona.cpp 16, audio/trackaudio 2..7): MSVC tests the byte (`test al,al`),
+4. **bool bytes holding other values** (UBSan: effectsmanager.cpp 16, audio/trackaudio 2..7): MSVC tests the byte (`test al,al`),
    clang assumes 0 / 1. `-fno-strict-bool=nonzero`.
 5. **RSQRTSS / RCPSS are estimates on x86**, exact in Emscripten's xmmintrin.h. CVec4::NormaliseFast (0xFF030) and
    four other sites use `_mm_rsqrt_ss`. port/web/include/xmmintrin.h wraps Emscripten's and maps the four
@@ -1362,7 +1362,7 @@ the same line.
 | src/net/networkplayer.cpp | `rt = &CMatrix::Rotation(..)` |
 | src/vehicle/playercarphysics.cpp | `m = &..->ToMatrix()`, `um = &uq.ToMatrix()`, `turned = &TransformDirection(..)` |
 | src/camera/pathcamera.cpp | `lookMatrix = &CamLookAt(..)` |
-| src/camera/players.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
+| src/camera/flyaroundcamera.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
 
 Side effect: the camera and player-car sites were behind earlier web-vs-native state differences. In the full Node
 suite against the native baseline, the state of these scenes is now EXACT:

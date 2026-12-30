@@ -3,14 +3,14 @@
 #ifndef CG1_NETCLOCK_H
 #define CG1_NETCLOCK_H
 
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 // A timed message: the 16-byte header plus two times (0x20 bytes).
 struct SNetTimeMsg
 {
     CNetMsgHeader m_hdr;
-    float         m_time;           // +0x10 sender's clock when sent
-    float         m_remoteTime;     // +0x14 the other side's clock (replies)
+    float         m_time;           // +0x10 the asking console's clock when it asked; the reply gives it back
+    float         m_remoteTime;     // +0x14 the answering console's clock (replies)
     char          m_pad18[8];
 
     void Reset()
@@ -21,7 +21,7 @@ struct SNetTimeMsg
     }
 };
 
-// One player's request/reply pair (0x50 bytes), registered with the player as message slot 1.
+// One player's request/reply pair (0x50 bytes), registered with the player as message type 1.
 struct SNetMsgPair
 {
     SNetTimeMsg m_out;              // +0x00
@@ -29,7 +29,7 @@ struct SNetMsgPair
     CNetSession *m_session;         // +0x40
     char        m_pad44[0x0C];
 
-    void Unregister();                 // 0x1B88F0 (this=EAX): drops the host-id player's slot-1 message
+    void Unregister();                 // 0x1B88F0 (this=EAX): drops the host's clock message (type 1), unless we are the host
 
     void Init(CNetSession *session)
     {
@@ -52,12 +52,12 @@ public:
     CNetSession *m_session;
 };
 
-// Ping-based clock sync (session +0x2D10 area; caller 0x2A20D): request at +0, reply at +0x20.
+// Ping-based clock sync (session +0x30D10; caller 0x2A20D): request at +0, reply at +0x20.
 class CNetClockSync
 {
 public:
     void Update(float *clock, unsigned short now);      // 0x1B8960 (this=EAX, clock=EDI, now on the stack; ret 4)
-    void Start();                                 // 0x1B8820 (this=EDI): restart the sync, registers the request/reply pair as slot 1 of the host's player
+    void Start();                                 // 0x1B8820 (this=EDI): restart the sync, registers the request/reply pair with the host's player as NETMSGTYPE_CLOCK
 
     SNetTimeMsg   m_request;            // +0x00
     SNetTimeMsg   m_reply;              // +0x20
@@ -73,10 +73,10 @@ public:
     unsigned char m_offsetIndex;        // +0x79
 };
 
-// The message slots of a CNetPlayer (net/netsession_min.h); in the game probably members of that class.
-void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
-                                int size, int a, int b, int c);    // 0x1B7160 (player=EAX, in=ECX, out=EDX; ret 0x14)
-void UnRegisterMessageType(CNetPlayer *player, int id);              // 0x1B7240 (player=EAX, id=ECX)
+// The message slots of a CNetPlayer (net/netsession.h); in the game probably members of that class.
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *send, CNetMsgHeader *receive,
+                                int size, int handler, int ackHandler, int arg);    // 0x1B7160 (player=EAX, send=ECX, receive=EDX; ret 0x14)
+void UnRegisterMessageType(CNetPlayer *player, int type);            // 0x1B7240 (player=EAX, type=ECX)
 // 0x1B6D40 (index=EAX, session=EDX, id on the stack, ret 4)
 bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id);
 

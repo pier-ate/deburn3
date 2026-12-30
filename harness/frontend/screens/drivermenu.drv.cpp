@@ -38,10 +38,10 @@ SProfileRecord *g_profile;
 SProfileUnlocks g_profileCopyB;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_profile, g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_profile, g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_ee4Escape2[] = { &g_profileCopyB, &g_singleHelp,
-                                  &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_profile, &g_feFade.m_screen, &g_feFade.m_loading };
+                                  &g_textBank, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_profile, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
 void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }
@@ -81,8 +81,8 @@ bool CFeListPos::Next()
 // p174_fe: the screen's UpdateFrame (0x7C060) and its icon refresh (0x7CB90).
 #include "core/vec4init.h"
 extern CVec2 g_driverPictureUV0, g_driverPictureUV1, g_driverPictureSize, g_driverPicturePivot, g_driverPicturePos;  extern CVec4F g_driverPictureColour;
-void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feFade.m_phase,
-                                 &g_feFade.m_startFlag, &g_feFade.m_timer, &g_driverPictureColour, &g_driverPicturePos, &g_driverPicturePivot,
+void *volatile g_ee4Escape[] = { &g_pads, &g_padOfPlayer1, &g_widgetMgr, &g_frontEndShared.m_phase,
+                                 &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_driverPictureColour, &g_driverPicturePos, &g_driverPicturePivot,
                                  &g_driverPictureSize, &g_driverPictureUV0, &g_driverPictureUV1 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
 void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
@@ -108,22 +108,22 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
 extern CVec4F g_driverStatsHiddenColour;
 CVec2 g_driverStatsSize, g_driverStatsIconSize;
 CVec2 g_driverStatsIconUV0[5], g_driverStatsIconUV1[5];
-#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CGtTexture **)  // 0x00464634
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
-void *volatile g_ee4Escape3[] = { &g_feFade.m_white, &g_driverStatsHiddenColour, &g_driverStatsSize, &g_driverStatsIconSize,
+void *volatile g_ee4Escape3[] = { &g_frontEndShared.m_white, &g_driverStatsHiddenColour, &g_driverStatsSize, &g_driverStatsIconSize,
                                   g_driverStatsIconUV0, g_driverStatsIconUV1, &g_driverIconsTexture, &g_graphicsManager.m_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
-const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
+const int g_targetGroup[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
 bool AllGoalsDoneFor(int key)
 {
     int count = 0;
     for (int i = 0; i < 20; i++) {
-        if (g_goalCarTable[i] == key && g_calculatedData.m_targetMet[i])
+        if (g_targetGroup[i] == key && g_calculatedData.m_targetMet[i])
             count++;
     }
     if (count >= 5)
@@ -142,11 +142,11 @@ void FormatMoney(UTF16 *out, int value)
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ee4Sink2[0] = 1; }
-void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
+void FeGetCellTextSize(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
 void DrawFeIcon(CVec2 *, const CVec2 *, int, int, CFeIconRow *) { g_ee4Sink2[0] = 3; }
-void FeDrawIconTextAt(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
+void FeGetIconSize(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
 // 0xECB60 (this and five on the stack, a=EAX, size=ECX, ret 0x18).
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -171,6 +171,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short *buf, int valu
     CallActivate(&g_ee4Screen);
     // esc404: the game's Activate realigns (and esp,-8, provider): reach it through an untrusted call so it is not AE.
     ALIGN_UNTRUSTED_CALL(g_ee4Screen.Activate());
-    FormatBankText(buf, value, id);
+    FormatCountOf(buf, value, id);
     FormatTextArgs((const int *)g_sink7BDD0[0], buf, (const unsigned short *)g_sink7BDD0[1], (const int *)g_sink7BDD0[2]);
 }

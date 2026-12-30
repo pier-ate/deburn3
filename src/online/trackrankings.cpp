@@ -1,4 +1,4 @@
-// Opening the online screen CB3OnlineTrackRecordsMenuPage (g_screenMgr+0x6E20).
+// Opening the online records' menu for a track, takedowns or lap times (CB3OnlineTrackRecordsMenuPage, g_screenMgr+0x6E20).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,26 +29,25 @@ inline float UnplacedConstants274(float r) { return r * krPopupWidth; }
 #include "assets/events.h"
 
 // FUNCTION: 0x000b4650 ?Open@CB3OnlineTrackRecordsMenuPage@@
-// As CB3OnlineCrashRecordsMenuPage::Activate: a menu of two entries with the name of a track as its title. `vehicle` is that track's
-// id.
-bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
+// As CB3OnlineCrashRecordsMenuPage::Activate: a menu of two entries with the name of a track as its title.
+bool CB3OnlineTrackRecordsMenuPage::Open(CgsID track)
 {
     SetCurrentScreen(this);
 
-    int index = FindTrackIndex(vehicle);
+    int index = FindTrackIndex(track);
     int text = GetTrackVariantNameId(index);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[text]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     CB3OnlineCrashRecordsMenuPage *s = (CB3OnlineCrashRecordsMenuPage *)this;
     s->m_list.pos = 0;
     s->m_list.count = 2;
     CMenuItem *item = s->m_items;
-    item->text = g_textBank->strings[0x292];
+    item->text = g_textBank->strings[TEXT_TOP_TAKEDOWNS];
     item->disabled = false;
     item->isNew = false;
-    s->m_items[1].text = g_textBank->strings[0x293];
+    s->m_items[1].text = g_textBank->strings[TEXT_TOP_LAP_TIMES];
     s->m_items[1].disabled = false;
     s->m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &s->m_list, s->m_items, false, krScreenWidth, false);

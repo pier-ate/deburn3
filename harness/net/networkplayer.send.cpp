@@ -1,9 +1,9 @@
 // Stand-ins for 0x1020A0 (CNetPlayer::SendCarPose): the real bodies of the two online/netpeers leaves
 // it calls (FindFreeSlot 0x1B7E40 this=ECX; UpdateSendMessageLength this=ESI/state=EDI/value on the stack) and
 // the slot-car table.
-#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+#define OWN_g_firstPlayerCar            // (b6x) config/inobject_keep.txt
 #include "core/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/sound3d.h"
 
 
@@ -18,8 +18,8 @@ int CNetSession::FindFreeSlot()
 void CNetPlayer::UpdateSendMessageLength(int state, int value)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (m_inSlots[i].type == state) {
-            m_inSlots[i].size = value;
+        if (m_sendSlots[i].type == state) {
+            m_sendSlots[i].size = value;
             return;
         }
     }

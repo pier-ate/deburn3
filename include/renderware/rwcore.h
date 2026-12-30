@@ -40,7 +40,7 @@ typedef RwObjectHasFrame *(*RwObjectHasFrameSyncFunction)(RwObjectHasFrame *obje
 struct RwObjectHasFrame {
     RwObject object;                    /* +0x00, the parent is the frame */
     RwLLLink lFrame;                    /* +0x08, in the frame's object list */
-    RwObjectHasFrameSyncFunction sync;  /* +0x10, called when the frame's matrix has changed */
+    RwObjectHasFrameSyncFunction sync;  /* +0x10, called when a dirty hierarchy with the frame in it is brought up to date */
 };                                      /* 0x14 */
 
 /* ---- frames (src/baframe.c, basync.c) ----------------------------------------------------------------------------- */
@@ -214,7 +214,7 @@ typedef struct RwPlane {
 
 typedef struct RwFrustumPlane {
     RwPlane plane;
-    RwUInt8 closestX, closestY, closestZ;   /* 1 where the normal's part is negative: the box corner to test */
+    RwUInt8 closestX, closestY, closestZ;   /* the box corner to test: 0 (sup) where the normal's part is negative, else 1 (inf) */
     RwUInt8 pad;
 } RwFrustumPlane;                           /* 0x14 */
 

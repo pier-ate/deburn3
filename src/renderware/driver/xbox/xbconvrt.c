@@ -682,7 +682,7 @@ RwBool _rwXbRasterSetFromImage(void *pOut, void *pInOut, RwInt32 nIn)
 
 /* ---- which raster for an image ------------------------------------------------------------------------------------ */
 
-/* with alpha only if a pixel has some */
+/* with alpha only if a pixel is not opaque */
 // FUNCTION: 0x001E59F0
 static RwUInt32 findImageFormat(const RwImage *image)
 {
@@ -731,7 +731,9 @@ static RwUInt32 findImageFormat(const RwImage *image)
     }
 }
 
-/* size and format of a raster of the type in nIn for the image pInOut, in the raster pOut */
+/* Size and format of a raster of the type in nIn for the image pInOut, in the raster pOut. A texture gets the image's pixel format and
+   the two mipmap flags of nIn (0x90 of rwRASTERFORMAT* >> 8). A normal raster gets the image's format joined by OR with everything
+   but the mipmap flags of nIn (0x6F), so a format asked for in nIn mixes with the image's. */
 // FUNCTION: 0x001E5AE0
 RwBool _rwXbImageFindRasterFormat(void *pOut, void *pInOut, RwInt32 nIn)
 {

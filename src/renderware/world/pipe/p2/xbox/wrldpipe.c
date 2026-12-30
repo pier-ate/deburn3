@@ -6,6 +6,7 @@
 // GLOBAL: 0x0036D5C0
 static const char rcsid[] = "@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/wrldpipe.c#1 $";
 
+/* what the Xbox adds to materials, geometries and worlds; TRUE even if that fails */
 // FUNCTION: 0x001F0800
 RwBool _rpWorldDevicePluginAttach(void)
 {

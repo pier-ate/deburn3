@@ -1,5 +1,5 @@
 /*
- * RenderWare Audio: the start and the end of the library, and of each frame.
+ * RenderWare Audio: the start of the library (the function that closes it is not in the game), and the start and the end of each frame.
  *
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  */
@@ -10,8 +10,11 @@
 
 /* RenderWare's file functions (RwOsGetFileInterface) may work in the background. These two complete them; the application must set
    both before it reads a file, they are called without a check. */
-/* TRUE = nothing is going on for the file any more. The second argument is 0 everywhere. */
+/* TRUE = nothing is going on for the file any more. The game's function gives the state of its file: 1 open, 2 busy, 3 error (EFileState,
+   cg1/hddfile.h). The second argument, 0 everywhere, says there whether to wait. */
 typedef RwBool (*RwaFileIsReadyCallBack)(void *file, RwUInt32 unknown);
+#define rwaFILEISBUSY    2
+#define rwaFILEISINERROR 3
 /* gives up what is going on */
 typedef void   (*RwaFileCancelCallBack)(void *file);
 
@@ -51,7 +54,7 @@ void     RwaSetFileCancelCallBack(RwaFileCancelCallBack callBack);
 /* memFuncs NULL: RenderWare's. graphicsStarted FALSE: the library starts RenderWare's graphics itself */
 // EXTERN: 0x001F5990
 RwBool   RwaOpen(RwMemoryFunctions *memFuncs, RwBool graphicsStarted);
-/* the classes that are not part of RwaOpen: listener, interfaces, null waves */
+/* the classes that are not part of RwaOpen: the listener of the hardware (RwaPhysListener), the interfaces, the null waves */
 // EXTERN: 0x001F5880
 RwBool   RwaRegisterClasses(void);
 // EXTERN: 0x001F5810

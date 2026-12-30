@@ -1,6 +1,6 @@
 // Stand-ins for CB3SoundListener::Reset (0x13FA60): the race globals, 0x17310 and the class's slot 0.
 #include "audio/listener.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"

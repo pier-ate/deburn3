@@ -1,0 +1,64 @@
+// Harness driver for src/render/scrapes.cpp (run with scrapes.rw.cpp and scrapes.texdict.cpp).
+// Call sites: 0x17E8F0 constructor (EAX = effects+0x5B9B0), 0x17F256 Init (EDX), 0x17F347 Update
+// (EBX), 0x17F7CC Render (EBX), 0x1855FF/0x1861E7/0x1869C8 CScrapeMgr::AddPoint (emitter in
+// EDI, this in EDX, four pushes).
+#include "core/inobject.h"
+#include <new>
+#include "render/scrapes.h"
+#include "common/conv.h"
+#include "common/pin.h"
+
+void *volatile g_pinClock[] = { &g_frameTime, &g_worldTime };
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
+CTexDict **volatile g_pinHudTextures = &g_hudTextures;
+CRandom *volatile g_pinScrapeRandom = &g_scrapeRandom;     // CRandom::Float (0x48760) takes it by address
+
+static void (*volatile g_fp)();
+int g_sparkSink[8];
+
+// 0x3B6B0 (skids): sets RW/D3D state through calls; clobbers the scratch registers.
+void BeginSkids() { g_fp(); g_sparkSink[0]++; }
+
+// 0x453F0: list and type pushed (cdecl), count in EDX.
+void __fastcall DrawSinkTake(int a, int count) { g_sparkSink[1] = a + count; g_fp(); }
+PIN_FUNC(DrawSinkTake);
+// The real DrawScrapes body is compiled from src/render/scrapes.cpp (f22a, guard dropped 2026-11-21: ltcgfull
+// +0x44E70); its data and the non-LTCG draw call:
+CGtTexture *g_2dBoundTexture;                 // 0x0075DB70
+void *volatile g_scrapeEsc[] = { &g_2dBoundTexture };
+
+struct CEffectsStub
+{
+    char       pad[0x5B9B0];
+    CScrapeMgr scrapes;
+};
+CEffectsStub *g_effectsManager;
+void *g_fxMem;
+CScrapeEmitter *g_emitter;
+CVec4 *g_pos, *g_normal;
+
+extern "C" __declspec(dllexport) int HarnessEntry(int which)
+{
+    CEffectsStub *fx = g_effectsManager;
+    switch (which) {
+    case 0:
+        new (&((CEffectsStub *)g_fxMem)->scrapes) CScrapeMgr;
+        g_fp();
+        break;
+    case 1:
+        g_sparkSink[3] = fx->scrapes.Init();
+        g_fp();
+        break;
+    case 2:
+        fx->scrapes.Update();
+        g_fp();
+        break;
+    case 3:
+        fx->scrapes.Render();
+        break;
+    default:
+        fx->scrapes.AddPoint(g_emitter, *g_pos, *g_normal, 0, NULL);
+        break;
+    }
+    return 0;
+}

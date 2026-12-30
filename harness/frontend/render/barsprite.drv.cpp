@@ -11,18 +11,16 @@
 static volatile int g_sink;
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)spr - (int)ctx; }
-
-// 2D library stand-ins (other TU).
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 static void (*volatile g_clob)();
 static volatile int g_poly[6];
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dTexture
-void *volatile g_escBar[] = { g_2dCorners, g_feArrowTexture };
+void *volatile g_escBar[] = { g_2dCorners, g_feSharedIconTextures };
 // 0x1C7960: pts=EAX, four stack arguments, caller-pop.
 // esc676: Draw2DColouredVerts = the real batch2d.cpp body (r2d6 case file).
 // 0xFB900 DrawFeBar is real source now (p554); its data:

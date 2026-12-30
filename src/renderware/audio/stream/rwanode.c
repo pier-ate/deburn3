@@ -139,7 +139,8 @@ void *_rwaNodeSetState(RwaObject *object, RwInt32 index, void *value)
         break;
     }
     node->request = request;
-    /* to the front of the parent's list */
+    /* To the front of the parent's list: a stopped node has left it (_rwaNodeReset, the wave source's end of a frame) and gets no more
+       calls each frame until it is told something new. */
     if (rwLLLinkAttached(&object->sibling)) {
         rwLinkListRemoveLLLink(&object->sibling);
     }

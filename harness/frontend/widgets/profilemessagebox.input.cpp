@@ -1,6 +1,6 @@
 // CInput menu-query stand-ins for src/frontend/widgets/profilemessagebox.cpp (0xD1660): Up/Down/Back have
 // this=EDX, player=AL; Accept/Select have this=ESI (kept), player=AL; all return AL.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 #include "common/pin.h"
 

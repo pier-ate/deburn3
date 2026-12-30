@@ -64,58 +64,59 @@ const CVec2 kHintCapUV1(1.0f, 0.3984375f);                              // 0x004
 inline float UnplacedConstants323(float r) { return r * krHintTextHeight + r * krHintRowStep + r * krHintBarHeight; }
 
 // FUNCTION: 0x000eddc0
-// Shows a hint. `kind` 0: one of 14 at random, 1: one of 10 others at random, 2: only a title, text `textId`; any other
-// kind: the hint that begins with text `textId`. A hint is three texts in a row in the text bank: the title and two lines.
+// Shows a hint, `kind` = TIP_. A hint is three texts in a row in the text bank: the title and two lines.
 // A line that would run past the right edge is made smaller.
 bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
 {
     static const float kHintTitleSpacing = 1.5f;
+    enum { TITLE_FLAGS = FETEXT_OUTLINE | FETEXT_SHADOW | FETEXT_ITALIC | FETEXT_NARROW };
     // A read without effect; it must stay, because it changes the order of the factors in the loop below.
     { float z = kHintTextStep.x; }
-    int tex = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
     int textLayer = layer + 1;
-    CTexture *bars = hud->Find("loading_bars");
-    w->m_active = true;
-    w->m_0B = false;
-    CFeSprite *head = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, textLayer);
+    CGtTexture *bars = hud->Find("loading_bars");
+    w->CFeWidget::Prepare();
+    CFeSprite *head = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, textLayer);
     w->m_title = head;
-    if (kind == 2) {
+    if (kind == TIP_TITLE_ONLY) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(&kHintTitlePosition, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, krHintTitleWidth);
+        head->SetText(&kHintTitlePosition, &pivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], TITLE_FLAGS, krHintTitleWidth);
         return true;
     }
+    // The last hint of each list never comes: there are 15 from 0x8D6 on (0x900) and 11 from 0x904 on (0x922).
     int base;
-    if (kind == 0)
-        base = (g_feRandom.Int() % 14 + 0x2F2) * 3;
-    else if (kind == 1)
+    if (kind == TIP_PLAYED)
+        base = (g_feRandom.Int() % 14 + 0x2F2) * 3;     // from text 0x8D6 on
+    else if (kind == TIP_TRIED)
         base = g_feRandom.Int() % 10 * 3 + 0x904;
     else
         base = textId;
+    // the two lines, each with its bar and the end of the bar
     // (float)i must be written out at each use, and the order of the sums must stay.
     for (int i = 0; i < 2; i++) {
-        CFeSpriteDef *text = g_feFade.m_texDict.Alloc(tex, textLayer);
+        CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
         ((void **)&w->m_lines)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 anchor = kHintTextStep * (float)i + kHintTextPosition;
-        text->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &textPivot, &g_feFade.m_white, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
+        text->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &textPivot, &g_frontEndShared.m_white, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
-        CFeSprite *bar = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+        CFeSprite *bar = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
         w->m_pairs[i].first = bar;
         CVec2 imgPos = kHintBarPosition + kHintBarStep * (float)i;
         CVec2 imgSize(krHintBarWidth, 28.0f);
         CVec2 imgPivot(1.0f, 0.5f);
-        bar->SetImage(&imgPos, &imgPivot, &imgSize, &g_feFade.m_white, bars,
+        bar->SetImage(&imgPos, &imgPivot, &imgSize, &g_frontEndShared.m_white, bars,
                       &kHintRowUVs[i * 2], &kHintRowUVs[i * 2 + 1], 0);
 
-        CFeSprite *cap = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+        CFeSprite *cap = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
         w->m_pairs[i].second = cap;
         CVec2 capPos = kHintBarStep * (float)i + kHintBarPosition;
         CVec2 capSize(krHintCapWidth, 28.0f);
         CVec2 capPivot(0.0f, 0.5f);
-        cap->SetImage(&capPos, &capPivot, &capSize, &g_feFade.m_white, bars,
+        cap->SetImage(&capPos, &capPivot, &capSize, &g_frontEndShared.m_white, bars,
                       &kHintCapUV0, &kHintCapUV1, 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
@@ -131,28 +132,28 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    ((CFeSprite *)w->m_title)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, krHintTitleWidth);
+    ((CFeSprite *)w->m_title)->SetText(&kHintTitlePosition, &headPivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], TITLE_FLAGS, krHintTitleWidth);
 
-    CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+    CFeSprite *hdrImg = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
     w->m_bar = hdrImg;
     CVec2 hdrSize(krHintBarWidth, 28.0f);
     CVec2 hdrPivot(1.0f, 0.5f);
-    hdrImg->SetImage(&kHintTitleBarPosition, &hdrPivot, &hdrSize, &g_feFade.m_white, bars,
+    hdrImg->SetImage(&kHintTitleBarPosition, &hdrPivot, &hdrSize, &g_frontEndShared.m_white, bars,
                      &kHintTitleUV0, &kHintTitleUV1, 0);
 
-    CFeSprite *endImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+    CFeSprite *endImg = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
     w->m_cap = endImg;
     CVec2 endSize(krHintCapWidth, 28.0f);
     CVec2 endPivot(0.0f, 0.5f);
-    endImg->SetImage(&kHintTitleBarPosition, &endPivot, &endSize, &g_feFade.m_white, bars,
+    endImg->SetImage(&kHintTitleBarPosition, &endPivot, &endSize, &g_frontEndShared.m_white, bars,
                      &kHintCapUV0, &kHintCapUV1, 0);
     return true;
 }
 
 #include "core/startvalue.h"
 
-// CFeTexDict::Free (0x1C68C0), inline.
-static __forceinline void ReleaseFree(CFeTexDict *dict, int layer, void *mem)
+// CFeSpritePool::Free (0x1C68C0), inline.
+static __forceinline void ReleaseFree(CFeSpritePool *dict, int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
     CFeBlockList *list = &dict->m_layers[layer].blocks;
@@ -173,9 +174,9 @@ static __forceinline void ReleaseFree(CFeTexDict *dict, int layer, void *mem)
 // Frees both sprites of a pair. Must stay a function of its own.
 static __forceinline void FreePair(CFeBlockPair *pair, int layer)
 {
-    ReleaseFree(&g_feFade.m_texDict, layer, pair->first);
+    ReleaseFree(&g_frontEndShared.m_spritePool, layer, pair->first);
     pair->first = 0;
-    ReleaseFree(&g_feFade.m_texDict, layer, pair->second);
+    ReleaseFree(&g_frontEndShared.m_spritePool, layer, pair->second);
     pair->second = 0;
 }
 
@@ -198,15 +199,15 @@ void CB3TipComponent::Release()
         }
     }
     if (m_title) {
-        ReleaseFree(&g_feFade.m_texDict, upper, m_title);
+        ReleaseFree(&g_frontEndShared.m_spritePool, upper, m_title);
         m_title = 0;
     }
     if (m_cap) {
-        ReleaseFree(&g_feFade.m_texDict,layer, m_cap);
+        ReleaseFree(&g_frontEndShared.m_spritePool,layer, m_cap);
         m_cap = 0;
     }
     if (m_bar) {
-        ReleaseFree(&g_feFade.m_texDict,layer, m_bar);
+        ReleaseFree(&g_frontEndShared.m_spritePool,layer, m_bar);
         m_bar = 0;
     }
 }

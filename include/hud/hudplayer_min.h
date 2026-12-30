@@ -11,7 +11,7 @@ struct CB3HUD
 };
 struct CB3HUDManager
 {
-    CB3HUD players[3];
+    CB3HUD players[3];                      // there are two; the third stands for the letterbox flag and the colours behind them
     char       pad150[0x174 - 0x150];
     int        hudLayout;                   // 0x174 the game mode's HUD layout (hudwidget.h)
     bool Setup();                       // 0x00052AB0 (this=EBX; hudwidget.h)

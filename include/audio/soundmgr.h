@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "audio/soundparams.h"
 #include "cg1/audiostream.h"           // CAudioStreamPool (m_streams)
+#include "cg1/spheretree.h"            // CPool
 #include "audio/musicplayer.h"
 #include "audio/vehicleaudiomgr.h"
 
@@ -18,7 +19,7 @@ extern "C" int   AudioOpenDevice(int a, int b);                         // 0x001
 extern "C" void  AudioDeviceReset();                                    // 0x001F5880
 extern "C" void  AudioMixerReset();                                     // 0x0020B3D0
 extern "C" void *AudioLoadDspImage(int a, const CDspImageDesc *desc, int b, int c, int d); // 0x00209FF0
-extern int g_audioDevice;               // 0x003C1068
+extern "C" int   _rwaOpenResult;        // 0x003C1068 (src/renderware/audio/core/rwacore.c)
 
 extern float g_sfxVolumeScale;          // 0x003EBFCC
 extern float g_soundPitchScale;             // 0x003EBFD0
@@ -41,9 +42,9 @@ extern "C" void AudioListenerPrepareB(int handle);                  // 0x001F781
 struct SSoundConfig                     // 0x4C bytes
 {
     int          m_numBankSlots;                  // +0x00 11
-    const void  *m_bankSlotSizes;                  // +0x04 table 0x3EBFE0
-    int          m_numStreamVoices;                  // +0x08 2
-    int          m_streamPieces;                  // +0x0C 4
+    const void  *m_bankSlotSizes;                  // +0x04 g_soundEngineTable: a row {address, size, taken} for each slot
+    int          m_numStreamVoices;                  // +0x08 2, the voices of the CVoicePool
+    int          m_streamPieces;                  // +0x0C 4, the parts of a voice's memory
     int          m_numStreams;                  // +0x10 2
     int          m_streamMemory;                  // +0x14 value of the lock at 0x3FA69C (0 if not acquired)
     int          m_streamMemorySize;                  // +0x18 that lock's third word (0x3FA6A4)
@@ -51,7 +52,7 @@ struct SSoundConfig                     // 0x4C bytes
     int          m_effects, m_listeners;            // +0x20 (not written)
     const void  *m_soundObject;                  // +0x28 table 0x47A064
     int          m_mode;                  // +0x2C 2
-    int          m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x30 0x13 .. 0x18
+    int          m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x30 0x13 .. 0x18, mix bins of DirectSound
     bool         m_surround;            // +0x48
 };
 
@@ -59,7 +60,7 @@ extern const char *g_sfxBankPath;       // 0x003EBFC8 ("sound\generic.awd")
 extern const char *g_sfxVolumeCfg;      // 0x003EBFD4 ("../export/ValueDB/Sound/Voice.cfg")
 extern const char *g_sfxVolumeGroup;    // 0x003EBFD8 ("Sound/Voice")
 extern int g_soundEngineTable[];        // 0x003EBFE0
-extern int g_soundEngineTable2[];       // 0x0047A064
+extern int g_soundFilterOutputs[];       // 0x0047A064
 
 // The engine's parts of the manager.
 // CSoundMgr+0x8 is the stream pool (cg1/audiostream.h, src/cg1/audio/audiostream.cpp): StopAll
@@ -68,17 +69,33 @@ typedef CAudioStreamPool CSoundStreams;
 
 struct CStreamVoice;                    // audio/trackaudio.h
 
-struct CVoicePool                       // the voices that play streams, CSoundMgr+0x2DC4
+struct CSlotEntry;                      // cg1/audioengine.h
+
+// The voices that play streams, CSoundMgr+0x2DC4: the free ones, those that play, and the audio memory cut into slots, one for
+// each voice. One voice may also take all slots at once, for a long recording.
+struct CVoicePool
 {
     void StopAll();                     // 0x001CC0C0 (this=EAX)
     void Release(CStreamVoice *voice);  // 0x001CC010 (this=EAX, voice on the stack, ret 4)
     void Init(int count, void *effects, int unitScale);   // 0x001CBE00 (count=EAX, this on the stack, ret 0xC)
-    char m_pad[0x2DFC - 0x2DC4];
-};
 
-// The music player sits inside the manager at +0x62D8 (g_musicPlayer, 0x004115E8;
-// audio/musicplayer.h). m_music below stays a byte range: CMusicPlayer's known fields run to
-// +0x5F8, past the manager fields that follow m_music, so the two layouts disagree somewhere.
+    CPool       m_nodes;                // +0x00 the voices, each a CStreamVoice behind an SPoolNode
+    CPool      *m_pool;                 // +0x14 = &m_nodes
+    SPoolNode  *m_active;               // +0x18 the voices in use
+    int         m_count;                // +0x1C
+    int         m_slotSize;             // +0x20 set by CSlotTable::Layout
+    CSlotEntry *m_slots;                // +0x24
+    int         m_base;          // +0x28 the start of the memory: the place of a voice that has all slots
+    void       *m_memory;               // +0x2C of the nodes
+    int         m_soleVoice;            // +0x30 the voice that has all slots, or 0
+    char        m_pad34[4];
+};
+typedef char CheckSize_CVoicePool[sizeof(CVoicePool) == 0x38 ? 1 : -1];
+
+// CSoundMgr names some members of the objects inside it once more. The music player (CMusicPlayer, audio/musicplayer.h;
+// g_musicPlayer, 0x004115E8) begins at +0x62D8: m_music is only its start, and m_musicStream, m_musicFlags, m_djMenuMode
+// (its +0x5FC) and m_djDone (its +0x62D) are its members too. The race's audio (CAudioGame, audio/audiogame.h) begins at
+// +0x2E10 with m_vehicleAudio: m_engineBank is its m_trackBank, and m_quiet its m_quiet.
 
 // The engine's base class of CSoundMgr: its slots 0-2 are 0x1CA680 (pause), 0x1CA710 (resume) and 0x1CA780 (CSoundMgr's
 // slot 2, not overridden). CSoundMgr overrides 0 and 1 and calls these qualified. They must stay virtual. CSoundMgr is
@@ -147,7 +164,7 @@ public:
 
     bool Shutdown();                    // 0x00135500 (this=EAX)
     void SetSfxVolume(float volume);    // 0x00135740 (this=ESI, ret 4)
-    bool IsIdle();                      // 0x001CA5A0 (this=ESI)
+    bool ReleaseSlots();                      // 0x001CA5A0 (this=ESI)
     void PauseVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Pause(); }     // 0x001CA680
     void ResumeVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Resume(); }   // 0x001CA710
     void ReleaseEngine();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams
@@ -172,11 +189,11 @@ public:
     char          m_music[0x6370 - 0x62D8]; // +0x62D8 CMusicPlayer (0x004115E8)
     void         *m_musicStream;        // +0x6370 its CMusicStream::m_stream (IDirectSoundStream)
     char          m_pad6374[0x63A4 - 0x6374];
-    unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10: stopped)
+    unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10 = MUSICF_HELD: the music player has paused it)
     char          m_pad63A8[0x68D4 - 0x63A8];
-    int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
+    int           m_djMenuMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
     char          m_pad68D8[0x6905 - 0x68D8];
-    char          m_songChosen;               // +0x6905 (0x00411C15) cleared when m_musicMode changes
+    char          m_djDone;               // +0x6905 (0x00411C15) cleared when m_djMenuMode changes
     char          m_pad6906[0x6B38 - 0x6906];
     void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
     char          m_pad6B3C[0x6B4D - 0x6B3C];
@@ -185,10 +202,10 @@ public:
     void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)
     int           m_bankMemory;               // +0x6B54
     int           m_voiceMemory;               // +0x6B58
-    int           m_6b5c;               // +0x6B5C
-    int           m_6b60;               // +0x6B60
+    int           m_6b5c;               // +0x6B5C written, never read
+    int           m_6b60;               // +0x6B60 written, never read
     unsigned char m_sfxVolume;          // +0x6B64 (0..255)
-    bool          m_6b65;               // +0x6B65
+    bool          m_6b65;               // +0x6B65 written, never read
     char          m_pad6b66[0x6B70 - 0x6B66];   // the next object stands at 0x411E80; no code reads the last 8 bytes
 };
 #pragma pack(pop)

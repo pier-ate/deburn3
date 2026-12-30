@@ -7,11 +7,11 @@ PLACE 0x3F9BC8 # the same
 PLACE 0x3F9BCC # the same
 
 # Members with an extern of their own, because the member's expression costs a match (config/inobject_keep.txt); the final link puts them into the object
-INSIDE 0x464654 # g_feArrowTexture in g_carSlots
+INSIDE 0x464654 # g_feSharedIconTextures in g_carSlots
 INSIDE 0x464688 # g_feFlagBoxTexture in g_carSlots
 INSIDE 0x4D532C # g_textBank in g_game
 INSIDE 0x64B288 # g_snapshot in g_world
-INSIDE 0x667E90 # g_localSlotA in g_world
+INSIDE 0x667E90 # g_firstPlayerCar in g_world
 INSIDE 0x734FA0 # g_fxContactCount in g_world
 INSIDE 0x73A164 # g_trackDataTables in g_world
 APART 0x60EA00 # g_slotCars in g_world
@@ -22,7 +22,4 @@ APART 0x75DB70 # g_rwBoundTexture / g_2dBoundTexture
 APART 0x75DB74 # g_rwXbStageTexture1
 SPANS 0x75DB70 # the three stage textures behind each other: RwXb.. reads them as an array
 
-APART 0x54FA94 # g_hudSafeBottom: a second copy of hud/hudmanager's krScreenBottomY with the same value; as an alias SetViews 0x53700 is lost in the link
-APART 0x54FA98 # g_hudSafeRight: the same with krScreenRight
 APART 0x752F78 # g_2dVerts: 0x5E5E4 has the end of the array as the base of a falling index
-INSIDE 0x3A7B88 # g_hudFontTextDraw = g_2dTextDrawB[2], the same pointer: as a const member it is not read again behind a call (0x5A010, 0xD3060)

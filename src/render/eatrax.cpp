@@ -1,6 +1,6 @@
 // The "EA Trax" now-playing panel (include/render/eatrax.h): when a song starts, a strip with the
-// artist, title and album slides in at the bottom of the screen, stays for a while and slides
-// away.
+// artist, title and album opens at the bottom of the screen, stays for a while and closes again. It does not move: a disc with the
+// logo grows, a bar grows out of it to the right, and the text fades in; it closes by the same steps backwards.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,10 +48,10 @@ const float krEndRightU      = 0.93359375f;
 const float krDiscCentreY    = 0.5f;
 const float krDiscHalfHeight = 0.5f;
 const float krPanelRate      = 1.2f;
-const float krDiscTime       = 0.375f;                                  // seconds of the four steps
-const float krBarTime        = 0.375f;
+const float krDiscTime       = 0.375f;                                  // seconds of the four steps: disc, a pause, bar, text
+const float krPauseTime      = 0.375f;
+const float krBarTime        = 0.25f;
 const float krTextTime       = 0.25f;
-const float krHoldTime       = 0.25f;
 const float krTextMargin     = 5.0f;                                    // pixels
 
 // Overshoot coefficients of the pop-in curves (1-a)t^2 + at: peaks of 1.25 and 1.6. The game has them as plain numbers behind guarded (dynamic) start values.
@@ -74,10 +74,10 @@ const float krLine2TopY = 24.0f / krPanelHeight;                        // 0x004
 const float krLine2LetterHeight = 18.0f / krPanelHeight;                // 0x004D6144 0.28125
 const float krAlbumNameBaseY = 39.0f / krPanelHeight;                   // 0x004D60F8 0.609375
 const float krAlbumSize = 18.0f / krPanelHeight;                        // 0x004D60C4 0.28125
-const float krBarDone = krDiscTime + krBarTime;                         // 0x004D6134 0.75
-const float krTextInFull = krBarDone + krTextTime;                      // 0x004D6118 1
-const float krPanelEnd = krTextInFull + krHoldTime;                     // 0x004D60E0 1.25
-const float krSwapSlide = krDiscTime + krBarTime * 0.5f;                // 0x004D6100 0.5625 a new song waits for this point
+const float krBarBegin = krDiscTime + krPauseTime;                      // 0x004D6134 0.75
+const float krTextInFull = krBarBegin + krBarTime;                      // 0x004D6118 1 the bar is there in full and the text begins to show
+const float krPanelEnd = krTextInFull + krTextTime;                     // 0x004D60E0 1.25
+const float krSwapSlide = krDiscTime + krPauseTime * 0.5f;              // 0x004D6100 0.5625 in the pause: a new song's texts are swapped in here
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // Where the code below has the same values, it must keep them as numbers.
@@ -114,7 +114,7 @@ static __forceinline CVec2 AddVec2(const CVec2 &a, const CVec2 &b) { return a + 
 
 // FUNCTION: 0x0002df00
 // The panel's draw callback. `slide` runs from 0 to krPanelEnd (seconds): first the disc grows and the logo pops in,
-// overshooting, then the bar grows to the right with an end piece, and the text fades in last.
+// overshooting; after a pause (from 0.75) the bar grows to the right with an end piece, and the text fades in last (from 1).
 // Must stay: spr->size read through Get(), and each value worked out in front of the vertex that uses it.
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 {
@@ -131,10 +131,10 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
             textAlpha = (slide - krTextInFull) * 4.0f;
         } else {
             textAlpha = 0.0f;
-            if (slide > krBarDone) {
+            if (slide > krBarBegin) {
                 static float s_barOvershoot = krBarOvershoot();
                 static float s_barSquare = 1.0f - s_barOvershoot;
-                float t = (slide - krBarDone) * 4.0f;
+                float t = (slide - krBarBegin) * 4.0f;
                 float sq = s_barSquare * t * t;
                 barScale = sq + s_barOvershoot * t;
             } else {
@@ -244,8 +244,8 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 }
 
 // FUNCTION: 0x0002e7a0
-// Draws one line of text at `pos`, glyphs scaled by `scale` (in texels), squeezed horizontally to
-// fit `maxWidth`.
+// Draws one line of text at `pos`, squeezed horizontally to fit `maxWidth`. `scale` times the font's texSize is
+// the size on the screen, in pixels, of one unit of the glyphs' measures.
 void DrawFontText(const CVec2 *scale, CFont *font, const C2DColour *colour, const CVec2 *pos,
                   const wchar_t *text, float maxWidth)
 {
@@ -287,8 +287,8 @@ void DrawFontText(const CVec2 *scale, CFont *font, const C2DColour *colour, cons
 }
 
 // FUNCTION: 0x0002ea40
-// Slides the panel: out when the song info is cleared (after the timer runs out), in when it is
-// shown, and down to the swap point first when the song changes while it is visible.
+// Moves `slide` with the time: back to 0 (closing) when the texts are cleared, by the music player or at the end of the timer; on to
+// krPanelEnd (opening) while they are shown; and first back to the swap point when the song changes while the panel is visible.
 void CB3EATraxDisplay::Update()
 {
     CEATraxInfo &info = m_sprite->info;

@@ -1,4 +1,5 @@
-// The engine sound of a computer-driven car (CVehicleAudioAI, vtable 0x3AD15C): the bank of its model and two idle loops.
+// The engine sound of a racer's car that nobody drives on this console (CVehicleAudioAI, vtable 0x3AD15C): a computer driver's or
+// that of a player on another console. The bank of its model, and two loops of "crashescap" while the car flies through the air.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,39 +32,20 @@
 #include <stdio.h>
 #include "cg1/cgsid.h"
 
-// The idle loops of an AI car: two layers of the generic bank's idle sound, faded in while the
-// car stands still.
-
-// Wheel contact flags (one per wheel, stride 0xC0) and the moving flag of the car (+0x198).
-// TODO(merge): fields of vehicle/carentity.h's CCarEntity.
-struct CCarIdleView
-{
-    char  pad000[0x198];
-    int   m_moving;                     // +0x198
-    char  pad19C[0x8D3 - 0x19C];
-    bool  m_wheel0;                     // +0x8D3
-    char  pad8D4[0x993 - 0x8D4];
-    bool  m_wheel1;                     // +0x993
-    char  pad994[0xA53 - 0x994];
-    bool  m_wheel2;                     // +0xA53
-    char  padA54[0xB13 - 0xA54];
-    bool  m_wheel3;                     // +0xB13
-};
-
 // FUNCTION: 0x001357e0
-// Loads the generic bank, looks up the two idle sounds and takes a free sound slot.
-bool CVehicleAudioAI::Init(CgsID id, int c)
+// Loads the generic bank, looks up the two flight sounds (the same one twice) and takes a free sound slot.
+bool CVehicleAudioAI::Init(CgsID id, int racerSlot)
 {
     if (!m_bank)
         m_bank = g_soundMgr.m_banks.Load("sound\\generic.awd", 0, 0x2000);
     void *bank = m_bank;
     if (bank) {
-        CgsID idle = CgsIDFromString("crashescap");
-        m_idleSounds[0] = FindBankSound(bank, &idle, 0);
-        idle = CgsIDFromString("crashescap");
-        m_idleSounds[1] = FindBankSound(m_bank, &idle, 0);
-        StopIdle();
-        bool ok = InitCommon(id, c);
+        CgsID flightSound = CgsIDFromString("crashescap");
+        m_flightSounds[0] = FindBankSound(bank, &flightSound, 0);
+        flightSound = CgsIDFromString("crashescap");
+        m_flightSounds[1] = FindBankSound(m_bank, &flightSound, 0);
+        StopFlightVoices();
+        bool ok = InitCommon(id, racerSlot);
         if (ok) {
             if (!m_slot) {
                 CVehicleSoundPool *pool = VehicleSoundPool();
@@ -72,14 +54,14 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
                     if (!pool->m_slots[i].m_inUse) {
                         pool->m_slots[i].m_inUse = true;
                         slot = &pool->m_slots[i];
-                        goto found;
+                        goto found;     // must stay: `slot` is set to 0 only when the loop runs out
                     }
                 }
                 slot = 0;
             found:
                 m_slot = slot;
             }
-            ok = m_slot->LoadSet(0, id, c);
+            ok = m_slot->LoadSet(0, id, racerSlot);
         }
         return ok;
     }
@@ -87,8 +69,8 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
 }
 
 // FUNCTION: 0x00135900
-// a = the racer. Starts or updates the idle loop after five frames at rest; stops it while the car moves or its
-// audio is muted. StopIdle must be called in both arms.
+// a = the racer. Starts or updates the flight loops once no wheel and no part of the body has touched anything for five
+// frames; stops them when the car lands, and while a local player crashes. StopFlightVoices must be called in both arms.
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
@@ -98,29 +80,29 @@ void CVehicleAudioAI::Update(int a)
     for (int i = 0; i < numLocal; i++)
         muted = muted || g_raceState.racerPool[i].progress.crashing;
     if (muted) {
-        m_idleFrames = 0;
-        StopIdle();
+        m_airFrames = 0;
+        StopFlightVoices();
     } else {
-        const CCarIdleView *car = (const CCarIdleView *)g_playerSlots[racer->progress.slot].car;
-        int wheels = 0;
-        if (car->m_wheel0)
+        const CCarEntity *car = g_playerSlots[racer->progress.slot].car;
+        int wheels = 0;                 // that touch the ground
+        if (car->m_wheels[0].m_onGround)
             wheels++;
-        if (car->m_wheel1)
+        if (car->m_wheels[1].m_onGround)
             wheels++;
-        if (car->m_wheel2)
+        if (car->m_wheels[2].m_onGround)
             wheels++;
-        if (car->m_wheel3)
+        if (car->m_wheels[3].m_onGround)
             wheels++;
-        if (!car->m_moving && !wheels) {
-            if (++m_idleFrames >= 5) {
-                if (!m_idleVoices[0])
-                    StartIdle();
+        if (!car->m_contactKind && !wheels) {
+            if (++m_airFrames >= 5) {
+                if (!m_flightVoices[0])
+                    StartFlightVoices();
                 else
-                    UpdateIdle(racer);
+                    UpdateFlightVoices(racer);
             }
         } else {
-            m_idleFrames = 0;
-            StopIdle();
+            m_airFrames = 0;
+            StopFlightVoices();
         }
     }
 }
@@ -136,7 +118,7 @@ void CVehicleAudioAI::Stop()
             m_slot->m_inUse = false;
         m_slot = 0;
     }
-    StopIdle();
+    StopFlightVoices();
     g_soundMgr.m_banks.Unload(m_bank);
     m_bank = 0;
 }
@@ -144,7 +126,7 @@ void CVehicleAudioAI::Stop()
 // FUNCTION: 0x00135ae0
 void CVehicleAudioAI::Pause()
 {
-    StopIdle();
+    StopFlightVoices();
 }
 
 // FUNCTION: 0x00135b40
@@ -178,29 +160,29 @@ void CVehicleAudioAI::Release()
 }
 
 // FUNCTION: 0x00135c20
-// Inline: expanded in Pause and Stop; Init and UpdateIdle (after its asm ClampF) call this copy.
-inline void CVehicleAudioAI::StopIdle()
+// Inline: expanded in Pause and Stop; Init and UpdateFlightVoices (after its asm ClampF) call this copy.
+inline void CVehicleAudioAI::StopFlightVoices()
 {
-    CVoice *voice = m_idleVoices[0];
+    CVoice *voice = m_flightVoices[0];
     if (voice) {
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.5f;
-        m_idleVoices[0] = 0;
-        m_idleIds[0] = 0;
+        m_flightVoices[0] = 0;
+        m_flightIds[0] = 0;
     }
-    voice = m_idleVoices[1];
+    voice = m_flightVoices[1];
     if (voice) {
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.5f;
-        m_idleVoices[1] = 0;
-        m_idleIds[1] = 0;
+        m_flightVoices[1] = 0;
+        m_flightIds[1] = 0;
     }
-    m_idleFrames = 0;
+    m_airFrames = 0;
 }
 
 // FUNCTION: 0x00135c80
-// Starts both idle layers silent; the second one 2.05 times higher.
-void CVehicleAudioAI::StartIdle()
+// Starts both flight loops silent; the second one 2.05 times higher.
+void CVehicleAudioAI::StartFlightVoices()
 {
     CONV_STACK_THIS();
     CSoundParams params;
@@ -208,24 +190,25 @@ void CVehicleAudioAI::StartIdle()
     params.m_minDistance = 5.0f;
     params.m_looped = true;
     params.m_volume = 0.0f;
-    params.m_sound = m_idleSounds[0];
-    params.m_frequency = (float)m_idleSounds[0]->m_data->m_sampleRate;
-    params.m_priority = 12;
-    m_idleVoices[0] = g_soundMgr.m_player.Play(&params);
-    params.m_sound = m_idleSounds[1];
-    params.m_frequency = (float)m_idleSounds[1]->m_data->m_sampleRate * 2.05f;
-    params.m_priority = 12;
-    m_idleVoices[1] = g_soundMgr.m_player.Play(&params);
-    if (m_idleVoices[0])
-        m_idleIds[0] = m_idleVoices[0]->m_id;
-    if (m_idleVoices[1])
-        m_idleIds[1] = m_idleVoices[1]->m_id;
+    params.m_sound = m_flightSounds[0];
+    params.m_frequency = (float)m_flightSounds[0]->m_data->m_sampleRate;
+    params.m_group = 12;
+    m_flightVoices[0] = g_soundMgr.m_player.Play(&params);
+    params.m_sound = m_flightSounds[1];
+    params.m_frequency = (float)m_flightSounds[1]->m_data->m_sampleRate * 2.05f;
+    params.m_group = 12;
+    m_flightVoices[1] = g_soundMgr.m_player.Play(&params);
+    if (m_flightVoices[0])
+        m_flightIds[0] = m_flightVoices[0]->m_id;
+    if (m_flightVoices[1])
+        m_flightIds[1] = m_flightVoices[1]->m_id;
 }
 
 // FUNCTION: 0x00135dc0
-// Follows the car and fades the idle in over 30 frames. The volume must be stored first and then clamped in place;
-// the velocity must be copied in each arm.
-void CVehicleAudioAI::UpdateIdle(CRacer *racer)
+// The flight loops follow the car and reach their full volume at the 30th frame of the flight. Update has tested the first voice
+// only: if the second was not free, SetParams gets 0 and the game would crash. The volume must be stored first and then
+// clamped in place; the velocity must be copied in each arm.
+void CVehicleAudioAI::UpdateFlightVoices(CRacer *racer)
 {
     CSoundParams params;
     params.m_x = racer->Position().x;
@@ -233,18 +216,18 @@ void CVehicleAudioAI::UpdateIdle(CRacer *racer)
     params.m_z = racer->Position().z;
     CVec4 vel;
     if (racer->progress.kind == RACERKIND_AI)
-        vel.v = ((const CSlotCar *)racer->progress.car)->velocity.v;
+        vel.v = racer->progress.car->Velocity().v;
     else
-        vel.v = ((const CSlotCar *)g_playerSlots[racer->progress.slot].car)->velocity.v;
+        vel.v = g_playerSlots[racer->progress.slot].car->Velocity().v;
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;
-    if (m_idleFrames > 0) {
-        params.m_volume = m_idleFrames * (1.0f / 30.0f);
+    if (m_airFrames > 0) {
+        params.m_volume = m_airFrames * (1.0f / 30.0f);
         params.m_volume = ClampF(params.m_volume, 0.0f, 1.0f);
-        m_idleVoices[0]->SetParams(&params);
-        m_idleVoices[1]->SetParams(&params);
+        m_flightVoices[0]->SetParams(&params);
+        m_flightVoices[1]->SetParams(&params);
         return;
     }
-    StopIdle();
+    StopFlightVoices();
 }

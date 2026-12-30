@@ -15,8 +15,8 @@ static void *SoundAttrSetPriorityWeight(RwaObject *object, RwInt32 index, void *
 static void *SoundAttrGetPriorityWeight(RwaObject *object, RwInt32 index, void *value);
 static void *SoundAttrSetPosition(RwaObject *object, RwInt32 index, void *value);
 static void *SoundAttrSetVelocity(RwaObject *object, RwInt32 index, void *value);
-static void *SoundAttrSetUp(RwaObject *object, RwInt32 index, void *value);
-static void *SoundAttrSetAt(RwaObject *object, RwInt32 index, void *value);
+static void *SoundAttrSetListenerRelativePos(RwaObject *object, RwInt32 index, void *value);
+static void *SoundAttrSetListenerRelativeVel(RwaObject *object, RwInt32 index, void *value);
 static void *SoundAttrSetMinDistance(RwaObject *object, RwInt32 index, void *value);
 static void *SoundAttrGetMinDistance(RwaObject *object, RwInt32 index, void *value);
 static void *SoundAttrSetMaxDistance(RwaObject *object, RwInt32 index, void *value);
@@ -47,8 +47,8 @@ static RwaAttribute soundSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDSoundSetPriorityWeight, rwaUUIDTypeReal, SoundAttrSetPriorityWeight),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetPosition, rwaUUIDTypeV3d, SoundAttrSetPosition),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetVelocity, rwaUUIDTypeV3d, SoundAttrSetVelocity),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetUp, rwaUUIDTypeV3d, SoundAttrSetUp),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetAt, rwaUUIDTypeV3d, SoundAttrSetAt),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetListenerRelativePos, rwaUUIDTypeV3d, SoundAttrSetListenerRelativePos),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetListenerRelativeVel, rwaUUIDTypeV3d, SoundAttrSetListenerRelativeVel),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetMinDistance, rwaUUIDTypeReal, SoundAttrSetMinDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetMaxDistance, rwaUUIDTypeReal, SoundAttrSetMaxDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetFrequency, rwaUUIDTypeReal, SoundAttrSetFrequency),
@@ -59,17 +59,19 @@ static RwaAttribute soundSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer, SoundAttrSetWave),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeReal, SoundAttrSetPan),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeReal, SoundAttrSetSendLevel),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer, SoundAttrSetMixLevels),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer, SoundAttrSetMixLevels),
 };
 
+/* Four rows have functions of the listeners: they return the member at the same offset (0x3C, 0x48, 0x64, 0x68), and the linker kept only one
+   of functions with equal code */
 // GLOBAL: 0x003C1750
 static RwaAttribute soundGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDSoundGetPriority, rwaUUIDTypeReal, SoundAttrGetPriority),
     RWAATTRIBUTEROW(rwaUUIDSoundGetPriorityWeight, rwaUUIDTypeReal, SoundAttrGetPriorityWeight),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPosition, rwaUUIDTypeV3d, _rwaSoundGetPosition),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetVelocity, rwaUUIDTypeV3d, _rwaListenerGetVelocity),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetUp, rwaUUIDTypeV3d, _rwaListenerGetUp),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetAt, rwaUUIDTypeV3d, _rwaSoundGetAt),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativePos, rwaUUIDTypeV3d, _rwaListenerGetUp),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativeVel, rwaUUIDTypeV3d, _rwaSoundGetListenerRelativeVel),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetMinDistance, rwaUUIDTypeReal, SoundAttrGetMinDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetMaxDistance, rwaUUIDTypeReal, SoundAttrGetMaxDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetFrequency, rwaUUIDTypeReal, SoundAttrGetFrequency),
@@ -79,9 +81,9 @@ static RwaAttribute soundGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceGetLooped, rwaUUIDTypeBool, SoundAttrGetLooped),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetWave, rwaUUIDTypePointer, _rwaPhysListenerGetRolloffFactor),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeReal, SoundAttrGetPan),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetState, rwaUUIDTypeBool, SoundAttrGet2D),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool, SoundAttrGet2D),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeReal, SoundAttrGetSendLevel),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer, _rwaPhysListenerGetDopplerFactor),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer, _rwaPhysListenerGetDopplerFactor),
 };
 
 // GLOBAL: 0x0041B7A0
@@ -268,33 +270,33 @@ static void *SoundAttrSetVelocity(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x001FB2F0
-static void *SoundAttrSetUp(RwaObject *object, RwInt32 index, void *value)
+static void *SoundAttrSetListenerRelativePos(RwaObject *object, RwInt32 index, void *value)
 {
     RwaSound *sound = (RwaSound *)object;
 
-    sound->source.up = *(const RwV3d *)value;
+    sound->source.listenerRelativePos = *(const RwV3d *)value;
     if (sound->source.voice) {
-        RwaObjectRefSet(sound->source.voice, rwaVOICEUP, rwaATTRIBUTESET, value);
+        RwaObjectRefSet(sound->source.voice, rwaVOICELISTENERRELATIVEPOS, rwaATTRIBUTESET, value);
     }
     return object;
 }
 
 // FUNCTION: 0x001FB330
-static void *SoundAttrSetAt(RwaObject *object, RwInt32 index, void *value)
+static void *SoundAttrSetListenerRelativeVel(RwaObject *object, RwInt32 index, void *value)
 {
     RwaSound *sound = (RwaSound *)object;
 
-    sound->source.at = *(const RwV3d *)value;
+    sound->source.listenerRelativeVel = *(const RwV3d *)value;
     if (sound->source.voice) {
-        RwaObjectRefSet(sound->source.voice, rwaVOICEAT, rwaATTRIBUTESET, value);
+        RwaObjectRefSet(sound->source.voice, rwaVOICELISTENERRELATIVEVEL, rwaATTRIBUTESET, value);
     }
     return object;
 }
 
 // FUNCTION: 0x001FB370
-void *_rwaSoundGetAt(RwaObject *object, RwInt32 index, void *value)
+void *_rwaSoundGetListenerRelativeVel(RwaObject *object, RwInt32 index, void *value)
 {
-    *(RwV3d *)value = ((RwaSound *)object)->source.at;
+    *(RwV3d *)value = ((RwaSound *)object)->source.listenerRelativeVel;
     return object;
 }
 

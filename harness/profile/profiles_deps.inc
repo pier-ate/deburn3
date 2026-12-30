@@ -2,7 +2,7 @@
 // flows), for harnesses that compile profiles.cpp in as a callee (game_006, input/padassignment).
 // profiles' own driver defines these itself.
 #include "game/savegame.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "profiles_save.inc"
 const char *g_slotDefaultName = "slot";
 char g_slotNameBuf[64];

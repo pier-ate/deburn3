@@ -14,11 +14,11 @@ volatile CgsID g_sink;
 
 static void (*volatile g_fp)();
 static int g_sinkI;
-static CCarDamageView *volatile g_sinkP;
+static SCarDamage *volatile g_sinkP;
 static CVec4 g_pieceVec[2];
 const CVec4 *g_piecePos;
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int c, struct SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {

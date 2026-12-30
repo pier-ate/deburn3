@@ -1,5 +1,5 @@
 // Shared stand-in: 0x17310 CB3Game::IsCrashMode with the real body's shape (from score_001's driver).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): the real body's shape (virtual calls).
 class CReplayRulesSI
 {

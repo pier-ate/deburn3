@@ -86,13 +86,13 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int vertexCount, int axis, float 
 int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
 {
     CVec4 tmp[15];
-    int n = ClipPolyAxis(out, tri, 3, 0, box->b.x, box->a.x);
+    int n = ClipPolyAxis(out, tri, 3, 0, box->lower.x, box->upper.x);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(tmp, out, n, 2, box->b.z, box->a.z);
+    n = ClipPolyAxis(tmp, out, n, 2, box->lower.z, box->upper.z);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(out, tmp, n, 1, box->b.y, box->a.y);
+    n = ClipPolyAxis(out, tmp, n, 1, box->lower.y, box->upper.y);
     if (n < 3)
         return 0;
     return n;

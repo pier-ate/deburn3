@@ -8,7 +8,7 @@
  * stream source. The ring "requests" holds what is to be read or where to go in the file next; one request is served at a time.
  *
  * With a second ring the buffers are copied into it as soon as a segment does not end or begin with a whole buffer, so that no gap is
- * heard: FileStreamCopy puts the pieces of every channel behind each other.
+ * heard: FileStreamCopy goes on writing where the data of the last buffer ended. The channels still take turns, a piece of each.
  */
 #include <xtl.h>
 
@@ -19,10 +19,17 @@
 #define CHUNKHEADER 0x80E
 #define CHUNKDATA   0x80F
 
-#define SIZEOFCHUNKHEADER 20            /* the header's own size word and what follows it, up to the pointers */
+#define SIZEOFCHUNKHEADER 20            /* bytes of RwaStreamHeaderSizes, which have been read already */
 
 #define FILESTREAMFAILEDFILE  5
 #define FILESTREAMFAILEDFOUND 6
+
+/* what FileStreamCopy moves at a time */
+#define COPYUNIT1BYTE   1
+#define COPYUNIT2BYTES  2
+#define COPYUNIT4BYTES  3
+#define COPYUNIT8BYTES  4
+#define COPYUNIT16BYTES 5
 
 #define FileStreamLock(stream)   WaitForSingleObject((stream)->lock, INFINITE)
 #define FileStreamUnlock(stream) ReleaseSemaphore((stream)->lock, 1, NULL)
@@ -30,7 +37,7 @@
 /* what one more buffer needs in the memory of the first ring: its entry, position and description */
 #define SIZEOFENTRIES (sizeof(RwaFileStreamEntry) + sizeof(RwaBufferPosition) + sizeof(RwaBufferDesc))
 
-/* the other way round than FileStreamAlloc */
+/* gives back what FileStreamAlloc took */
 static __inline void FileStreamFree(RwUInt8 **memory)
 {
     RwaFreeAligned(*memory);
@@ -156,7 +163,7 @@ static void *FileStreamCopy(RwaFileStream *stream)
         for (i = 0; i < numSubstreams; i++) {
             RwaSubstream *substream = &header->substreams[i];
             RwUInt16      interleave = substream->interleave;
-            RwUInt16      pieceSize = substream->pad18;
+            RwUInt16      pieceSize = substream->pieceSize;
             RwUInt8       numChannels = substream->format->numChannels;
             RwUInt16      blockSize = substream->bytesPerBlock;
             RwUInt32      piece;
@@ -180,19 +187,19 @@ static void *FileStreamCopy(RwaFileStream *stream)
             /* the biggest unit in which a block can be copied. The game's own mistake: the tests stand in the wrong order, so it is two bytes
                or one. */
             if (!(blockSize & 1)) {
-                unit = 2;
+                unit = COPYUNIT2BYTES;
                 count = blockSize >> 1;
             } else if (!(blockSize & 3)) {
-                unit = 3;
+                unit = COPYUNIT4BYTES;
                 count = blockSize >> 2;
             } else if (!(blockSize & 7)) {
-                unit = 4;
+                unit = COPYUNIT8BYTES;
                 count = blockSize >> 3;
             } else if (!(blockSize & 15)) {
-                unit = 5;
+                unit = COPYUNIT16BYTES;
                 count = blockSize >> 4;
             } else {
-                unit = 1;
+                unit = COPYUNIT1BYTE;
                 count = blockSize;
             }
 
@@ -241,34 +248,34 @@ static void *FileStreamCopy(RwaFileStream *stream)
                         to += skip;
                     }
                     switch (unit) {
-                    case 1:
+                    case COPYUNIT1BYTE:
                         for (k = 0; k < count; k++) {
                             *to = *from++;
                             to++;
                         }
                         break;
-                    case 2:
+                    case COPYUNIT2BYTES:
                         for (k = 0; k < count; k++) {
                             *(RwUInt16 *)to = *(RwUInt16 *)from;
                             from += sizeof(RwUInt16);
                             to += sizeof(RwUInt16);
                         }
                         break;
-                    case 3:
+                    case COPYUNIT4BYTES:
                         for (k = 0; k < count; k++) {
                             *(RwUInt32 *)to = *(RwUInt32 *)from;
                             from += sizeof(RwUInt32);
                             to += sizeof(RwUInt32);
                         }
                         break;
-                    case 4:
+                    case COPYUNIT8BYTES:
                         for (k = 0; k < count; k++) {
                             *(unsigned __int64 *)to = *(unsigned __int64 *)from;
                             from += sizeof(unsigned __int64);
                             to += sizeof(unsigned __int64);
                         }
                         break;
-                    case 5:
+                    case COPYUNIT16BYTES:
                         for (k = 0; k < count; k++) {
                             *(unsigned __int64 *)to = *(unsigned __int64 *)from;
                             from += sizeof(unsigned __int64);
@@ -295,7 +302,7 @@ static void *FileStreamCopy(RwaFileStream *stream)
             if (numSubstreams - 1 == i) {
                 dstEntry->segment = srcEntry->segment;
                 dstEntry->buffer = srcEntry->buffer;
-                dstEntry->pad08 = stream->lastStart;
+                dstEntry->start = stream->lastStart;
                 if (dstDone) {
                     dstEntry->position = 0;
                     dstEntry->flags = rwaFILESTREAMENTRYFULL;
@@ -393,7 +400,7 @@ void *RwaFileStreamGetBuffer(RwaFileStream *stream, RwaFileStreamEntry **entry)
             stream->nextCopied = next;
         }
     }
-    stream->cuesLeft--;
+    stream->segmentBuffersLeft--;
     FileStreamUnlock(stream);
     return data;
 }
@@ -530,7 +537,7 @@ RwBool RwaFileStreamSeek(RwaFileStream *stream, RwUInt32 substreamIndex, RwUInt3
         stream->start = start;
         stream->numSegmentBuffers = stream->segment->size / stream->header->bufferSize;
         stream->buffersLeft = stream->numSegmentBuffers - buffer;
-        stream->cuesLeft = stream->numSegmentBuffers - buffer;
+        stream->segmentBuffersLeft = stream->numSegmentBuffers - buffer;
         FileStreamUnlock(stream);
         return TRUE;
     }
@@ -594,11 +601,12 @@ RwUInt32 RwaFileStreamGetOffset(RwaFileStream *stream, RwaFileStreamEntry *entry
     RwUInt32      inBuffer;
     RwUInt32      low;
 
-    _rwaMultiply64(entry->pad08, samples, &inBuffer, &low);
+    _rwaMultiply64(entry->start, samples, &inBuffer, &low);
     return offset + inBuffer;
 }
 
-/* memory for one of the rings; it closes the stream if there is none */
+/* memory for one of the rings; it closes the stream if there is none. The result only says whether it worked: it is the first ring's address
+   for the second ring too */
 // FUNCTION: 0x00203460
 static void *FileStreamAlloc(RwaFileStream *stream, RwUInt32 size, RwUInt8 **memory)
 {
@@ -672,7 +680,7 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     } else {
         numFree = stream->oldestUsed - stream->nextAsked;
     }
-    if (numFree < stream->numBuffers - stream->minFree) {
+    if (numFree < stream->numBuffers - stream->refillLevel) {
         FileStreamUnlock(stream);
         return rwaFILESTREAMSTATUSWAITING;
     }
@@ -737,7 +745,7 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
         } else {
             entry->position = 0;
         }
-        entry->pad08 = stream->lastStart;
+        entry->start = stream->lastStart;
         bytes -= bufferSize;
         stream->buffersLeft--;
         next = stream->nextAsked + 1;
@@ -755,6 +763,9 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     return result;
 }
 
+/* A request of the file is done; the rwaFILESTREAMFLAG* of the stream says which. While the stream is being opened each step starts the next: the
+   file is open, find the stream's chunk and its header's, read the sizes, (is it the wanted stream?), read the header, find the data, make the
+   buffers. After that only reads and seeks come here. */
 // FUNCTION: 0x00203910
 void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt32 event, void *data)
 {
@@ -981,7 +992,7 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             }
 
             /* the buffers, and behind them what describes them */
-            if (stream->memoryKind == 2) {
+            if (stream->memoryKind == rwaFILESTREAMMEMORYBUFFERSONLY) {
                 stream->numBuffers = stream->memorySize / bufferSize;
                 stream->numBuffers2 = stream->memorySize2 / bufferSize;
             } else {
@@ -1003,14 +1014,14 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             }
             stream->entries2 = (RwaFileStreamEntry *)(stream->memory2 + stream->memorySize2);
 
-            if (!stream->minFree) {
-                stream->minFree = stream->numBuffers / 2;
-                if (!stream->minFree) {
-                    stream->minFree = 1;
+            if (!stream->refillLevel) {
+                stream->refillLevel = stream->numBuffers / 2;
+                if (!stream->refillLevel) {
+                    stream->refillLevel = 1;
                 }
             }
-            if (stream->minFree >= stream->numBuffers) {
-                stream->minFree = stream->numBuffers;
+            if (stream->refillLevel >= stream->numBuffers) {
+                stream->refillLevel = stream->numBuffers;
             }
             if (!stream->maxRead) {
                 stream->maxRead = stream->numBuffers / 2;
@@ -1082,14 +1093,14 @@ RwBool RwaFileStreamOpen(RwaFileStream *stream, const RwaFileStreamParams *const
     stream->lastStart = 0;
     stream->start = 0;
     stream->buffersLeft = 0;
-    stream->cuesLeft = 0;
+    stream->segmentBuffersLeft = 0;
     stream->header = NULL;
     stream->mallocFn = params->mallocFn;
     stream->freeFn = params->freeFn;
     stream->memoryData = params->memoryData;
     stream->openCallBack = params->openCallBack;
     stream->openCallBackData = params->openCallBackData;
-    stream->minFree = params->minFree;
+    stream->refillLevel = params->refillLevel;
     stream->maxRead = params->maxRead;
     RwaUniqueIDInitialize(&stream->wanted);
     RwaUniqueIDSetName(&stream->wanted, params->name);
@@ -1148,7 +1159,7 @@ RwBool RwaFileStreamOpen(RwaFileStream *stream, const RwaFileStreamParams *const
             }
         }
         if (RWSRCGLOBAL(stringFuncs).vecStricmp(extension, "rws") == 0 || RWSRCGLOBAL(stringFuncs).vecStricmp(extension, "rws;1") == 0) {
-            _rwaFileOpen(&stream->file, &stream->request, 2, 1, params->fileName, _rwaFileStreamCallBack, stream);
+            _rwaFileOpen(&stream->file, &stream->request, rwaFILETYPENAME, 1, params->fileName, _rwaFileStreamCallBack, stream);
             return TRUE;
         }
         break;

@@ -1,5 +1,5 @@
-// The online screen that makes a game (CB3OnlineGameCreateOptionsPageStorage): its name and password, typed on the on-screen keyboard, a choice
-// of four and the number of players (2 to 8), with a help text below.
+// The online screen that makes a game (CB3OnlineGameCreateOptionsPage): its name and password, typed on the on-screen keyboard, how far
+// the rank of other players may differ and the number of players (2 to 8), with a help text below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +27,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/textpanel.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "frontend/feheap.h"
@@ -40,7 +40,7 @@
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-extern const int kInviteChoiceTextIds[4] = { 0x3C0, 0x3C1, 0x3C2, 0x3C3 };   // 0x00393524
+extern const int kRankLimitTextIds[4] = { TEXT_RANK_NO_RESTRICTION, TEXT_RANK_WITHIN_1000, TEXT_RANK_WITHIN_2000, TEXT_RANK_WITHIN_5000 };   // 0x00393524
 const float krHelpTextHeight = 26.0f;
 
 const CVec2 kHelpPosition(320.0f, 352.0f);                              // 0x00405170
@@ -51,7 +51,7 @@ const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants254(float r) { return r * krPopupWidth; }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // One menu entry's fields; the order of the stores must stay.
 static inline void SetMenuBody(COption *body, const unsigned short *label, const void *choices, unsigned char count,
@@ -84,53 +84,55 @@ static inline void SetMenuRange(COption *body, const unsigned short *label, unsi
 // password, two lists) filled from the values the caller left in m_game.
 bool CB3OnlineGameCreateOptionsPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    // Room for the texts. The password's is taken twice, in the original too; the first one stays unused.
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_nameText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_passwordText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_nameItemText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_passwordItemText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_passwordText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x80;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x80;
         m_helpText = text;
     }
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x417]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
-    m_invite = m_game.m_word1c & 0xFF;
+    // The present values, from the game that is being made.
+    m_rankLimit = m_game.m_word1c & 0xFF;
     m_minPlayers = 2;
     m_maxPlayers = 8;
-    m_state = 0;
+    m_state = STATE_MENU;
     m_numPlayers = m_game.m_maxPlayers;
     if (m_game.m_name == 0) {
         strncpy(m_nameUtf8, g_netSession.m_lobby.m_loginName, 0x20);
@@ -144,26 +146,26 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     }
     Utf8ToUnicode(m_nameUtf8, m_nameText, 0x20);
     Utf8ToUnicode(m_passwordUtf8, m_passwordText, 0x11);
-    SMenuHeader *header = (SMenuHeader *) & m_row;
-    header->row = 0;
-    header->numRows = 4;
-    SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, OPTION_FIELD);
+    CFeListPos *header = (CFeListPos *) & m_row;
+    header->pos = 0;
+    header->count = 4;
+    SetMenuBody(&m_bodies[0], g_textBank->strings[TEXT_GAME_NAME], m_nameText, 1, OPTION_FIELD);
     m_bodies[0].shortened = m_nameItemText;
-    SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, OPTION_FIELD);
+    SetMenuBody(&m_bodies[1], g_textBank->strings[TEXT_GAME_PASSWORD], m_passwordText, 1, OPTION_FIELD);
     m_bodies[1].shortened = m_passwordItemText;
-    SetMenuBody(&m_bodies[2], g_textBank->strings[0x3BB], kInviteChoiceTextIds, 4, OPTION_CHOICE);   // 0x393524
-    SetMenuRange(&m_bodies[3], g_textBank->strings[0x3BC], &m_minPlayers, OPTION_RANGE);
+    SetMenuBody(&m_bodies[2], g_textBank->strings[TEXT_RANK_LIMIT], kRankLimitTextIds, 4, OPTION_CHOICE);   // 0x393524
+    SetMenuRange(&m_bodies[3], g_textBank->strings[TEXT_PLAYER_LIMIT], &m_minPlayers, OPTION_RANGE);
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-    if (type != 0) {
-        if (type != 6) {
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_invite, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION) {
+        if (type != OPTION_YES_NO) {
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_rankLimit, krValueColumnX[type]);
         }
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-    if (type != 0) {
-        if (type != 6) {
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION) {
+        if (type != OPTION_YES_NO) {
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krValueColumnX[type]);
         }
     }
     RefreshHelpText();
@@ -174,25 +176,25 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
 // Each state must have its own call, also where two are the same.
 void CB3OnlineGameCreateOptionsPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
-        case 0:
+        case STATE_MENU:
             UpdateMenu();
             break;
-        case 1:
+        case STATE_NAME_KEYBOARD:
             UpdateKeyboard();
             break;
-        case 2:
+        case STATE_PASSWORD_KEYBOARD:
             UpdateKeyboard();
             break;
-        case 3:
+        case STATE_SCROLL_RANK:
             UpdateScroll();
             break;
-        case 4:
+        case STATE_SCROLL_PLAYERS:
             UpdateScroll();
             break;
-        case 5:
-            PollConfirm();
+        case STATE_MESSAGE:
+            PollMessage();
             break;
         }
     }
@@ -211,44 +213,44 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
 // The down arm must not have a local for m_row as the up arm has.
 void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 {
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     if (g_game.input.MenuAccept(0)) {
         m_game.m_name = m_nameUtf8;
         m_game.m_password = m_passwordUtf8;
         m_game.m_maxPlayers = m_numPlayers;
-        ClearLowByteThenOr(&m_game.m_word1c, m_invite);
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        ClearLowByteThenOr(&m_game.m_word1c, m_rankLimit);
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            if (g_sfx.m_inGame)
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        unsigned short page = m_row;
-        if (page != 0) {
-            m_row = page - 1;
+        unsigned short row = m_row;
+        if (row != 0) {
+            m_row = row - 1;
             return;
         }
     }
@@ -260,19 +262,19 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
         switch (m_row) {
-        case 0:
-            m_state = 1;
-            w.Show(true, 0);
-            w.SetAllowableCharacters(0x282);
-            w.m_maxLength = 0x20;
-            w.SetTextUtf8(m_nameUtf8, true);
+        case ROW_NAME:
+            m_state = STATE_NAME_KEYBOARD;
+            keyboard.Show(true, 0);
+            keyboard.SetAllowableCharacters(TEXT_LETTERS_GAME_NAME);
+            keyboard.m_maxLength = 0x20;
+            keyboard.SetTextUtf8(m_nameUtf8, true);
             break;
-        case 1:
-            m_state = 2;
-            w.Show(true, 0);
-            w.SetAllowableCharacters(0xC43);
-            w.m_maxLength = 0x11;
-            w.SetTextUtf8(m_passwordUtf8, false);
+        case ROW_PASSWORD:
+            m_state = STATE_PASSWORD_KEYBOARD;
+            keyboard.Show(true, 0);
+            keyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+            keyboard.m_maxLength = 0x11;
+            keyboard.SetTextUtf8(m_passwordUtf8, false);
             break;
         default:
             UpdateScroll();
@@ -287,81 +289,81 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
 {
     CONV_STACK_THIS();
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        if (p && p->menu.rep[6].pressed) {
-            w.Show(false, 0);
-            m_state = 0;
+        CPad *pad = pads[i];
+        if (pad && pad->menu.rep[kMenuBack].pressed) {
+            keyboard.Show(false, 0);
+            m_state = STATE_MENU;
             return;
         }
     }
     if (g_game.input.MenuLeft(0)) {
-        w.SelectNextLeft();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        keyboard.SelectNextLeft();
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
-        w.SelectNextRight();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        keyboard.SelectNextRight();
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        w.SelectNextUp();
+        keyboard.SelectNextUp();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuDown(0)) {
-        w.SelectNextDown();
+        keyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        w.SelectShift();
+        keyboard.PressShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        w.SelectCapsLock();
+        keyboard.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool pressed = false;
-            if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+            if (pad)
+                pressed = pad->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                w.SelectSymbols();
+                keyboard.PressSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
         }
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool pressed = false;
-            if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+            if (pad)
+                pressed = pad->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                keyboard.PressAccents();
                 return;
             }
         }
         if (g_game.input.MenuAccept(0)) {
-            w.PressKey(w.m_page);
+            keyboard.PressKey(keyboard.m_selectedKey);
             g_sfx.PlayKbSelect();
         }
     }
 }
 
 // FUNCTION: 0x000988d0 ?UpdateScroll@CB3OnlineGameCreateOptionsPage@@
-// Left/right on the two list entries (2: the choice of four, 3: the number of players): moves the cursor
+// Left/right on the two list entries (the rank limit and the number of players): moves the cursor
 // with wrap-around, plays the vertical-move cue and refreshes the item and the help text.
 void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 {
     int *cursor;
     int lo, hi;
     switch (m_row) {
-    case 2:
-        cursor = &m_invite;
+    case ROW_RANK_LIMIT:
+        cursor = &m_rankLimit;
         lo = 0;
         hi = 4;
         break;
-    case 3:
+    case ROW_PLAYERS:
         cursor = &m_numPlayers;
         lo = m_minPlayers;
         hi = m_maxPlayers + 1;
@@ -373,10 +375,10 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     if (g_game.input.MenuLeft(0)) {
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            if (g_sfx.m_inGame)
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
         }
         if (--*cursor < lo)
             *cursor = hi - 1;
@@ -387,8 +389,8 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     }
     if (*cursor != old) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krItemTextCentreX[type]);
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krValueColumnX[type]);
         RefreshHelpText();
     }
 }
@@ -397,8 +399,9 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 #define KBD_TEXT (g_widgetMgr.m_onScreenKeyboard.m_text)
 
 // FUNCTION: 0x000989f0 ?OnKeyboardDone@CB3OnlineGameCreateOptionsPage@@QAEXXZ
-// Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
-// the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
+// Takes what was typed in the keyboard widget: on row 0 the name (copied as UTF-16 and UTF-8; an empty one is ignored), on row 1
+// the password (empty = none; one of less than 4 or more than 17 characters brings a message, which says 4 to 16). Then
+// refreshes the row.
 // Each path must have its own `m_state = 0`.
 void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
 {
@@ -407,48 +410,50 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
     int length = 0;
     while (KBD_TEXT[length] != 0)
         length++;
-    if (m_row == 0) {
+    if (m_row == ROW_NAME) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x20);
         if (length != 0) {
             WStrNCpy(m_nameText, KBD_TEXT, 0x20);
             strncpy(m_nameUtf8, utf8, 0x20);
         }
-        m_state = 0;
-    } else if (m_row == 1) {
+        m_state = STATE_MENU;
+    } else if (m_row == ROW_PASSWORD) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x11);
         if ((length < 4 || length > 0x11) && length != 0) {
-            FeSetPrompt(2, g_textBank->strings[0x3C5], 0, false);
-            m_state = 5;
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_GAME_PASSWORD_LENGTH], ANSWER_OK, false);
+            m_state = STATE_MESSAGE;
         } else {
             if (length != 0) {
                 WStrNCpy(m_passwordText, KBD_TEXT, 0x11);
                 strncpy(m_passwordUtf8, utf8, 0x11);
-                m_state = 0;
+                m_state = STATE_MENU;
             } else {
                 m_passwordUtf8[0] = 0;
                 *m_passwordText = 0;
-                m_state = 0;
+                m_state = STATE_MENU;
             }
         }
     }
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krValueColumnX[type]);
 }
 
-// FUNCTION: 0x00098b70 ?ClearResult@CB3OnlineGameCreateOptionsPage@@
-void CB3OnlineGameCreateOptionsPage::ClearResult()
+// FUNCTION: 0x00098b70 ?CloseKeyboard@CB3OnlineGameCreateOptionsPage@@
+// Closes the keyboard and goes back to the menu; what was typed is lost.
+void CB3OnlineGameCreateOptionsPage::CloseKeyboard()
 {
-    m_state = 0;
+    m_state = STATE_MENU;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }
 
-// FUNCTION: 0x00098b90 ?PollConfirm@CB3OnlineGameCreateOptionsPage@@
-void CB3OnlineGameCreateOptionsPage::PollConfirm()
+// FUNCTION: 0x00098b90 ?PollMessage@CB3OnlineGameCreateOptionsPage@@
+// The message about the password's length: OK goes back to the menu.
+void CB3OnlineGameCreateOptionsPage::PollMessage()
 {
-    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
         g_widgetMgr.m_messageBox.DoRelease();
-        m_state = 0;
+        m_state = STATE_MENU;
     }
 }
 
@@ -466,8 +471,8 @@ void CB3OnlineGameCreateOptionsPage::RefreshHelpText()
 }
 
 // FUNCTION: 0x00098d20 ?BuildHelpText@CB3OnlineGameCreateOptionsPage@@
-// Joins texts that depend on the number of players (up to 6, exactly 2), with ", " between them, into the help text
-// buffer; probably the game modes that number allows.
+// Writes the game modes that the number of players allows into the help text, with ", " between them: the races for up to 6,
+// the crash events for 2 as well, a party crash always.
 __declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
 {
     *m_helpText = 0;
@@ -475,20 +480,20 @@ __declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
     sep[0] = ',';
     sep[1] = ' ';
     sep[2] = 0;
-    WStrNCat(m_helpText, 0x80, g_textBank->strings[0x3C6]);
+    WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_AVAILABLE_GAME_MODES]);
     if (m_numPlayers <= 6) {
-        WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C5]);
+        WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_SINGLE_RACE]);
         WStrNCat(m_helpText, 0x80, sep);
-        WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C8]);
+        WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_ROAD_RAGE]);
         WStrNCat(m_helpText, 0x80, sep);
         if (m_numPlayers == 2) {
-            WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2CA]);
+            WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_TEAM_CRUSH]);
             WStrNCat(m_helpText, 0x80, sep);
-            WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C6]);
+            WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT]);
             WStrNCat(m_helpText, 0x80, sep);
         }
     }
-    WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C9]);
+    WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_PARTY_CRASH]);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

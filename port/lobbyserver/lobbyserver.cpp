@@ -118,7 +118,7 @@ struct Config
                                         // PORT_LOBBY_PROTOCOL (port/include/port/online.h)
     int maxSessions = 64;
     int maxGames = 32;
-    int maxPlayers = 8;                 // the game's own maximum (8 opponents in LobbyApiRoomT, 8 net players)
+    int maxPlayers = 8;                 // the game's own maximum (8 opponents in LobbyApiGameT, 8 net players)
     int idleTimeout = 120;              // seconds without a packet before a session is dropped
     int pingInterval = 20;              // seconds between '~png' (the client drops the link after 60 s of silence)
     std::string rooms = "Room 1,Room 2,Room 3";
@@ -127,8 +127,7 @@ struct Config
     int virtualAddrs = 1;               // on5: a virtual address per player in the game's records (game_addr)
     int awayTimeout = 900;              // on5: seconds a started game whose players are all away (racing) is kept
     int resumeGames = 0;                // on5: 1 = a player signing in again after the race gets its game back
-                                        // ('+who' G); 0 = it leaves the game, as the game itself expects (the
-                                        // results lead to SELECT GAMERTAG with the session torn down)
+                                        // ('+who' G); 0 = it leaves the game and comes back to its room
     // on6 (pc-port-online.md "NAT traversal (on6)"): STUN (and TURN) on UDP for the clients' ICE agents
     int stunPort = -1;                  // -1 = the TCP port's number, 0 = no STUN / TURN
     int turn = 0;                       // 1 = relay through this server (TURN) for peers with no direct path
@@ -240,7 +239,7 @@ struct Room
 {
     int id = 0;
     std::string name;
-    unsigned flags = 0x8;               // F bit 3 ('C'): the room list's filter keeps only these (LobbyEntryIsBuddy)
+    unsigned flags = 0x8;               // F bit 3 ('C'): the room list's filter keeps only these (LobbyRoomHasFlag8)
     std::set<int> users;                // user idents
 };
 
@@ -720,7 +719,7 @@ private:
         return rec;
     }
 
-    // a game (LobbyApiRoomDecode: '+agm', '+gam', '+ses', the 'gget' reply)
+    // a game (LobbyApiGameDecode: '+agm', '+gam', '+ses', the 'gget' reply)
     Record game_record(const Game &g)
     {
         Record rec;
@@ -770,7 +769,7 @@ private:
             .num("GCR", (int)m_games.size()).num("GCM", m_cfg.maxGames);
     }
 
-    // the 'conf' record (the 'news' NAME=7 reply, kept by LobbyApiOnConnect)
+    // the 'conf' record (the 'news' NAME=7 reply, kept by LobbyApiConfigCb)
     Record conf_record() const
     {
         Record rec;
@@ -938,7 +937,7 @@ private:
         int room = s.room;
         if (s.keptAway) {
             // on3: a player kept in a started game stays listed in its room for the others: their lobby player
-            // listeners (and the peer lookups, CLobbyClient::FindListEntry) read the room's user list
+            // listeners (and the peer lookups, CLobbyClient::GetMachineAddress) read the room's user list
             if (Room *r = room_of(s.room)) r->users.erase(s.user);
             s.room = 0;
             room = 0;
@@ -1074,7 +1073,7 @@ private:
     {
         int n = tagfield::get_number(rec, "NAME", -1);
         if (n < 0 || n > 9) { fail(s, p, "nfnd"); return; }
-        // the reply's type is 'new0' + NAME: LobbyApiOnConnect wants 'new7', LobbyNewCallback 'new0' + id
+        // the reply's type is 'new0' + NAME: LobbyApiConfigCb wants 'new7', LobbyNewCallback 'new0' + id
         send(s, p.kind, fourcc("new0") + (uint32_t)n, n == 7 ? conf_record() : Record());
     }
 
@@ -1154,10 +1153,10 @@ private:
     static uint64_t instance_key(uint32_t addr, int udpPort) { return (uint64_t)addr << 16 | (unsigned)udpPort; }
 
     // on5: a player kept away in a started game (it closed its lobby connection for the race) signs in again: the
-    // race is over for it, and the game drops it. The game sends it to SELECT GAMERTAG after the results (its session
-    // torn down: FlowState170_Mode4 0x6E370 -> CNetSession::Release), so it never comes back into this game; a
-    // '+who' G naming the old game made a joiner's CNetSession crash (RegisterNATMessageTypes 0x1B6BF0 on a torn-down session).
-    // The last one out deletes the game.
+    // race is over for it, and the server takes it out of the game. The client sends its results and then enters its
+    // last room again (SignInUploadResult 0x6E410), where the host creates a new game. A '+who' G naming the old game made a
+    // joiner's CNetSession crash on 2026-11-29 (RegisterNATMessageTypes 0x1B6BF0 on a torn-down session); not tried
+    // again since the way back was corrected in 022216b9c. The last one out deletes the game.
     void drop_away_member(Game &g, int user, const std::string &name)
     {
         g.members.erase(std::remove_if(g.members.begin(), g.members.end(),

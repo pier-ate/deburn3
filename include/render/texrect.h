@@ -1,4 +1,5 @@
-// CTexRect: a rectangle of a texture in texture coordinates, made from pixels. The names are ours.
+// CTexRect: which part of a texture a box, a panel or a bar of the menus and the HUD shows, in texture coordinates; mostly given in
+// pixels and divided at the start of the program. The names are ours.
 // The constructors must build both corners in locals and then copy them, as the start-up code does (0x2B4EA0 for 0x5723F8).
 #ifndef RENDER_TEXRECT_H
 #define RENDER_TEXRECT_H
@@ -14,13 +15,13 @@ struct CTexRect
 
     CTexRect() {}
 
-    // Two corners in texture coordinates (0x2B4910 for 0x572748, 0x2B4B70 for 0x572848).
+    // Two corners in texture coordinates (start-up functions 0x2B6C00 for 0x572748, 0x2B72F0 for 0x572848).
     CTexRect(float u0, float v0, float u1, float v1)
     {
-        CVec2 a(u0, v0);
-        CVec2 b(u1, v1);
-        uv0 = a;
-        uv1 = b;
+        CVec2 corner0(u0, v0);
+        CVec2 corner1(u1, v1);
+        uv0 = corner0;
+        uv1 = corner1;
     }
 
     // Two corners in pixels of a texture of `texture` pixels (the three of the framed panel, 0x5727F8, 0x5727E0, 0x572838).

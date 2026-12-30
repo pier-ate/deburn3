@@ -401,7 +401,7 @@ The original's inputs, pokes and shots used to fire on the wall clock (seconds a
 steps, so a race was never at the same moment on both sides. xemurun now also runs them **on game time**, at the
 point where the port's test script runs (port/platform/testscript.cpp: the end of a Swap, before the next
 simulation step polls the pads):
-- The stop: a write watchpoint (`Z2`) on g_game.idHi **0x4D1FDC**, which CB3Game::Update 0x165F0 writes first thing
+- The stop: a write watchpoint (`Z2`) on g_game.randomB **0x4D1FDC**, which CB3Game::Update 0x165F0 writes first thing
   every Swap (the per-Swap generator step, the store at 0x16617; the stop reports EIP 0x1661D). Other writers of it
   (the front end's random picks) are told apart by EIP. One stop per Swap, armed from the earliest event's base
   step and removed when every event is done (`game-time events done (N stops); watch removed`). A map build (MVP)

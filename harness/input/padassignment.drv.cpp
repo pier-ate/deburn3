@@ -1,6 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/input/padassignment.cpp: callers load the input object into EDI.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;

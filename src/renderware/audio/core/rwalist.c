@@ -56,6 +56,8 @@ RwInt32 RwaListFind(const RwaList *list, const void *data)
     return -1;
 }
 
+/* NULL behind the end. Index 0 of an empty list gives the word that stands behind the list: a list for this function and for RwaListRemove
+   needs a whole RwaListNode with data NULL as its head. The only one they are used on, the waves of a dictionary, has that. */
 // FUNCTION: 0x001FE140
 void *RwaListGet(const RwaList *list, RwInt32 index)
 {
@@ -72,7 +74,7 @@ void *RwaListGet(const RwaList *list, RwInt32 index)
     return cur ? cur->data : NULL;
 }
 
-/* takes node out of the list; the search in front of it has no effect */
+/* takes node out of the list and frees it; the search in front of that has no effect */
 #define RwaListRemoveNode(list, node)                                   \
     do {                                                                \
         RwaListNode *_cur = (list)->first;                              \
@@ -125,6 +127,7 @@ RwInt32 RwaLinkListCount(const RwLinkList *list, RwaLinkCallBack callBack, void 
     return count;
 }
 
+/* NULL if data is not in the list. It compares before it tests for the end: see RwaListGet */
 // FUNCTION: 0x001FE220
 RwaList *RwaListRemove(RwaList *list, void *data)
 {

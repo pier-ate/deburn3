@@ -1,4 +1,4 @@
-// CGt2dFrame::FreeChildren 0x1C1740 (sprites.cpp's body) for 0xC5670, which expands FeFreeRootSprite and calls this.
+// CGt2dFrame::FreeChildren 0x1C1740 (sprites.cpp's body) for 0xC5670, which expands FeFreeNode and calls this.
 #include "cg1/fenode.h"
 
 void CGt2dFrame::FreeChildren()

@@ -139,7 +139,7 @@ class Helpers(unittest.TestCase):
     def test_never_path(self):
         for p in ("build/x.txt", "orig/default.xbe", "sdk/a/b.h", "disc.iso", "a/b.DLL", "x.lib", "x.obj", "t.exe"):
             self.assertTrue(gate.never_path(p), p)
-        self.assertIsNone(gate.never_path("src/race/replaycamerastate.cpp", 100))
+        self.assertIsNone(gate.never_path("src/race/introcamerastate.cpp", 100))
         self.assertTrue(gate.never_path("docs/big.txt", 2 << 20))
 
     def test_ws_problems(self):

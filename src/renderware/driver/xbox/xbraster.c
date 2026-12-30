@@ -2,6 +2,9 @@
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/driver/xbox/xbraster.c: rasters: their D3D textures, palettes and surfaces, and
  * locking them.
  *
+ * The errors set by number: 0x8000000D the format does not go with the raster's type, 0x8000000E the raster cannot be locked,
+ * 0x80000010 it is too small, 0x80000011 it cannot be unlocked, 2 a failure that the message describes.
+ *
  * Written from the game's code; no other source of this file is known. Names of functions and variables are descriptive.
  */
 #include "renderware/xbdriver.h"
@@ -141,7 +144,7 @@ static void lockLevel(RwXbRasterExt *ext, RwUInt8 level, RwUInt8 **pixels, RwInt
 
 /*
  * `nIn`: the level << 8 | rwRASTERLOCK*. D3D keeps textures swizzled, so the application gets a copy in rows, unless it asks for the
- * raw pixels or the texture is compressed.
+ * raw pixels or the texture is compressed. A lock without rwRASTERLOCKREAD leaves the copy unfilled, and unlocking writes all of it back.
  */
 // FUNCTION: 0x001DBDE0
 RwBool _rwXbRasterLock(void *pOut, void *pInOut, RwInt32 nIn)
@@ -277,6 +280,7 @@ RwBool _rwXbRasterLock(void *pOut, void *pInOut, RwInt32 nIn)
     return TRUE;
 }
 
+/* a texture's pixels that were written go back into it swizzled; after the first level the others are built if the format asks */
 // FUNCTION: 0x001DC150
 RwBool _rwXbRasterUnlock(void *pOut, void *pInOut, RwInt32 nIn)
 {
@@ -397,7 +401,9 @@ RwBool _rwXbRasterUnlockPalette(void *pOut, void *pInOut, RwInt32 nIn)
     }
 }
 
-/* The raster's type, format and depth from RwRasterCreate's flags; no format: the display's, or 8888. */
+/* The raster's type, format and depth from RwRasterCreate's flags. Without a format a camera's raster and a z buffer get the display's, a
+   camera texture one as deep as the display's z buffer, and the others 8888. A camera's raster and a z buffer take no other format: one is
+   reported as an error, but the result stays TRUE. */
 // FUNCTION: 0x001DC3C0
 RwBool _rwXbRasterSetFormat(RwRaster *raster, RwInt32 flags)
 {
@@ -521,6 +527,7 @@ static void releaseTexture(D3DBaseTexture *texture)
     }
 }
 
+/* a texture's header, and memory for the pixels of all its levels */
 // FUNCTION: 0x001DC760
 static D3DTexture *createTexture(RwRaster *raster, RwXbRasterExt *ext, D3DFORMAT format)
 {
@@ -610,7 +617,7 @@ static void releasePalette(D3DPalette *palette)
     }
 }
 
-/* for a raster that is read from a file, whose texture can have formats RenderWare's have no number for */
+/* for a raster that is read from a stream, whose texture can have formats that RenderWare has no number for (the compressed ones) */
 // FUNCTION: 0x001DC900
 RwBool _rwXbRasterCreateTexture(RwRaster *raster, D3DFORMAT format, RwInt32 numLevels)
 {
@@ -699,7 +706,8 @@ static RwBool createDepthSurface(RwRaster *raster, RwXbRasterExt *ext)
     return TRUE;
 }
 
-/* `nIn`: RwRasterCreate's flags; the raster has its size */
+/* `nIn`: RwRasterCreate's flags; the raster has its size. A camera's raster is always the display's back buffer, and a z buffer as large as
+   the display is the display's own */
 // FUNCTION: 0x001DCB70
 RwBool _rwXbRasterCreate(void *pOut, void *pInOut, RwInt32 nIn)
 {
@@ -785,6 +793,7 @@ RwBool _rwXbRasterCreate(void *pOut, void *pInOut, RwInt32 nIn)
     return TRUE;
 }
 
+/* releases what D3D has of the raster; a sub raster, a camera's raster and one without memory have nothing of their own */
 // FUNCTION: 0x001DCDC0
 RwBool _rwXbRasterDestroy(void *pOut, void *pInOut, RwInt32 nIn)
 {

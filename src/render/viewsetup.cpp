@@ -23,14 +23,15 @@
 #include "core/consts/distances.h"
 #include <stddef.h>                     // wchar_t
 
-// The file's own constants, in the game's order. SetBlurTimes has the numbers 15 to 80 in another order.
-const float krBlurNearClip = 0.5f;
-const float krBlurFarClip  = 10000.0f;
-const float krBlurTime0    = 15.0f;
-const float krBlurTime1    = 30.0f;
-const float krBlurTime2    = 60.0f;
-const float krBlurTime3    = 20.0f;
-const float krBlurTime4    = 80.0f;
+// The file's own constants, in the game's order. krLodDistance0 to 4 are the distances of the levels of
+// detail, in the order in which SetLodDistances stores them.
+const float krViewNearClip = 0.5f;
+const float krViewFarClip  = 10000.0f;
+const float krLodDistance0    = 15.0f;
+const float krLodDistance1    = 30.0f;
+const float krLodDistance2    = 60.0f;
+const float krLodDistance3    = 20.0f;
+const float krLodDistance4    = 80.0f;
 const float krBlurStart    = 0.0f;
 extern const wchar_t kLoadingText[] = L"LOADING";                       // 0x00386720
 const float krLoadingLeft  = 0.0f;                                      // nothing is known to read these two
@@ -39,7 +40,7 @@ const float krLoadingTop   = 0.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants59(float r)
 {
-    return r * krBlurNearClip * krHalfFrame + krBlurFarClip * krBlurTime0 - krBlurTime1 * r + krBlurTime2 * krBlurTime3 + krBlurTime4 * krBlurStart + krLoadingLeft - krLoadingTop;
+    return r * krViewNearClip * krHalfFrame + krViewFarClip * krLodDistance0 - krLodDistance1 * r + krLodDistance2 * krLodDistance3 + krLodDistance4 * krBlurStart + krLoadingLeft - krLoadingTop;
 }
 #include "core/inobject.h"
 #include "core/rdataconst.h"
@@ -48,7 +49,7 @@ inline float UnplacedConstants59(float r)
 #include "core/assign.h"                // AssignRef
 #include "core/matrix.h"
 #include "core/vec2.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "render/bitmapfonts.h"           // g_fontGlobal, g_fontSmall, g_fontHead
 #include "cg1/twod.h"                     // g_2dBoundTexture
 #include "world/environment.h"            // g_environment
@@ -62,42 +63,42 @@ inline float UnplacedConstants59(float r)
 #include <xgmath.h>
 #include <xmmintrin.h>
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-char g_blurSlotTable[0x350];                             // 0x004D6C90
-void HudBeginBatch();                                                           // 0x1C72F0
-void HudEndBatch();                                                             // 0x1C6F30
+SModelDrawState g_modelDrawState;                         // 0x004D6C90
+void Begin2D();                                                           // 0x1C72F0
+void End2D();                                                             // 0x1C6F30
 void Set2DMode(int mode);                                                       // 0x1C82E0
 void Flush2D();                                                                 // 0x1C69C0
 extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);   // 0x1C75C0
-static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         // 0x386738 (more entries follow)
+static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         // 0x386738 DrawScreenQuad's `mode` -> Set2DMode's
 
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #include <math.h>                           // fabsf
 #include "app/racetask.h"                    // g_graphicsManager.m_currentView
 #include "app/racetask.h"
 #include "cg1/fenode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
-bool ResetBlurSlotTable(void *table);
+bool ResetModelDrawState(SModelDrawState *state);
 
 // FUNCTION: 0x0002ebe0
 // Resets a blur view to its defaults and looks up its mask texture.
 bool InitBlurView(SBlurView *view)
 {
-    view->f00 = 0.5f;
-    view->f04 = 0.5f;
-    view->f08 = 0.5f;
-    view->f0c = 0.5f;
-    view->f10 = 0.99f;
-    view->f14 = 0.99f;
+    view->centreX = 0.5f;
+    view->centreY = 0.5f;
+    view->sizeW = 0.5f;
+    view->sizeH = 0.5f;
+    view->tapX = 0.99f;
+    view->tapY = 0.99f;
     view->f18 = 1.0f;
-    AssignRef(view->f1c, 0.0f);         // ONLY-MATCHING: a plain store comes one instruction too late
+    AssignRef(view->strength, 0.0f);    // ONLY-MATCHING: a plain store comes one instruction too late
     CTexDict *textures;
-    view->f20 = 0.0f;
-    view->f24 = 0.0f;
-    view->f28 = 0.0f;
-    view->b30 = 0;
+    view->dir.x = 0.0f;
+    view->dir.y = 0.0f;
+    view->dir.z = 0.0f;
+    view->oneQuad = false;
     textures = g_hudTextures;
     view->mask = textures->Find("radialblurmask");
     CVec4 zero;
@@ -139,8 +140,8 @@ static inline void CreateTarget(CRenderTarget *target, int width, int height, in
 
 // FUNCTION: 0x0002ecc0
 // Creates the manager's render targets (the full-size one; the two half views are created empty) and gives the full-size one
-// a 15 degree view window, then sets near 0.5 / far 10000 on all three.
-void __stdcall CreateEffectTargets(CGraphicsManager *gm)
+// a view 30 degrees wide, then sets near 0.5 / far 10000 on all three.
+void __stdcall CreateViewTargets(CGraphicsManager *gm)
 {
     float halfWidthCopy;
     float halfWidthCopy2;
@@ -196,44 +197,26 @@ void CGraphicsManager::FreeViewTargets()
     FreeViewSlot(&m_fullView);
 }
 
-extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
-extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
+const char *g_globalFontName = "GlobalFont";                                    // 0x003C84C8
+const char *g_headFontName = "HeadFont";                                        // 0x003C84CC
 extern DWORD g_debugVertexShader;                                               // 0x00460764
-extern const DWORD g_blurVSDecl[];                                              // 0x00387CD4
-extern DWORD g_blurVSProgram[];                                                 // 0x003EAD60 (graphicsmgr.cpp)
+extern const DWORD g_debugVSDecl[];                                              // 0x00387CD4
+extern DWORD g_debugVSProgram[];                                                 // 0x003EAD60 (graphicsmgr.cpp)
 extern bool g_blurEffectsOn;                                                    // 0x004A1D28
-SBlurTune g_blurTune;                                  // 0x004D6FE0
-#define g_modelBlurResetState IN_OBJECT(g_blurSlotTable, 0, int (*)[6])  // 0x004D6C90
+#define g_modelDrawResetState IN_OBJECT(g_modelDrawState, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480
 
+// A pair of screen offsets, copied together.
 struct SVec2f { float x, y; };
-// The manager's blur-effect fields as InitBlurEffects 0x2EF90 sees them.
-struct SBlurEffectsView
-{
-    char     pad00[0x0C];
-    unsigned char b0c;                      // +0x0C
-    char     pad0d[2];
-    unsigned char b0f;                      // +0x0F
-    CFont   *fonts[3];                      // +0x10 the three bitmap fonts
-    SVec2f   v1c;                           // +0x1C
-    char     pad24[4];
-    SVec2f   v28;                           // +0x28
-    SVec2f   v30;                           // +0x30
-    int      i38[4];                        // +0x38
-    char     pad48;
-    unsigned char b49;                      // +0x49
-    char     pad4a[0x68 - 0x4A];
-    float    t68[5];                        // +0x68 15 30 60 20 80
-};
 
-static __forceinline void SetBlurTimes(SBlurEffectsView *v)
+static __forceinline void SetLodDistances(CGraphicsManager *v)
 {
-    v->t68[0] = 15.0f;
-    v->t68[1] = kThirty;
-    v->t68[2] = 60.0f;
-    v->t68[3] = kTwenty;                    // 20. Must be the named constant, not a literal
-    v->t68[4] = 80.0f;
+    v->m_carLodDistances[0] = 15.0f;
+    v->m_carLodDistances[1] = kThirty;
+    v->m_carLodDistances[2] = 60.0f;
+    v->m_trafficLodNear = kTwenty;           // 20. Must be the named constant, not a literal
+    v->m_trafficLodFar = 80.0f;
 }
 
 // The last part of InitBlurView's defaults (+0x90, +0x94, +0x98).
@@ -248,7 +231,7 @@ static __forceinline void ResetBlurScale(SBlurView *view)
 // that is still a file image gets its glyph table relocated (inlined) before the digits are equalised.
 static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *name)     // name: must be passed by value
 {
-    CTexture *tex = dict->Find(name);
+    CGtTexture *tex = dict->Find(name);
     CFont *f = *slot;
     f->texture = tex;
     if (f->relocated == 0) {
@@ -262,65 +245,66 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
 }
 
 // FUNCTION: 0x0002ef90
-// Sets up the manager's blur effects: the debug vertex shader, the effect render targets, the view
-// defaults, the global blur tuning values and the three bitmap fonts, then selects view 0.
+// The manager's part of the start-up: 2D drawing, the debug vertex shader, the
+// render targets of the views, the constants of the cars' reflections, the distances of the levels of detail and the three
+// bitmap fonts, then one view over the whole screen.
 // ONLY-MATCHING: which pointer a store goes through (v, gm, self, a view of its own) decides the order of the stores. The fonts
 // must stay three separate objects whose address nobody takes (render/bitmapfonts.h).
-void __stdcall InitBlurEffects(CGraphicsManager *gm)
+void __stdcall InitViewsAndFonts(CGraphicsManager *gm)
 {
     CONV_STACK(gm);
     CGraphicsManager *gm_0 = gm;
     char *self = (char *) gm_0;
-    SBlurEffectsView *v = (SBlurEffectsView *) gm_0;
+    CGraphicsManager *v = gm_0;
     Init2DState();
-    D3DDevice_CreateVertexShader(g_blurVSDecl, g_blurVSProgram, &g_debugVertexShader, 0);
+    D3DDevice_CreateVertexShader(g_debugVSDecl, g_debugVSProgram, &g_debugVertexShader, 0);
     g_blurEffectsOn = true;
-    CreateEffectTargets(gm_0);
-    v->i38[0] = 0;
-    v->i38[1] = 0;
-    v->i38[2] = 0;
-    v->i38[3] = 0;
+    CreateViewTargets(gm_0);
+    v->m_glassTextures[0] = 0;
+    v->m_glassTextures[1] = 0;
+    v->m_glassTextures[2] = 0;
+    v->m_undersideTexture = 0;
     {
-        SVec2f &origin = ((SBlurEffectsView *)gm)->v1c;     // through gm, not v (see above)
+        SVec2f &origin = *(SVec2f *)&gm->m_screenAccumX;     // through gm, not v (see above)
         origin.x = 0.0f;
         origin.y = 0.0f;
     }
-    v->v28 = v->v1c;
+    *(SVec2f *)&v->m_screenOffset = *(SVec2f *)&v->m_screenAccumX;
     ((CGraphicsManager *)self)->m_currentView = 0;
-    ((CGraphicsManager *)self)->m_currentView2 = 0;
-    v->b0c = 0;
-    v->b0f = 0;
-    v->v30 = v->v28;
+    ((CGraphicsManager *)self)->m_currentBlurView = 0;
+    v->m_mirrored = 0;
+    v->m_splitSideBySide = 0;
+    *(SVec2f *)&v->m_screenLast = *(SVec2f *)&v->m_screenOffset;
     // must be set group by group, the second group first
-    g_blurTune.f10 = 0.18357098f;
-    g_blurTune.f14 = 0.816429f;
-    g_blurTune.f18 = 1.0f;
-    g_blurTune.f1c = 1.0f;
-    g_blurTune.f00 = 0.039943766f;
-    g_blurTune.f04 = 0.96005625f;
-    g_blurTune.f08 = 1.0f;
-    g_blurTune.f0c = 1.0f;
-    g_blurTune.cullCCW = 0;
+    g_reflectionTune.f10 = 0.18357098f;
+    g_reflectionTune.f14 = 0.816429f;
+    g_reflectionTune.f18 = 1.0f;
+    g_reflectionTune.f1c = 1.0f;
+    g_reflectionTune.f00 = 0.039943766f;
+    g_reflectionTune.f04 = 0.96005625f;
+    g_reflectionTune.f08 = 1.0f;
+    g_reflectionTune.f0c = 1.0f;
+    g_reflectionTune.cullCCW = 0;
     {
         int i = 0;
         while (i < 6) {
-            g_modelBlurResetState[i] = -1;
+            g_modelDrawResetState[i] = -1;
             i++;
         }
     }
-    SetBlurTimes(v);
-    // the two blur views (as in InitGlassOverlay)
+    SetLodDistances(v);
+    // the two blur views (as in InitCarTexturesAndSwitches)
     ResetBlurScale((SBlurView *)((CGraphicsManager *)self)->m_blurViews[0]);
     ResetBlurScale((SBlurView *)((CGraphicsManager *)self)->m_blurViews[1]);
-    CFont **fonts = v->fonts;               // must stay a pointer of its own
+    CFont **fonts = &v->m_font;             // must stay a pointer of its own
     fonts[0] = g_fontGlobal.font;
-    ((SBlurEffectsView *)gm)->b49 = 0;      // through gm, not v (see above)
+    gm->m_pad49 = 0;                        // through gm, not v (see above)
     fonts[1] = g_fontHead.font;
     fonts[2] = g_fontSmall.font;
-    LoadBlurFont(&v->fonts[0], g_fontGlobal.dict, g_globalFontName);
-    LoadBlurFont(&v->fonts[1], g_fontHead.dict, g_headFontName);
-    LoadBlurFont(&v->fonts[2], g_fontSmall.dict, "SmallFont");
-    SetBlurTimes(v);
+    LoadBlurFont(&v->m_font, g_fontGlobal.dict, g_globalFontName);
+    LoadBlurFont(&v->m_fontTitle, g_fontHead.dict, g_headFontName);
+    LoadBlurFont(&v->m_fontSmall, g_fontSmall.dict, "SmallFont");
+    SetLodDistances(v);
     gm_0->SetView(0);
     ((CGraphicsManager *)self)->m_fullView.fov = -1.0f;
     ((CGraphicsManager *)self)->m_halfViews[0].fov = -1.0f;
@@ -329,10 +313,10 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x0002f260
-// One-time set-up of the manager's glass overlay (windscreen damage) state: looks up its four
-// textures, resets the two blur views and the slot table and turns every layer on. Called by
-// the race start-up through g_graphicsManager.
-bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
+// The second part of the start-up, once the textures are loaded: looks up the textures that all cars share (their glass whole,
+// cracked and smashed, and the underside), sets the screen effects of the two views and the state of the car drawing to their
+// defaults, and turns every part of the picture on.
+bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm)
 {
     gm->m_7c = 0;
     gm->m_glassTextures[0] = g_hudTextures->Find("UnbrokenGlass");
@@ -341,14 +325,14 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     gm->m_undersideTexture = g_hudTextures->Find("VehicleUnderside");
     InitBlurView((SBlurView *)gm->m_blurViews[0]);
     InitBlurView((SBlurView *)gm->m_blurViews[1]);
-    ResetBlurSlotTable(g_blurSlotTable);
+    ResetModelDrawState(&g_modelDrawState);
     gm->m_48 = 0;
     gm->m_4c = 0;
     gm->m_5c = 0;
     gm->m_drawWorld = 1;
     gm->m_drawBlurredWorld = 1;
-    gm->m_farLightChainsOn = 1;
-    gm->m_nearLightChainsOn = 1;
+    gm->m_trackMeshesOn = 1;
+    gm->m_cubeTrackMeshesOn = 1;
     gm->m_sceneryOn = 1;
     gm->m_meshInstancesOn = 1;
     gm->m_crashPropsOn = 1;
@@ -357,7 +341,7 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     gm->m_blobShadowsOn = 1;
     gm->m_60 = 1;
     gm->m_61 = 1;
-    gm->m_feViewPasses = true;
+    gm->m_screenBlurOn = true;
     gm->m_hudOn = 1;
     gm->m_coronaPassOn = 1;
     gm->m_viewHasWorld = true;
@@ -366,22 +350,22 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x0002f330
-// Picks the view's camera/state pair for `view` (0 = full screen, 1 = top half, 2 = bottom half;
-// any other value keeps the current pair), then starts updating its RenderWare camera.
+// Picks the camera and the screen effects for `view` (0 = the whole screen for HUD and menus, 1 and 2 = the view of the first
+// and the second player; any other value keeps the current pair), then starts updating its RenderWare camera.
 void CGraphicsManager::BeginView(int view)
 {
     SRenderView *camera;
     char *blur;
     switch (view) {
-    case 0:
+    case VIEW_SCREEN:
         camera = &m_fullView;
         blur = m_blurViews[0];
         break;
-    case 1:
+    case VIEW_PLAYER1:
         camera = &m_halfViews[0];
         blur = m_blurViews[0];
         break;
-    case 2:
+    case VIEW_PLAYER2:
         camera = &m_halfViews[1];
         blur = m_blurViews[1];
         break;
@@ -389,14 +373,14 @@ void CGraphicsManager::BeginView(int view)
         goto begin;
     }
     m_currentView = (CViewCamera *)camera;
-    m_currentView2 = blur;
+    m_currentBlurView = blur;
 begin:
     RwCameraBeginUpdate(((SRenderView *)m_currentView)->camera);
 }
 
 // FUNCTION: 0x0002f380
-// Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
-// records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
+// Gives the view of player `view` (0 or 1) the whole screen: sub-rasters of the back buffer and the depth buffer, size, aspect
+// ratio and depth. m_splitMode then says whose view it is (0 or 1; SetSplitViews sets 2 for both).
 void CGraphicsManager::SetView(int view)
 {
     RwRect rect;
@@ -438,7 +422,7 @@ void CGraphicsManager::SetSplitViews()
     first.y = 0;
     first.x = 0;
     float aspect, windowScale;
-    if (!m_hudWideBar) {
+    if (!m_splitSideBySide) {
         int w = m_width;
         int h = m_height;
         int half = h / 2;
@@ -473,28 +457,29 @@ void CGraphicsManager::SetSplitViews()
             windowScale = 0.55f;
         }
     }
-    SRenderView *v1 = &m_halfViews[0];
-    RwRasterSubRaster(v1->raster, m_fullView.raster, &first);
+    // Player 1's half of the screen, then player 2's.
+    SRenderView *half1 = &m_halfViews[0];
+    RwRasterSubRaster(half1->raster, m_fullView.raster, &first);
     RwRaster *zRaster = m_fullView.zRaster;
     if (zRaster)
-        RwRasterSubRaster(v1->zRaster, zRaster, &first);
-    v1->width = first.w;
-    v1->height = first.h;
-    int *d1 = &v1->depth;               // ONLY-MATCHING: the depth through a pointer (d2 too)
-    *d1 = m_fullView.depth;
-    v1->aspect = aspect;
-    v1->windowScale = windowScale;
-    SRenderView *v2 = m_halfViews + 1;
-    RwRasterSubRaster(v2->raster, m_fullView.raster, &second);
+        RwRasterSubRaster(half1->zRaster, zRaster, &first);
+    half1->width = first.w;
+    half1->height = first.h;
+    int *depth1 = &half1->depth;        // ONLY-MATCHING: the depth through a pointer (depth2 too)
+    *depth1 = m_fullView.depth;
+    half1->aspect = aspect;
+    half1->windowScale = windowScale;
+    SRenderView *half2 = m_halfViews + 1;
+    RwRasterSubRaster(half2->raster, m_fullView.raster, &second);
     zRaster = m_fullView.zRaster;
     if (zRaster)
-        RwRasterSubRaster(v2->zRaster, zRaster, &second);
-    v2->width = second.w;
-    v2->height = second.h;
-    int *d2 = &v2->depth;
-    *d2 = m_fullView.depth;
-    v2->aspect = aspect;
-    v2->windowScale = windowScale;
+        RwRasterSubRaster(half2->zRaster, zRaster, &second);
+    half2->width = second.w;
+    half2->height = second.h;
+    int *depth2 = &half2->depth;
+    *depth2 = m_fullView.depth;
+    half2->aspect = aspect;
+    half2->windowScale = windowScale;
     m_splitMode = 2;
 }
 
@@ -502,7 +487,6 @@ void CGraphicsManager::SetSplitViews()
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
 void Flush2D();                         // 0x001C69C0
 
-static float s_loadingProgress;         // 0x0075479C (bar fill, 0..1 of the 160-unit bar)
 static float s_loadingRuleY[2] = { 205.0f, 260.0f };   // 0x003C84D0 (y of the two gradient rules)
 
 // One 2-unit gradient rule of the loading screen, from x0 to x1 at layout height y (scaled to the screen).
@@ -550,6 +534,7 @@ void __stdcall RenderLoadingFrame(float progress)
     int i;
     // ONLY-MATCHING: not used. They must be named before s_scale.y for the order of the factors in DrawLoadingRule.
     float ruleY0 = s_loadingRuleY[0], ruleY1 = s_loadingRuleY[1];
+    static float s_loadingProgress;     // 0x0075479C how full the bar is, 0..1
 
     if (progress > 0.0f)
         s_loadingProgress = progress;
@@ -557,10 +542,10 @@ void __stdcall RenderLoadingFrame(float progress)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
-    g_graphicsManager.RenderWater(0);
-    HudBeginBatch();
+    g_graphicsManager.StartView(0);
+    Begin2D();
 
-    // "LOADING", centred at the top of the bar.
+    // "LOADING", centred between the two rules.
     dark.x = 0.36f;
     dark.y = 0.6f;
     dark.z = 0.75f;
@@ -669,10 +654,10 @@ void __stdcall RenderLoadingFrame(float progress)
 
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
     RwCameraEndUpdate(((SRenderView *)g_graphicsManager.m_currentView)->camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
     if (s_loadingProgress < 0.75f)
         s_loadingProgress += 0.01f;
 }
@@ -693,18 +678,35 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     rect[0].y = 0.0f;
     rect[1].x = (float)view->width;
     rect[1].y = (float)view->height;
-    HudBeginBatch();
+    Begin2D();
     Set2DMode(kScreenQuadModes[mode]);
     CVec4 tint = *colour * scale;
     Draw2DFlatRects(&tint, rect, rect, 1);
     Set2DMode(0);
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
 }
-extern const DWORD g_blurVSDecl[7];
-extern const char *g_globalFontName;
-extern const char *g_headFontName;
+extern const DWORD g_debugVSDecl[7];
 extern DWORD g_debugVertexShader;
 extern bool g_blurEffectsOn;
 extern CGraphicsManager g_graphicsManager;
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// The three built-in bitmap fonts (render/bitmapfonts.h). They are artwork and not in the repository: the build of the Xbox file compiles
+// them from the user's own copy of the game (tools/fontart.py writes the header, tools/ltcgfull.py defines B3_FONT_ART), everybody
+// else reads them from the disc image.
+#ifdef B3_FONT_ART
+#include "render/fontart.h"
+#else
+extern unsigned char g_globalFontData[];                 // 0x003C84D8
+extern unsigned char g_fontTexDictGlobal[];              // 0x003C9BB8
+extern unsigned char g_headFontData[];                   // 0x003D9CB8
+extern unsigned char g_fontTexDict2[];                   // 0x003DA2B8
+extern unsigned char g_smallFontData[];                  // 0x003E23B8
+extern unsigned char g_fontTexDict1[];                   // 0x003E3A98
+#endif
+SBitmapFont g_fontGlobal = { (CFont *)g_globalFontData, (CTexDict *)g_fontTexDictGlobal, 0x10100 };      // 0x003E7B98
+SBitmapFont g_fontSmall  = { (CFont *)g_smallFontData,  (CTexDict *)g_fontTexDict1,      0x4100 };       // 0x003E7BA4
+SBitmapFont g_fontHead   = { (CFont *)g_headFontData,   (CTexDict *)g_fontTexDict2,      0x8100 };       // 0x003E7BB0
+// ==== end of data ====

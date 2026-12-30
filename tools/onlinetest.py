@@ -17,7 +17,7 @@ Milestones checked (exit 0 when all hold, 1 otherwise):
   clean      no TRAP / CRASH lines, both scripts ran to their end and exited 0
 
 on5: --players N (2-8 instances: A hosts, the others join one after another), --races N (N races in a row: after
-each but the last the finishes are forced, A on RESULTS leads back to SELECT GAMERTAG, everyone signs in again, the
+each but the last the finishes are forced, A on RESULTS leads everyone back to the room (Room 1), the
 host creates the game again and the others join it), --profile-names (no B3_ONLINE_NAME: the profile's name BURNOUT,
 the server names them BURNOUT, BURNOUT2, ...; milestone `names`), --server-arg (extra deburn3-lobby arguments).
 
@@ -25,8 +25,16 @@ on6: --nat auto|off|relay ($B3_ONLINE_NAT, default auto; milestone `nat` for aut
 ICE and >= 100 race datagrams received over it; relay starts the server with --turn 1, binds each instance's agents
 to its own loopback address 127.0.0.11, .12, ... and wants relay candidates in every selected pair).
 
+cp1: --crash-party (with --players 2 or 3): a Crash Party instead of the race. Everyone crashes, all go on to the
+winner's replay, A orders round 2; milestone `race`: every instance began round 2. It also prints which players A noted
+as having the order: only the first one, a bug of the original (0x2BE90) without effect in play (batches/cp1.md).
+
+cp2: --double-impact, --team-crush: these modes with two players, to the results of round 2. --kill-b round1 | before-order |
+after-order ends the second copy without a "leave" message, and the milestones then look at A alone (batches/cp2.md).
+
 usage: python tools/onlinetest.py [--exe build/port/deburn3_online.exe] [--out build/onlinetest/<stamp>]
                                   [--race-seconds 30] [--timeout S] [--players 2] [--races 1] [--profile-names]
+                                  [--crash-party | --double-impact | --team-crush] [--kill-b WHEN]
 Outputs: <out>/lobby.log (the server's debug log), <out>/a/ and <out>/b/ (err.log with the state / event / online
 lines, shots, script.txt, result.json), <out>/summary.json.
 """
@@ -69,8 +77,7 @@ press a until screen=+0x684C every 120 tries 4
 wait phase=5
 frames 60
 """
-# from SELECT GAMERTAG (+0x684C) to the room; also the way back after a race (on5: the game returns to SELECT
-# GAMERTAG after the results, "Online races in a row (on5)" in pc-port-online.md)
+# from SELECT GAMERTAG (+0x684C) to the room
 SIGNIN_ROOM = """
 mark signin
 press a until screen=+0x4BC0 every 600 tries 3
@@ -165,8 +172,10 @@ peek 0x57BD1C/1
 """
 
 # on5: the end of race k when another race follows: the player's finish forced (scenes.toml's force_finish: a finish
-# gate everywhere, port-testing.md "Forced results"), the finish card, then A through the results screens until the
-# game lobby page (+0x3810) is back
+# gate everywhere, port-testing.md "Forced results"), the finish card, then A through the results screens. The game
+# signs in again by itself, sends the results and enters the last room again through LOBBY SELECT (+0x7D70; "Online
+# races in a row (on5)" in pc-port-online.md). The race's BURNOUT POINTS come before the room (g_screenMgr+0x37E0, the
+# deferred reward screens of flow/awards.cpp): A goes through them
 AFTER = """
 use force_finish
 hold rt 0
@@ -177,12 +186,146 @@ release all
 shot finish{k}
 frames 600
 shot results{k}
-press a until screen=+0x684C every 300 tries 10
+press a until screen=+0x7D70 every 300 tries 10
 wait phase=5
 frames 60
 mark back{n}
 shot back{n}
-""" + FLOWPEEKS
+""" + FLOWPEEKS + """press a until screen=+0xB100 every 180 tries 15
+wait phase=5
+frames 30
+mark room{n}
+"""
+
+# cp1: --crash-party. The mode is chosen on the page GAME MODE of CREATE GAME (g_screenMgr+0xB570 = 0x564900,
+# CB3OnlineGameOptionsPage): m_mode +0x6E4 (4 = Crash Party; left of the first one), m_list.pos +4, m_trackChoice +0x6EC
+# (0 a random junction, 1 the first one).
+PARTY_OPTIONS = """
+cursor 0x564FE4/4 4 right left
+press down
+frames 20
+cursor 0x564904/2 1 up down
+cursor 0x564FEC/4 1 left right
+peek 0x564FE4/4
+peek 0x564FF0/4
+shot options
+"""
+# g_onlineTurnCrash 0x4D50E4 (CB3OnlineTurnBasedCrashLogic): m_state +0x68 (6 a run or a replay, 7 and up after it, 12
+# STATE_WAIT_ORDER_SENT), m_numRoundsPlayed +0x6C (counts at the round's start), m_deliveredIds +0xF4 (8 player ids, -1
+# free), +0x49 / +0x4A the first / second Continue, +0x11E all results are in, +0x11F the order has arrived, +0x120 the first
+# Continue was acted upon
+PARTY_PEEKS = "peek 0x4D514C/4\n" + "".join(f"peek 0x{0x4D51D8 + 4 * i:X}/4\n" for i in range(8))
+
+
+def party_player(i):
+    """Address of the i-th joiner's CNetPlayer on A's console (0-based; id +8 is i + 2, checked by check_party)."""
+    return 0x59E3B0 - 0x4DB0 * i
+
+
+
+# Round 1: straight ahead until the crash is over (30 s at most), the first Continue once all results are in, the winner's
+# replay. Every player goes through it; then the owner's second Continue orders round 2.
+PARTY_ROUND1 = """
+wait task=online mem:0x4D514C/4==6 mem:0x4D5150/4==1 timeout 9000
+mark round1
+hold rt 0
+frames 200
+shot round1
+wait mem:0x4D514C/4>=7 timeout 5400
+release all
+mark crashed
+wait mem:0x4D5202/1==1 timeout 7200
+press a until mem:0x4D512D/1==1 every 180 tries 40
+mark continue1
+"""
+PARTY_ORDER = """
+wait mem:0x4D5204/1==1 mem:0x4D514C/4==6 timeout 7200
+frames 120
+shot winner
+{players}press a until mem:0x4D512E/1==1 every 180 tries 20
+mark order
+{pins}""" + ("frames 1\n" + PARTY_PEEKS) * 8 + """mark ordered
+{extra}wait mem:0x4D514C/4!=12 timeout 3600
+unpin all
+"""
+PARTY_ROUND2 = """
+wait task=online mem:0x4D514C/4==6 mem:0x4D5150/4==2 timeout 9000
+mark round2
+hold rt 0
+frames 200
+shot round2
+release all
+"""
+
+# cp2: --double-impact / --team-crush (two players only). The player limit is set to 2 in CREATE GAME
+# (CB3OnlineGameCreateOptionsPage, g_screenMgr+0x4BFC = 0x55DF8C: m_row +0x40, m_numPlayers +0xE8), without which the mode is grey;
+# then the mode, a junction, as for the Crash Party. The logic objects: CB3OnlineCompCrashLogic 0x4D5070, CB3OnlineCoOpCrashLogic
+# 0x4D4FFC; both have m_state +0x60, m_numRoundsPlayed +0x64 (Team Crush does not count), the first / second Continue +0x49 / +0x4A and
+# m_crashBegan, m_clearUpRequested, m_clearUpRequested2, m_guestsReady at +0x6C (ClearUpCrash 0x287F0 sets the 2nd and 3rd byte).
+JOINT = {"double-impact": {"base": 0x4D5070, "mode": 3, "results": 12},      # STATE_RESULTS_OWNER (the guest's is 14)
+         "team-crush": {"base": 0x4D4FFC, "mode": 2, "results": 10}}         # STATE_RESULTS
+LIMIT_TWO = """
+cursor 0x55DFCC/2 3 up down
+cursor 0x55E074/4 2 left right
+peek 0x55E074/4
+"""
+# g_localCountA / B, g_localSlotA / B's m_id, m_players[0], [1] and m_numPlayers of the session, then the joiner's m_dropped
+JOINT_PEEKS = """peek 0x731F90/4
+peek 0x731F98/4
+peek 0x6680A8/1
+peek 0x6781C8/1
+peek 0x572988/4
+peek 0x57298C/4
+peek 0x5729A8/4
+peek 0x5A313C/1
+"""
+JOINT_ROUND = """
+wait task=online mem:{state}/4==6{rounds} timeout 12000
+mark round{k}
+""" + JOINT_PEEKS + """hold rt 0
+frames 200
+shot round{k}
+wait mem:{state}/4>=7 timeout 5400
+release all
+mark crashed{k}
+peek {flags}/4
+wait mem:{state}/4>={results} timeout 12000
+mark results{k}
+""" + JOINT_PEEKS
+JOINT_CONTINUE = """
+press a until mem:{first}/1==1 every 180 tries 40
+mark continue1
+"""
+# the owner: {delay} frames for the kill to work, {force} for a forced run, then the order
+JOINT_ORDER = """
+frames 120
+mark before-order
+frames {delay}
+shot before_order
+{force}""" + JOINT_PEEKS + """press a until mem:{second}/1==1 every 180 tries 20
+mark order
+wait mem:{state}/4<=5 timeout 6000
+mark ordered
+"""
+JOINT_END = "frames 600\nshot end\n"
+# --kill-b: the mark in A's log at which the second copy's process is ended
+KILL_AT = {"round1": "round1", "before-order": "before-order", "after-order": "order"}
+
+
+def joint_scripts(kind, delay, force):
+    """The part after the start for (A, B) of --double-impact / --team-crush."""
+    d = JOINT[kind]
+    b = d["base"]
+    v = {"state": f"0x{b + 0x60:X}", "flags": f"0x{b + 0x6C:X}", "first": f"0x{b + 0x49:X}", "second": f"0x{b + 0x4A:X}",
+         "results": d["results"], "delay": delay, "force": force}
+    rounds = [f" mem:0x{b + 0x64:X}/4=={k}" if kind == "double-impact" else "" for k in (1, 2)]
+    one = JOINT_ROUND.format(k=1, rounds=rounds[0], **v)
+    if kind == "double-impact":         # Team Crush has one page of results: its Continue is the order
+        one += JOINT_CONTINUE.format(**v)
+    two = JOINT_ROUND.format(k=2, rounds=rounds[1], **v) + JOINT_END
+    # B: its round 2 begins after the state has gone back
+    return one + JOINT_ORDER.format(**v) + two, one + f"wait mem:{v['state']}/4<=5 timeout 12000\n" + two
+
 
 # on5: names of the instances (B3_ONLINE_NAME) and, with --profile-names, the names the server signs them in as
 NAMES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
@@ -207,12 +350,13 @@ class Instance:
                       "classic_menu": 0}
         self.cfg, self.exe, self.env = cfg, exe, env
         self.result = None
+        self.proc = None            # the Popen, once started (cp2: --kill-b ends it)
         self.thread = threading.Thread(target=self.run, daemon=True)
 
     def run(self):
         try:
             self.result = porttest.run_port(self.cfg, self.scene, self.rundir, self.exe, extra_env=self.env,
-                                            real_clock=True)
+                                            real_clock=True, on_start=lambda p: setattr(self, "proc", p))
         except Exception as e:  # noqa: BLE001
             self.result = {"status": f"ERROR {e}"}
 
@@ -247,7 +391,7 @@ def mark(log, name):
     return parts[1] if len(parts) > 1 else None
 
 
-def check(log, name, race_seconds, races=1, players=2):
+def check(log, name, race_seconds, races=1, players=2, party=False):
     """Milestones of one instance from its err.log."""
     m = {}
     m["signin"] = "deburn3: online: signed in" in log
@@ -281,9 +425,25 @@ def check(log, name, race_seconds, races=1, players=2):
         all(m[f"lobby{k}"] for k in range(2, races + 1))
     m["no_trap"] = "TRAP" not in log and "CRASH" not in log
     m["done"] = "deburn3: script done" in log
+    if party:
+        for name_ in ("round1", "crashed", "continue1", "round2"):
+            m[name_] = mark(log, name_) is not None
+        m["raced"] = m["round1"] and m["crashed"] and m["round2"]
     sn = re.findall(r"deburn3: online: the server signed us in as '([^']*)'", log)
     m["lobby_name"] = sn[-1] if sn else ""
     return m
+
+
+def check_party(log, players):
+    """(ids noted on A's console as having the order, the wait's m_state values frame by frame)."""
+    after = mark(log, "order")
+    text = after.split("deburn3: script mark ordered frame", 1)[0] if after is not None else ""
+    peeks = [(int(va, 16), int(v)) for va, v in re.findall(r"script peek (\w+)/4 = \w+ \((\d+)", text)]
+    noted = sorted({v for va, v in peeks if 0x4D51D8 <= va < 0x4D51F8 and v != 0xFFFFFFFF})
+    for i in range(players - 1):        # the addresses of the joiners' records must still be right
+        if f"script peek {party_player(i) + 8:08X}/4 = {i + 2:X} " not in log:
+            print(f"onlinetest: no player {i + 2} at {party_player(i):#x}: party_player is wrong for this build")
+    return noted, [v for va, v in peeks if va == 0x4D514C]
 
 
 def main():
@@ -310,6 +470,25 @@ def main():
                          "connected over ICE, race datagrams received over it), off = on5's plain sockets, relay = "
                          "relay candidates only through the server's TURN (started with --turn 1; milestone `nat` "
                          "also wants relay candidates selected)")
+    ap.add_argument("--crash-party", action="store_true",
+                    help="(cp1) a Crash Party instead of a race, from round 1 to round 2 (milestone `race`: every "
+                         "instance began round 2); not with --races")
+    ap.add_argument("--owner-waits", action="store_true",
+                    help="(cp1) with --crash-party: from the order on, A's console takes the others for connected "
+                         "(m_dropped pinned to 0; in this mode the game never clears it), so A waits until all are noted")
+    ap.add_argument("--after-order", default="", metavar="LINES",
+                    help="(cp1) A's extra lines (\\n-separated) after it has ordered round 2")
+    ap.add_argument("--double-impact", action="store_true",
+                    help="(cp2) an online Double Impact instead of a race, two players, to the results of round 2")
+    ap.add_argument("--team-crush", action="store_true", help="(cp2) the same with Team Crush")
+    ap.add_argument("--kill-b", choices=sorted(KILL_AT), default=None,
+                    help="(cp2) with those two: end B's process without a word: in round 1, at the results before A orders "
+                         "the next round, or just after the order; the milestones then look at A alone")
+    ap.add_argument("--kill-delay", type=float, default=0.0, metavar="S", help="(cp2) seconds from that moment to the kill")
+    ap.add_argument("--order-delay", type=int, default=300, metavar="FRAMES",
+                    help="(cp2) how long A stays at the results before it orders the next round")
+    ap.add_argument("--force", default="", metavar="LINES",
+                    help="(cp2) A's extra lines (\\n-separated) just before the order; a poke there is a FORCED run")
     ap.add_argument("--script-a", help="replace A's script (a file)")
     ap.add_argument("--script-b", help="replace the joiners' script (a file)")
     ap.add_argument("--start", default=None, help="A's start lines (\\n-separated) after B joined")
@@ -338,8 +517,13 @@ def main():
     n = a.players
     if not 2 <= n <= 8:
         raise SystemExit("onlinetest: --players must be 2 to 8")
+    joint = "double-impact" if a.double_impact else "team-crush" if a.team_crush else None
+    if (a.double_impact and a.team_crush) or (joint and (a.crash_party or n != 2 or a.races != 1 or a.script_a or a.script_b)):
+        raise SystemExit("onlinetest: --double-impact and --team-crush go alone, with two players")
+    if (a.kill_b or a.force) and not joint:
+        raise SystemExit("onlinetest: --kill-b and --force need --double-impact or --team-crush")
     if a.timeout is None:
-        a.timeout = 420 + 300 * (a.races - 1) + 60 * (n - 2)
+        a.timeout = 420 + 300 * (a.races - 1) + 60 * (n - 2) + (300 if a.crash_party else 0) + (480 if joint else 0)
     steps = a.race_seconds * 60
 
     def races(host):
@@ -353,12 +537,9 @@ def main():
                 text += "wait mem:0x60EA20/4<0x40A00000 timeout 9000\n"
             text += RACE.format(k=k, steps=steps, timeout=steps + 3600)
             if k < a.races:
-                # the results, back to SELECT GAMERTAG, sign in again; the host creates the game again, the
-                # others join it (after 30 s in the room: the host's game must be listed when JOIN GAME opens)
-                # (entering the room shows the race's BURNOUT POINTS first: g_screenMgr+0x37E0, the deferred
-                # reward screens of flow/awards.cpp; A goes through them to the room)
-                text += AFTER.format(k=k, n=k + 1) + SIGNIN_ROOM.replace("mark signin", f"mark signin{k + 1}").replace(
-                    "press a until screen=+0xB100 every 120 tries 4", "press a until screen=+0xB100 every 180 tries 15")
+                # the results and back to the room; the host creates the game again, the others join it (after 30 s
+                # in the room: the host's game must be listed when JOIN GAME opens)
+                text += AFTER.format(k=k, n=k + 1)
                 if host:
                     text += (CREATE + f"mark lobby{k + 1}\nwait mem:{NUM_PLAYERS}>={n} timeout 7200\nframes 120\n"
                              + start)
@@ -378,6 +559,29 @@ def main():
     script_a = open(a.script_a, encoding="utf-8").read() if a.script_a else \
         SCRIPT_A.format(np=NUM_PLAYERS, n=n, start=start) + races(True)
     script_b = open(a.script_b, encoding="utf-8").read() if a.script_b else SCRIPT_B.format(join=join) + races(False)
+
+    if a.crash_party:
+        if a.races != 1 or a.script_a or a.script_b:
+            raise SystemExit("onlinetest: --crash-party goes without --races and --script-a / -b")
+        create = CREATE.replace("press a until screen=+0x4CEC", PARTY_OPTIONS + "press a until screen=+0x4CEC")
+        script_a = (TO_ROOM + create + SCRIPT_A[len(TO_ROOM + CREATE):]).format(np=NUM_PLAYERS, n=n, start=start)
+        joiners = [party_player(i) for i in range(n - 1)]
+        # id, m_dropped, m_inGame, m_race, m_car of each joiner
+        fields = "".join(f"peek 0x{p + 8:X}/4\npeek 0x{p + 0x4D8C:X}/1\npeek 0x{p + 0x5D4:X}/1\n"
+                         f"peek 0x{p + 0x6F0:X}/4\npeek 0x{p + 0x6F4:X}/4\n" for p in joiners)
+        pins = "".join(f"pin 0x{p + 0x4D8C:X}/1 0\n" for p in joiners) if a.owner_waits else ""
+        script_a += PARTY_ROUND1 + PARTY_ORDER.format(
+            players=fields, pins=pins, extra=a.after_order.replace("\\n", "\n")) + PARTY_ROUND2
+        script_b = SCRIPT_B.format(join=join) + PARTY_ROUND1 + PARTY_ROUND2
+
+    if joint:
+        options = PARTY_OPTIONS.replace("cursor 0x564FE4/4 4 right left", f"cursor 0x564FE4/4 {JOINT[joint]['mode']} left right")
+        create = CREATE.replace("press a until screen=+0xB570", LIMIT_TWO + "press a until screen=+0xB570") \
+            .replace("press a until screen=+0x4CEC", options + "press a until screen=+0x4CEC")
+        force = a.force.replace("\\n", "\n")
+        part_a, part_b = joint_scripts(joint, a.order_delay, force + "\n" if force else "")
+        script_a = (TO_ROOM + create + SCRIPT_A[len(TO_ROOM + CREATE):]).format(np=NUM_PLAYERS, n=n, start=start) + part_a
+        script_b = SCRIPT_B.format(join=join) + part_b
 
     port = free_port()
     lobby_log = os.path.join(out, "lobby.log")
@@ -419,6 +623,15 @@ def main():
                          f"{prev.name.upper()} in the game lobby", alive=prev.thread.is_alive)
                 print(f"onlinetest: starting {insts[i].name.upper()}")
             insts[i].thread.start()
+        killed = False
+        if a.kill_b:
+            if wait_for(lambda: mark(A.log(), KILL_AT[a.kill_b]) is not None, a.timeout, f"A's mark {KILL_AT[a.kill_b]}",
+                        alive=lambda: A.thread.is_alive() and insts[1].thread.is_alive()):
+                time.sleep(a.kill_delay)
+                killed = insts[1].proc.poll() is None
+                insts[1].proc.kill()
+                lines = [x for x in A.log().splitlines() if " frame " in x]
+                print(f"onlinetest: B killed (alive until then: {killed}); A's log: {lines[-1] if lines else ''}")
         for inst in insts:
             inst.thread.join(a.timeout + 30)
     finally:
@@ -438,7 +651,7 @@ def main():
     srv["created"] = re.search(r"\S+ created game", lobby) is not None
     srv["joined"] = len(re.findall(r"\S+ joined game", lobby)) >= n - 1
     srv["started"] = len(re.findall(r"<- gsta", lobby)) >= a.races
-    ms = [check(inst.log(), inst.name, a.race_seconds, a.races, n) for inst in insts]
+    ms = [check(inst.log(), inst.name, a.race_seconds, a.races, n, a.crash_party) for inst in insts]
     status = [(inst.result or {}).get("status") for inst in insts]
     summary = {"out": out, "server": srv, "signed_in_as": signed, "players": n, "races": a.races}
     for inst, m, st in zip(insts, ms, status):
@@ -452,6 +665,26 @@ def main():
         "race": all(m["raced"] for m in ms),
         "clean": all(m["no_trap"] and m["done"] for m in ms) and all(st == "PASS" for st in status),
     }
+    if joint:
+        logs = [inst.log() for inst in insts]
+        names_ = ["round1", "crashed1", "results1", "order", "ordered", "round2", "crashed2", "results2"]
+        summary["marks"] = {inst.name: [x for x in names_ if mark(log, x) is not None] for inst, log in zip(insts, logs)}
+        looked_at = [0] if a.kill_b else [0, 1]
+        milestones["race"] = all(mark(logs[i], "results2") is not None for i in looked_at)
+        milestones["clean"] = all(ms[i]["no_trap"] and ms[i]["done"] and status[i] == "PASS" for i in looked_at)
+        if a.kill_b:
+            summary["killed"], milestones["killed"] = a.kill_b, killed
+        after = mark(logs[0], "round2") or ""
+        cars = re.search(r"script peek 00731F98/4 = \w+ \((\d+)", after, re.I)
+        summary["round2_network_cars"] = int(cars.group(1)) if cars else None
+        print(f"marks {summary['marks']}\nA's network cars at the start of round 2: {summary['round2_network_cars']}")
+        for line in logs[0].splitlines():
+            if "script FAIL" in line or "CRASH" in line:
+                print(f"A: {line.strip()}")
+    if a.crash_party:
+        noted, states = check_party(A.log(), n)
+        summary["noted"], summary["order_states"] = noted, states
+        print(f"A after the order: noted players {noted}, m_state per frame {states}")
     if a.nat != "off":
         # on6: every instance's ICE came up with each other player and carried race datagrams (>= 100 received);
         # nat = relay: through the TURN relay on at least one side of every pair

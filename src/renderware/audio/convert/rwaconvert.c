@@ -105,7 +105,7 @@ static RwReal vagFilters[5][2] = {
 static RwInt32 vagDecodeFilters[5][2] = {
     {0, 0}, {0xF000, 0}, {0x1CC00, -0xD000}, {0x18800, -0xDC00}, {0x1E800, -0xF000},
 };
-/* GameCube: the game always uses these eight, where Nintendo's own encoder finds the best ones for each sound */
+/* GameCube: this library always uses these eight (the first five are VAG's), where Nintendo's own encoder finds the best ones for each sound */
 // GLOBAL: 0x003C2A18
 static RwReal gameCubeFilters[8][2] = {
     {0.0f, 0.0f},        {0.9375f, 0.0f},           {1.796875f, -0.8125f},       {1.53125f, -0.859375f},
@@ -405,7 +405,7 @@ static __forceinline const RwaWaveFormatRange *FindSourceRange(const RwaWaveForm
     RwUInt32 i;
 
     for (i = 0; i < NUMCONVERTERS; i++) {
-        if (RwaWaveFormatIsSame(converters[i].info->from, format)) {
+        if (RwaWaveFormatIsInRange(converters[i].info->from, format)) {
             return converters[i].info->from;
         }
     }
@@ -418,7 +418,7 @@ static __forceinline const RwaWaveFormatRange *FindTargetRange(const RwaWaveForm
     RwUInt32 i;
 
     for (i = 0; i < NUMCONVERTERS; i++) {
-        if (RwaWaveFormatIsSame(converters[i].info->to, format)) {
+        if (RwaWaveFormatIsInRange(converters[i].info->to, format)) {
             return converters[i].info->to;
         }
     }
@@ -695,6 +695,9 @@ static RwUInt32 ConvertChannels(RwaWaveFormat *format, const void *data, RwUInt3
 #define SAMPLEUINT16 3
 #define SAMPLEINT16  4
 
+/* PCM to another sample rate, up to six channels: between two samples it interpolates in a straight line. The game's bug: last is set after
+   every sample written, not when frame goes on, so if several new samples fall between the same two old ones, only the first is interpolated
+   and the others repeat the later old one */
 // FUNCTION: 0x002051F0
 static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                   RwUInt32 *targetPosition)
@@ -966,6 +969,8 @@ static RwUInt32 ConvertFloat(RwaWaveFormat *format, const void *data, RwUInt32 p
     return size;
 }
 
+/* PCM to PCM: first depth and sign, then the sample rate; temp holds the data between the two. The second part never runs: no row of converters
+   with this function has rwaCONVERTERFLAGRESAMPLES, so both formats always come with the same rate */
 // FUNCTION: 0x00205AD0
 static RwUInt32 ConvertDepthAndRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                     RwUInt32 *targetPosition)
@@ -1094,7 +1099,7 @@ static RwUInt32 GameCubeMakeHeader(RwaWaveFormat *target, const RwInt16 *firstSa
     return sizeof(GameCubeHeader);
 }
 
-/* one channel of data */
+/* one channel of data. Its first two samples are not in the blocks but in the header (GameCubeMakeHeader) */
 // FUNCTION: 0x00205D80
 static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock *target, RwInt8 numChannels, RwInt8 channel)
 {
@@ -1164,6 +1169,7 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
         last = a;
     }
 
+    /* the blocks: the shift by the largest error of the filter's guess, then the errors in 4 bits each */
     from = data + channel;
     beforeLast = *from * (1.0f / 32768.0f);
     from += numChannels;
@@ -1629,6 +1635,8 @@ static RwUInt32 ConvertVAGToGameCube(RwaWaveFormat *format, const void *data, Rw
         }                                                                \
     }
 
+/* 16-bit PCM to GameCube ADPCM or back. To ADPCM each channel is encoded alone, then the channels' blocks are put in turns. Back needs the header
+   in format->extra. */
 // FUNCTION: 0x00207110
 static RwUInt32 ConvertGameCube(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                 RwUInt32 *targetPosition)
@@ -1708,6 +1716,7 @@ static RwUInt32 ConvertGameCube(RwaWaveFormat *format, const void *data, RwUInt3
     return result;
 }
 
+/* 16-bit PCM to VAG, in the same way as ConvertGameCube; back for one channel only */
 // FUNCTION: 0x00207430
 static RwUInt32 ConvertVAG(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                            RwUInt32 *targetPosition)
@@ -1810,7 +1819,8 @@ RwBool IMADecodeMono(const RwUInt32 *data, RwInt16 *target, RwUInt32 numBlocks)
     return TRUE;
 }
 
-/* one channel; the bytes written */
+/* one channel; the bytes written. A block has one place more than samples (63 behind the first): the last gets a sample of 0, which nobody
+   decodes, but which changes the step index that the next block begins with */
 // FUNCTION: 0x00207820
 RwUInt32 IMAEncode(const RwInt16 *data, RwUInt32 *target, RwInt32 numSamples)
 {
@@ -1898,6 +1908,7 @@ RwBool IMADecodeStereo(const RwUInt32 *data, RwInt16 *target, RwUInt32 numBlocks
     return TRUE;
 }
 
+/* 16-bit PCM to IMA or Xbox ADPCM, in the same way as ConvertGameCube; back for one or two channels */
 // FUNCTION: 0x00207A40
 static RwUInt32 ConvertIMA(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                            RwUInt32 *targetPosition)

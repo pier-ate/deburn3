@@ -71,7 +71,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CRoadSeg *seg, unsigned shor
 // 0x176e33: this=EBX.
 extern "C" __declspec(dllexport) void HarnessEntry5(CAIPlanner *p)
 {
-    p->UpdateRoadDistance();
+    p->UpdateTargetAcross();
 }
 
 // 0x176290 UpdateCurrentSegment: planner on the stack (ret 4); called from UpdateTarget 0x175B10 (MVP-only).
@@ -93,7 +93,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5c(CAIPlanner *p)
 }
 
 // 0x16ac10: this=ECX, out=EAX.
-extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *out)
+extern "C" __declspec(dllexport) void HarnessEntry6(CAISplineBlock *s, CVec4Raw *out)
 {
     *out = s->GetTargetPosition();
 }
@@ -101,7 +101,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *o
 // 0x16d821: this=ECX, push node, push &out.
 extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned short n, CVec4 *out)
 {
-    seg->GetRightVector(n, out);
+    seg->GetLeftVector(n, out);
 }
 
 // 0x172780 is a callback (qsort).
@@ -120,7 +120,7 @@ extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry9(CRoadSeg *seg, unsigned
 }
 
 // 0x16d9ba: this=ECX, push seg, push out.
-extern "C" __declspec(dllexport) void HarnessEntry10(CAISegHolder *lane, unsigned short seg, CVec4 *out)
+extern "C" __declspec(dllexport) void HarnessEntry10(CRoadSeg *lane, unsigned short seg, CVec4 *out)
 {
     AILaneRight(lane, seg, out);
 }
@@ -129,8 +129,8 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CAISegHolder *lane, unsigne
 extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
 {
     p->UpdateDriftFlag();
-    float a = p->DistanceToCarSeg();
-    return a + p->DistanceToCarSegFwd();
+    float a = p->CarAlongShare();
+    return a + p->CarAcrossShare();
 }
 
 
@@ -174,9 +174,9 @@ extern "C" __declspec(dllexport) void HarnessEntry13(CAILaneView *v, unsigned sh
 {
     // h3s: into the caller's local, as every game site does
     CVec4 right;
-    v->Right0(i, &right);
+    v->OutwardLeft(i, &right);
     *out = right;
-    v->Right1(i, &right);
+    v->OutwardRight(i, &right);
     out[1] = right;
 }
 
@@ -193,7 +193,7 @@ extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry15(CRoadSeg *seg, unsigne
 }
 
 // 0x175a17: p=EAX, v=ECX.
-extern "C" __declspec(dllexport) void HarnessEntry16(CAIPathState *p, int v)
+extern "C" __declspec(dllexport) void HarnessEntry16(CAISplineBlock *p, CRacer *v)
 {
     CAIPathReset(p, v);
 }
@@ -202,7 +202,7 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CAIPathState *p, int v)
 // 0x15f0fb: lane view in ESI, node in AX, out in EDI.
 extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    bool b = AILaneRight2(v, i, out);
+    bool b = AILaneForward(v, i, out);
     g_fp();
     g_sink = b + *(int *)v;
     g_fsink = out->x;
@@ -212,7 +212,7 @@ extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned sh
 // 0x15f87c: same shape, the other half.
 extern "C" __declspec(dllexport) void HarnessEntry20(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    bool b = AILaneRight3(i, v, out);
+    bool b = AILaneBackward(i, v, out);
     g_fp();
     g_sink = b + *(int *)v;
     g_fsink = out->x;
@@ -222,7 +222,7 @@ extern "C" __declspec(dllexport) void HarnessEntry20(CAILaneView *v, unsigned sh
 // 0x16d87d: this=ECX (lane view), node=EAX.
 extern "C" __declspec(dllexport) float HarnessEntry18(CAILaneView *v, unsigned short i)
 {
-    return v->SegLength(i);
+    return v->GetWidth(i);
 }
 
 // 0x1769e0: this=EAX, node=ESI, push &m_targetPoint (0x178100 forwards ESI to 0x1781c0).
@@ -284,14 +284,14 @@ void CBoostBar::Add(float amount)
 // 0x175a83: this=EAX, preserved.
 extern "C" __declspec(dllexport) void HarnessEntry26(CAIPlanner *p)
 {
-    p->m_node = -1;
+    p->m_node = 0xFFFF;
     p->ResetLanes();
     p->m_wideApex = 1;
 }
 
 static volatile int g_s;
 // 0x15eff3: lane=EDI, seg=ESI, push pos.
-extern "C" __declspec(dllexport) float HarnessEntry27(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
+extern "C" __declspec(dllexport) float HarnessEntry27(CRoadSeg *lane, unsigned short seg, const CVec4 *pos)
 {
     return AILaneOffset(lane, seg, pos);
 }
@@ -359,7 +359,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CWorl
 
 // p161_ai call sites.
 // 0x169490: this=ECX, owner=EAX.
-bool CAIBehaviour::Start(CAIOwner *owner)
+bool CAIBehaviour::Start(CRacer *owner)
 {
     g_sink = (int)owner;
     g_sink = 1 << (int)this;
@@ -517,7 +517,7 @@ extern "C" __declspec(dllexport) float HarnessEntryCatchup(CB3AIDriver *d, float
     return d->CalcCatchupSpeed(speed);
 }
 // 0x16ae88: this=EAX (planner+0x10), out=ECX.
-extern "C" __declspec(dllexport) float HarnessEntryDirection(CAIPlannerPath *p, CVec4 *out)
+extern "C" __declspec(dllexport) float HarnessEntryDirection(CAISplineBlock *p, CVec4 *out)
 {
     return p->Direction(out);
 }

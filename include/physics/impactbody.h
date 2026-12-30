@@ -2,10 +2,10 @@
 #ifndef PHYSICS_IMPACTBODY_H
 #define PHYSICS_IMPACTBODY_H
 
-// CMat3 comes from traffic/carview.h, which has no include guard: include it first.
+// Include traffic/carview.h first: it brings CMatrix, CVec4 and CMat3 (core/mat3.h).
 
 // The world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix pointer at +0x204
-// (the same layout as CImpulseBody in rigidbody.cpp).
+// (a CB3CollidingBody, vehicle/collidingbody.h).
 struct CImpactBody
 {
     char     pad00[0x40];

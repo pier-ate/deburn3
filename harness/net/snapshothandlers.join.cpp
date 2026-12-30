@@ -3,13 +3,13 @@
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/conv.h"
-#include "net/netsession_min.h"
-#include "frontend/loadscreen.h"
+#include "net/netsession.h"
+#include "frontend/raceresults.h"
 #include "fx/fxtypes.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 static void (*volatile g_joinFp)();
 volatile int g_joinSink, g_joinSink2;
@@ -24,7 +24,7 @@ static char g_joinSessionStorage[0x1C8];
 // esc329: re-escaped g_localCrashMultiplier (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_joinEscape[] = { &g_session, &g_localFinishState, &g_localCrashPickups, &g_localCrashDamage, &g_localCashBonus,
-                                  &g_breakerState, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_localCrashMultiplier };
+                                  &g_crashScore, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_localCrashMultiplier };
 
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
 CNetPlayer *CNetSession::FindPlayer(int id)
@@ -66,12 +66,12 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
 }
 
 // 0x102B80 (message EAX, record ECX) / 0x102C00 (record EAX, message ECX): caller-pop.
-void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_joinSink = *(const int *)m << (int)r; g_joinFp(); }
-void UnpackPeer(const struct SPeerMsg *m, struct SPeerRec *r) { g_joinSink2 = *(const int *)r << (int)m; g_joinFp(); }
+void PackResult(struct SResultMsg *m, const struct SResultRec *r) { g_joinSink = *(const int *)m << (int)r; g_joinFp(); }
+void UnpackResult(const struct SResultMsg *m, struct SResultRec *r) { g_joinSink2 = *(const int *)r << (int)m; g_joinFp(); }
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX).
 // The real bodies (src/fx/crashcount.cpp).
-int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CB3CrashScore *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -88,7 +88,7 @@ int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
         return 6;
     return (a & 2) == 2 ? 5 : 9;
 }
-int BreakerScale(int b, int a, int mode)
+int CrashScoreScale(int b, int a, int mode)
 {
     int r = a + b;
     switch (mode) {
@@ -102,13 +102,13 @@ int BreakerScale(int b, int a, int mode)
         r = (int)((float)r * 0.5f);
         break;
     }
-    if (g_breakerState.m_override != -1)
-        r = g_breakerState.m_override;
+    if (g_crashScore.m_override != -1)
+        r = g_crashScore.m_override;
     return r;
 }
 
 // 0x61E00: req=EBX, delta=EDI, a/b on the stack (ret 8).
-// esc399: the real body (src/frontend/loadscreen.cpp) with its callees' conventions (esc382).
+// esc399: the real body (src/frontend/raceresults.cpp) with its callees' conventions (esc382).
 SProfileRecord *g_profile;
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
@@ -134,8 +134,8 @@ void __stdcall FindNewAwards(CFrontEndRequest *req)
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)
 {
     CONV_STACK(a);
-    if (req->m_dirty) {
-        req->m_dirty = false;
+    if (req->m_creditPending) {
+        req->m_creditPending = false;
         SProfileRecord *profile = g_profile;
         AddCrashDamage(delta, profile, a, b);
         ApplyProfile(profile);

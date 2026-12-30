@@ -21,7 +21,7 @@
 float g_fe_56C238; 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_drvEscape[] = { &g_singleHelp, &g_fe_56C238, &g_feFade.m_screen, &g_feFade.m_loading, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank };
+void *volatile g_drvEscape[] = { &g_singleHelp, &g_fe_56C238, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_textBank };
 volatile int g_drvSink;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
@@ -43,14 +43,14 @@ bool CFeListPos::Next()
     return true;
 }
 
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
-void *volatile g_escape024[] = { (void *)krItemTextCentreX };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+void *volatile g_escape024[] = { (void *)krValueColumnX };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     g_ssSink[6] = (int)header;
-    g_ssSink[11] = header->numRows;
+    g_ssSink[11] = header->count;
     g_ssF[0] = centreX;
     XmmBusy1();
     g_ssF[1] = centreX;
@@ -99,7 +99,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_ssSink[2] = ((volatile int *)this)[2];
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 void CB3PartyCrashSetupPage::Release() { g_ssClob(); }
 void CB3MyBurnoutTrainingPage::Release() { g_ssClob2(); }
 

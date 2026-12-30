@@ -7,11 +7,12 @@ extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-extern float g_blendFrom0;  // g_blendFrom1: defined in src/camera/camerashake.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/camerashake.cpp (tools/datadefs.py)
+extern float g_crashbreakerShakeTime;  // g_blendFrom1: defined in src/camera/camerashake.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/camerashake.cpp (tools/datadefs.py)
 
-void CFlowSink::Construct() {}
-void CFlowSink::Destruct() {}
-void CFlowSink::Prepare(void *what) { g_sink = (int)what; g_fp(); }
+void CFlowState::v0() {}
+void CFlowState::v1() {}
+void CFlowState::Enter(void *what) { g_sink = (int)what; g_fp(); }
+void CFlowState::Leave(int) {}
 
 CB3BehaviourEffect g_blends[2];
 
@@ -36,7 +37,6 @@ extern "C" __declspec(naked) void _CIpow()
 }
 CBlendWave g_waves[3];
 extern CBlendWave g_blendWaves[];
-extern CBlendWave g_blendWavesB[];
 const CVec4 g_vecX, g_vecY, g_vecZ;
 CVec4 g_vecOrigin;
 // 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop.

@@ -12,7 +12,7 @@ static const unsigned int g_auArc4Crc[256] =
 };
 
 // the initialisers must stay: with them the zero data stand in this order in memory
-CryptArc4T g_Arc4Test = { 0 };  // 0x41D000 (state of the self-test / the shared text generator)
+CryptArc4T g_Arc4Random = { 0 };  // 0x41D000 (the random bytes of CryptArc4Text)
 int g_iArc4Init = 0;            // 0x41D108
 
 #define ARC4_CRC(uCrc, uByte) (((uCrc) >> 8) ^ g_auArc4Crc[((uCrc) & 0xFF) ^ (uByte)])
@@ -29,7 +29,7 @@ void CryptArc4Init(CryptArc4T *pState, const unsigned char *pKey, int iKeyLen, i
     if (g_iArc4Init == 0)
     {
         g_iArc4Init = 1;
-        CryptArc4Init(&g_Arc4Test, (const unsigned char *)"hello world", -1, 10);
+        CryptArc4Init(&g_Arc4Random, (const unsigned char *)"hello world", -1, 10);
     }
     if (iIter < 0)
     {
@@ -96,7 +96,8 @@ void CryptArc4Apply(CryptArc4T *pState, unsigned char *pData, int iLen)
 }
 
 // FUNCTION: 0x002229C0 _CryptArc4Text
-// iLen - 1 printable characters, then a NUL; a seed text shifts the keystream. Returns 0
+// enciphers the text pSeed with the key into iLen - 1 characters from 0x20 to 0x7F and a NUL. The text's end becomes an
+// enciphered 0x7F; what is left behind it, or all of it when pSeed is 0, is filled with random characters. Returns 0
 int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter)
 {
     CryptArc4T local;
@@ -105,14 +106,14 @@ int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *
 
     ucKey = 0;
     CryptArc4Init(&local, pKey, iKeyLen, iIter);
-    CryptArc4Init(&g_Arc4Test, pKey, iKeyLen, -iIter);
-    CryptArc4Init(&g_Arc4Test, (const unsigned char *)"ru paranoid?", -1, -1);
+    CryptArc4Init(&g_Arc4Random, pKey, iKeyLen, -iIter);
+    CryptArc4Init(&g_Arc4Random, (const unsigned char *)"ru paranoid?", -1, -1);
     while (iLen > 1)
     {
         if (pSeed == 0)
         {
-            // the test stream byte is drawn into the character itself (the game's one byte at L+2)
-            CryptArc4Apply(&g_Arc4Test, &ucChar, 1);
+            // the random byte must be drawn into the character itself
+            CryptArc4Apply(&g_Arc4Random, &ucChar, 1);
             ucChar = (unsigned char)((ucChar & 0x3F) + 0x20);
         }
         else
@@ -142,9 +143,9 @@ void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void DirtyMemFree(void *pMem);                  // 0x1B9050
 
 // FUNCTION: 0x00222AE0 _EaSortCtx
-// qsort with a context pointer: the comparator gets pCtx first; at most 512 elements and 1 KB per element are
-// sorted on the stack, more through DirtyMemAlloc. A merge sort over pointers (it starts from the runs that are in order
-// already), then the elements are moved into place along the cycles of the permutation
+// qsort with a context pointer: the comparator gets pCtx first. Up to 511 elements the tables, and up to 1 KB per element
+// the place for one, stand on the stack, else they come from DirtyMemAlloc. A merge sort over pointers (it starts from the
+// runs that are in order already), then the elements are moved into place along the cycles of the permutation
 void EaSortCtx(void *pCtx, void *pBase, int iCount, int iSize, int (*pCmp)(void *, void *, void *))
 {
     char aTmpStack[0x400];

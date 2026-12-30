@@ -25,11 +25,11 @@ bool CIdList::Contains(CgsID id)
     }
     return false;
 }
-bool CIdList::IsEnabled(CgsID id)
+bool CIdList::IsFlagged(CgsID id)
 {
     for (int i = 0; i < count; i++) {
         if (ids[i] == id)
-            return enabled[i] != 0;
+            return flags[i] != 0;
     }
     return true;
 }
@@ -58,10 +58,10 @@ extern CVec2 g_carouselUpArrowUv0;
 // esc690: _stricmp is in carousel.stricmp.nogl.cpp (was a naked /GL leaf here; neutral for this TU's scores).
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 #include "track/texdict.h"
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }
@@ -70,7 +70,7 @@ CTexture *CTexDict::Find(const char *name)
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FFCC, g_fe_570064, g_fe_56FFD8
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_feFade.m_white, &g_feTextures, &g_carouselSideArrowSize, &g_carouselLeftArrowUv0, &g_carouselRightArrowUv0, &g_carouselRightArrowUv1, &g_carouselLeftArrowUv1, &g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_frontEndShared.m_white, &g_feTextures, &g_carouselSideArrowSize, &g_carouselLeftArrowUv0, &g_carouselRightArrowUv0, &g_carouselRightArrowUv1, &g_carouselLeftArrowUv1, &g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     ALIGN_NEED();
@@ -88,7 +88,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 SProfileRecord *g_profile;                  // 0x44CFBC
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
-void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_carView.m_slotB, g_feShowCars };
+void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_carView.m_visibleSlot, g_feShowCars };
 
 
 CB3CarouselComponent g_w4E0;
@@ -120,7 +120,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     x->CB3CarouselComponent::Release();
     x->BeginStepBack();
     LayoutClassName(x);
-    r += FeLobbyPageTextId(dt);
+    r += FeVehicleClassTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;
     r += FeVehicleIndexInClass(id, dt != 0);

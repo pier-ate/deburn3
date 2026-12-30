@@ -42,7 +42,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 #endif
 #include "sfxplayer.standins.h"
 #include "audio/trackaudio.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/audiogame.h"
 #include "core/valuedb.h"
 #include <string.h>
@@ -74,9 +74,9 @@ void *volatile harness_escape_vdb[] = { 0 };
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
 extern float g_trackAudioConeCos;
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
-void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
+void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_player1Crashing, &g_engineDuckTime};
 // 0x12ACA8: push ebx; mov ebx,[esi+0x10]; add ebx,0x30; mov eax,0x40F270. A helper with no aligned locals,
 // so pos keeps EBX (R7d).
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)
@@ -99,7 +99,7 @@ __declspec(noinline) void HudCueCaller(CCarEntity *car, float t)
     memcpy(&x, &t, 4);
     g_trackAudio.PlayGlassWindscreen(&car->m_matrix->row[3], x, false);
 }
-// 0x14d293 (CTrackCar::PlayWorldContact): pos=EAX, this=ECX, t=XMM0 (t * 10).
+// 0x14d293 (CCarEntity::PlayWorldContact): pos=EAX, this=ECX, t=XMM0 (t * 10).
 __declspec(noinline) void CueCaller(CCarEntity *car, float t)
 {
     g_trackAudio.PlayWorldNudge(&car->m_matrix->row[3], t * 10.0f);
@@ -119,14 +119,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.PlayPayloadHit(car, *(float *)((char *)car + 0x194));   // 0x183b1c: xmm0 = [car+0x194]; push car; mov eax,0x40F270
     g_trackAudio.DealWithObjectObjectCollision(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     FadeCaller(car, t, type != 0);
-    ((CTrackCar *)car)->PlayWorldContact(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
+    car->PlayWorldContact(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
     ta->SelectTrackIndex();                                      // 0x14bf29: mov ebx,ebp
     ta->UpdateRadiatorSteam();                                      // 0x14cc5e (this=ESI)
     ta->UpdateFireLoop();                                      // 0x14cc63 (this=ESI)
-    ((CAudioGame1150 *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
+    ((CTrackAudioPlace *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
     ta->ReleaseCrashStreams();                                      // 0x13EC56: lea edi,[ebp+0x1150]
-    ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
-    g_sinkI += ((CAudioGame1150 *)ta)->Prepare();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
+    ((CTrackAudioPlace *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
+    g_sinkI += ((CTrackAudioPlace *)ta)->Prepare();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
     ta->GetTrackSoundDir(ta->m_crash3StreamPath);                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.StartHeartbeat();                             // 0x136657: push 0x40F270
     g_sinkI += ta->IsInListenerCone(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx
@@ -150,9 +150,9 @@ extern float g_hornLoopVolume;
 void *volatile harness_escape_ta2[] = {&g_hornOdds};
 
 // MakeSoundPath 0x1CC260: the original passes the name in ESI and dir/ext/out/p4 on the stack: it forwards
-// name straight to BuildLangDir 0x1CC130 (p4=EAX, name=ESI). Shaped like the real pair (src/auto/b3_cg1_audio_audioengine.cpp).
-unsigned char g_audioLangA, g_audioLangB;
-__declspec(noinline) void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
+// name straight to CopyVariantName 0x1CC130 (p4=EAX, name=ESI). Shaped like the real pair (src/auto/b3_cg1_audio_audioengine.cpp).
+unsigned char g_variantDigitAt, g_variantCountAt;
+__declspec(noinline) void CopyVariantName(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {
     int mode = p4;
     if (name[b] == 0)
@@ -164,6 +164,6 @@ __declspec(noinline) void MakeSoundPath(const char *name, const char *dir, const
 {
     CONV_STACK(p4);
     char lang[0x100];
-    BuildLangDir(lang, g_audioLangA, g_audioLangB, name, p4);
+    CopyVariantName(lang, g_variantDigitAt, g_variantCountAt, name, p4);
     sprintf(out, "%s%s%s", dir, lang, ext);
 }

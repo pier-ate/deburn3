@@ -3,29 +3,29 @@
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "game/statustable.h"
-#include "game/locks.h"
+#include "game/memorymanager.h"
+#include "game/memoryblock.h"
 #include "core/loadqueue.h"
 #include "world/environment.h"
 #include "audio/sfxplayer.h"
 #include "audio/musicplayer.h"
 #include "render/graphicsmgr.h"
-#include "net/netsession_min.h"
-#include "frontend/loadscreen.h"
+#include "net/netsession.h"
+#include "frontend/raceresults.h"
 #include "game/eventrequest.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
 
 static void (*volatile g_stFp)();
 static volatile int g_stSink[8];
 
-#define g_raceViewReset IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
-#define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
+#define g_player1Active IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
+#define g_player2Active IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 #define g_rumbleStop IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89
 #define g_musicUsesStreamObj IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20
 int g_language;                         // 0x0045B9BC
 #define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
-#define g_frameSaverOn IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
+#define g_halfRateRequest IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 extern "C" char g_statusTableStorage[0x9F8];
 char g_statusTableStorage[0x9F8];
@@ -36,8 +36,8 @@ char g_loadQueueStorage[0x800];
 extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
-void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_feFade.m_carSlotsWait, &g_raceViewReset, &g_raceViewFlag,
-                                          &g_rumbleStop, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_language, &g_frameTimerMode, &g_frameSaverOn,
+void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_frontEndShared.m_loadPictureWait, &g_player1Active, &g_player2Active,
+                                          &g_rumbleStop, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_language, &g_frameTimerMode, &g_halfRateRequest,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };
 
@@ -51,15 +51,15 @@ bool CB3MemoryManager::SetMode(int newMode)
     return true;
 }
 
-// 0x18BB0 CLock::TryAcquire (the real body): this=ECX, id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 CMemoryBlock::TryAcquire (the real body): this=ECX, id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // 0x11240 CLoadQueue::Load: everything on the stack, ret 0x14.
@@ -108,7 +108,7 @@ bool CMusicPlayer::PrepareStep(int a)
 // 0x140110 CSfxPlayer::LoadBanks: this=ESI, inGame=AL.
 bool CSfxPlayer::LoadBanks(bool inGame)
 {
-    m_enabled = inGame;
+    m_inGame = inGame;
     m_busy = 0;
     if (inGame) {
         if (m_frontEndBank) {

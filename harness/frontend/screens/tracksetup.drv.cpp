@@ -21,10 +21,10 @@ extern const float g_k398CC0 = 240.0f;      // (q37x: no longer defined in track
 #include "frontend/flowviews.h"
 #include "screen_standins.h"
 
-// Real callees: CgsIDToString 0x1AECC0 (valuedb/cgsid), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
+// Real callees: CgsIDToString 0x1AECC0 (valuedb/cgsid), CIdList::IsFlagged/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/cgsid.cpp"
 #include "../../../src/assets/vehiclelist.cpp"
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };  // 0x00572104
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };  // 0x00572104
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 // The real FindTrackIndex (0x158640, camera/tracklookup): cdecl with the id on the stack.
 int FindTrackIndex(CgsID id)
@@ -35,7 +35,7 @@ int FindTrackIndex(CgsID id)
     }
     return -1;
 }
-extern const int g_optionTextIds[36]; extern const int g_optionTextIds[];
+extern const int g_trackTextIds[36]; extern const int g_trackTextIds[];
 // 0x1BCC0 SProfileRecord::IsTrackOpen: the real body (profile/profile).
 bool SProfileRecord::IsTrackOpen(CgsID id)
 {
@@ -47,7 +47,7 @@ bool SProfileRecord::IsTrackOpen(CgsID id)
     return g_calculatedData.m_trackOpen[t];
 }
 struct SProfileRecord *g_profile;       // 0x44CFBC
-void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, (void *)krItemTextCentreX };
+void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, (void *)krValueColumnX };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -61,12 +61,12 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     ALIGN_NEED();
     CONV_STACK(body);
     g_ssSink[6] = (int)header;
-    g_ssSink[11] = header->numRows;
+    g_ssSink[11] = header->count;
     g_ssF[0] = centreX;
     XmmBusy1();
     g_ssF[1] = centreX;
@@ -97,7 +97,7 @@ COption g_items[8];
 // Stand-ins for the callees of 0x79360 (p355_fron). 0x17790 CInput::MenuAccept: this=ESI (kept),
 // player=AL; 0x17810.. MenuBack/Up/Down/Left/Right: this=EDX through a pinned __fastcall sink.
 #include "frontend/online/lobbypage.h"
-void *volatile g_escape79360[] = { g_onlinePlayers };
+void *volatile g_escape79360[] = { g_pads };
 static volatile int g_inSink[16];
 bool CInput::MenuAccept(char player)
 {
@@ -147,7 +147,7 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     g_ssSink[14] = p[4] + item;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0x1582D0 (CgsID on the stack, cdecl): outside this TU.
 static volatile CgsID g_evTrackSink;
 CgsID GetEventTrack(CgsID event) { g_evTrackSink = event; g_ssClob(); return g_evTrackSink; }
@@ -162,22 +162,22 @@ CgsID g_pickOut;
 void *volatile g_escape78DD0[] = { (void *)g_crashEventIds };
 // Front-end screen state every screen's Open writes (0x557A70 current screen, 0x55927F, 0x557A5C timer, 0x557A64
 // phase): escaped so 0x78DD0 keeps its stores (esc251, as decompdecomp's driver).
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeFeCurrent[] = { &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_screen };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeFeCurrent[] = { &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_screen };
 // 0x8D630 PickRandomCrashEvent: no arguments, u64 in EDX:EAX.
 static volatile CgsID g_unlockSink;
 CgsID PickRandomCrashEvent() { g_ssClob(); return g_unlockSink; }
 // 0x78DD0 (caller 0x6C8B0): this=EBX, mode=EAX; a plain helper keeps HarnessEntry unaligned.
 static __declspec(noinline) void CallSetup78DD0(int mode)
 {
-    Screen2A08().Prepare(mode);
+    g_screenMgr.m_multiplayerGameOptions.Prepare(mode);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {
     CallSetup78DD0(count);
-    g_s0F8.ShowMenuThreeCols(count);
-    g_s0F8.ShowMenuTwoCols(count);
-    g_s0F8.ShowMenuOneCol(0);
+    g_s0F8.ShowMenuThreeRows(count);
+    g_s0F8.ShowMenuTwoRows(count);
+    g_s0F8.ShowMenuOneRow(0);
     g_pickOut = PickRandomTrackA();
     g_pickOut = PickRandomTrackAInRegion(g_s0F8.m_state);
     g_s0F8.Update();

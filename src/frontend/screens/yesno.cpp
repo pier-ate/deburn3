@@ -1,4 +1,5 @@
-// A screen that asks one yes/no question (CB3NFSConfirmPage; title text 0xBE3, question 0x8C4).
+// A screen that asks one yes/no question (CB3NFSConfirmPage; title text 0xBE3 "EXTRAS", question 0x8C4: progress that is not
+// saved will be lost, continue?).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,16 +38,16 @@ void ShowPromptBar();
 bool CB3NFSConfirmPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
-    g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xBE3]);   // +0x2F8C
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_EXTRAS]);   // +0x2F8C
     ShowPromptBar();
     g_widgetMgr.m_promptBar.Refresh();
     return true;
@@ -54,33 +55,33 @@ bool CB3NFSConfirmPage::Activate()
 
 static __forceinline void BackOut()
 {
-    g_feFade.m_result = 3;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 4;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     PlayFeBackSound();
 }
 
 // FUNCTION: 0x0007b7c0 ?Update@CB3NFSConfirmPage@@
-// The per-frame poll: while the prompt is up (phase 5), prompt answer 4 (accept) leaves the screen
-// with the start jingle, 5 or the back button leaves it with the back cue. BackOut must stay twice.
+// The per-frame poll: YES leaves the screen
+// with the start jingle, NO or the back button leaves it with the back cue. BackOut must stay twice.
 void CB3NFSConfirmPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-        case 4:
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+        case ANSWER_YES:
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             // fall through: the back button is polled too
         default:
             if (g_game.input.MenuBack(0))
                 BackOut();
             break;
-        case 5:
+        case ANSWER_NO:
             BackOut();
             break;
         }
@@ -88,23 +89,23 @@ void CB3NFSConfirmPage::Update()
 }
 
 // FUNCTION: 0x0007b8d0
-// Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
+// Shows the question in the message box with YES and NO.
 void ShowPromptBar()     // must not be static: the linker's order file names it
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *text = strings[0x8C4];                // +0x2310
+    const unsigned short *text = strings[TEXT_ASK_LOSE_PROGRESS];                // +0x2310
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[7].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
-    if (g_promptButtons[7].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
+    if (g_promptButtons[MSGBOX_YES_NO].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].first]];
+    if (g_promptButtons[MSGBOX_YES_NO].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_YES_NO, text, button1, button2, ANSWER_NO, true);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x109, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // Nothing reads these two, in the game either.

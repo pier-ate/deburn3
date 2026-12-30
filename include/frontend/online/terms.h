@@ -17,6 +17,18 @@ extern CVec2 g_termsPanelPivot;               // 0x004A3000 (0, 0)
 class CB3OnlineLoginToLobbyPage : public CScreen
 {
 public:
+    enum EState                         // m_state
+    {
+        STATE_WAIT_LOBBY    = 0,        // logging in to EA's lobby
+        STATE_ERROR         = 7,        // the message says why it failed
+        STATE_LOGGED_IN     = 8,        // the friends' client connects; then the screen leaves
+        STATE_LOADING_TERMS = 9,
+        STATE_TERMS         = 10,       // the player reads the terms
+        STATE_ASK_NEWS      = 11,       // "contact me about EA products"
+        STATE_ASK_SHARE     = 12,       // "share my info with EA partners"
+        STATE_LAST_MESSAGE  = 13        // nothing sets it
+    };
+
     void Update();                       // 0xA5500
     void Release();                       // the vtable slot holds 0xA57A0, FreeBuffers itself
     void PollNewsQuestion();                  // 0xA5E30 (this ESI)
@@ -27,16 +39,14 @@ public:
     void HandleLobbyStatus();           // 0xA6030 (this EAX): lobby ready -> start the download / connect the buddy client
     void PollDownload();                // 0xA5890 (this EAX): the terms text arrived or failed
     void ShowTermsText();               // 0xA59A0 (this EAX): the text box with the scroll bar
-    void PollShareInfoQuestion(); // 0xA5EE0 (this on the stack): the accept / decline prompt answer
-    void PollTermsText();               // 0xA5AA0 (this EAX): scrolls the terms text, state 10
+    void PollShareInfoQuestion(); // 0xA5EE0 (this on the stack): the answer to the second question
+    void PollTermsText();               // 0xA5AA0 (this EAX): scrolls the terms text
 
     unsigned short *m_unusedText;               // +0x04 this screen's slice of the front-end text heap
     const char *m_name;                 // +0x08 persona (OnlineTermsShow)
-    const char *m_tag;                  // +0x0C
-    bool  m_flag;                       // +0x10
-    // +0x11: 0 waiting for the lobby, 7 error message, 8 waiting before leaving, 9 loading the terms, 10 the terms,
-    // 11 and 12 the two questions, 13 a last message (nothing sets it)
-    char  m_state;
+    const char *m_password;                  // +0x0C its password
+    bool  m_flag;                       // +0x10 no reader found
+    char  m_state;                      // +0x11 EState
     bool  m_wantsNews;                     // +0x12
     bool  m_sharesInfo;                   // +0x13
     void *m_text;                       // +0x14 the downloaded terms text

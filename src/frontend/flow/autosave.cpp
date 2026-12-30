@@ -26,17 +26,18 @@
 #include "frontend/flow.h"
 #include "frontend/posteventpage.h"
 #include "frontend/flowscreens.h"
-#include "frontend/loadscreen.h"        // g_frontEndRequest
+#include "frontend/raceresults.h"       // g_frontEndRequest
 #include "frontend/online/gameoptions.h"                // g_calculatedData
 #include "game/eventrequest.h"
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
 #include "frontend/helpbar.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <string.h>
 
 // FUNCTION: 0x00064500
-// Picks the next menu-flow state from the request flags.
+// Picks the next menu-flow state from the request flags. The 0x3D only means "begin with the kind of game": that state
+// (flow/twoplayer.cpp) asks whether it is 3.
 __declspec(noinline) void FlowPickNext()
 {
     if (g_frontEndRequest.m_inSeries) {
@@ -67,10 +68,10 @@ static void FlowSaveNop()
 {
 }
 
-// The shared tail of results 0x31/0x32: sets state 3, tears down the message/help widgets and opens both save flows.
-static __forceinline void OpenSaveFlows()
+// The save device is gone: closes the message, the help line and the prompts, and stops both state machines of the save system.
+static __forceinline void CloseAndIdleSaveFlows()
 {
-    g_flowSaveScrState = 3;
+    g_flowSaveScrState = CB3AutoSavePage::STATE_NOT_FOUND;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     if (g_widgetMgr.m_helpBar.m_active)
@@ -81,50 +82,52 @@ static __forceinline void OpenSaveFlows()
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x108, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CHANGE | HINT_CONFIRM, PADARROW_UP_DOWN);
     g_memCardMaster.SetState(kFlowMasterIdle, 0);
     g_memCardSlave.SetState(kFlowSlaveIdle, 0);
 }
 
 // FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
-// ENTER opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
-// state runs the save system and hands its events (0x2E to 0x3C) to the screen; the actual save starts in OpenSaveFlows.
+// Entering opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
+// state runs the save system and hands its events to the screen. The events that have only a number are never sent on the Xbox
+// (gamemodes/savestate.h), and no code sets the screen's state 4.
 void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 2:
+        case CFrontEndShared::RESULT_DONE_2:
             if (g_saveFromStart) {
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 return;
             }
             FlowPickNext();
             return;
-        case 0x31:
+        case SAVEEVENT_NO_DEVICE:
+            // The screen gives up, but only when the save device has finished what it does.
             switch (g_flowSaveScrState) {
-            case 2: {
+            case CB3AutoSavePage::STATE_SEARCH: {
                 int dev = g_saveDevice.m_state;
-                if (dev != 0 && dev != 0xD) {
-                    g_flowSaveScrState = 0x10;
+                if (dev != SAVESTATE_IDLE && dev != SAVESTATE_ERROR) {
+                    g_flowSaveScrState = CB3AutoSavePage::STATE_WAIT_DEVICE;
                     break;
                 }
-                OpenSaveFlows();
+                CloseAndIdleSaveFlows();
                 break;
             }
-            case 3:
+            case CB3AutoSavePage::STATE_NOT_FOUND:
                 FlowSaveNop();
                 break;
             case 4:
                 FlowSaveNop();
                 break;
             }
-            break;          // must be `break`, not `return`, also in case 0x32
-        case 0x30:
+            break;          // must be `break`, not `return`, also in case SAVEEVENT_NOT_FORMATTED
+        case SAVEEVENT_DEVICE_READY:
             switch (g_flowSaveScrState) {
-            case 2:
+            case CB3AutoSavePage::STATE_SEARCH:
                 return;
-            case 3:
+            case CB3AutoSavePage::STATE_NOT_FOUND:
                 FlowSaveNop();
                 break;
             case 4:
@@ -132,21 +135,21 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             return;
-        case 0x2E:
-            g_flowSaveScr.OnSaveEvent(0x2E);
+        case SAVEEVENT_ROOM:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_ROOM);
             return;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             switch (g_flowSaveScrState) {
-            case 2: {
+            case CB3AutoSavePage::STATE_SEARCH: {
                 int dev = g_saveDevice.m_state;
-                if (dev != 0 && dev != 0xD) {
-                    g_flowSaveScrState = 0x10;
+                if (dev != SAVESTATE_IDLE && dev != SAVESTATE_ERROR) {
+                    g_flowSaveScrState = CB3AutoSavePage::STATE_WAIT_DEVICE;
                     break;
                 }
-                OpenSaveFlows();
+                CloseAndIdleSaveFlows();
                 break;
             }
-            case 3:
+            case CB3AutoSavePage::STATE_NOT_FOUND:
                 FlowSaveNop();
                 break;
             case 4:
@@ -154,35 +157,35 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             break;
-        case 0x35:
-            g_flowSaveScr.OnSaveEvent(0x35);
+        case SAVEEVENT_SAVED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_SAVED);
             return;
-        case 0x34:
-            g_flowSaveScr.OnSaveEvent(0x34);
+        case SAVEEVENT_SAVE_FAILED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_SAVE_FAILED);
             return;
-        case 0x36:
-            g_flowSaveScr.OnSaveEvent(0x36);
+        case SAVEEVENT_LOAD_FAILED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_LOAD_FAILED);
             return;
         case 0x37:
             g_flowSaveScr.OnSaveEvent(0x37);
             return;
-        case 0x38:
-            g_flowSaveScr.OnSaveEvent(0x38);
+        case SAVEEVENT_SLOTS_READ:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_SLOTS_READ);
             return;
         case 0x39:
             g_flowSaveScr.OnSaveEvent(0x39);
             return;
-        case 0x3C:
-            g_flowSaveScr.OnSaveEvent(0x3C);
+        case SAVEEVENT_FORMATTED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_FORMATTED);
             return;
-        case 0x3B:
-            g_flowSaveScr.OnSaveEvent(0x3B);
+        case SAVEEVENT_FORMAT_FAILED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_FORMAT_FAILED);
             return;
-        case 0x2F:
-            g_flowSaveScr.OnSaveEvent(0x2F);
+        case SAVEEVENT_NO_ROOM:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_NO_ROOM);
             return;
-        case 0x3A:
-            g_flowSaveScr.OnSaveEvent(0x3A);
+        case SAVEEVENT_UNUSABLE_PROFILE:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_UNUSABLE_PROFILE);
             return;
         }
         return;
@@ -195,7 +198,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         // Must stay one if / else if / else chain without returns in the arms.
         if (!g_frontEndRequest.m_countsForProfile && !g_frontEndRequest.m_newRecord)
             FlowPickNext();
-        else if (g_gameMode == 4)
+        else if (g_gameMode == GAMEMODE_CAR_VIEWER)
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
         else
             g_flowSaveScr.Activate();

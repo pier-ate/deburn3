@@ -1,4 +1,4 @@
-// Menu-flow state of the friends list (CB3OnlineBuddiesState, g_menuFlow+0x6F8): the list (CB3OnlineBuddiesMenuPageStorage) and the screens
+// Menu-flow state of the friends list (CB3OnlineBuddiesState, g_menuFlow+0x6F8): the list (CB3OnlineBuddiesMenuPage) and the screens
 // opened from it: a message, a report, the friend's game, lobby and statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -40,64 +40,65 @@ inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbylist.h"
 #include "cg1/buddyclient.h"
 
-// g_screenMgr holds these screens as opaque ...PageStorage types (frontend/screenmgr.h); here they are as the real classes.
-#define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
+// g_screenMgr only keeps the room for these screens (CScreenPlace, frontend/screenmgr.h); here they are as their classes.
+#define FRIENDSLIST (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
 #define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_onlineReadMailMenu))
 #define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback))
-#define ROOMS       (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_onlineJoinGame))
-#define LISTSCREEN  (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_onlineLobbySelect))
+#define JOINSCREEN  (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_onlineJoinGame))
+#define LOBBYLIST   (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_onlineLobbySelect))
 
 // FUNCTION: 0x0006c920
-// msg 3 = enter (b = previous state, c = SetState's arg), msg 5 = a result of the shown screen (b). Sub-state: 0 the
-// friends list, 1 the message, 2 the friend's game, 3 the lobbies, 4 the statistics, 5 the report.
+// Entering (b = the state before, c = SetState's arg, both kept for the way back) opens the list of friends. A result of the
+// screen that is up (b) opens another one or leaves.
 void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 {
     CB3OnlineBuddiesState *s = this;
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 0x18:
-            s->m_sub = 0;
-            LOBBY->Activate();
+        case CFrontEndShared::RESULT_LEAVE_LIST:
+            s->m_sub = SUB_FRIENDS;
+            FRIENDSLIST->Activate();
             break;
 
-        case 0x25:
-            if (s->m_sub != 5) {
+        case CFrontEndShared::RESULT_READ_MESSAGE:
+            if (s->m_sub != SUB_REPORT) {
                 g_widgetMgr.m_buddyDisplay.GetSelectedName(s->m_name);
                 g_buddyClient.GetMessage(s->m_name, 0, s->m_text, s->m_date);
             }
             MSGSCREEN->Activate();
-            s->m_sub = 1;
+            s->m_sub = SUB_MESSAGE;
             break;
 
-        case 0x26:
-            REPORT->Activate((const unsigned short *)s->m_name, 1);
-            s->m_sub = 5;
+        case CFrontEndShared::RESULT_REPORT_SENDER:
+            REPORT->Activate((const unsigned short *)s->m_name, CB3OnlineFeedbackPage::MODE_MESSAGE);
+            s->m_sub = SUB_REPORT;
             break;
 
-        case 1:
+        case CFrontEndShared::RESULT_DONE:
             switch (s->m_sub) {
-            case 1:
-                LOBBY->Activate();
-                s->m_sub = 0;
+            case SUB_MESSAGE:
+                FRIENDSLIST->Activate();
+                s->m_sub = SUB_FRIENDS;
                 break;
-            case 2:
+            case SUB_JOINING:
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 break;
-            case 3:
+            case SUB_LOBBIES:
                 g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 break;
-            case 4:
+            case SUB_STATISTICS:
                 s->m_sub = s->m_returnSub;
-                if (s->m_sub == 0)
-                    LOBBY->Activate();
+                if (s->m_sub == SUB_FRIENDS)
+                    FRIENDSLIST->Activate();
                 break;
             }
             break;
 
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             switch (s->m_sub) {
-            case 0:
+            case SUB_FRIENDS:
+                // Leaves the list for where the player came from.
                 if (s->m_prev == kMenuStateOnlineLobby) {
                     if (g_inLobbyGame)
                         g_menuFlow.SetState(kMenuStateOnlineLobby, s->m_arg);
@@ -107,69 +108,69 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                     g_menuFlow.SetState(s->m_prev, s->m_arg);
                 }
                 break;
-            case 1:
-                LOBBY->Activate();
-                s->m_sub = 0;
+            case SUB_MESSAGE:
+                FRIENDSLIST->Activate();
+                s->m_sub = SUB_FRIENDS;
                 break;
-            case 4:
+            case SUB_STATISTICS:
                 s->m_sub = s->m_returnSub;
-                if (s->m_sub == 0)
-                    LOBBY->Activate();
+                if (s->m_sub == SUB_FRIENDS)
+                    FRIENDSLIST->Activate();
                 break;
             }
             break;
 
-        case 0x20:
-            if (s->m_sub == 0)
-                ROOMS->Prepare(LOBBY->m_hostName, LOBBY->m_sessionId,
-                                  LOBBY->m_joinPassword, LOBBY->m_gameId);
-            s->m_sub = 2;
+        case CFrontEndShared::RESULT_FRIENDS_GAME:
+            if (s->m_sub == SUB_FRIENDS)
+                JOINSCREEN->Prepare(FRIENDSLIST->m_gameName, FRIENDSLIST->m_roomId,
+                                    FRIENDSLIST->m_joinPassword, FRIENDSLIST->m_gameId);
+            s->m_sub = SUB_JOINING;
             break;
 
-        case 0x1f:
-            if (s->m_sub == 0)
-                LISTSCREEN->Activate(LOBBY->m_sessionId, true);
-            s->m_sub = 3;
+        case CFrontEndShared::RESULT_FRIENDS_LOBBY:
+            if (s->m_sub == SUB_FRIENDS)
+                LOBBYLIST->Activate(FRIENDSLIST->m_roomId, true);
+            s->m_sub = SUB_LOBBIES;
             break;
 
-        case 0x2c:
-            if (s->m_sub == 0) {
-                s->m_returnSub = 0;
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, LOBBY->m_friendName);
+        case CFrontEndShared::RESULT_PLAYER_STATS:
+            if (s->m_sub == SUB_FRIENDS) {
+                s->m_returnSub = SUB_FRIENDS;
+                OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FRIENDSLIST->m_friendName);
             }
-            s->m_sub = 4;
+            s->m_sub = SUB_STATISTICS;
             break;
 
-        case 0x1b:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             switch (s->m_sub) {
-            case 1:
+            case SUB_MESSAGE:
                 MSGSCREEN->SendEnteredText();
                 break;
-            case 0:
-                LOBBY->PollNameEntry();
+            case SUB_FRIENDS:
+                FRIENDSLIST->OnKeyboardDone();
                 break;
             }
             break;
 
-        case 0x1a:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             switch (s->m_sub) {
-            case 1:
-                MSGSCREEN->CancelWait();
+            case SUB_MESSAGE:
+                MSGSCREEN->CloseKeyboard();
                 break;
-            case 0:
-                LOBBY->CloseBusyDialog();
+            case SUB_FRIENDS:
+                FRIENDSLIST->OnKeyboardCancel();
                 break;
             }
             break;
 
-        case 0x19:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;                 // must stay, with `return`: the game's jump table has an entry for it
         }
         break;
 
     case STATEMSG_ENTER:
-        s->m_sub = 0;
-        LOBBY->Activate();
+        s->m_sub = SUB_FRIENDS;
+        FRIENDSLIST->Activate();
         s->m_prev = ((CState *)b)->m_id;
         s->m_arg = c;
         break;

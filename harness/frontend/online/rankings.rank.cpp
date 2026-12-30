@@ -1,8 +1,8 @@
 // Stand-ins for the callees of CB3OnlineRecordsDisplayMenuPage::RequestOwnRank (0xB0D20), p192_fe: the rank request
 // and the two id lookups (cdecl, a search loop that clobbers EAX/ECX/EDX).
 #include "frontend/online/rankings.h"
-#include "net/netsession_min.h"
-#include "assets/vehicledb.h"
+#include "net/netsession.h"
+#include "assets/progressiondata.h"
 #include "camera/tracktables.h"
 #include "common/conv.h"
 
@@ -32,7 +32,7 @@ int CLobbyClient::RequestRankSelf(int board, int column, int sort)
     g_rkSink[0] = board + column + sort;
     g_rkClob();
     g_rkSink[1] = m_busy;
-    return m_error;
+    return m_loginState;
 }
 
 // ---- 0xB23F0 FormatRankField callees ----

@@ -1,7 +1,7 @@
 // Harness driver for src/profile/profiles.cpp: call sites shaped like the originals.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/savegame.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "gamemodes/savestate.h"
 #include <xtl.h>
 #include "common/pin.h"
@@ -44,7 +44,7 @@ void CSaveJob::Init()
     m_slot = 3;
     g_fpS();
     m_block = 0;
-    m_blocksEnd = (void *)m_bytes;
+    m_blocksEnd = (SSaveBlock *)m_bytes;
     m_maxSize = 0;
 }
 

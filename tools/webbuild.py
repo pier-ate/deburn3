@@ -65,14 +65,14 @@ WEB_EXCLUDE = {
 # out differently (tools/weblayout.py). src/ and include/ themselves are never edited.
 WEB_SUBST = {
     # MSVC's __m128 is a union with m128_f32[]; on WebAssembly __m128 is a vector type, indexed directly
-    "src/cg1/movie/lightrig.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
+    "src/cg1/render2d/viewfrustum.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
     # the address of a member of a returned temporary (MSVC accepts it; the temporary's storage lives to the end of
     # the statement there): a named local with the same lifetime as the pointer's use
     "src/physics/partdamage.cpp": [
-        ("            const CVec4 *pp = &PartMatrix(3).row[3];",
-         "            CMatrix pm_ = PartMatrix(3); const CVec4 *pp = &pm_.row[3];"),
-        ("            const CVec4 *pp = &PartMatrix(2).row[3];",
-         "            CMatrix pm_ = PartMatrix(2); const CVec4 *pp = &pm_.row[3];"),
+        ("            const CVec4 *pp = &PointMatrix(3).row[3];",
+         "            CMatrix pm_ = PointMatrix(3); const CVec4 *pp = &pm_.row[3];"),
+        ("            const CVec4 *pp = &PointMatrix(2).row[3];",
+         "            CMatrix pm_ = PointMatrix(2); const CVec4 *pp = &pm_.row[3];"),
         # (wb4) PF_ROWS keeps a pointer to the rows of Func_129640's returned temporary past the end of its
         # full-expression and copies from it afterwards (src bug: -Wdangling, tools/webscan.py --warn). MSVC leaves
         # the temporary's stack slot alone; clang reused it, so the debris parts' hinge rotations came out as the
@@ -87,7 +87,7 @@ WEB_SUBST = {
     # the contiguous-memory aliases (port/web/include/port/contiguous.h): a physical address is the linear address
     "src/render/graphicsmgr.cpp": [("    tile.pMemory = (void *)(surface->Data | 0x80000000);",
                                     "    tile.pMemory = (void *)(surface->Data);")],
-    # (src/render/water.cpp's `| 0xF0000000` went with h9b: the XDK library does it for D3DLOCK_TILED, the port's does not)
+    # (src/render/viewrender.cpp's `| 0xF0000000` went with h9b: the XDK library does it for D3DLOCK_TILED, the port's does not)
     # the stack arguments read as one block through a parameter's address (x86 passes them consecutively on the
     # stack; WebAssembly parameters are locals): tools/webparamaddr.py lists the candidates
     "src/frontend/widgets/onscreenkeyboard.cpp": [
@@ -129,7 +129,7 @@ WEB_SUBST = {
          "const CMatrix *m = &m_;"),
         ("        const CMatrix *um = &q.ToMatrix();",
          "        const CMatrix um_ = q.ToMatrix(); const CMatrix *um = &um_;")],
-    "src/camera/players.cpp": [
+    "src/camera/flyaroundcamera.cpp": [
         ("    const CMatrix *qm = &qp->ToMatrix();",
          "    const CMatrix qm_ = qp->ToMatrix(); const CMatrix *qm = &qm_;"),
         ("    const CMatrix *rt = &CMatrix::Rotation(axis, degrees);",
@@ -142,16 +142,16 @@ WEB_SUBST = {
 # Itanium tail-padding reuse (tools/weblayout.py): (file, member declaration text, base alignment) -> the member gets
 # alignas(base alignment), which places it at sizeof(base) as MSVC does
 WEB_LAYOUT = [
-    ("include/hud/awardswidget.h", "    char  pad20[0x50 - 0x20];", 4),                      # CBlankWidget
+    ("include/hud/takedownswidget.h", "    char  pad20[0x50 - 0x20];", 4),                      # CBlankWidget
     ("include/app/carviewer.h", "    char     pad1c4[0x1D0 - 0x1C4];", 4),                 # CBootTask
     ("include/audio/vehicleaudiomgr.h", "    char m_data[0xC8 - 0x60];", 4),               # CVehicleSoundBank
     ("include/audio/vehicleaudiomgr.h", "    char m_pad60[0xC8 - 0x60];", 4),              # CVehicleSoundSlot
-    ("src/race/playerflow.cpp", "    char             m_pad08[4];", 4),                    # CFlowReplayShot
+    ("src/race/playerflow.cpp", "    char             m_pad08[4];", 4),                    # CFlowCarView
     ("src/race/playerflow.cpp", "    char         m_pad08[0x150 - 8];", 4),                # CFlowTimerState
     ("src/race/playerflow.cpp", "    char  m_pad08[0x14 - 8];", 4),                        # CFlowIndexState
     ("src/frontend/screens/groupboard.cpp", "    int  count;                                 // +0x40", 16),  # SBoardIconCtx
     # MSVC rounds a class's own vfptr up to the class alignment (16 with CVec4 members): the first field at +0x10
-    ("include/ai/aidriver.h", "    char    m_pad10[0x18FA - 0x10];", 16),                   # CB3AICar
+    ("include/ai/b3aicar.h", "    char    m_pad10[0x18FA - 0x10];", 16),                   # CB3AICar
     ("include/camera/camerarig.h", "    char    m_pad10[0x40 - 0x10];", 16),             # C_vt_003A93D0
     ("include/vehicle/vehiclemodel.h", "    char    m_pad10[0x40 - 0x10];", 16),             # CB3PlayerCar
 ]
@@ -324,7 +324,7 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
           # Func_FC5D0) returns whatever is in EAX on x86; clang would compile the path to a trap
           "-fno-strict-return",
           # (wb4) a bool byte is true when it is not zero, as MSVC tests it (`test al,al`): the decompiled structs
-          # declare flag bytes as bool that hold other values (UBSan: corona.cpp 16, audio/trackaudio 2..7); clang would
+          # declare flag bytes as bool that hold other values (UBSan: effectsmanager.cpp 16, audio/trackaudio 2..7); clang would
           # test bit 0 only or assume 0 / 1
           "-fno-strict-bool=nonzero",
           # (wb4) float -> int out of range or NaN: x86's cvttss2si gives 0x80000000; the saturating trunc_sat
@@ -342,11 +342,14 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
 SRC_FLAGS = ["-std=gnu++14", "-DB3_FINAL_DRAFTS", "-DB3_WHOLE_PROGRAM", "-fapple-kext"] + \
     os.environ.get("B3_WEB_SRC_CFLAGS", "").split()
 PORT_FLAGS = ["-std=gnu++17", "-fapple-kext"]
+C_FLAGS = ["-std=gnu11", "-xc"]                 # RenderWare (src/renderware/, plain C); no C++-only options
+CXX_ONLY = {"-fno-rtti", "-Wno-c++11-narrowing", "-fno-strict-bool=nonzero"}
 
 
 def include_flags(port_side):
     inc = [os.path.join(ROOT, "port", "web", "include"), os.path.join(ROOT, "port", "include"), XINC,
-           portnoasm.XINC, os.path.join(ROOT, "include")]
+           portnoasm.XINC, os.path.join(ROOT, "include"),
+           os.path.join(ROOT, "include", "renderware")]       # the no-asm copy of rwmath.h names its neighbour rwplcore.h
     flags = []
     for p in inc:
         flags += ["-I", p]
@@ -422,7 +425,9 @@ def compile_src(src, objname, extra, port_side, force):
     if port_side == "c":      # third-party C (FFmpeg): its own flags only
         cmd = [clang(), *base_cflags(), "-pthread", "-msimd128", OPT, *extra, "-c", src, "-o", obj, "-MD", "-MF", dep]
     else:
-        cmd = [clang(), *base_cflags(), *COMMON, OPT, *(PORT_FLAGS if port_side else SRC_FLAGS),
+        is_c = src.endswith(".c")
+        cmd = [clang(), *base_cflags(), *(f for f in COMMON if not (is_c and f in CXX_ONLY)), OPT,
+               *(C_FLAGS if is_c else PORT_FLAGS if port_side else SRC_FLAGS),
                *include_flags(port_side), *extra, "-c", src, "-o", obj, "-MD", "-MF", dep]
     with open(src, "rb") as f:
         h = flags_hash(cmd) + "-" + hashlib.sha1(f.read()).hexdigest()[:16]
@@ -468,7 +473,8 @@ def src_unit(rel):
         if "PORT_ORIGINAL_TU" in body:
             # a partial override (pc-port.md "Port build"); a web override may also include the native one through
             # PORT_NATIVE_OVERRIDE
-            orig, oextra = portbuild.transformed(os.path.join(ROOT, "src", rel), rel[:-4] + ".orig.cpp")
+            base, ext = os.path.splitext(rel)
+            orig, oextra = portbuild.transformed(os.path.join(ROOT, "src", rel), base + ".orig" + ext)
             extra += ["-I" + e[2:] if e.startswith("/I") else e for e in oextra]
             extra.append('-DPORT_ORIGINAL_TU="%s"' % orig.replace("\\", "/"))
         native = os.path.join(ROOT, "port", "src", rel)
@@ -476,7 +482,7 @@ def src_unit(rel):
             npath, nextra = portbuild.transformed(native, rel[:-4] + ".native.cpp")
             extra.append('-DPORT_NATIVE_OVERRIDE="%s"' % npath.replace("\\", "/"))
         extra.append("-I" + os.path.dirname(os.path.join(ROOT, "src", rel)))
-    return path, rel[:-4].replace("/", "__"), extra
+    return path, portbuild.stem(rel), extra
 
 
 # folders left out the same way (prefixes under port/)

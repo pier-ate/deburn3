@@ -16,7 +16,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackLoader *ld, CEngineAudi
     ld->f578 = 0;
     ld->data->Relocate();
     g_trackTables[0] = (char *)ld->data;
-    g_trackTables[1] = ld->data->table20;
+    g_trackTables[1] = ld->data->roadPoints;
     // 0x1498E2: mov ecx,[ebp+0x34]; lea edx,[esp+..]; push edx; mov eax,ebx; push eax; push ecx; call
     float out[4][CURVE_OUTPUTS];
     st->EvaluateCurves(st->cfg, inputs, out);

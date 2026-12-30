@@ -6,7 +6,7 @@
 
 #include "common/soundmgrstorage.h"
 #pragma comment(linker, "/include:?LoadEffects@CSoundMgr@@UAEXXZ")      // reached through the table only, which the storage does not name
-// g_audioDevice: defined in src/audio/b3xboxfx.cpp (tools/datadefs.py)
+extern "C" int _rwaOpenResult = 1;      // RenderWare Audio's
 float g_sfxVolumeScale, g_soundPitchScale;
 
 typedef void (*Hook)();

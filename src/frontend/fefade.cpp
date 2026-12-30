@@ -1,4 +1,4 @@
-// The front-end itself (CFeFade, g_feFade): its colours and memory, the change from one screen to the next with a fade,
+// The front-end itself (CFrontEndShared, g_frontEndShared): its colours and memory, the change from one screen to the next with a fade,
 // and the per-frame update of the current screen and the widgets.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/fesprite.h"
 #include "hud/hudwidget.h"
 #include "game/savegame.h"
@@ -38,10 +38,10 @@
 #include "frontend/fecommon.h"
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "game/b3game.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
+#include "vehicle/snapshotbuffer.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"           // FindTrackIndex
 #include "gamemodes/gamemode.h"
@@ -51,7 +51,7 @@
 #include "cg1/packedtexture.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"                // g_fileDevice
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
 #include "frontend/online/gameoptions.h"
@@ -61,7 +61,7 @@
 #include <string.h>
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
 #include "cg1/twod.h"
@@ -90,12 +90,12 @@ void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 void ResetFrontEndRequest(CFrontEndRequest *request);
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);
 
-static inline void SetColour(CVec4 &c, float r, float g, float b, float a)
+static inline void SetColour(CVec4 &colour, float red, float green, float blue, float alpha)
 {
-    c.x = r;
-    c.y = g;
-    c.z = b;
-    c.w = a;
+    colour.x = red;
+    colour.y = green;
+    colour.z = blue;
+    colour.w = alpha;
 }
 
 // Init must multiply through this helper: written there directly, CPool::Init (0x1BEF30) takes its parameters in
@@ -105,12 +105,12 @@ static inline void MulColour(CVec4 &c, const CVec4 &scale)
     c.v = _mm_mul_ps(c.v, scale.v);
 }
 
-// FUNCTION: 0x00063050 ?Init@CFeFade@@
-// Front-end start-up (this = g_feFade 0x557880): the sprite view, the front-end colours (0..255 RGB, scaled to 0..1
+// FUNCTION: 0x00063050 ?Init@CFrontEndShared@@
+// Front-end start-up (this = g_frontEndShared 0x557880): the sprite view, the front-end colours (0..255 RGB, scaled to 0..1
 // by kColourScale), the glyph UVs and the widgets.
-void CFeFade::Init()
+void CFrontEndShared::Init()
 {
-    InitSpriteView(0x64, 0x3000, (CSpriteView *)&m_texDict, 0x77, 0xF, g_feSpriteViewMemory);
+    InitSpriteView(0x64, 0x3000, (CSpriteView *)&m_spritePool, 0x77, 0xF, g_feSpriteViewMemory);
     m_phase = PHASE_NONE;
     SetColour(colour, 175.0f, 210.0f, 255.0f, 1.0f);
     m_timer = 0.0f;
@@ -118,7 +118,7 @@ void CFeFade::Init()
     m_widgets = 0;
     m_startFlag = false;
     SetColour(m_selected, 212.0f, 231.0f, 255.0f, 1.0f);
-    SetColour(m_highlight, 175.0f, 210.0f, 255.0f, 0.4f);
+    SetColour(m_dimmed, 175.0f, 210.0f, 255.0f, 0.4f);
     SetColour(m_colour30, 88.0f, 147.0f, 180.0f, 1.0f);
     SetColour(m_text, 193.0f, 239.0f, 255.0f, 1.0f);
     SetColour(m_text2, 36.0f, 62.0f, 78.0f, 1.0f);
@@ -151,17 +151,17 @@ void CFeFade::Init()
     m_inGameMenu = false;
     g_screenMgr.m_carSelect.m_shownClass = 0;
     g_screenMgr.m_carSelect.m_shownIndex = 0;
-    m_1f4 = 1;
+    m_setupStage = LOADSTEP_BEGIN;
 }
 
-bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the result is unused here)
+bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudcomponent.cpp; the result is unused here)
 
 // FUNCTION: 0x00063590
 // Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the request block.
-bool CFeFade::Restart()
+bool CFrontEndShared::Restart()
 {
-    ((CHudView *)&m_texDict)->Reset();
-    CGt2dFrame *root = (CGt2dFrame *)m_texDict.m_textureId;
+    ((CHudView *)&m_spritePool)->Reset();
+    CGt2dFrame *root = (CGt2dFrame *)m_spritePool.m_rootNode;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;
     root->size.x = 1.0f;
@@ -179,7 +179,7 @@ bool CFeFade::Restart()
     LoadHudSlotTextures((SCarSlotTextures *)&g_carSlots);
     HudLoadSignTextures();
     m_phase = PHASE_NONE;
-    m_1f4 = 0x17;
+    m_setupStage = LOADSTEP_READY;
     CFeStringPool *pool = &m_strings;
     pool->m_next = pool->m_buf;
     memset(pool->m_buf, 0, sizeof(pool->m_buf));
@@ -187,9 +187,9 @@ bool CFeFade::Restart()
     return true;
 }
 
-// FUNCTION: 0x00063670 ?Reset@CFeFade@@
+// FUNCTION: 0x00063670 ?Reset@CFrontEndShared@@
 // Releases the current screen and every active widget, then clears the pool of the screens' texts.
-void CFeFade::Reset()
+void CFrontEndShared::Reset()
 {
     CScreen *screen = (CScreen *)m_screen;
     m_phase = PHASE_NONE;
@@ -229,26 +229,28 @@ static __forceinline int IsPadAttached(const CPadDevice *device)
     return 0;
 }
 
-// FUNCTION: 0x000636d0 ?Update@CFeFade@@QAEXXZ
+// FUNCTION: 0x000636d0 ?Update@CFrontEndShared@@QAEXXZ
 // Per-frame front-end update: scales the root node to the safe area, advances the fade (m_phase), and when a screen has
-// faded out hands its result to the menu flow (message 5), which opens the next one. Then it updates the screen and the
+// faded out hands its result to the menu flow (STATEMSG_NOTIFY), which opens the next one. Then it updates the screen and the
 // open widgets, and shows "controller removed" when a needed pad is missing. Nothing
 // moves while the program is held (g_app.running is false).
 // ONLY-MATCHING: the order of the reads at the top and the two reads of g_feFadeDuration in PHASE_FADE_IN.
-void CFeFade::Update()
+void CFrontEndShared::Update()
 {
-    float w = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);
-    float h = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
+    // The menus fill what the television shows of the picture.
+    float width = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);
+    float height = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
     float dt = g_timeStep;
-    CVec2 scale(w * krMenuTotalWidth * 2.44140625e-6f, h * krLayoutSizeY * 4.3402778e-6f);
-    ((CGt2dFrame *)m_texDict.m_textureId)->size = scale;
+    CVec2 scale(width * krMenuTotalWidth * 2.44140625e-6f, height * krLayoutSizeY * 4.3402778e-6f);
+    ((CGt2dFrame *)m_spritePool.m_rootNode)->size = scale;
     // ONLY-MATCHING: reached through a byte pointer, not as members.
     char *self = (char *)this;
-    float &timer = *(float *)(self + offsetof(CFeFade, m_timer));
-    float &progress = *(float *)(self + offsetof(CFeFade, m_progress));
-    int &phase = *(int *)(self + offsetof(CFeFade, m_phase));
+    float &timer = *(float *)(self + offsetof(CFrontEndShared, m_timer));
+    float &progress = *(float *)(self + offsetof(CFrontEndShared, m_progress));
+    int &phase = *(int *)(self + offsetof(CFrontEndShared, m_phase));
     bool done;
     if (g_app.running) {
+        // The fade.
         done = false;
         switch (phase) {
         case PHASE_START:
@@ -310,16 +312,19 @@ void CFeFade::Update()
             }
             break;
         }
+        // The screen has faded out: its result to the menu flow, but not while a movie file is being opened
+        // (FEMOVIE_OPEN_FILE); MOVIESTATE_OPENING means that this has not begun yet.
         if (!m_loading) {
-            int mode = g_movieState;
-            if ((mode == 0x17 || mode == 0x18 || mode == 1) && done) {
+            int movieState = g_movieState;
+            if ((movieState == MOVIESTATE_DONE || movieState == MOVIESTATE_CLOSED || movieState == MOVIESTATE_OPENING) && done) {
                 Reset();
                 int result = m_result;
-                int pad = result < 3 ? m_pad : 0;
+                int pad = result < RESULT_BACK ? m_pad : 0;
                 if (g_menuFlow.m_current)
-                    g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, result, pad);
+                    g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, result, pad);
             }
         }
+        // The screen and its widgets.
         CScreen *screen = (CScreen *)m_screen;
         if (screen) {
             screen->Update();
@@ -330,28 +335,28 @@ void CFeFade::Update()
         } else if (g_widgetMgr.m_controllerRemoved.m_active) {
             FeTickPrompt(*(int *)&dt);
         }
-        if (!g_input.ActivePadsConnected() && m_screen != &g_screenMgr.m_loadingScreen && g_game.state != 4) {
+        // A controller of a player is missing: say so, and pause an offline event.
+        if (!g_input.ActivePadsConnected() && m_screen != &g_screenMgr.m_loadingScreen && g_game.state != GAMESTATE_LOAD_WORLD) {
             if (!g_onlineStage) {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
-                    g_widgetMgr.m_controllerRemoved.m_active = true;
-                    g_widgetMgr.m_controllerRemoved.m_0B = false;
+                    g_widgetMgr.m_controllerRemoved.CFeWidget::Prepare();
                 }
                 if (g_game.pausedBy == -1 && m_screen == 0) {
-                    const CPadDevice *device = ((CPad *)&g_onlinePlayers[g_onlineActivePlayer])->device;
-                    // 0x4D5380, not feLocalPlayer (0x4D537C), which is only tested above
+                    const CPadDevice *device = g_pads[g_padOfPlayer1].device;
+                    // pauseRequest, not pausedBy, which is only tested above
                     g_game.pauseRequest = IsPadAttached(device);
                 }
             } else {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
-                    g_widgetMgr.m_controllerRemoved.m_active = true;
-                    g_widgetMgr.m_controllerRemoved.m_0B = false;
+                    g_widgetMgr.m_controllerRemoved.CFeWidget::Prepare();
                 }
             }
         }
     }
+    // Something is loaded and no screen is up: the loading screen.
     if (m_loading) {
         if (m_screen == 0) {
-            CgsID menu = 0x94413FA737AAA797ui64;
+            CgsID menu = kMenuStateLoading;
             FeFadeEnterMenu(menu);
         }
         m_loading = false;
@@ -359,46 +364,47 @@ void CFeFade::Update()
 }
 
 // FUNCTION: 0x00063a80
-// Starts the forward fade (phase 3) with `result`; plays the start cue once (this = g_feFade).
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+// Starts the forward fade (PHASE_FORWARD) with `result`, with the sound of accepting, at most once a frame (fade = g_frontEndShared).
+// `flag`: the bars at the top and bottom slide out afterwards (PHASE_END).
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
     fade->m_result = result;
     fade->m_startFlag = flag;
     fade->m_timer = restart;
-    fade->m_phase = CFeFade::PHASE_FORWARD;
-    if (result < 3)
+    fade->m_phase = CFrontEndShared::PHASE_FORWARD;
+    if (result < CFrontEndShared::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
 // FUNCTION: 0x00063b00
-// Starts the back fade (phase 4) with `result`; plays the back cue once (this = g_feFade).
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+// The same backwards (PHASE_BACK), with the sound of going back.
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
     fade->m_result = result;
     fade->m_startFlag = flag;
     fade->m_timer = restart;
-    fade->m_phase = CFeFade::PHASE_BACK;
-    if (result < 3)
+    fade->m_phase = CFrontEndShared::PHASE_BACK;
+    if (result < CFrontEndShared::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        if (g_sfx.m_inGame)
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
-// ==== data this file owns (from loadscreen.cpp, q10x) ====
+// ==== data this file owns (from raceresults.cpp, q10x) ====
 char g_feSpriteViewMemory[12288];                           // 0x00464730
-CFeFade g_feFade;                                        // 0x00557880 (0x1A00 bytes)
+CFrontEndShared g_frontEndShared;                                        // 0x00557880 (0x1A00 bytes)
 // ==== end of data ====

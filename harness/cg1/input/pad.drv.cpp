@@ -61,7 +61,7 @@ extern "C" __declspec(dllexport) int HarnessVirtual(CXInputPad *pad, int which)
     switch (which) {
     case 0: pad->ClearFeedback(); break;
     case 1: pad->Update(); break;
-    case 2: pad->ResetRumble(which != 0); break;
+    case 2: pad->StopMotors(which != 0); break;
     case 3: return pad->Attach((SPadPort *)g_input.ports, which);
     case 4: pad->Detach(); break;
     }
@@ -73,7 +73,7 @@ extern "C" __declspec(dllexport) void HarnessInput(char on)
 {
     CInput *in = &g_input;
     g_pick();
-    in->SetRumbleEnabled(on != 0);
+    in->SetRumblePaused(on != 0);
     in->PollDevices();
-    in->SetRumbleEnabled(false);
+    in->SetRumblePaused(false);
 }

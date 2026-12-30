@@ -1,4 +1,5 @@
-// The dark bar behind the HUD's texts: a left end, a middle and a right end from one texture.
+// The dark bar behind the texts of the HUD and of some tables of the menus: a left end, a middle and a right end from one texture
+// ("hud_element01").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -12,14 +13,15 @@
 #include "core/consts/speeds.h"
 #include "core/consts/screen.h"
 #include "render/hudbar.h"
+#include "hud/hudwidget.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.
 #include "render/texrect.h"
 const float krBarTextureWidth  = 64.0f;
 const float krBarTextureHeight = 32.0f;
-const float krBarCapWidth      = 38.0f;
-const float krBarCapHeight     = 19.0f;
+const float krBarLeftEndWidth      = 38.0f;
+const float krBarRightEndWidth     = 19.0f;
 const float krBarFirstPixel    = 0.0f;
 const float krBarBorder        = 1.0f;
 
@@ -28,11 +30,11 @@ CVec2 kFrameTextureSize(64.0f, 32.0f);                                  // 0x003
 CVec2 kFrameSize(62.0f, 28.0f);                                         // 0x003FC9F0
 float g_hudGridTop = krBarBorder / krBarTextureHeight;                 // 0x0054F394 0.03125 the bar's top; the HUD files read it too
 float g_hudGridBottom = (krBarTextureHeight - krBarBorder * 2.0f) / krBarTextureHeight; // 0x0054F374 0.9375 the bar's bottom; the HUD files read it too
-const float krPieceFirstPieceEdgeU = krBarCapWidth / krBarTextureWidth; // 0x0054F39C 0.59375
-const float krRightEdgeU = (krBarTextureWidth - krBarCapHeight) / krBarTextureWidth; // 0x0054F36C 0.703125
+const float krPieceFirstPieceEdgeU = krBarLeftEndWidth / krBarTextureWidth; // 0x0054F39C 0.59375
+const float krRightEdgeU = (krBarTextureWidth - krBarRightEndWidth) / krBarTextureWidth; // 0x0054F36C 0.703125
 const float krMiddleLeft = krPieceFirstPieceEdgeU;                      // 0x0054F380 0.59375
 const float krMiddleEnd = krRightEdgeU;                                 // 0x0054F37C 0.703125
-const CTexRect kBarFrameTexRect = CTexRect::OfPicture(kFrameOffset, kFrameSize, kFrameTextureSize); // 0x0054F358 ? ? ? ?
+const CTexRect kBarFrameTexRect = CTexRect::OfPicture(kFrameOffset, kFrameSize, kFrameTextureSize); // 0x0054F358
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }
@@ -41,12 +43,13 @@ inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }
 #define kBarBottom g_hudGridBottom
 
 // FUNCTION: 0x00048430
-// Draws a bar as up to three textured rectangles: a left part filled to fill[0], the middle,
-// and a right part from 1 - fill[1]. Corners and UVs are pairs (top-left, bottom-right).
+// Draws a bar as up to three textured rectangles: the left end, the middle and the right end. ctx = two floats, the shares of the
+// bar's width that the ends take; 0 = no such end, the bar is then cut off straight. Only the middle is stretched: who sets a bar
+// up works the shares out so that the ends keep their shape (38 and 19 pixels wide in the texture). Corners and UVs are pairs
+// (top-left, bottom-right).
 void DrawSplitBar(CHudSprite *spr, void *ctx)
 {
-    CHudElement *e = (CHudElement *)spr;
-    const float *fill = (const float *)ctx;
+    const float *ends = (const float *)ctx;
     CVec2 uvs[6];
     CVec2 corners[6];
     int n = 2;
@@ -54,11 +57,11 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
 
-    if (fill[0] > 0.0f) {
-        float x = e->m_size.x * fill[0];
+    if (ends[0] > 0.0f) {
+        float x = spr->size.x * ends[0];
         CVec2 &end = corners[n - 1];
         end.x = x;
-        end.y = e->m_size.y;
+        end.y = spr->size.y;
         corners[n].x = x;
         corners[n].y = 0.0f;
         uvs[n - 2] = CVec2(0.0f, kBarTop);
@@ -69,11 +72,11 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     uvs[n - 2] = CVec2(krMiddleLeft, kBarTop);
     uvs[n - 1] = CVec2(krMiddleEnd, kBarBottom);
 
-    if (fill[1] > 0.0f) {
-        float x = (1.0f - fill[1]) * e->m_size.x;
+    if (ends[1] > 0.0f) {
+        float x = (1.0f - ends[1]) * spr->size.x;
         CVec2 &end = corners[n - 1];
         end.x = x;
-        end.y = e->m_size.y;
+        end.y = spr->size.y;
         corners[n].x = x;
         corners[n].y = 0.0f;
         uvs[n] = CVec2(krRightEdgeU, kBarTop);
@@ -81,11 +84,11 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
         n += 2;
     }
 
-    corners[n - 1].x = e->m_size.x;
-    corners[n - 1].y = e->m_size.y;
+    corners[n - 1].x = spr->size.x;
+    corners[n - 1].y = spr->size.y;
 
-    Set2DTexture(g_hudBarTexture);
-    Draw2DRects(&e->m_colour, &e->m_pos, corners, n / 2, uvs);
+    Set2DTexture(CB3HUDComponent::HUDBackgroundTexture());
+    Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, corners, n / 2, uvs);
 }
 
 // ONLY-MATCHING: the difference with its result assigned to a local first, in place of the header's operator-.

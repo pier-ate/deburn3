@@ -1,4 +1,5 @@
-// A screen after an event in one of three modes (CB3EventPointsPage, g_screenMgr+0x37E0; widget CB3PostEventComponent).
+// The screen after an event that counts up what it brought: Burnout Points, takedowns or crash cash (CB3EventPointsPage,
+// g_screenMgr+0x37E0; the table is the widget CB3PostEventComponent). The awards (flow/takedowns.cpp) open it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,43 +27,42 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00076430
-// Opens the screen: the mode (0..2) picks the title style and text and the row layout of the
-// widget at g_widgetMgr+0x6620.
+// Opens the screen: `mode` (CB3PostEventComponent::SUMMARY_) picks the title, its picture and the rows of the table.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     int style, text;
     switch (mode) {
-    case 0:
-        text = 0x35E;
-        style = 8;
+    case CB3PostEventComponent::SUMMARY_POINTS:
+        text = TEXT_ROW_BURNOUT_POINTS;
+        style = HEADING_ICON_3;
         break;
-    case 1:
-        text = 0x9E1;
-        style = 9;
+    case CB3PostEventComponent::SUMMARY_TAKEDOWNS:
+        text = TEXT_TAKEDOWN_BREAKDOWN;
+        style = HEADING_ICON_4;
         break;
-    case 2:
-        text = 0x9D7;
-        style = 7;
+    case CB3PostEventComponent::SUMMARY_CRASH:
+        text = TEXT_CRASH_CASH_BREAKDOWN;
+        style = HEADING_ICON_2;
         break;
     default:
-        text = 0x35E;
-        style = 8;
+        text = TEXT_ROW_BURNOUT_POINTS;
+        style = HEADING_ICON_3;
         break;
     }
     g_widgetMgr.m_postEvent.PrepareSummary(mode);
     g_widgetMgr.m_heading.SetText(style, g_textBank->strings[text]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -71,12 +71,12 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 // Accept first hurries the widget to its end, and leaves the screen once it is there.
 void CB3EventPointsPage::Update()
 {
-    bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
-    g_widgetMgr.m_prompts.m_hidden = b;
-    if (g_feFade.m_phase == 5) {
-        if (b) {
+    bool counting = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
+    g_widgetMgr.m_prompts.m_hidden = counting;
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
+        if (counting) {
             if (g_game.input.MenuAccept(0))
-                g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
+                g_widgetMgr.m_postEvent.m_clock = krPopupWidth;     // 600 seconds: later than anything on it ends
         } else if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         }

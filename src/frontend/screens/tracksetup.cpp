@@ -1,6 +1,6 @@
-// An event set-up screen (CB3MultiplayerGameOptionsPage, g_screenMgr+0x2A08): region, track and a number, or a crash event, much like
-// CB3SingleEventGameOptionsPage but with another choice of tracks. Also the initialisers of menu options, two random picks of a track,
-// and CMenuScreen::Reset.
+// The set-up of an event for two players on one console (CB3MultiplayerGameOptionsPage, g_screenMgr+0x2A08): region, track and, in a
+// race, the number of rivals, or a crash junction. Much like CB3SingleEventGameOptionsPage, but without the point-to-point
+// tracks. Also the initialisers of menu options, two random picks of a track, and CMenuScreen::Reset.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,11 +41,11 @@ inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 #include "assets/events.h"
 #include "cg1/cgsid.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/savegame.h"                           // SProfileRecord, g_profile
 #include "frontend/fecommon.h"
-#include "frontend/online/lobbypage.h"               // g_onlinePlayers
-#include "frontend/flowviews.h"                      // CScreenView2A08 (0x78DD0)
+#include "frontend/online/lobbypage.h"               // g_pads
+#include "frontend/flowviews.h"                      // CB3MultiplayerGameOptionsPage (0x78DD0)
 #include "assets/trackregion.h"                      // TrackIdRegion
 
 // FUNCTION: 0x00078d50
@@ -74,20 +74,20 @@ void COption::InitRange(const COptionRange *range, int textId, bool disabled, co
 
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 
-// CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
+// CIdList::IsFlagged (0x1575A0) on the track list, as an inline copy.
 static __forceinline bool TrackListEnabled(CgsID id)
 {
     for (int i = 0; i < g_game.trackList.count; i++) {
         if (g_game.trackList.ids[i] == id)
-            return g_game.trackList.enabled[i] != 0;
+            return g_game.trackList.flags[i] != 0;
     }
     return true;
 }
 
-// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out; 0x78DD0 must use this one. The name
+// TrackAvailable with CIdList::IsFlagged / Find and FindTrackIndex written out; 0x78DD0 must use this one. The name
 // buffer must have 13 bytes, here and in the next function.
 static __forceinline bool TrackAvailableInl(CgsID id)
 {
@@ -117,55 +117,55 @@ static __forceinline int TrackIdRegion13(CgsID id)
     return name[0] == 'U' ? REGION_US : REGION_NONE;
 }
 
-// The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
-// that are enabled already or not in the list, and variants that are not open.
+// The tracks offered here: not those with an 'M' as the fourth character of the name, not the point-to-point ones
+// (CIdList::IsFlagged), and only those in the list and open in the profile.
 static __forceinline bool TrackAvailable(CgsID id)
 {
     char name[16];
     CgsIDToString(id, name);
     if (name[3] == 'M')
         return false;
-    if (g_game.trackList.IsEnabled(id))
+    if (g_game.trackList.IsFlagged(id))
         return false;
     if (g_game.trackList.Find(id) < 0)
         return false;
-    int t = FindTrackIndex(id);
-    return t == -1 || g_calculatedData.m_trackOpen[t];
+    int trackIndex = FindTrackIndex(id);
+    return trackIndex == -1 || g_calculatedData.m_trackOpen[trackIndex];
 }
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
-// FUNCTION: 0x00078dd0 ?Prepare@CScreenView2A08@@QAE_NH@Z
-// Sets the screen up; `value` is the mode: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
-// offer and the tracks of the chosen region, then builds the menu for the mode. "Random" (text 0x2CB) is the first
-// entry of each list. Each of the two track loops must have its own counter.
-// CScreenView2A08 is another view of the same object, g_screenMgr.m_multiplayerGameOptions.
-bool CScreenView2A08::Prepare(int value)
+// FUNCTION: 0x00078dd0 ?Prepare@CB3MultiplayerGameOptionsPage@@QAE_NH@Z
+// Sets the screen up for `mode` (MULTI_, all but Crash Party): lists the unlocked
+// crash events, the regions (US, EU, AS) that have a track to offer and the tracks of the chosen region, then builds the menu
+// for the mode. "Random" is the first entry of each list. Each of the two track loops must have its own counter.
+bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 {
-    CB3MultiplayerGameOptionsPage *screen = (CB3MultiplayerGameOptionsPage *)this;
-    screen->m_mode = value;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    CB3MultiplayerGameOptionsPage *screen = this;
+    screen->m_mode = mode;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     screen->m_minOpponents = 0;
     screen->m_maxOpponents = 4;
     if (screen->m_opponents > 4)
         screen->m_opponents = 4;
-    screen->m_crashEventTexts[0] = 0x2CB;
+    // The junctions.
+    screen->m_crashEventTexts[0] = TEXT_RANDOM;
     screen->m_crashEvents[0] = PickRandomCrashEvent();
     screen->m_numCrashEvents = 1;
     int i = 0;
     do {        // must stay a do-while
-        if (!IsLocked(i)) {
+        if (!IsCrashEventLocked(i)) {
             screen->m_crashEvents[screen->m_numCrashEvents] = g_crashEventIds[i];
-            int text = i + 0x5AD;
+            int text = i + TEXT_CRASH_EVENT_NAME;
             if (i < 0)
-                text = 0x47B;
+                text = TEXT_LOBBY_INVALID_GAME_ID;
             screen->m_crashEventTexts[screen->m_numCrashEvents] = text;
             screen->m_numCrashEvents++;
         }
@@ -173,8 +173,9 @@ bool CScreenView2A08::Prepare(int value)
     } while (i < 100);
     if (screen->m_crashEvent >= screen->m_numCrashEvents)
         screen->m_crashEvent = 0;
+    // The regions, as soon as one track of theirs is found.
     screen->m_regions[0] = REGION_NONE;
-    screen->m_regionTexts[0] = 0x2CB;
+    screen->m_regionTexts[0] = TEXT_RANDOM;
     screen->m_numRegions = 1;
     int region;
     for (region = 0; region < 3; region++) {
@@ -186,9 +187,9 @@ bool CScreenView2A08::Prepare(int value)
                 screen->m_regions[screen->m_numRegions] = region;
                 int text;
                 switch (region) {
-                case REGION_US: text = 0x2CC; break;
-                case REGION_EU: text = 0x2CD; break;
-                case REGION_AS: text = 0x2CE; break;
+                case REGION_US: text = TEXT_USA; break;
+                case REGION_EU: text = TEXT_EUROPE; break;
+                case REGION_AS: text = TEXT_FAR_EAST; break;
                 default:        text = 0;     break;
                 }
                 screen->m_regionTexts[screen->m_numRegions] = text;
@@ -199,7 +200,8 @@ bool CScreenView2A08::Prepare(int value)
     }
     if (screen->m_region >= screen->m_numRegions)
         screen->m_region = 0;
-    screen->m_trackTexts[0] = 0x2CB;
+    // The tracks of the chosen region; with a random region there is only a random track.
+    screen->m_trackTexts[0] = TEXT_RANDOM;
     if (screen->m_region == 0) {
         screen->m_tracks[0] = PickRandomTrackA();
         screen->m_numTracks = 1;
@@ -213,45 +215,46 @@ bool CScreenView2A08::Prepare(int value)
                 continue;
             if (TrackIdRegion13(id) == region) {
                 screen->m_tracks[screen->m_numTracks] = id;
-                int v = -1;
+                int trackIndex = -1;
                 for (int j = 0; j < kNumTrackVariants; j++) {
                     if (g_trackVariants[j] == id) {
-                        v = j;
+                        trackIndex = j;
                         break;
                     }
                 }
-                screen->m_trackTexts[screen->m_numTracks] = v > -1 ? g_optionTextIds[v] : 0x4E9;
+                screen->m_trackTexts[screen->m_numTracks] = trackIndex > -1 ? g_trackTextIds[trackIndex] : TEXT_UNKNOWN_TRACK;
                 screen->m_numTracks++;
             }
         }
     }
     if (screen->m_track >= screen->m_numTracks)
         screen->m_track = 0;
+    // The menu.
     switch (screen->m_mode) {
-    case 2:
-    case 3:
-        screen->ShowMenuOneCol(0);
+    case MULTI_TEAM_CRUSH:
+    case MULTI_DOUBLE_IMPACT:
+        screen->ShowMenuOneRow(0);
         break;
     default:
-        screen->ShowMenuThreeCols(0);
+        screen->ShowMenuThreeRows(0);
         break;
-    case 1:
-        screen->ShowMenuTwoCols(0);
+    case MULTI_ROAD_RAGE:
+        screen->ShowMenuTwoRows(0);
         break;
     }
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     screen->m_state = CEventOptionsScreen::STATE_MENU;
     return true;
 }
 
 // FUNCTION: 0x00079320
-// Slot 0: while the screen is idle, run the state's update.
+// Slot 0: while the screen is shown, run the state's update.
 void CB3MultiplayerGameOptionsPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase == 5) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -264,14 +267,14 @@ void CB3MultiplayerGameOptionsPage::Update()
 }
 
 // FUNCTION: 0x00079360 ?UpdateMenu@CB3MultiplayerGameOptionsPage@@
-// State 0 of the screen: accept picks the chosen entry (a crash event for modes 2
-// and 3, a track otherwise) and leaves with a sound, back leaves with the back sound, up/down
+// STATE_MENU of the screen: accept picks the chosen entry (a crash event for Team Crush and
+// Double Impact, a track otherwise) and leaves with a sound, back leaves with the back sound, up/down
 // move the selection and left/right change the row's value.
 void CB3MultiplayerGameOptionsPage::UpdateMenu()
 {
     if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
-        if (mode >= 2 && mode <= 3) {
+        if (mode >= MULTI_TEAM_CRUSH && mode <= MULTI_DOUBLE_IMPACT) {
             m_crashEventId = m_crashEvents[m_crashEvent];
             m_trackId = GetEventTrack(m_crashEventId);
             m_numOpponents = 0;
@@ -280,31 +283,31 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
             m_crashEventId = 0;
             m_numOpponents = m_opponents;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 0;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            if (g_sfx.m_inGame)
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -324,7 +327,7 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
         UpdateScroll();
 }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // COption::InitChoice / InitRange as the game inlines them into the menu builders below.
 static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, bool disabled, const bool *choiceDisabled)
@@ -349,7 +352,7 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->shortened = 0;
 }
 
-// The rows (CEventOptionsScreen::ERow) of the menu by mode.
+// The rows (CEventOptionsScreen::ERow) of the menu by mode (MULTI_): a race, a road rage, the two crash modes.
 static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
 static const int kVariantMode1[2]  = { 0, 1 };          // 0x3900EC
 static const int kVariantMode23[1] = { 2 };             // 0x3900F4
@@ -362,47 +365,49 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
 {
     CONV_STACK_THIS();
     int mode = m_mode;
-    int *cur;
-    int hi;
-    int lo;
-    int variant;
+    // What the selected row changes (ROW_), and the range of its values.
+    int *value;
+    int end;
+    int first;
+    int rowKind;
     switch (mode) {
-    case 2:
-    case 3:
-        variant = kVariantMode23[m_cursor.pos];
+    case MULTI_TEAM_CRUSH:
+    case MULTI_DOUBLE_IMPACT:
+        rowKind = kVariantMode23[m_cursor.pos];
         break;
     default:
-        variant = kVariantMode0[m_cursor.pos];
+        rowKind = kVariantMode0[m_cursor.pos];
         break;
-    case 1:
-        variant = kVariantMode1[m_cursor.pos];
+    case MULTI_ROAD_RAGE:
+        rowKind = kVariantMode1[m_cursor.pos];
         break;
     }
 
-    switch (variant) {
+    switch (rowKind) {
     default:
-        hi = m_numRegions;
-        cur = &m_region;
-        lo = 0;
+        end = m_numRegions;
+        value = &m_region;
+        first = 0;
         break;
     case ROW_OPPONENTS:
-        cur = &m_opponents;
-        lo = m_minOpponents;
-        hi = m_maxOpponents + 1;
+        value = &m_opponents;
+        first = m_minOpponents;
+        end = m_maxOpponents + 1;
         break;
     case ROW_CRASH_EVENT:
-        hi = m_numCrashEvents;
-        cur = &m_crashEvent;
-        lo = 0;
+        end = m_numCrashEvents;
+        value = &m_crashEvent;
+        first = 0;
         break;
     case ROW_TRACK:
-        hi = m_numTracks;
-        cur = &m_track;
-        lo = 0;
+        end = m_numTracks;
+        value = &m_track;
+        first = 0;
         break;
     }
 
-    int old = *cur;
+    // Left on any pad, or right.
+    int old = *value;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     bool left = false;
@@ -413,22 +418,23 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
         }
     }
     if (left) {
-        if (--*cur < lo)
-            *cur = hi - 1;
+        if (--*value < first)
+            *value = end - 1;
     } else if (g_game.input.MenuRight(0)) {
-        if (++*cur >= hi)
-            *cur = lo;
+        if (++*value >= end)
+            *value = first;
     }
-    if (*cur == old)
+    if (*value == old)
         return;
 
     int row = m_cursor.pos;
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
-    if (variant != ROW_REGION)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, *value, krValueColumnX[type]);
+    if (rowKind != ROW_REGION)
         return;
 
+    // Another region: its tracks.
     if (m_region == 0) {
         m_tracks[0] = PickRandomTrackA();
         m_numTracks = 1;
@@ -443,7 +449,7 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
             CgsIDToString(id, name);
             if (name[3] == 'M')
                 continue;
-            if (g_game.trackList.IsEnabled(id))
+            if (g_game.trackList.IsFlagged(id))
                 continue;
             if (!profile->IsTrackOpen(id))
                 continue;
@@ -451,112 +457,110 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
                 continue;
             m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
-            m_trackTexts[m_numTracks] = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : TEXT_UNKNOWN_TRACK;
             m_numTracks++;
         }
     }
     m_track = 0;
     mode = m_mode;
-    if (mode >= 0 && mode <= 1) {
+    if (mode >= MULTI_RACE && mode <= MULTI_ROAD_RAGE) {        // their second row is the track
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, m_numTracks > 1);
         type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
     }
 }
 
 // Opens the menu. The menu builders must keep both arguments in locals.
 static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const CFeListPos *)list, k240, rows);
 }
 
 // FUNCTION: 0x00079880
 // The second option must get a whole InitChoiceInl in each arm, although only disabled differs.
-// Sets the three-column options menu up (header, three options) and applies the three items' values.
-void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
+// The menu of a race, three rows: region, track and number of rivals.
+void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short selected)
 {
-    CONV_STACK(count);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14A]);
+    CONV_STACK(selected);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RACE]);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 3;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
-    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[0x2B3], 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
+    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[TEXT_OPTION_RIVALS], 0, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x00079a00
-// The two-column variant of ShowMenuThreeCols (no third option, two items).
-void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
+// The menu of a road rage, two rows: region and track.
+void CB3MultiplayerGameOptionsPage::ShowMenuTwoRows(unsigned short selected)
 {
-    CONV_STACK(count);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14B]);
+    CONV_STACK(selected);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ROAD_RAGE]);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 2;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x00079b20
-// The one-column variant of ShowMenuThreeCols for modes 2 and 3 (header text 0x14D, or 0x14E in mode 3):
-// a single choice option, one item. Caller 0x78DD0 passes count 0.
-void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
+// The menu of Team Crush and Double Impact, one row: the junction.
+void CB3MultiplayerGameOptionsPage::ShowMenuOneRow(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     switch (m_mode) {
-    case 2:
+    case MULTI_TEAM_CRUSH:
         goto plain;
-    case 3:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14E]);
+    case MULTI_DOUBLE_IMPACT:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_DOUBLE_IMPACT]);
         break;
     default:
     plain:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14D]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TEAM_CRUSH]);
         break;
     }
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 1;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[0x2BB], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krItemTextCentreX[type]);
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x00079bf0
-// Picks a random track id among the listed tracks that are not enabled yet but are in the list and
-// open in the profile (names with an 'M' in the fourth character are skipped). Callers 0x790B8, 0x796E1.
+// Picks a random track id among the tracks this screen offers (see TrackAvailable). Callers 0x790B8, 0x796E1.
 CgsID PickRandomTrackA()
 {
     CgsID id;
@@ -564,17 +568,18 @@ CgsID PickRandomTrackA()
     int i;
     char nameA[16];
     char nameB[16];
+    // Count them, draw one, find it. The conditions are TrackAvailable's.
     for (i = 0; i < g_game.trackList.count; i++) {
         id = g_game.trackList.ids[i];
         CgsIDToString(id, nameA);
         if (nameA[3] == 'M')
             continue;
-        if (g_game.trackList.IsEnabled(id))
+        if (g_game.trackList.IsFlagged(id))
             continue;
         if (g_game.trackList.Find(id) < 0)
             continue;
-        int t = FindTrackIndex(id);
-        if (t == -1 || g_calculatedData.m_trackOpen[t])
+        int trackIndex = FindTrackIndex(id);
+        if (trackIndex == -1 || g_calculatedData.m_trackOpen[trackIndex])
             count++;
     }
     int pick = g_feRandom.Int() % count;
@@ -584,25 +589,25 @@ CgsID PickRandomTrackA()
         CgsIDToString(id, nameB);
         if (nameB[3] == 'M')
             continue;
-        if (g_game.trackList.IsEnabled(id))
+        if (g_game.trackList.IsFlagged(id))
             continue;
-        int f = -1;
+        int listIndex = -1;
         for (int j = 0; j < g_game.trackList.count; j++) {
             if (g_game.trackList.ids[j] == id) {
-                f = j;
+                listIndex = j;
                 break;
             }
         }
-        if (f < 0)
+        if (listIndex < 0)
             continue;
-        int t = -1;
+        int trackIndex = -1;
         for (int j = 0; j < kNumTrackVariants; j++) {
             if (g_trackVariants[j] == id) {
-                t = j;
+                trackIndex = j;
                 break;
             }
         }
-        if (t == -1 || g_calculatedData.m_trackOpen[t]) {
+        if (trackIndex == -1 || g_calculatedData.m_trackOpen[trackIndex]) {
             if (pick == count)
                 break;
             count++;
@@ -627,12 +632,12 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
             CgsIDToString(id, nameA);
             if (nameA[3] == 'M')
                 continue;
-            if (g_game.trackList.IsEnabled(id))
+            if (g_game.trackList.IsFlagged(id))
                 continue;
             if (g_game.trackList.Find(id) < 0)
                 continue;
-            int t = FindTrackIndex(id);
-            if (t == -1 || g_calculatedData.m_trackOpen[t])
+            int trackIndex = FindTrackIndex(id);
+            if (trackIndex == -1 || g_calculatedData.m_trackOpen[trackIndex])
                 count++;
         }
     }
@@ -644,25 +649,25 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
             CgsIDToString(id, nameB);
             if (nameB[3] == 'M')
                 continue;
-            if (g_game.trackList.IsEnabled(id))
+            if (g_game.trackList.IsFlagged(id))
                 continue;
-            int f = -1;
+            int listIndex = -1;
             for (int j = 0; j < g_game.trackList.count; j++) {
                 if (g_game.trackList.ids[j] == id) {
-                    f = j;
+                    listIndex = j;
                     break;
                 }
             }
-            if (f < 0)
+            if (listIndex < 0)
                 continue;
-            int t = -1;
+            int trackIndex = -1;
             for (int j = 0; j < kNumTrackVariants; j++) {
                 if (g_trackVariants[j] == id) {
-                    t = j;
+                    trackIndex = j;
                     break;
                 }
             }
-            if (t == -1 || g_calculatedData.m_trackOpen[t]) {
+            if (trackIndex == -1 || g_calculatedData.m_trackOpen[trackIndex]) {
                 if (pick == count)
                     break;
                 count++;
@@ -673,14 +678,14 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
 }
 
 // FUNCTION: 0x00079ff0
-// Empties a menu screen's item list (every id set to the placeholder text 0x128).
+// Empties a menu screen's item list (every id set to the placeholder text).
 void CMenuScreen::Reset()
 {
     m_cursor = 0;
     m_count = 0;
-    m_titleId = 0x128;
+    m_titleId = TEXT_PLACEHOLDER;
     for (int i = 0; i < 10; i++) {
-        m_textIds[i] = 0x128;
+        m_textIds[i] = TEXT_PLACEHOLDER;
         m_alwaysDisabled[i] = true;
         m_multiOnly[i] = false;
     }

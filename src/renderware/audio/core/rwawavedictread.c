@@ -25,7 +25,7 @@ typedef struct WaveDictHeader {
 
 typedef struct WaveInstanceParams {
     RwBool   keepClassData;             /* FALSE: RwaWave.classData is none of ours */
-    RwUInt32 flags;                     /* RwaWaveDictRead.flags; 1 set: rwaWAVEFLAGPOSITIONAL by flag 2, else as the wave has it */
+    RwUInt32 flags;                     /* RwaWaveDictRead.flags; with 1 set, 2 also makes the waves positional; else as they are */
 } WaveInstanceParams;
 
 /* used by nobody; they could also be the end of rwawavedict.c */
@@ -223,7 +223,7 @@ RwaWaveDictRead *_rwaWaveDictReadData(RwaWaveDictRead *read)
 
     if (_rwaFileIsReady(read->file, 0) == TRUE) {
         switch (read->mode) {
-        case 1:
+        case rwaWAVEDICTREADMODEFILE:
             done = read->chunkSize;
             if (size < done) {
                 done = size;
@@ -231,7 +231,7 @@ RwaWaveDictRead *_rwaWaveDictReadData(RwaWaveDictRead *read)
             RwOsGetFileInterface()->rwfread(read->waveBlock, done, 1, read->file);
             break;
 
-        case 3: {
+        case rwaWAVEDICTREADMODEBLOCK: {
             RwaWaveDict *dict = read->dict;
             RwaWave     *wave = RwaWaveDictGetWave(dict, 0);
             RwUInt32     chunk = _rwaWaveDictMaxChunkSize < read->chunkSize ? _rwaWaveDictMaxChunkSize : read->chunkSize;
@@ -289,7 +289,7 @@ RwaWaveDictRead *RwaWaveDictReadBegin(const RwChar *name, void *buffer, RwUInt32
     read->waveBlock = waveBlock;
     read->waveBlockSize = waveBlockSize;
     read->chunkSize = chunkSize;
-    read->mode = 3;
+    read->mode = rwaWAVEDICTREADMODEBLOCK;
     return read;
 }
 

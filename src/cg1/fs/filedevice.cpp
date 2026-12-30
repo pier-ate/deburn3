@@ -1,5 +1,5 @@
-// The file device that streams from the DVD, and the hooks through which RenderWare opens files. See
-// include/cg1/filedevice.h.
+// What all drives share (CFileDevice) and the hooks through which RenderWare opens files. See include/cg1/filedevice.h. The DVD device
+// and its files are in dvddevice.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -29,6 +29,7 @@ int    DvdFExist(const char *name);
 long   DvdFTell(void *fp);
 
 // FUNCTION: 0x001b3190
+// Once, at the start of the program: RenderWare's file functions become the ones below. FALSE if they are already.
 int InstallRwFileSystem()
 {
     if (s_rwFileSystemInstalled)
@@ -51,7 +52,7 @@ int InstallRwFileSystem()
 }
 
 // FUNCTION: 0x001b3210
-// The device registered for the path's "x:" prefix, or the default device. There must be one
+// The device registered for the path's prefix ("dvd:" or "rw:"), or the default device. There must be one
 // exit, which both loops reach by `break`.
 CFileDevice *FindDevice(const char *path)
 {
@@ -91,6 +92,7 @@ int MakePath(char *dst, const char *root, int size, const char *path, char sep)
 }
 
 // FUNCTION: 0x001b3320
+// Enters the drive under its name, if it has one (status 1: there is room for two only), and marks its files as free.
 int CFileDevice::Init(unsigned int numFiles, const char *drive)
 {
     m_numFiles = numFiles;
@@ -111,7 +113,8 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
 }
 
 // FUNCTION: 0x001b33a0
-// Takes a free file record and opens `path` with it; NULL (status 3) when none is free.
+// Takes a free file object and opens `path` with it; NULL (status 3) when none is free. An asynchronous file is not open yet then: Poll
+// says BUSY, later OPEN, or CLOSED if it could not be opened.
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     CFile *none;
@@ -122,7 +125,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
             m_status = file->Open((int)this, path, flags);
             if (m_status != 0)
                 return NULL;
-            file->m_2C = 2;
+            file->m_priority = 2;
             return file;
         }
     }
@@ -131,11 +134,15 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 }
 
 // FUNCTION: 0x001b3410
+// RenderWare's fopen. `access` as for the C function, and "s" for reading in the background: such a file's read and seek return 0 at
+// once, and RenderWare Audio asks FileUpdate whether it is done.
 void *DvdFOpen(const char *name, const char *access)
 {
     unsigned int flags = 0;
     if (strstr(access, "r"))
         flags = FILEOPEN_READ;
+    // 2 = write, 4 and 8 probably a new file and at the end of an old one: no device looks at these three. The 3 of "+" has
+    // FILEOPEN_READ in it, with which "rw:" opens a file of the disc and cannot write to it.
     if (strstr(access, "w"))
         flags |= 6;
     if (strstr(access, "a"))
@@ -236,262 +243,4 @@ int FileUpdate(IFile *fp, int wait)
 int FileCancel(IFile *fp)
 {
     return fp->Cancel();
-}
-
-// FUNCTION: 0x001b3620
-int CDvdFile::Poll()
-{
-    return m_state;
-}
-
-// FUNCTION: 0x001b3630
-int CDvdFile::Open(int owner, const char *path, unsigned int flags)
-{
-    SetPath(path);
-    m_owner = owner;
-    m_error = 0;
-    m_pos = 0;
-    m_async = flags & FILEOPEN_ASYNC;
-    if (m_async) {
-        m_request = DVDREQ_OPEN;
-        SetEvent(m_device->m_wakeEvent);
-        return 0;
-    }
-    int error = DoOpen();
-    if (error && m_device->m_errorCallback)
-        m_device->m_errorCallback(error, m_device->m_errorUser);
-    return error;
-}
-
-// FUNCTION: 0x001b36c0
-void CDvdFile::Close()
-{
-    CloseHandle(m_handle);
-    m_handle = INVALID_HANDLE_VALUE;
-    m_request = DVDREQ_NONE;
-    m_state = FILESTATE_CLOSED;
-}
-
-// FUNCTION: 0x001b36e0
-int CDvdFile::Read(void *buffer, DWORD size)
-{
-    m_state = FILESTATE_BUSY;
-    m_cancel = false;
-    if (m_async) {
-        m_reqBuffer = (char *)buffer;
-        m_request = DVDREQ_READ;
-        m_reqSize = size;
-        SetEvent(m_device->m_wakeEvent);
-        return 0;
-    }
-    int read = DoRead(buffer, size, true);
-    if (m_error == 3 && m_device->m_errorCallback)
-        if (m_device->m_errorCallback) {
-            m_device->m_errorCallback(6, m_device->m_errorUser);
-        }
-    return read;
-}
-
-// FUNCTION: 0x001b3760
-int CDvdFile::Write(const void *buffer, DWORD size)
-{
-    return 0;
-}
-
-// FUNCTION: 0x001b3770
-__int64 CDvdFile::Seek(__int64 offset, int origin)
-{
-    DWORD method;
-    switch (origin) {
-    case FILE_BEGIN:
-        method = FILE_BEGIN;
-        break;
-    case FILE_END:
-        method = FILE_END;
-        break;
-    default:
-        if (((LARGE_INTEGER *)&offset)->LowPart == 0 && ((LARGE_INTEGER *)&offset)->HighPart == 0)
-            return m_pos;
-        method = FILE_CURRENT;
-        break;
-    }
-    m_state = FILESTATE_BUSY;
-    m_cancel = false;
-    if (m_async) {
-        m_reqMethod = method;
-        m_reqOffset = offset;
-        m_request = DVDREQ_SEEK;
-        SetEvent(m_device->m_wakeEvent);
-        return 0;
-    }
-    return DoSeek(offset, method);
-}
-
-// FUNCTION: 0x001b3800
-int CDvdFile::Update(int wait)
-{
-    if (wait) {
-        while (m_state == FILESTATE_BUSY)
-            WaitForSingleObject(m_device->m_doneEvent, INFINITE);
-    }
-    return m_state;
-}
-
-// FUNCTION: 0x001b3830
-// Asks the I/O thread to drop the pending request.
-int CDvdFile::Cancel()
-{
-    if (m_async && m_state == FILESTATE_BUSY) {
-        m_cancel = true;
-        return 1;
-    }
-    return 0;
-}
-
-// FUNCTION: 0x001b3850
-int CDvdFile::OpenFailed()
-{
-    int error;
-    switch (GetLastError()) {
-    case ERROR_FILE_NOT_FOUND:
-    case ERROR_PATH_NOT_FOUND:
-    case ERROR_INVALID_DRIVE:
-    case ERROR_GEN_FAILURE:
-    case ERROR_INVALID_NAME:
-        error = 2;
-        break;
-    case ERROR_BUFFER_OVERFLOW:
-        error = 5;
-        break;
-    case ERROR_NO_MORE_FILES:
-        error = 3;
-        break;
-    case ERROR_SUCCESS:
-        error = 0;
-        break;
-    }
-    m_request = DVDREQ_NONE;
-    m_state = FILESTATE_CLOSED;
-    return error;
-}
-
-// FUNCTION: 0x001b3950
-void CDvdFile::SetPath(const char *path)
-{
-    m_state = FILESTATE_BUSY;
-    m_cancel = false;
-    MakePath(m_path, "D:\\", MAX_PATH, SkipDrive(path), '\\');
-}
-
-// FUNCTION: 0x001b3990
-int CDvdFile::DoOpen()
-{
-    m_handle = CreateFile(m_path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
-                          FILE_FLAG_NO_BUFFERING | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-    if (m_handle == INVALID_HANDLE_VALUE)
-        return OpenFailed();
-    m_size = GetFileSize(m_handle, NULL);
-    m_request = DVDREQ_NONE;
-    m_state = FILESTATE_OPEN;
-    return 0;
-}
-
-// FUNCTION: 0x001b39f0
-DWORD CDvdFile::DoRead(void *buffer, DWORD size, bool last)
-{
-    DWORD read = 0;
-    if (!ReadFile(m_handle, buffer, size, &read, NULL)) {
-        m_device->m_status = 6;
-        m_device->m_deviceStatus = 6;
-        m_request = DVDREQ_NONE;
-        m_error = 2;
-        m_state = FILESTATE_ERROR;
-        return read;
-    }
-    m_pos += read;
-    if (last || read < size) {
-        m_state = FILESTATE_OPEN;
-        m_request = DVDREQ_NONE;
-    }
-    return read;
-}
-
-// FUNCTION: 0x001b3a80
-// Seeking to the end of a file whose size isn't a whole number of sectors is done by hand.
-__int64 CDvdFile::DoSeek(__int64 offset, DWORD method)
-{
-    if (method == FILE_END && offset == 0 && (__int64)m_size % 0x800 != 0) {
-        m_pos = m_size;
-    } else {
-        LARGE_INTEGER distance;
-        distance.QuadPart = offset;
-        SetFilePointerEx(m_handle, distance, (PLARGE_INTEGER)&m_pos, method);
-    }
-    m_request = DVDREQ_NONE;
-    m_state = FILESTATE_OPEN;
-    return m_pos;
-}
-
-// FUNCTION: 0x001b3af0
-void CDvdFile::FinishCancel()
-{
-    if (m_request != DVDREQ_OPEN && m_request != DVDREQ_SONG_INFO && m_request != DVDREQ_SONG_OPEN) {
-        m_state = FILESTATE_OPEN;
-        m_request = DVDREQ_NONE;
-        m_cancel = false;
-    } else {
-        m_state = FILESTATE_CLOSED;
-        m_request = DVDREQ_NONE;
-        m_cancel = false;
-    }
-}
-
-// FUNCTION: 0x001b3b40
-// Runs one step of the file's pending request on the I/O thread; reads go in 128 KB chunks.
-void CDvdFile::Service()
-{
-    if (m_cancel) {
-        FinishCancel();
-        SetEvent(m_device->m_doneEvent);
-        return;
-    }
-    switch (m_request) {
-    case DVDREQ_OPEN:
-        DoOpen();
-        break;
-    case DVDREQ_READ: {
-        DWORD size = m_reqSize;
-        bool last;
-        if (size <= DVD_READ_CHUNK) {
-            last = true;
-        } else {
-            size = DVD_READ_CHUNK;
-            last = false;
-        }
-        DWORD read = DoRead(m_reqBuffer, size, last);
-        if (Poll() != FILESTATE_ERROR) {
-            m_reqSize -= DVD_READ_CHUNK;
-            m_reqBuffer += read;
-        }
-        break;
-    }
-    case DVDREQ_SEEK:
-        DoSeek(m_reqOffset, m_reqMethod);
-        break;
-    case DVDREQ_SONG_INFO:
-        XGetSoundtrackSongInfo(m_soundtrack, m_songIndex, &m_songId, &m_songLength, NULL, 0);
-        m_request = DVDREQ_SONG_OPEN;
-    case DVDREQ_SONG_OPEN:
-        m_handle = XOpenSoundtrackSong(m_songId, TRUE);
-        if (m_handle == INVALID_HANDLE_VALUE) {
-            OpenFailed();
-        } else {
-            m_size = GetFileSize(m_handle, NULL);
-            m_request = DVDREQ_NONE;
-            m_state = FILESTATE_OPEN;
-        }
-        break;
-    }
-    if (m_request == DVDREQ_NONE)
-        SetEvent(m_device->m_doneEvent);
 }

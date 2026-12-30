@@ -1,6 +1,6 @@
 // Stand-in definitions for globals owned by other TUs. Kept out of the driver's TU so the
 // compiler cannot see the definitions (the final link sees them as externals).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 
 // g_timeNow is a data-blob global in the final link (never visible to the compiler): escape it.

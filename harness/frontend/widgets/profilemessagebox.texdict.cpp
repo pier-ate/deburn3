@@ -1,10 +1,10 @@
-// esc333: 0x1C6850 CFeTexDict::Alloc was undefined under /FORCE:UNRESOLVED (tools/foldaudit.py FOLD/CALL/unres
+// esc333: 0x1C6850 CFeSpritePool::Alloc was undefined under /FORCE:UNRESOLVED (tools/foldaudit.py FOLD/CALL/unres
 // with the other unresolved callees of 0xD0890). The real body (copy of harness/frontend/online/signin.enter.cpp):
 // a leaf; the game's takes this/layer in EAX/ECX and parent on the stack (ret 4). 0xD0890 925 -> 906.
 #include "frontend/feheap.h"
 #include "core/conv.h"
 
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

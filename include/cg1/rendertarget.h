@@ -1,12 +1,13 @@
 // An off-screen render target: a RenderWare camera with its own frame, colour raster and
-// z-raster. Built by 0x1C8C10 (new rasters) or 0x1C8CF0 (existing rasters); instances live in the
-// render code (three at +0x310/+0x90/+0x130 of the object set up by 0x2ECC0, one at +0x8F0 of the
-// one set up around 0x3D3CF). Callers set m_lodScale = 1.0f right after creating one.
+// z-raster. Built by 0x1C8C10 (new rasters) or 0x1C8CF0 (existing rasters). All of them are members of g_graphicsManager
+// (render/graphicsmgr.h): m_fullView (+0x310) and m_halfViews (+0x90, +0x130), made by CreateViewTargets 0x2ECC0, and
+// m_sceneTarget (+0x8F0). Callers set m_lodScale = 1.0f right after creating one.
 #ifndef CG1_RENDERTARGET_H
 #define CG1_RENDERTARGET_H
 
 #include "rw/rwcore.h"
 
+// The same object as CViewCamera (cg1/viewcamera.h), here as the owner of the pictures that are drawn into.
 class CRenderTarget
 {
 public:
@@ -25,9 +26,9 @@ public:
     RwFrame  *m_frame;                  // +0x5C
     RwRaster *m_raster;                 // +0x60
     RwRaster *m_zRaster;                // +0x64
-    int       m_target;                     // +0x68
-    int       m_fov;
-    float     m_viewScale;              // +0x70, 1.0
+    int       m_target;                     // +0x68 what the camera follows (CViewCamera::m_target)
+    int       m_fov;                    // +0x6C a float (CViewCamera::m_fov)
+    float     m_viewScale;              // +0x70, 1.0 (CViewCamera::m_windowScale)
     float     m_aspect;                 // +0x74, 4/3
     int       m_width;                  // +0x78
     int       m_height;                 // +0x7C

@@ -3,7 +3,7 @@
 // absolute symbol, so the game code's name shares the XBE's storage (filled by the image and the replayed .CRT$XCU
 // initialisers) instead of getting a zero port-side stand-in. tools/portbuild.py reads the same lines for src
 // DEFINITIONS without an address (they become externs too), and `// PORT-STATIC <src path> <ident> 0x<addr>` lines
-// for file-scope statics without one (they become references to the Xbox storage). tools/portdatacheck.py lists the
+// for file-scope statics without one (they become references to the Xbox storage; none at present). tools/portdatacheck.py lists the
 // candidates (build/reports/portdatacheck.tsv).
 //
 // g_feBarUV: the front-end selection bar's UV table (DrawFeBar 0xFB900 reads 0x57284C..0x572874; src/frontend/render/barsprite.cpp
@@ -11,10 +11,3 @@
 // texel (0, 0) of the arrow texture and was invisible: no highlight on the main menu, the profile list, the Crash Nav
 // event list, ...
 extern float g_feBarUV[12];  // 0x0057284C
-
-// CB3MessageBoxComponent::UpdateFrame 0xCC440's prompt-row stagger: the game reads 0x570D04 (0.1, built by .CRT$XCU) and 0x570CD4
-// (its inverse, ~10); src defines them as `static float kRowWindow = 0.4f;` / `1.0f / 0.4f` without addresses (values
-// inferred), so the rows slid in four times slower. 0x570C88 (2.5) is the hold pulse's scale.
-// PORT-STATIC frontend/widgets/messagebox.cpp kRowWindow 0x00570D04
-// PORT-STATIC frontend/widgets/messagebox.cpp kRowWindowInv 0x00570CD4
-// PORT-STATIC frontend/widgets/messagebox.cpp kHoldInv 0x00570C88

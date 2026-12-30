@@ -1,14 +1,28 @@
-// CMatrix: 4x4 row-major affine matrix of four CVec4 rows (right, up, at, pos), 64 bytes,
-// 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Vectors are row vectors
-// (v' = v * M), so `a * b` applies a first, then b.
+// CMatrix: 4x4 row-major affine matrix of four CVec4 rows (side, up, at, pos), 64 bytes,
+// 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Row 0 of a car or a camera points to its LEFT
+// (row 1 x row 2). Vectors are row vectors (v' = v * M), so `a * b` applies a first, then b. A car's matrix takes a point from
+// the car's own space to the world's: TransformPoint(m, p) with p = (1, 0, 2) is the place 1 to the left and 2 in front of the car.
+// The layout is RenderWare's RwMatrix. The w of a row never gets into an x, y or z, but the products carry it on into the w of
+// their result. Rotation, QuatLeft, QuatUp and ToMatrix leave it unset, so do not rely on it (RenderWare has its flags and
+// padding there).
 //
-// All methods are header inlines; the game's separate copies sit at 0x116E0-0x11E4F (see src/core/vec4.cpp).
+// The methods are header inlines except Orthonormalise and CQuatPos::ToMatrix; the game's separate copies sit at
+// 0x116E0-0x11F0F (see src/core/vec4.cpp), a few more in src/app/mathcopies.cpp.
 // operator* and operator*= are SSE inline asm in the original too; operator*= repeats the asm instead of
-// calling operator*.
+// calling operator*. In the asm `r.row[16]` is not row 16: the number is a byte offset there, so it is row 1, [32] row 2
+// and [48] row 3. Outside the asm row[1] is row 1 as usual.
 #ifndef CORE_MATRIX_H
 #define CORE_MATRIX_H
 
 #include "core/vec4.h"
+
+// The row whose own element on the diagonal is the largest (CMatrix::GetQuat).
+enum
+{
+    MATRIXAXIS_X = 0,
+    MATRIXAXIS_Y = 1,
+    MATRIXAXIS_Z = 2
+};
 
 struct __declspec(align(16)) CMatrix
 {
@@ -24,7 +38,7 @@ struct __declspec(align(16)) CMatrix
 
     CMatrix() {}
 
-    // 0x000116E0: affine product; the translation row of `this` picks up b's translation.
+    // 0x000116E0: affine product. Rows 0-2 of `this` are turned by b as directions, row 3 as a point: turned, plus b's row 3.
     CMatrix operator*(const CMatrix &b) const
     {
 #if defined(_M_IX86)
@@ -221,6 +235,8 @@ struct __declspec(align(16)) CMatrix
     }
 
     // 0x00011B10: rotation part to a unit quaternion (x, y, z, w), Shoemake's method.
+    // With a positive trace w is large enough to divide by; otherwise it starts from the largest of x, y and z: `i`, the
+    // row of the largest element on the diagonal.
     // The elements must be read through GetX() .. GetW(): that keeps the written order of the sums.
     void GetQuat(CVec4 &q) const
     {
@@ -238,19 +254,19 @@ struct __declspec(align(16)) CMatrix
         int i;
         if (row[1].GetY() > row[0].GetX()) {
             if (row[2].GetZ() > row[1].GetY())
-                i = 2;
+                i = MATRIXAXIS_Z;
             else
-                i = 1;
+                i = MATRIXAXIS_Y;
         } else {
             if (row[2].GetZ() > row[0].GetX())
-                i = 2;
+                i = MATRIXAXIS_Z;
             else
-                i = 0;
+                i = MATRIXAXIS_X;
         }
 
         float s, t;
         switch (i) {
-        case 0:
+        case MATRIXAXIS_X:
             s = Sqrt(row[0].GetX() - (row[1].GetY() + row[2].GetZ()) + 1.0f);
             q.x = s * 0.5f;
             t = 0.5f / s;
@@ -258,7 +274,7 @@ struct __declspec(align(16)) CMatrix
             q.y = (row[1].GetX() + row[0].GetY()) * t;
             q.z = (row[2].GetX() + row[0].GetZ()) * t;
             break;
-        case 1:
+        case MATRIXAXIS_Y:
             s = Sqrt(row[1].GetY() - (row[0].GetX() + row[2].GetZ()) + 1.0f);
             q.y = s * 0.5f;
             t = 0.5f / s;
@@ -266,7 +282,7 @@ struct __declspec(align(16)) CMatrix
             q.z = (row[2].GetY() + row[1].GetZ()) * t;
             q.x = (row[1].GetX() + row[0].GetY()) * t;
             break;
-        case 2:
+        case MATRIXAXIS_Z:
             s = Sqrt(row[2].GetZ() - (row[0].GetX() + row[1].GetY()) + 1.0f);
             q.z = s * 0.5f;
             t = 0.5f / s;
@@ -301,19 +317,19 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
     int i;
     if (mat.row[1].GetY() > mat.row[0].GetX()) {
         if (mat.row[2].GetZ() > mat.row[1].GetY())
-            i = 2;
+            i = MATRIXAXIS_Z;
         else
-            i = 1;
+            i = MATRIXAXIS_Y;
     } else {
         if (mat.row[2].GetZ() > mat.row[0].GetX())
-            i = 2;
+            i = MATRIXAXIS_Z;
         else
-            i = 0;
+            i = MATRIXAXIS_X;
     }
 
     float s, t;
     switch (i) {
-    case 0:
+    case MATRIXAXIS_X:
         s = Sqrt(mat.row[0].GetX() - (mat.row[1].GetY() + mat.row[2].GetZ()) + 1.0f);
         q.x = s * 0.5f;
         t = 0.5f / s;
@@ -321,7 +337,7 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
         q.y = (mat.row[1].GetX() + mat.row[0].GetY()) * t;
         q.z = (mat.row[2].GetX() + mat.row[0].GetZ()) * t;
         break;
-    case 1:
+    case MATRIXAXIS_Y:
         s = Sqrt(mat.row[1].GetY() - (mat.row[0].GetX() + mat.row[2].GetZ()) + 1.0f);
         q.y = s * 0.5f;
         t = 0.5f / s;
@@ -329,7 +345,7 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
         q.z = (mat.row[2].GetY() + mat.row[1].GetZ()) * t;
         q.x = (mat.row[1].GetX() + mat.row[0].GetY()) * t;
         break;
-    case 2:
+    case MATRIXAXIS_Z:
         s = Sqrt(mat.row[2].GetZ() - (mat.row[0].GetX() + mat.row[1].GetY()) + 1.0f);
         q.z = s * 0.5f;
         t = 0.5f / s;
@@ -343,8 +359,8 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
 // Rows of the rotation matrix of a unit quaternion q = (x, y, z, w). Scaling q by sqrt(2) first
 // turns every 2*a*b term into a plain product.
 
-// 0x00011D90: right vector (row 0); w is left unset.
-inline CVec4 QuatRight(const CVec4 &q)
+// 0x00011D90: row 0, the vector to the left; w is not set.
+inline CVec4 QuatLeft(const CVec4 &q)
 {
     CVec4 s = q * SQRT2;
     CVec4 r;
@@ -365,7 +381,7 @@ inline CVec4 QuatUp(const CVec4 &q)
     return r;
 }
 
-// 0x00013CA0: p * m for a point (w ignored): x*right + pos + y*up + z*at. Inline asm in the original too.
+// 0x00013CA0: p * m for a point (w ignored): x*left + pos + y*up + z*at. Inline asm in the original too.
 inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 {
 #if defined(_M_IX86)
@@ -397,7 +413,8 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 #endif
 }
 
-// dst[i] = src[i].xyz * m (with translation) for i < count; dst may be src. The body of TransformPointsSSE
+// dst[i] = src[i].xyz * m (with translation) for i < count; dst may be src. `count` must be at least 1: the loop tests at its
+// end, and 0 would run through all memory. The body of TransformPointsSSE
 // 0x38C00 (render/trailend), which the game also expands in 0x1170B0, 0x156F20, 0x3AAD0, 0x107950, 0x11AC30 and
 // twice in 0x1239C0.
 // HAND-ASM: Criterion's own inline asm, not compiler output.
@@ -438,7 +455,7 @@ inline void TransformPointsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src
 #endif
 }
 
-// 0x00031330: p * m for a direction (no translation): x*right + y*up + z*at.
+// 0x00031330: p * m for a direction (no translation): x*left + y*up + z*at.
 inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
 {
 #if defined(_M_IX86)
@@ -475,7 +492,7 @@ struct CQuat : CVec4
     CQuat() {}
     CQuat(__m128 m) : CVec4(m) {}
 
-    // 0x00013D10: the rotation matrix (rows as QuatRight, QuatUp and the at row; w and the translation row
+    // 0x00013D10: the rotation matrix (rows as QuatLeft, QuatUp and the at row; w and the translation row
     // are left unset). Must be a member (its callers show it).
     CMatrix ToMatrix() const
     {

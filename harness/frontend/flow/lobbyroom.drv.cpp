@@ -35,8 +35,8 @@ char g_screenMgrStorage[0xDD70];
 void *volatile g_flowEscape130[] = { &g_screenMgr, &g_menuFlow };
 // 0xA7D50: this=EAX. 0xA7F50: this=EAX. 0xA7FA0: this=ESI.
 void CB3OnlineOpenLobbyPage::OnKeyboardDone() { g_sink[4] = m_scroll; g_clob(); }
-void CB3OnlineOpenLobbyPage::RestoreState() { g_sink[5] = m_state; g_clob(); }
-void CB3OnlineOpenLobbyPage::LeaveState() { g_sink[6] = (int)this; g_clob(); g_sink[7] = (int)this; }
+void CB3OnlineOpenLobbyPage::LeaveKeyboard() { g_sink[5] = m_state; g_clob(); }
+void CB3OnlineOpenLobbyPage::StartChat() { g_sink[6] = (int)this; g_clob(); g_sink[7] = (int)this; }
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); holds an 8-aligned frame.
 bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
@@ -48,7 +48,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: both on the stack (ret 8).
-bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+bool __stdcall OpenPlayerStats(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);

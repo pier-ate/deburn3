@@ -11,7 +11,7 @@
 #include "audio/musicstream.h"
 #include "audio/musicplayer.h"          // CMusicPlayer::LoadSoundtrack
 #include "core/rdataconst.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krMusicValueA = 1.5f;                                       // A to C and the products below: no reader found, the meaning is not known
@@ -36,73 +36,6 @@ static inline LONG GainToMillibels(float gain)
 // Only for the linker, which drops the array: the compiler must see that the addresses of these globals are taken.
 __declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_memoryManager.m_musicBuffer.busy };
 
-// FUNCTION: 0x00155720
-// Creates the 44.1kHz stereo DirectSound stream, sets up its mix bins, claims the shared music buffer if available, counts the user's soundtracks and resets playback state.
-void CMusicStream::Init()
-{
-    DSSTREAMDESC desc = { 0 };
-    WAVEFORMATEX format = { 0 };
-    XSOUNDTRACK_DATA data = { 0 };
-    format.wBitsPerSample = 16;
-    desc.dwMaxAttachedPackets = MUSIC_PACKETS;
-    desc.dwFlags = 0;
-    format.wFormatTag = WAVE_FORMAT_PCM;
-    format.nChannels = 2;
-    format.nSamplesPerSec = 44100;
-    format.nBlockAlign = 4;
-    format.nAvgBytesPerSec = 44100 * 4;
-    desc.lpwfxFormat = &format;
-    desc.lpfnCallback = PacketDone;
-    desc.lpvContext = this;
-    DirectSoundCreateStream(&desc, &m_stream);
-
-    m_mixPairs[0].dwMixBin = DSMIXBIN_FRONT_LEFT;
-    m_mixPairs[1].dwMixBin = DSMIXBIN_FRONT_RIGHT;
-    m_mixPairs[2].dwMixBin = DSMIXBIN_BACK_LEFT;
-    m_mixPairs[3].dwMixBin = DSMIXBIN_BACK_RIGHT;
-    m_mixPairs[4].dwMixBin = DSMIXBIN_FRONT_CENTER;
-    m_mixPairs[5].dwMixBin = DSMIXBIN_LOW_FREQUENCY;
-    m_mixBins.dwMixBinCount = 6;
-    m_mixBins.lpMixBinVolumePairs = m_mixPairs;
-    m_stream->SetMixBins(&m_mixBins);
-    SetMixLevels(1.0f, 0.83f, 0.0f, 0.14f);
-    m_stream->SetHeadroom(0);
-
-    BYTE *musicBuffer;
-    if (g_memoryManager.m_musicBuffer.owner >= 0 && g_memoryManager.m_musicBuffer.owner != g_memoryManager.mode) {
-        musicBuffer = 0;
-    } else if (g_memoryManager.m_musicBuffer.busy) {
-        musicBuffer = 0;
-    } else {
-        musicBuffer = ((BYTE *)g_memoryManager.m_musicBuffer.value);
-        g_memoryManager.m_musicBuffer.busy = -1;
-    }
-    m_buffer = musicBuffer;
-    m_bufferSize = g_memoryManager.m_musicBuffer.size;
-
-    HANDLE findHandle = XFindFirstSoundtrack(&data);
-    if (findHandle != INVALID_HANDLE_VALUE) {
-        do
-            m_numSoundtracks++;
-        while (XFindNextSoundtrack(findHandle, &data));
-        XFindClose(findHandle);
-    }
-
-    memset(m_packetStatus, 0, sizeof(m_packetStatus));
-    m_decoder = 0;
-    m_soundtrack = 0;
-    m_song = 0;
-    m_flags = 0;
-    m_packetsDone = 0;
-    m_file = 0;
-    m_fileHandle = INVALID_HANDLE_VALUE;
-    m_state = MUSIC_IDLE;
-    m_mode = 1;
-    m_volume = 0.0f;
-    g_musicRandom.b = 0x02B9D6F8;
-    g_musicRandom.a = 0xFD462907;
-}
-
 
 // FUNCTION: 0x00155900
 // Per-frame state machine of the music stream: finishes opening the file, creates the decoder, keeps the
@@ -112,7 +45,7 @@ void CMusicStream::Update()
     switch (m_state) {
     case MUSIC_OPENING :
         {
-            unsigned fileStatus = m_file->Poll();
+            unsigned fileStatus = m_file->Poll();       // FILESTATE_* (cg1/hddfile.h): 2 = busy, 1 = open
             if (fileStatus == 2) {
                 break;
             }
@@ -188,8 +121,8 @@ void CMusicStream::Update()
                 if (!m_decoded) {
                     Stop();
                     OpenSong(g_musicPlayer.NextSong());
-                    if (m_mode != 3) {
-                        if (MUSICF_LOOP & m_flags) {
+                    if (m_mode != REPEAT) {
+                        if (MUSICF_GO_ON & m_flags) {
                             Resume();
                         }
                     } else {
@@ -215,7 +148,7 @@ void CMusicStream::Update()
         m_packetsDone = 0;
         m_fileHandle = INVALID_HANDLE_VALUE;
         m_state = MUSIC_IDLE;
-        m_flags &= ~(MUSICF_STOPPED | 0x10);
+        m_flags &= ~(MUSICF_STOPPED | MUSICF_HELD);
         break;
     }
     SetVolume(m_volume * g_musicVolumeScale);
@@ -228,7 +161,7 @@ void CMusicStream::Resume()
         OpenSong(g_musicPlayer.NextSong());
     if (!m_decoder)
         CreateDecoder();
-    m_flags &= ~(0x02 | 0x04 | 0x10);
+    m_flags &= ~(MUSICF_PAUSED | MUSICF_PREPARED | MUSICF_HELD);
     IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_RESUME);
 }
 
@@ -254,7 +187,7 @@ void CMusicStream::Stop()
         }
         m_state = MUSIC_IDLE;
     }
-    m_flags &= ~(0x02 | 0x04 | 0x10 | 0x20);
+    m_flags &= ~(MUSICF_PAUSED | MUSICF_PREPARED | MUSICF_HELD | MUSICF_DECODER);
     Update();
 }
 

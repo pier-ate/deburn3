@@ -1,5 +1,6 @@
 // Lighting constants. The middle five are the constants c1..c5 of the spherical-harmonics irradiance formula
-// (Ramamoorthi and Hanrahan, 2001); the four in front of them are of unknown use.
+// (Ramamoorthi and Hanrahan, 2001). The four in front of them give the ranges of the packed light of the track (UnpackLight 0x19C640,
+// world/worldstream.cpp): 1.6, 0.6 and 0.4 are krLightScale, krLightHigh and krLightMiddle times krLightLimit.
 #ifndef CORE_CONSTS_IRRADIANCE_H
 #define CORE_CONSTS_IRRADIANCE_H
 

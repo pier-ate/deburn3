@@ -12,15 +12,58 @@
 // on3: peer UDP ports (pc-port-online.md "Two instances on one PC (on3)"): the VERS record also carries `DBUDP=<our
 // race socket's wire port>`, and every game record read through ProtoAriesPeek registers the other players'
 // (ADDRn, DBUDPn) with the race socket's port map (port/online/xonline.cpp PortNetSetPeer).
+//
+// A bug of the original: LobbyApiGameDecode 0x216810 reads as many players (COUNT) and parts (NUMPART) of a game as the
+// server says into arrays of 8 and 2. PortLobbyFind / PortLobbyNumber, which this file's reads go through, limit both
+// numbers, so the loops and everything that reads the record later stay inside. A room's COUNT (the 'move' and 'room'
+// replies) may be higher and stays: only a game's follows SYSFLAGS. Test: tools/test_lobbylimits.py.
 #include <port/online.h>
 #include <stdio.h>
 #include <string.h>
+#include "eaonline/lobbygame.h"
+#include "eaonline/tagfield.h"
+
+static const char *PortLobbyFind(const char *pRecord, const char *pName);
+static int PortLobbyNumber(const char *pData, int iDefval);
 
 #define LobbyApiCreate LobbyApiCreate_Xbox
 #define ProtoAriesPeek PortLobbyAriesPeek
+#define TagFieldFind PortLobbyFind
+#define TagFieldGetNumber PortLobbyNumber
 #include PORT_ORIGINAL_TU
 #undef LobbyApiCreate
 #undef ProtoAriesPeek
+#undef TagFieldFind
+#undef TagFieldGetNumber
+
+static const char *s_pLobbyField = "";          // the field looked up last, and the one before it
+static const char *s_pLobbyFieldBefore = "";
+
+static const char *PortLobbyFind(const char *pRecord, const char *pName)
+{
+    s_pLobbyFieldBefore = s_pLobbyField;
+    s_pLobbyField = pName;
+    return TagFieldFind(pRecord, pName);
+}
+
+// called with what PortLobbyFind just returned
+static int PortLobbyNumber(const char *pData, int iDefval)
+{
+    const LobbyApiGameT *pGame = 0;             // for the sizes only
+    int iValue = TagFieldGetNumber(pData, iDefval);
+    int iMost;
+
+    if (strcmp(s_pLobbyField, "COUNT") == 0 && strcmp(s_pLobbyFieldBefore, "SYSFLAGS") == 0)
+        iMost = sizeof(pGame->aOpp) / sizeof(pGame->aOpp[0]);
+    else if (strcmp(s_pLobbyField, "NUMPART") == 0)
+        iMost = sizeof(pGame->aPart) / sizeof(pGame->aPart[0]);
+    else
+        return iValue;
+    if (iValue >= 0 && iValue <= iMost)
+        return iValue;
+    fprintf(stderr, "deburn3: online: the server sent a game with %s=%d, limited to 0..%d\n", s_pLobbyField, iValue, iMost);
+    return iValue < 0 ? 0 : iMost;
+}
 
 extern "C" {
 
@@ -49,7 +92,7 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
 // ourselves, registered with the race socket's port map (port/online/xonline.cpp PortNetSetPeer)
 // on5: with the server's virtual addresses, ADDRn is the player's virtual address and DBADDRn its real one
 // (PORT_LOBBY_ADDRFIELD); the room's user rows ('+usr': N, A, DBADDR, DBUDP) are registered too, as the peer
-// lookups read the room's user list (CLobbyClient::FindListEntry 0x1BD970)
+// lookups read the room's user list (CLobbyClient::GetMachineAddress 0x1BD970)
 static void PortLobbyPeers(const char *pRecord)
 {
     const char *pSelf = PortOnlineLobbyName()[0] ? PortOnlineLobbyName() : PortOnlineName();

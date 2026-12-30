@@ -32,7 +32,7 @@ float g_widthSink;
 extern S2dScratch g_spare119;
 S2dScratch g_spare119;
 void *volatile harness_escape_spare[] = { &g_spare119 };
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 void *volatile g_pin2d[] = { g_2dCorners, g_2dUVs };
 // esc690 (tools/escadd.py --each): g_graphicsManager.m_font escapes as in the whole-program link (FeTextDrawA 0xF7C20 700 -> 631,
 // FeTextDrawB 0xF6DC0 1098 -> 1040 = their ltcgfull scores per esc676; nothing else moves).

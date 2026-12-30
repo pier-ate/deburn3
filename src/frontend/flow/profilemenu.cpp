@@ -24,9 +24,11 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"         // PROFILEANSWER_
 
 // FUNCTION: 0x00069060
-// A menu on screen CB3MyBurnoutProfilePage (g_screenMgr+0x17D0); items 4, 6, 7 and 8 lead to states.
+// The menu of what to do with the profile, on screen CB3MyBurnoutProfilePage (g_screenMgr+0x17D0). While autosave is off, its
+// entry leads to saving under a name, which switches it on.
 void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -36,26 +38,26 @@ void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
+        case CFrontEndShared::RESULT_DONE_0:
             switch (g_screenMgr.m_myBurnoutProfile.m_selection) {
-            case 4:
+            case PROFILEANSWER_LOAD:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
                 break;
-            case 6:
+            case PROFILEANSWER_SAVE:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 break;
-            case 7:
-                if (g_game.padRumble[0x13])
+            case PROFILEANSWER_AUTOSAVE:
+                if (g_game.padRumble[0x13])     // no pad: this byte is g_options.autosave (game/savegame.h)
                     g_menuFlow.SetState(kMenuStateMyBurnoutAutoSave, 0);
                 else
                     g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 1);
                 break;
-            case 8:
+            case PROFILEANSWER_MENU_NEW:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileCreateNew, 0);
                 break;
             }
             break;
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

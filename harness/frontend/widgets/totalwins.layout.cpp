@@ -6,7 +6,7 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/leafclob.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 
 static void (*volatile g_lyClob)();
@@ -15,7 +15,7 @@ static volatile int g_lySink[8];
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[4][18])  // 0x004CFAD4
 CB3Game g_game;                         // 0x004A71A0 (f42d: the two numbers are g_game.crashSetup2P + 0x1C8)
 CVec2 g_fe_407880 = CVec2(1.2f, 1.2f);
-void *volatile g_lyEscape[] = { g_playerNames, &g_game, &g_feFade.m_selected, &g_feFade.m_caption, &g_graphicsManager.m_font };
+void *volatile g_lyEscape[] = { g_playerNames, &g_game, &g_frontEndShared.m_selected, &g_frontEndShared.m_caption, &g_graphicsManager.m_font };
 
 static void DrawA(CFeSpriteDef *spr, void *ctx) { g_lySink[0] = (int)spr; }
 static void DrawB(CFeSpriteDef *spr, void *ctx) { g_lySink[1] = (int)spr; }

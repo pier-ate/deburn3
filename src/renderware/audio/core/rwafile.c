@@ -72,7 +72,7 @@ static void FileStep(void *handle, RwUInt32 size, RwUInt32 firstStatus, RwUInt32
 
     switch (event) {
     case rwaFILEEVENTSTART:
-    case rwaFILEEVENT5:
+    case rwaFILEEVENTREAD:
 start:
         WaitForSingleObject(module.stepLock, INFINITE);
         do {
@@ -172,7 +172,7 @@ finished:
         ReleaseSemaphore(module.stepLock, 1, NULL);
         break;
 
-    case rwaFILEEVENTFINISHED:
+    case rwaFILEEVENTOPENED:
         job->bytesRead = size;
         /* fall through */
 
@@ -290,7 +290,9 @@ void _rwaFileRead(RwaFileRequest *request, void *dst, RwUInt32 size, RwaFileCall
     FileStart(request, dst, size, callBack, data);
 }
 
-/* a header has come, or the end of a chunk of another type has been reached */
+/* a header has come, or the end of a chunk of another type has been reached. The game's bug: to pass over a chunk it moves the file, but the next
+   header is read from the request's own position, which still is directly behind the last header, inside the chunk. The game does not
+   notice: it always wants the first stream of a file, and there the chunks follow each other in the order asked for */
 // FUNCTION: 0x001FCFE0
 static void FileFindChunkStep(RwaFileRequest *request, RwUInt32 status, RwUInt32 event)
 {
@@ -356,7 +358,7 @@ RwaFile *_rwaFileOpen(RwaFile *file, RwaFileRequest *request, RwUInt32 type, RwU
     file->pad08 = 0;
     file->access = access;
     switch (type) {
-    case 2:
+    case rwaFILETYPENAME:
         request->job.link.prev = NULL;
         request->job.link.next = NULL;
         request->job.state = rwaFILEJOBIDLE;

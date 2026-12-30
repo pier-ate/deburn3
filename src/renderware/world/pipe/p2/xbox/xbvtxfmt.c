@@ -534,7 +534,7 @@ RwBool _rpXbInstanceColors(void *mem, const RwRGBA *source, RwInt32 numVertices,
     return alpha != 0xFF;
 }
 
-/* rwInvSqrt with the comparison the other way round: another instruction sequence */
+/* the same steps as rwInvSqrt (rwmath.h): an approximation, and 0 for a number that is not positive */
 static __inline void invSqrt(RwReal *recip, RwReal in)
 {
     __m128 x = _mm_set_ss(in);
@@ -708,6 +708,7 @@ RwInt32 _rpXbInstanceTangentsPacked(RwUInt8 *mem, const RwV3d *positions, const 
 /* the plugin data of a geometry or a world */
 #define VERTEXFORMAT(object, offset) RWPLUGINOFFSET(RpXbVertexFormat, object, offset)
 
+/* 0: no format chosen; it is the destructor too */
 // FUNCTION: 0x001F3060
 static void *formatConstructor(void *object, RwInt32 offsetInObject, RwInt32 sizeInObject)
 {

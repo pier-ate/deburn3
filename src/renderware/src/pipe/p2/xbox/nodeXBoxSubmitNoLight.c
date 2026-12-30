@@ -10,7 +10,7 @@
 // GLOBAL: 0x0036D2E8
 static const char rcsid[] = "@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c#1 $";
 
-/* the vertices of RwIm3DTransform, as the game's code fills them */
+/* the vertices given to RwIm3DTransform; the node below reads all but objNormal, whose name is therefore a guess */
 typedef struct RwIm3DVertex {
     RwV3d    objVertex;
     RwV3d    objNormal;                     /* +0x0C */
@@ -75,11 +75,11 @@ static RxNodeDefinition nodeSubmitNoLight = {
 // GLOBAL: 0x0041B210
 static const NoLightPool *pool = NULL;
 
-/* a device's vertex is x, y, z, color and, with texture coordinates, u, v; the floats are copied as whole numbers */
-
-/* more vertices than this many bytes go through a vertex buffer instead of the push buffer */
+/* vertices of this many bytes or more, and all with indices, go through a vertex buffer instead of the push buffer */
 #define NOLIGHTMAXPUSHSIZE 0x2000
 
+/* draws the vertices in `pool` without lights: vertex colour times texture. A device's vertex is x, y, z, color and, with texture
+   coordinates, u, v; the floats are copied as whole numbers */
 // FUNCTION: 0x001EB9F0
 static RwBool _rxXbSubmitNoLightNode(RxPipelineNode *self, const RxPipelineNodeParam *params)
 {

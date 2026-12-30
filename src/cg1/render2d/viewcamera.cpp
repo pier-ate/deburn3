@@ -31,8 +31,8 @@ static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
     dst.row[3] = src.row[3];
 }
 
-// g1: TexProjection's copy of the offset goes through a constructor (89 without one), but not in a CVec2: that 8-aligned
-// object made the caller CViewCamera::Update keep its calls aligned in the whole-program link (0x1C8A60, link 17).
+// TexProjection's copy of the offset. It must have a constructor, and must not be a CVec2: such an 8-aligned object makes the
+// caller CViewCamera::Update (0x1C8A60) keep its calls aligned in the whole-program link.
 struct STexOffset
 {
     float x, y;
@@ -44,50 +44,50 @@ struct STexOffset
 // The order of the locals, the named scalars whose addresses are taken and `* one` must stay as they are.
 CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow)
 {
-    CMatrix r;
+    CMatrix result;
     float one = 1.0f;                       // ONLY-MATCHING: `v * one` makes no instruction
-    STexOffset o(offset.x, offset.y);
+    STexOffset origin(offset.x, offset.y);
     // ONLY-MATCHING: the constant is -0.5f; both products must read it volatile, or it is kept in a register.
     float sx = *(const MATCH_VOLATILE float *)&invWindow.x * *(const MATCH_VOLATILE float *)&kMinusHalf;
     float sy = *(const MATCH_VOLATILE float *)&invWindow.y * *(const MATCH_VOLATILE float *)&kMinusHalf;
-    CVec4 c;
+    CVec4 axis;                             // the column of the result that is being made
     float kx = sx;
-    float tx = 0.5f - (sx * one) * o.x;
+    float tx = 0.5f - (sx * one) * origin.x;
     {
         float kt = tx;
-        __m128 h = _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&kt));
-        c.v = _mm_mul_ps(cam.row[0].v, _mm_load1_ps(&kx));
-        c.v = _mm_add_ps(c.v, h);
+        __m128 ahead = _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&kt));
+        axis.v = _mm_mul_ps(cam.row[0].v, _mm_load1_ps(&kx));
+        axis.v = _mm_add_ps(axis.v, ahead);
     }
-    r.row[0].x = c.x;
-    r.row[1].x = c.y;
-    r.row[2].x = c.z;
+    result.row[0].x = axis.x;
+    result.row[1].x = axis.y;
+    result.row[2].x = axis.z;
     {
-        float d = cam.row[3].Dot(c);
+        float d = cam.row[3].Dot(axis);
         float t = tx * one;
-        r.row[3].x = 0.5f - (t + d);
+        result.row[3].x = 0.5f - (t + d);
     }
-    float ty = o.y * sy + 0.5f;
+    float ty = origin.y * sy + 0.5f;
     {
         float ky = sy;
         float kt = ty;
-        __m128 h = _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&kt));
-        c.v = _mm_mul_ps(cam.row[1].v, _mm_load1_ps(&ky));
-        c.v = _mm_add_ps(c.v, h);
+        __m128 ahead = _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&kt));
+        axis.v = _mm_mul_ps(cam.row[1].v, _mm_load1_ps(&ky));
+        axis.v = _mm_add_ps(axis.v, ahead);
     }
-    r.row[0].y = c.x;
-    r.row[1].y = c.y;
-    r.row[2].y = c.z;
+    result.row[0].y = axis.x;
+    result.row[1].y = axis.y;
+    result.row[2].y = axis.z;
     {
-        float d = cam.row[3].Dot(c);
+        float d = cam.row[3].Dot(axis);
         float t = ty * one;
-        r.row[3].y = 0.5f - (t + d);
+        result.row[3].y = 0.5f - (t + d);
     }
-    r.row[0].z = cam.row[2].x;
-    r.row[1].z = cam.row[2].y;
-    r.row[2].z = cam.row[2].z;
-    r.row[3].z = 0.0f - cam.row[3].Dot(cam.row[2]);
-    return r;
+    result.row[0].z = cam.row[2].x;
+    result.row[1].z = cam.row[2].y;
+    result.row[2].z = cam.row[2].z;
+    result.row[3].z = 0.0f - cam.row[3].Dot(cam.row[2]);
+    return result;
 }
 
 // FUNCTION: 0x001c8a60

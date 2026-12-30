@@ -55,14 +55,14 @@ static void *DeviceAttrSetEffectData(RwaObject *object, RwInt32 index, void *val
 static void *DeviceAttrSetVolume(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrSetListener(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrSetI3DL2(RwaObject *object, RwInt32 index, void *value);
-static void *DeviceAttrSetSoundList(RwaObject *object, RwInt32 index, void *value);
+static void *DeviceAttrSetVoices(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetOutputLevels(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetEffectData(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetVolume(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetListener(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetI3DL2(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetSpeakers(RwaObject *object, RwInt32 index, void *value);
-static void *DeviceAttrGetSoundList(RwaObject *object, RwInt32 index, void *value);
+static void *DeviceAttrGetFreeVoice(RwaObject *object, RwInt32 index, void *value);
 
 // GLOBAL: 0x003C36B0
 static RwaAttribute deviceSetTable[] = {
@@ -71,8 +71,8 @@ static RwaAttribute deviceSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDDeviceSetListener, rwaUUIDTypePointer, DeviceAttrSetListener),
     RWAATTRIBUTEROW(rwaUUIDDeviceSetReverb, rwaUUIDTypePointer, DeviceAttrSetI3DL2),
     RWAATTRIBUTEROW(rwaUUIDDeviceSetSpeakers, rwaUUIDTypeInt32, RwaNop),
-    RWAATTRIBUTEROW(rwaUUIDDeviceSet5, rwaUUIDTypePointer, RwaNop),
-    RWAATTRIBUTEROW(rwaUUIDDeviceSetSoundList, rwaUUIDTypePointer, DeviceAttrSetSoundList),
+    RWAATTRIBUTEROW(rwaUUIDDeviceSet4, rwaUUIDTypePointer, RwaNop),
+    RWAATTRIBUTEROW(rwaUUIDDeviceSetVoices, rwaUUIDTypePointer, DeviceAttrSetVoices),
 };
 
 // GLOBAL: 0x003C3758
@@ -83,7 +83,7 @@ static RwaAttribute deviceGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDDeviceGetListener, rwaUUIDTypePointer, DeviceAttrGetListener),
     RWAATTRIBUTEROW(rwaUUIDDeviceGetReverb, rwaUUIDTypePointer, DeviceAttrGetI3DL2),
     RWAATTRIBUTEROW(rwaUUIDDeviceGetSpeakers, rwaUUIDTypeInt32, DeviceAttrGetSpeakers),
-    RWAATTRIBUTEROW(rwaUUIDDeviceGetSoundList, rwaUUIDTypePointer, DeviceAttrGetSoundList),
+    RWAATTRIBUTEROW(rwaUUIDDeviceGetFreeVoice, rwaUUIDTypePointer, DeviceAttrGetFreeVoice),
 };
 
 // GLOBAL: 0x0041CA10
@@ -281,6 +281,7 @@ static void *DeviceAttrGetI3DL2(RwaObject *object, RwInt32 index, void *value)
     return object;
 }
 
+/* what DirectSound has now, which need not be what the device was created with (device->speakers) */
 // FUNCTION: 0x0020A330
 static void *DeviceAttrGetSpeakers(RwaObject *object, RwInt32 index, void *value)
 {
@@ -307,22 +308,23 @@ static void *DeviceAttrGetSpeakers(RwaObject *object, RwInt32 index, void *value
 }
 
 // FUNCTION: 0x0020A3A0
-static void *DeviceAttrSetSoundList(RwaObject *object, RwInt32 index, void *value)
+static void *DeviceAttrSetVoices(RwaObject *object, RwInt32 index, void *value)
 {
-    _rwaSoundListSet(object, 0, value);
+    _rwaDeviceSetVoices(object, 0, value);
     return object;
 }
 
 // FUNCTION: 0x0020A3C0
-static void *DeviceAttrGetSoundList(RwaObject *object, RwInt32 index, void *value)
+static void *DeviceAttrGetFreeVoice(RwaObject *object, RwInt32 index, void *value)
 {
-    void *sound;
+    void *voice;
 
-    _rwaSoundListGet(object, 0, &sound);
-    *(void **)value = sound;
+    _rwaDeviceGetFreeVoice(object, 0, &voice);
+    *(void **)value = voice;
     return object;
 }
 
+/* reads the DSP's program with the effects from a file and loads it; the two indices say which of its effects are the reverb and the crosstalk */
 // FUNCTION: 0x0020A3F0
 static RwBool DeviceLoadDSPImage(RwaDevice *device, const RwChar *fileName, DWORD i3dl2Index, DWORD crosstalkIndex)
 {
@@ -399,6 +401,9 @@ static __inline void DeviceSetCoefficient(RwaDeviceData *device, DWORD effect, D
 #define IIRA1 0x28
 #define IIRA2 0x2C
 
+/* allocates the memory for the waves, opens DirectSound, loads the DSP's effects, takes the caller's mix bin lists, and sets the listener, the
+   reverb and the effects that copy mix bins to their first values. Of the caller's own memory only the flag is kept, not the address. The
+   speakers are noted for the voices; DirectSound is not told about them. */
 // FUNCTION: 0x0020A540
 static RwaObject *DeviceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -454,6 +459,7 @@ static RwaObject *DeviceConstruct(RwaObject *object, RwaObject *parent, void *pa
         device->device.flags |= rwaDEVICEFLAGREVERB;
     }
     if (device->device.flags & rwaDEVICEFLAGREVERB) {
+        /* DirectSound's preset "generic", but with the room at -100 dB: no reverb is heard until the game sets one */
         listener.lRoom = -10000;
         listener.lRoomHF = -10000;
         listener.flRoomRolloffFactor = 0.0f;
@@ -526,6 +532,7 @@ static void DeviceDestruct(RwaObject *object, void *callBack, void *data)
     }
 }
 
+/* once a frame: first all voices, then what has changed of the listener, the reverb and the effects goes to DirectSound */
 // FUNCTION: 0x0020AF70
 static RwaObject *DeviceEndFrame(RwaObject *object)
 {
@@ -582,7 +589,7 @@ static RwaObject *DeviceEndFrame(RwaObject *object)
         case rwaSPEAKERSMONO:
             config = DSSPEAKER_MONO;
             break;
-        case 3:
+        case rwaSPEAKERSHEADPHONES:
             IDirectSound_EnableHeadphones(device->device.directSound, TRUE);
             break;
         case rwaSPEAKERSSURROUND:

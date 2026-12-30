@@ -1,8 +1,8 @@
 // Harness driver for src/frontend/flow/crasheventtitle.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/flow.h"
-#include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 
 extern "C" char g_menuFlowStorage[0x970];

@@ -30,10 +30,10 @@ class Folded(unittest.TestCase):
     def test_compiler_helper(self):
         """(q29x) a name of ours for the vector constructor iterator is the same function only with the same calling convention"""
         own = "??_H@YGXPAXIHP6EPAX0@Z@Z"
-        self.assertTrue(finallink.compiler_helper("?func_00011000@@YGXPAVUnk@@HHP81@AEXXZ@Z", own))
-        self.assertFalse(finallink.compiler_helper("?func_00011000@@YAXPAVUnk@@HHP81@AEXXZ@Z", own))
+        self.assertTrue(finallink.compiler_helper("?ConstructArray@@YGXPAVUnk@@HHP81@AEXXZ@Z", own))
+        self.assertFalse(finallink.compiler_helper("?ConstructArray@@YAXPAVUnk@@HHP81@AEXXZ@Z", own))
         self.assertFalse(finallink.compiler_helper("?Init@CFoo@@QAEXXZ", own))
-        self.assertFalse(finallink.compiler_helper("?func_00011000@@YGXPAX@Z", "?Other@@YGXPAX@Z"))
+        self.assertFalse(finallink.compiler_helper("?ConstructArray@@YGXPAX@Z", "?Other@@YGXPAX@Z"))
 
     def test_object(self):
         """the function and its copies: COMDATs with the compiler's checksum, all named by .idref, so the linker keeps one of them"""

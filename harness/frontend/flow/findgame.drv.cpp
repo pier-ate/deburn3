@@ -3,7 +3,7 @@
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/screenviews.h"
-#include "frontend/gamebrowserview.h"
+#include "frontend/online/gamebrowser.h"
 #include "frontend/online/onlinefe.h"
 #include "common/conv.h"
 #include "w4a_align.h"
@@ -22,7 +22,7 @@ static volatile int g_sink[16];
 void *volatile g_flowEscape180[] = { &g_screenMgr, &g_menuFlow, &g_eventRequest };
 
 // 0xA9590: this and both arguments on the stack (ret 0xC); holds an 8-aligned frame.
-bool CLobbyScreenView::Activate(int mode, void *filter)
+bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *filter)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);

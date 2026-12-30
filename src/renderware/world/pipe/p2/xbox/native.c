@@ -17,7 +17,7 @@ static const RwInt32 nativePlatform = 5;
 #define NATIVEVERSION       0x36003
 #define NATIVEOLDESTVERSION 0x34000
 
-/* the resource entry of an instanced object: the header with the instances, then the vertices */
+/* the resource entry of an instanced object: the header with the instances and their indices, then the vertices */
 // FUNCTION: 0x001F1250
 static RwStream *_rpNativeWrite(RwStream *stream, RxXboxResEntry *repEntry, RwUInt32 flags)
 {
@@ -56,7 +56,7 @@ static RwStream *_rpNativeWrite(RwStream *stream, RxXboxResEntry *repEntry, RwUI
     return stream;
 }
 
-/* NULL: the stream does not hold what it should */
+/* NULL: the stream does not hold what it should. 0x3050D: rwMEMHINTDUR_EVENT and the id of the pipelines' module, as in xbpipe.c */
 // FUNCTION: 0x001F1310
 static RxXboxResEntry *_rpNativeRead(RwStream *stream, RwResEntry **repEntry, const RpMesh *mesh)
 {

@@ -1,6 +1,8 @@
 // Rumble (force feedback) tuning: the 47 ValueDB variables of Input/rumble.cfg
 // (../Export/ValueDB). Register is called once at start-up (0x16547), Unregister at shutdown (0x1564BC). The variables are
-// named after their entries in that file, "Samll" included.
+// named after their entries in that file, "Samll" included. A jolt has a type (0 = the small motor, which only has a time; 1 = the
+// large one), an amount from 0 to 1, a time and a fade in seconds (CInput::Jolt, game/input.h). Nothing in the game reads the four of
+// "Chain", the four of "Surface", the kerb's amount and fade, and the menu's test.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -52,6 +54,7 @@ int   g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large = 1; // 0x003C848C
 float g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10 = 0.8f; // 0x003C8490
 float g_rumbleCarVWorldCrashingCarVWorldJoltTimeS = 0.1f; // 0x003C8494
 float g_rumbleMenuMenuTestJoltTimeS = 0.3f;        // 0x003C8498
+// The variables that begin as 0; the game has them in another part of its data.
 int   g_rumbleKerbKerbJoltType0Samll1Large = 0;    // 0x004A1CA0
 float g_rumbleKerbKerbFadeTimeS = 0.0f;            // 0x004A1CA4
 int   g_rumbleAirBigAirJoltType0Samll1Large = 0;   // 0x004A1CA8

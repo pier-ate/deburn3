@@ -21,8 +21,8 @@ usage:
              B3_WHOLE_PROGRAM) and link it in the PLACE of snapshot object OBJ
   --add SRC@AFTER_OBJ compile SRC and link it right after snapshot object AFTER_OBJ (several adds after the same
              object keep the order given)
-             OBJ / AFTER_OBJ: a basename with or without .obj (debug__entitymgr), a TU (debug/entitymgr) or a src
-             path (src/debug/entitymgr.cpp); the snapshot's original names, also when that object is replaced.
+             OBJ / AFTER_OBJ: a basename with or without .obj (world__entitymgr), a TU (world/entitymgr) or a src
+             path (src/world/entitymgr.cpp); the snapshot's original names, also when that object is replaced.
   --score    compare every annotated function of the snapshot's TUs (plus the replaced / added ones) against the
              game the way ltcgfull does -> build/relink/NAME/ltcgfull.json, then print the gained / lost
              functions against the snapshot's ltcgfull.json (tools/fullgap.py --cmp; --base JSON compares against
@@ -70,8 +70,8 @@ def line_base(line):
 
 
 def obj_key(spec, src_root=None):
-    """Snapshot object basename (no .obj, lower case) of a user spec: `debug__entitymgr`, `x.obj`, a path ending
-    in .obj, a TU (`debug/entitymgr`) or a src path (`src/debug/entitymgr.cpp`, absolute ones relative to
+    """Snapshot object basename (no .obj, lower case) of a user spec: `world__entitymgr`, `x.obj`, a path ending
+    in .obj, a TU (`world/entitymgr`) or a src path (`src/world/entitymgr.cpp`, absolute ones relative to
     src_root/src)."""
     s = spec.replace("\\", "/")
     if s.lower().endswith(".obj"):
@@ -234,7 +234,7 @@ def follow_icf(snap):
 
 def follow_libcmt(lines):
     """(m9l) B3_LINK_LIBCMT for the compiles as in the snapshot (its link.rsp names libcmt's sehprolg.obj or not),
-    unless $B3_LTCGFULL_LIBCMT says otherwise; before `import ltcgfull`, which reads it. A water.obj with the swizzle
+    unless $B3_LTCGFULL_LIBCMT says otherwise; before `import ltcgfull`, which reads it. A viewrender.obj with the swizzle
     calls in a link without sehprolg.obj ends in LNK1000."""
     if "B3_LTCGFULL_LIBCMT" not in os.environ:
         on = any("sehprolg.obj" in line_base(l).lower() for l in lines)
@@ -251,7 +251,7 @@ def data_exports(pairs, lines, decide=None):
     unreachable for a store through a pointer and moves its loads (first b7x relink: 0x21C20, 0x5A010, 0xBAB00, 0xC1630, 0xD3060);
     with an /EXPORT for every one, other functions lose (0x14090, 0x4C390, 0xF24A0). pairs: (source, object); decide: the
     addresses -> the subset to export (tests).
-    (o4x) Only names tools/datadefs.py has an extern declaration of, as in a full run: g_musicCueVolume (0x3EC95C, defined and used in
+    (o4x) Only names tools/datadefs.py has an extern declaration of, as in a full run: g_djStreamVolume (0x3EC95C, defined and used in
     musicplayer.cpp alone) was exported here only, which moved its load (0x1544C0, 0x154800: 6 in the relink, 0 in the full run)."""
     known = None
     if decide is None:

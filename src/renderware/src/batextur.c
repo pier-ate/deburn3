@@ -284,7 +284,8 @@ static RwImage *TextureImageReadAndSize(const RwChar *name, const RwChar *maskNa
     return image;
 }
 
-/* fill the smaller levels of a raster with averages of the largest one; image is that level, or NULL to read it from the raster */
+/* fill the smaller levels of a raster, each made from the one before it; image is the largest level, or NULL to read it from the
+   raster */
 // FUNCTION: 0x001E2930
 static RwRaster *TextureRasterDefaultBuildMipmaps(RwRaster *raster, RwImage *image)
 {
@@ -319,7 +320,7 @@ static RwRaster *TextureRasterDefaultBuildMipmaps(RwRaster *raster, RwImage *ima
         return NULL;
     }
 
-    /* locking a level of a raster with the flag would build the levels */
+    /* without the flag: unlocking the first level of a raster that has it builds the other levels, by this function */
     autoMipmap = raster->cFormat & (rwRASTERFORMATAUTOMIPMAP >> 8);
     raster->cFormat &= ~autoMipmap;
 

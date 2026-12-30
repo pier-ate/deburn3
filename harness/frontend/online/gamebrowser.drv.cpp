@@ -24,7 +24,7 @@ void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8
 // 0xEDD80 CB3TextComponent::Release (called directly): this=ECX, calls out.
 void CB3TextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[1] = 11; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[2] = 22; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[2] = 22; }
 
 // CRT and library stand-ins: cdecl, outside LTCG, their pointer arguments escape.
 static void *volatile g_crtEsc[8];
@@ -74,9 +74,9 @@ int CLobbyClient::ListGames(void *callback, void *user)
     return g_onlSink[30];
 }
 
-void *volatile g_idEscape = &g_lobbyServiceId;     // address-taken in the game (recipe 7)
+void *volatile g_idEscape = &g_onlineCarIdWords;     // address-taken in the game (recipe 7)
 bool PlayerListChangedCallback(void *, CNetSession *) { g_onlSink[3] = 1; return true; }          // 0x FD710 (address only)
-bool NotifyLobbyEvent(int, CNetSession *) { g_onlSink[4] = 2; return true; }       // 0xFD720 (address only)
+bool LeftGameCallback(int, CNetSession *) { g_onlSink[4] = 2; return true; }       // 0xFD720 (address only)
 extern "C" char *__cdecl strncpy(char *dst, const char *src, size_t n)
 {
     g_crtEsc[1] = dst;
@@ -102,7 +102,7 @@ void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
     FeSetPrompt(7, g_textBank->strings[1], 5, false);
-    g_screenBrowser.ShowLobbyError(g_netSession.m_lobby.m_resultCount);
+    g_screenBrowser.ShowLobbyError(g_netSession.m_lobby.m_lastError);
 }
 void AlignedCaller2(int n)
 {

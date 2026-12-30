@@ -1,13 +1,13 @@
 // Stand-ins for the callees of src/game/gameobj.cpp that live in other TUs, shaped to the game's
 // conventions (see docs/research/ltcg-conventions.md).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
 #include "cg1/frametimer.h"
 #include "cg1/raceclock.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -45,7 +45,7 @@ void CFrameTimer::Init(float stepMs, float maxBehindMs)
     g_fp();
     m_stepTicks = (__int64)stepMs;
     m_maxBehind = (__int64)maxBehindMs;
-    m_pending = -1;
+    m_stepsDone = -1;
     m_bonusFrames = 0;
 }
 
@@ -61,7 +61,7 @@ void CNetSession::Update() { CVec2 v(1.0f, 2.0f); g_alignedPtr = &v; g_fp(); g_s
 void CNetSession::PostUpdate() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[8] = 1; }
 
 // 0x636D0: this=ESI.
-void CFeFade::Update() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
+void CFrontEndShared::Update() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
 
 // 0x1AA720: this on the stack, ret 4.
 void CB3World::Update()
@@ -112,15 +112,15 @@ void CB3PlayerCameraManager::Tick(float dt)
 void CB3PlayerCameraManager::Shutdown() { g_fp(); g_sinkA = 9; }
 // 0x1B57A0: this=EDI, on=AL.
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
-void CInput::SetRumbleEnabled(bool on)
+void CInput::SetRumblePaused(bool on)
 {
     CFeedback **fb = (CFeedback **)active;
-    if (on == rumbleEnabled)
+    if (on == rumblePaused)
         return;
-    rumbleEnabled = on;
+    rumblePaused = on;
     for (int i = 0; i < 4; i++) {
         if (fb[i])
-            fb[i]->Enable(rumbleEnabled);
+            fb[i]->Enable(rumblePaused);
     }
 }
 // 0x1CFF7A: XAPILIB, stdcall.

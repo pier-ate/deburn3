@@ -3,7 +3,7 @@
 #include "common/pin.h"
 #include "audio/musicstream.h"
 #include "core/rdataconst.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A7950 = 20.0f;
 extern const float g_k3A2928 = 100.0f;
 
@@ -18,7 +18,7 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/p
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // g_musicRandom: defined in src/audio/musicstream.cpp (tools/datadefs.py)
-struct SStreamGroupLevel { float master; float volume; };
+struct SStreamGroupLevel { float frequencyScale; float volume; };
 SStreamGroupLevel g_streamGroupLevels[16];      // g_musicVolumeScale is its [13].volume
 void *volatile harness_escape[] = {&g_memoryManager.m_musicBuffer.busy, 
     &g_memoryManager.mode, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};

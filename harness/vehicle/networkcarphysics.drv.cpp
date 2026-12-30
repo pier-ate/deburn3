@@ -17,7 +17,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatri
 {
     if (n > 5) {
         ((CNetworkCarSlots *)car)->SetInput(0);
-        ((CNetworkCarSlots *)car)->ApplyInput();
+        ((CNetworkCarSlots *)car)->SetUpCollisionBools();
         ((CNetworkCarSlots *)car)->Controls();
     }
     car->ApplyNetFlags();
@@ -39,5 +39,5 @@ typedef bool (CNetworkCarSlots::*PFN_10EDF0)(CPlayerInput *);
 typedef void (CNetworkCarSlots::*PFN_10F770)();
 PIN_METHOD(CNetworkCarSlots, Update, PFN_10F370);
 PIN_METHOD(CNetworkCarSlots, SetInput, PFN_10EDF0);
-PIN_METHOD(CNetworkCarSlots, ApplyInput, PFN_10F770);
+PIN_METHOD(CNetworkCarSlots, SetUpCollisionBools, PFN_10F770);
 PIN_METHOD(CNetworkCarSlots, Controls, PFN_10F770);

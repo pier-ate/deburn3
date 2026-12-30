@@ -1,6 +1,5 @@
-// A player's camera state (vtable 0x3A9D4C), one of the states of the per-player owners at g_game+0x28980 (race/playerflow.h),
-// installed by 0x15900 at owner+0x100. It remembers which state to go to next and switches
-// there when notified with 0x17. Names are placeholders.
+// A player's camera state (vtable 0x3A9D4C, race/playerflow.h): the one of rest, in which a player's cameras begin and end. While the
+// world is loaded it remembers which state is to come next, and it goes there on CAMEVENT_WORLD_READY.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,37 +23,35 @@
 #include "cg1/statemachine.h"
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateInactive
+#include "race/playerflow.h"     // ECameraEvent
 
-static const CgsID kNextDefault = 0xBA38E6DC828A38A1ui64;
-static const CgsID kNext0F      = 0xBA38E6DCF8C737FFui64;
-static const CgsID kNext11      = 0xBA38E6DCA6D42A7Fui64;
-static const CgsID kNext14      = 0xBA38E82B9CC11F7Fui64;
-
+// A mode's Prepare sends its CAMEVENT_INTRO (or a replay its CAMEVENT_REPLAY) while the track is still loading; PreparePlayerCamera
+// (playerflow.cpp) sends CAMEVENT_WORLD_READY when it is there.
 // FUNCTION: 0x001682a0
 void CB3PlayerCameraStateInactive::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER: {
-        // a = the previous state: return to it later, or to the default.
+        // a = the state before, to which it returns unless an event names another one.
         CState *prev = (CState *)a;
         if (!prev)
-            m_next = kNextDefault;
+            m_next = CAMSTATE_INACTIVE;
         else
             m_next = prev->m_id;
         break;
     }
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0F:
-            m_next = kNext0F;
+        case CAMEVENT_INTRO:
+            m_next = CAMSTATE_INTRO;
             break;
-        case 0x11:
-            m_next = kNext11;
+        case CAMEVENT_IN_GAME:
+            m_next = CAMSTATE_IN_GAME;
             break;
-        case 0x14:
-            m_next = kNext14;
+        case CAMEVENT_REPLAY:
+            m_next = CAMSTATE_REPLAY;
             break;
-        case 0x17:
+        case CAMEVENT_WORLD_READY:
             ((CStateMachine *)context)->SetState(m_next, 0);
             break;
         }

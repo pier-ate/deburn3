@@ -20,7 +20,7 @@ extern CVec2 g_lobbyListPivot;
 
 
 // 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.
-bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
+bool CB3TableComponent::PrepareSplitBackground(const CVec2 *a, const CVec2 *b, const CVec2 *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     ROWS_ALIGNED_FRAME();
@@ -45,9 +45,9 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
     g_rowsSink[6] = (int)anchor->x;
     return true;
 }
-// 0x1C4750 FeDrawCellText (cdecl): writes the cell's size to out and clobbers.
+// 0x1C4750 FeGetCellTextSize (cdecl): writes the cell's size to out and clobbers.
 struct CFeStyledCell;
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     CONV_STACK(out); CONV_STACK(unused); CONV_STACK(cell);      // the game's body never reads the second argument
     g_rowsSink[7] = (int)cell;

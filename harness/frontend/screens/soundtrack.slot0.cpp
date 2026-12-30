@@ -11,7 +11,7 @@ static void (*volatile g_s0Fp)();
 static volatile int g_s0Sink[8];
 
 // 0x141440: this=EAX, calls out.
-void CSfxPlayer::PlaySelect() { g_s0Sink[0] = m_enabled; g_s0Fp(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[0] = m_inGame; g_s0Fp(); }
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)

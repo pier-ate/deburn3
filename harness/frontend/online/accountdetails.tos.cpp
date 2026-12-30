@@ -1,6 +1,6 @@
 // Stand-ins for src/frontend/online/accountdetails.cpp's StartEaTosDownload (p123_fe): same as the 0xA5800 case.
 #include "frontend/online/createaccount.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -14,10 +14,10 @@ static volatile int g_tcSink[16];
 
 extern "C" {
 ProtoHttpRefT *ProtoHttpCreate(int size) { g_tcLib(size); return (ProtoHttpRefT *)g_tcEsc[0]; }
-int ProtoHttpGet(ProtoHttpRefT *h, const char *url, int mode) { g_tcEsc[1] = (void *)url; g_tcEsc[2] = h; g_tcLib(mode); return 0; }
+int ProtoHttpRequest(ProtoHttpRefT *h, const char *url, int mode) { g_tcEsc[1] = (void *)url; g_tcEsc[2] = h; g_tcLib(mode); return 0; }
 }
 PIN_FUNC(ProtoHttpCreate);
-PIN_FUNC(ProtoHttpGet);
+PIN_FUNC(ProtoHttpRequest);
 
 // 0x1BA6A0 CLobbyClient::GetTosUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
 void CLobbyClient::GetTosUrl(char *buf, int size)

@@ -14,7 +14,7 @@ static const char rcsid[] = "@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baras
 #define RASTERSTACKSIZE 10
 
 typedef struct rwRasterGlobals {
-    RwRaster   *rsStack[RASTERSTACKSIZE];       /* +0x00, the context stack: its bottom is the default raster */
+    RwRaster   *rsStack[RASTERSTACKSIZE];       /* +0x00, the context stack: its bottom is the default raster. The game never pushes one */
     RwInt32     rsStackDepth;                   /* +0x28 */
     RwRaster    dOpenRaster;                    /* +0x2C, the default raster */
     RwFreeList *rasterFreeList;                 /* +0x60 */

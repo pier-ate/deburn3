@@ -2,15 +2,15 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "vehicle/carcontrols.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"
@@ -39,14 +39,14 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     CONV_STACK(snap);
     CONV_STACK(full);
     buttons = (unsigned char)g_s301;
-    shift = (float)g_s301;
+    brake = (float)g_s301;
     steer = (float)g_s301b;
     pedal = (float)g_s301b;
     g_fp301();
     return g_s301 != 0;
 }
 // 0x198210: this=EAX, one stack argument, ret 4.
-bool CRaceProgress::TimeSinceMarkC(float margin)
+bool CRaceProgress::ResetWithin(float margin)
 {
     CONV_STACK(margin);
     // esc372: a read-only body like the game's (racer+0x1410 mark vs +0x10DC time) was neutral for 0x117F90 (14).
@@ -55,8 +55,9 @@ bool CRaceProgress::TimeSinceMarkC(float margin)
     return g_s301b != 0;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
+void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *pair, const CRaceResult *info)
 {
+    int contactPair = (int)pair, crashInfo = (int)info;
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp301();
     g_s301 = crashInfo;

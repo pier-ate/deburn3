@@ -2,7 +2,7 @@
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/onscreenkeyboard.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "render/graphicsmgr.h"
 #include "common/conv.h"

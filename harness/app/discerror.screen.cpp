@@ -29,8 +29,8 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DC
 }
 PIN_FUNC(D3DDevice_Clear);
 
-// 0x3D9E0 CGraphicsManager::RenderWater: this=ESI, pass=EDI (both arrive directly).
-void CGraphicsManager::RenderWater(int pass)
+// 0x3D9E0 CGraphicsManager::StartView: this=ESI, pass=EDI (both arrive directly).
+void CGraphicsManager::StartView(int pass)
 {
     g_dsOp();
     if (pass == 0) {
@@ -42,8 +42,8 @@ void CGraphicsManager::RenderWater(int pass)
     g_dsSink = pass + m_screenBlurPS2;
 }
 
-void HudBeginBatch() { g_dsOp(); }
-void HudEndBatch() { g_dsOp(); g_dsSink++; }
+void Begin2D() { g_dsOp(); }
+void End2D() { g_dsOp(); g_dsSink++; }
 void Flush2D() { g_dsOp(); g_2dBatchCount = 0; }
 // 0x1C82E0: mode=ESI.
 void Set2DMode(int mode)
@@ -76,9 +76,9 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
 }
 
 // 0x1D9280 (cdecl, one stack argument)
-void RwObjectRelease(int handle) { g_dsPtr = (void *)handle; g_dsOp(); }     // esc230: was FeReleaseHandle
-PIN_FUNC(RwObjectRelease);
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_dsPtr = camera; g_dsOp(); return (RwCamera *)g_dsPtr; }
+PIN_FUNC(RwCameraEndUpdate);
 
 // 0x1D9420 (cdecl)
-void RwCameraSetup(int gm, int a, int b) { g_dsSink = gm + a + b; g_dsOp(); }
-PIN_FUNC(RwCameraSetup);
+extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 flags) { g_dsSink = (int)camera + (int)dev + flags; g_dsOp(); return camera; }
+PIN_FUNC(RwCameraShowRaster);

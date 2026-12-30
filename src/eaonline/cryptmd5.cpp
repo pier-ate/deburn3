@@ -196,7 +196,7 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
     pCtx->aBuf[0x3E] = 0;
     pCtx->aBuf[0x3F] = 0;
     CryptMd5Transform(pCtx);
-    iLen = *(volatile int *)&iLen;      // matching: loads the length ahead of the table pointer
+    iLen = *(volatile int *)&iLen;      // must load the length ahead of the table pointer
     pHex = g_pcMd5Hex;
     for (i = 0; i < 16; i++)
     {

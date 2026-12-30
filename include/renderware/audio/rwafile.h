@@ -15,21 +15,23 @@
 #define rwaFILESECTORSIZE 2048
 
 typedef struct RwaFile {
-    RwUInt32 type;                      /* +0x00, 2: by name, the only one that is opened here */
+    RwUInt32 type;                      /* +0x00, rwaFILETYPENAME */
     RwUInt32 access;                    /* +0x04, from the caller, never read here. The name is a guess */
     RwUInt32 pad08;                     /* +0x08, W 0 */
     void    *handle;                    /* +0x0C, of RenderWare's file functions */
 } RwaFile;                              /* 0x10 */
 
-/* size: bytes; status: rwaFILESTATUS*; event: rwaFILEEVENT* */
+#define rwaFILETYPENAME 2               /* a file given by its name, the only type that _rwaFileOpen opens */
+
+/* size: bytes; status: rwaFILESTATUS*; event: rwaFILEEVENTSTART, or the rwaFILEPENDING* that has just been done */
 typedef void (*RwaFileCallBack)(void *handle, RwUInt32 size, RwUInt32 status, RwUInt32 event, void *data);
 
 #define rwaFILESTATUSOK     2
 #define rwaFILESTATUSFAILED 4
 
-#define rwaFILEEVENTSTART    1
-#define rwaFILEEVENTFINISHED 2          /* RenderWare's function */
-#define rwaFILEEVENT5        5          /* nobody in the game gives it */
+#define rwaFILEEVENTSTART   1
+#define rwaFILEEVENTOPENED  2           /* = rwaFILEPENDINGOPEN: the file is open */
+#define rwaFILEEVENTREAD    5           /* = rwaFILEPENDINGREAD: a read is done; 4 (a seek) has no name here. W _rwaFileRequestPoll */
 
 /* the start of every piece of a RenderWare stream */
 typedef struct RwaFileChunkHeader {
@@ -47,7 +49,7 @@ typedef struct RwaFileJob {
     RwUInt8                *dst;        /* +0x18 */
     void                   *handle;     /* +0x1C */
     RwUInt32                pad20;      /* +0x20, W 0 */
-    RwUInt32                bytesRead;  /* +0x24, W the size with rwaFILEEVENTFINISHED */
+    RwUInt32                bytesRead;  /* +0x24, W the size with rwaFILEEVENTOPENED, which is always 0; never read */
     RwUInt32                readPosition;   /* +0x28, the read that is going on */
     RwUInt32                readSize;       /* +0x2C */
     RwUInt8                *readDst;        /* +0x30 */
@@ -72,7 +74,7 @@ typedef struct RwaFileRequest {
     RwaFileChunkHeader *chunkHeader;    /* +0x54 */
     RwBool              skipping;       /* +0x58, a chunk of another type is being passed */
     RwUInt32            pending;        /* +0x5C, rwaFILEPENDING*: the function of RenderWare that is going on */
-    RwUInt32            pendingSize;    /* +0x60, what it returned */
+    RwUInt32            pendingSize;    /* +0x60, what it returned; for a read the size asked for, whatever came */
 } RwaFileRequest;                       /* 0x64 */
 
 #define rwaFILEREQUESTNONE  0
@@ -101,7 +103,7 @@ void     _rwaFileSeek(RwaFileRequest *request, RwUInt32 position, RwaFileCallBac
 /* where the next read begins */
 // EXTERN: 0x001FC9F0
 RwUInt32 _rwaFileGetPosition(const RwaFileRequest *request);
-/* two functions for the same */
+/* size bytes from where the last read or seek ended */
 // EXTERN: 0x001FCFB0
 void     _rwaFileRead(RwaFileRequest *request, void *dst, RwUInt32 size, RwaFileCallBack callBack, void *data);
 /* reads the header of a chunk */
@@ -113,7 +115,8 @@ void     _rwaFileFindChunk(RwaFile *file, RwaFileRequest *request, RwUInt32 type
                            void *data);
 // EXTERN: 0x001FCFA0
 void     _rwaFileRequestCancel(RwaFileRequest *request);
-/* TRUE = nothing is going on for the request any more */
+/* calls the callback of what has just been finished. TRUE = nothing was going on, or it is finished now; but a request of several reads may
+   have begun its next one */
 // EXTERN: 0x001FCD40
 RwBool   _rwaFileRequestPoll(RwaFileRequest *request);
 

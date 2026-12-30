@@ -1,5 +1,5 @@
-// Menu-flow state of being in an online lobby (CB3OnlineOpenLobbyState, g_menuFlow+0x928; screen g_screenBDF4). +0x18 says which
-// screen is shown: 0 the lobby, 1 a report, 2 a player's statistics.
+// Menu-flow state of being in an online lobby (CB3OnlineOpenLobbyState, g_menuFlow+0x928; screen g_lobbyRoomScreen). m_mode says
+// which screen is shown: the lobby, the report about a player or a player's statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,22 +32,22 @@
 #include "frontend/onlineflowscreens.h"
 
 // 0x6EF70: a result of the lobby screen.
-void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state);
+void OpenLobbyResult(int result, CB3OnlineOpenLobbyState *state);
 
-// The same body as PromptResult: the linker folds the two into one at 0x6F0C0. Keep the two bodies identical.
-void __stdcall FlowState130_PromptResult2(int result, CB3OnlineOpenLobbyState *state)
+// The same body as OpenLobbyReportResult: the linker folds the two into one at 0x6F0C0. Keep the two bodies identical.
+void __stdcall OpenLobbyStatisticsResult(int result, CB3OnlineOpenLobbyState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 1:
-    case 3:
-        state->m_mode = 0;
-        g_screenBDF4.Open();
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
+        state->m_mode = CB3OnlineOpenLobbyState::MODE_LOBBY;
+        g_lobbyRoomScreen.Open();
         break;
     }
 }
-void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state);
-void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *state);
+void OpenLobbyResult(int result, CB3OnlineOpenLobbyState *state);
+void __stdcall OpenLobbyReportResult(int result, CB3OnlineOpenLobbyState *state);
 
 // FUNCTION: 0x0006eee0
 // Enter: opens the lobby screen, or goes to the awards first when an online event has just ended.
@@ -55,25 +55,25 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        // 0x463D4B, read at 0x6EF32
+        // Set when an online event ends (raceresults.cpp), cleared when the awards have been shown (awards.cpp).
         if (g_frontEndRequest.m_onlinePending) {
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             return;
         }
-        m_mode = 0;
-        g_screenBDF4.Open();
+        m_mode = MODE_LOBBY;
+        g_lobbyRoomScreen.Open();
         break;
 
     case FLOW_MSG_RESULT:
         switch (m_mode) {
-        case 0:
-            FlowState130_Mode0Result(b, this);
+        case MODE_LOBBY:
+            OpenLobbyResult(b, this);
             break;
-        case 1:
-            FlowState130_PromptResult(b, this);
+        case MODE_REPORT:
+            OpenLobbyReportResult(b, this);
             break;
-        case 2:
-            FlowState130_PromptResult2(b, this);
+        case MODE_STATISTICS:
+            OpenLobbyStatisticsResult(b, this);
             break;
         }
         break;
@@ -81,58 +81,57 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006ef70
-// The lobby menu's result codes while the menu itself is up (mode 0): picks the next flow state
-// or opens one of the prompts (modes 1 and 2).
-void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
+// A result of the lobby menu itself: picks the next flow state, or opens the report or the statistics of a player.
+void OpenLobbyResult(int result, CB3OnlineOpenLobbyState *state)
 {
     switch (result) {
-    case 1:
-        switch (g_screenBDF4.m_list.pos) {
-        case 1:
+    case CFrontEndShared::RESULT_DONE:
+        switch (g_lobbyRoomScreen.m_list.pos) {
+        case CB3OnlineOpenLobbyPage::ENTRY_JOIN_GAME:
             g_menuFlow.SetState(kMenuStateOnlineJoinGame, 0);
             break;
-        case 0:
+        case CB3OnlineOpenLobbyPage::ENTRY_CREATE_GAME:
             g_menuFlow.SetState(kMenuStateOnlineGameCreate, 0);
             break;
         }
         break;
-    case 3:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
-    case 27:
-        g_screenBDF4.OnKeyboardDone();
+    case CFrontEndShared::RESULT_KEYBOARD_DONE:
+        g_lobbyRoomScreen.OnKeyboardDone();
         break;
-    case 25:
-        g_screenBDF4.LeaveState();
+    case CFrontEndShared::RESULT_OPEN_KEYBOARD:
+        g_lobbyRoomScreen.StartChat();
         break;
-    case 26:
-        g_screenBDF4.RestoreState();
+    case CFrontEndShared::RESULT_KEYBOARD_LEFT:
+        g_lobbyRoomScreen.LeaveKeyboard();
         break;
-    case 36:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
-    case 42:
-        state->m_mode = 1;
+    case CFrontEndShared::RESULT_REPORT_PLAYER:
+        state->m_mode = CB3OnlineOpenLobbyState::MODE_REPORT;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
-            ->Activate(reinterpret_cast<const unsigned short *>(g_screenBDF4.m_name), 2);
+            ->Activate(reinterpret_cast<const unsigned short *>(g_lobbyRoomScreen.m_name), CB3OnlineFeedbackPage::MODE_LOBBY_PLAYER);
         break;
-    case 44:
-        state->m_mode = 2;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, g_screenBDF4.m_name);
+    case CFrontEndShared::RESULT_PLAYER_STATS:
+        state->m_mode = CB3OnlineOpenLobbyState::MODE_STATISTICS;
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, g_lobbyRoomScreen.m_name);
         break;
     }
 }
 
 // FUNCTION: 0x0006f0c0
 // A result of the report screen, and with its twin above of the statistics: back to the lobby (code 1 or 3).
-void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *state)
+void __stdcall OpenLobbyReportResult(int result, CB3OnlineOpenLobbyState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 1:
-    case 3:
-        state->m_mode = 0;
-        g_screenBDF4.Open();
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
+        state->m_mode = CB3OnlineOpenLobbyState::MODE_LOBBY;
+        g_lobbyRoomScreen.Open();
         break;
     }
 }

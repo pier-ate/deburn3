@@ -22,7 +22,7 @@ const float krPopupTime = 0.6f;
 
 #include "core/consts/screen.h"
 #include "hud/crashcombo.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "core/conv.h"
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"
@@ -56,13 +56,13 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     CONV_STACK_THIS();
     CPopupBarCtx *c = (CPopupBarCtx *)&u;
     c->timer = 0.0f;
-    c->owner = (CFxSlot *)ctx;
+    c->owner = (SFxObj *)ctx;
     c->last = -1;
     CVec2 offset = *extent * *scale;
     CVec2 p = *origin - offset;
     pos = p;
     size = *extent;
-    colour = g_hudManager.barColour;
+    colour = g_hudManager.white;
     draw = HudDrawCrashComboLine;
 }
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0
@@ -70,18 +70,19 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
                 const CVec2 *uvs);   // 0x001C7710
 
 // Must stay a wrapper: a direct call from HudDrawCrashComboLine changes how WStrFormat takes its arguments.
-static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CScoreMessage *msg)
+static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CCrashMessage *msg)
 {
     FormatScoreLine(buf, size, index, msg);
 }
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr);
 
 // FUNCTION: 0x0004e450 HudDrawCrashComboLine
-// Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
+// Draws the messages of the crash's ring (SFxObj ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
-// the colour (white over the bar colour, faded in by the timer). The timer (ctx +0) first scales the newest line
-// in from 1.5x about its centre (t <= 0.5 s), then slides it in from the right (0.5..0.6 s).
+// light blue. The timer (ctx +0) runs down from 0.6 s for a new message: for the first 0.1 s it slides in from the
+// right, 1.5 times its size and white, then it shrinks to its size and turns light blue. A crash that is a rival's takedown
+// has no line.
 void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
 {
     CPopupBarCtx *ctx = (CPopupBarCtx *)ctxp;
@@ -104,7 +105,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     at.x = *(MATCH_VOLATILE float *)&spr->size.x + spr->pos.x;      // ONLY-MATCHING: volatile, so that size.x is loaded first
     at.y = spr->pos.y;
     float lead = scale.x * 46.0f;
-    CVec4 col = Lerp(g_hudManager.barColour, g_hudManager.lightBlue, grow) * spr->colour;
+    CVec4 col = Lerp(g_hudManager.white, g_hudManager.lightBlue, grow) * spr->colour;
     CVec4 shadow;
     shadow.v = _mm_setzero_ps();
     shadow.w = spr->colour.w;
@@ -117,10 +118,10 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     Set2DTexture((C2DTexture *)g_graphicsManager.m_font->texture);
     // ctx->owner must be read again at each use
     void *msg;
-    if (((char *)ctx->owner)[0x11B]) {
+    if (ctx->owner->m_takenDown) {
         msg = 0;
     } else {
-        CFxSlot *owner = ctx->owner;
+        SFxObj *owner = ctx->owner;
         owner->m_readIndex = (short)((owner->m_tail + 15) % 16);
         owner->m_readBackwards = true;
         msg = owner->NextEntry();
@@ -128,7 +129,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     int idx = ctx->owner->m_count - 1;
     UTF16 buf[0x40];
     while (msg) {
-        FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
+        FormatScoreLineW(idx, buf, 0x40, (const CCrashMessage *)msg);
         // ONLY-MATCHING: the volatile read and BLOCK_BORDER, for the place where the call above cleans up its stack
         const CFont *font = *(const CFont *MATCH_VOLATILE *)&g_graphicsManager.m_font;
         BLOCK_BORDER(measure)
@@ -164,33 +165,6 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     }
 }
 
-// The bitmap font as this file sees it (the full CFont/CFontGlyph are in render/eatrax.h, which clashes with the
-// CFont of hud/hudwidget.h).
-struct SPopGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct SPopFont
-{
-    int            m_pad00;
-    void          *texture;             // 0x04
-    CVec2          texSize;             // 0x08
-    char           pad10[0x1C - 0x10];
-    SPopGlyph     *last;                // 0x1C
-    SPopGlyph     *buckets[128];        // 0x20
-    const SPopGlyph *Find(unsigned short c) const
-    {
-        const SPopGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
-
 static __forceinline void SetXY(CVec2 &p, float x, float y)
 {
     p.x = x;
@@ -209,8 +183,8 @@ static __forceinline void SkewX(float &x, float y, float bottom, float slant)
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
 {
     CVec2 off = *offset;
-    const SPopFont *font = (const SPopFont *)g_graphicsManager.m_font;
-    const SPopGlyph *g = font->Find(*text);
+    const CFont *font = g_graphicsManager.m_font;
+    const CFontGlyph *g = font->Find(*text);
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     float bottom = spr->size.y + spr->pos.y;
@@ -253,13 +227,13 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
         uv++;
         n++;
         off.x += g->advance * size.x;
-        g = ((const SPopFont *)g_graphicsManager.m_font)->Find(*text);
+        g = g_graphicsManager.m_font->Find(*text);
     }
 }
 
 // FUNCTION: 0x0004ed40
 // The text of one message with a space behind it, and with "+ " in front unless it is the first (index 0).
-void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
+void FormatScoreLine(UTF16 *buf, int size, int index, const CCrashMessage *msg)
 {
     CONV_STACK(size);
     if (index)
@@ -278,6 +252,8 @@ void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
 }
 
 // FUNCTION: 0x0004edc0 ?Init@CB3HUDCrashCombo@@QAE_NHHH@Z
+// Makes the line of text and the panel behind it, both as wide as the screen and just above the lower black bar of
+// hud/letterbox.cpp.
 bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -285,13 +261,13 @@ bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
-    m_spriteA = view->AllocSprite(pool, m_root);
-    m_spriteB = view->AllocSprite(pool, m_root);
+    m_line = view->AllocSprite(pool, m_root);
+    m_panel = view->AllocSprite(pool, m_root);
     CVec2 panelSize(krScreenWidth, krPopupPanelHeight);
     CVec2 panelPivot(0.0f, 0.0f);
     CVec2 panelAnchor(0.0f, krLetterboxBottomBarTop - krPopupPanelHeight);
-    ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
-    m_bar = m_spriteA;
+    ((CFeSpriteSetup *)m_panel)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
+    m_bar = m_line;
     CVec2 scale(0.0f, 0.5f);
     CVec2 extent(krScreenWidth, krPopupTextHeight);
     CVec2 origin(0.0f, krLetterboxBottomBarTop - 16.0f);
@@ -319,7 +295,7 @@ void CB3HUDCrashCombo::Update(float dt)
 }
 
 // FUNCTION: 0x0004ef50
-// Slides the bar sprite in from below and fades the root sprite's alpha.
+// Slides the panel in from below and fades panel and text together (the root's alpha).
 void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
@@ -328,7 +304,7 @@ void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int pre
         t = 1.0f - t;
     CVec2 base(0.0f, krLetterboxBottomBarTop - krPopupPanelHeight);
     CVec2 p = CVec2(t * 0.0f, krLetterboxBottomBarHeight * t) + base;     // must stay a sum of whole vectors, though x is 0
-    m_spriteB->pos = p;
+    m_panel->pos = p;
     CVec4 colour;
     colour.x = 1.0f;
     colour.y = 1.0f;

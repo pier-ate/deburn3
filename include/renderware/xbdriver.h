@@ -16,7 +16,7 @@
 
 /* ---- the device (xbdevice.c) -------------------------------------------------------------------------------------- */
 
-/* the display mode the application passes to RwEngineOpen, in the order of the driver's own dialog of fields */
+/* the display mode: the application gives RwEngineOpen the address of a pointer to one, or to NULL for the default */
 typedef struct RwXbVideoMode {
     RwUInt32  width;                    /* +0x00 */
     RwUInt32  height;                   /* +0x04 */
@@ -38,7 +38,7 @@ typedef struct RwXbDeviceGlobals {
     RwXbVideoMode  mode;                /* +0x10 */
     RwInt32        numModes;            /* +0x38 */
     RwInt32        depth;               /* +0x3C, bits per pixel of the back buffer */
-    RwUInt32       stencilClear;        /* +0x40, the value a clear writes; nothing sets it */
+    RwUInt32       stencilClear;        /* +0x40, the value a clear writes; the driver leaves it 0 */
     RwInt32        currentMode;         /* +0x44 */
     RwInt32        zBufferDepth;        /* +0x48, bits per pixel */
     RwChar         subSystemName[80];   /* +0x4C */
@@ -69,7 +69,7 @@ extern D3DBaseTexture *g_rwXbStageTexture[D3DTSS_MAXSTAGES];
 void RwXbSetRenderStateNow(D3DRENDERSTATETYPE state, DWORD value);
 void RwXbSetTextureStageStateNow(RwUInt32 stage, D3DTEXTURESTAGESTATETYPE type, DWORD value);
 void _rwXbCacheOpen(void);
-void RwXbDrawIndexedPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 numVertices, const RwUInt16 *indices);
+void RwXbDrawIndexedPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 numIndices, const RwUInt16 *indices);
 void RwXbDrawPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 startVertex, RwUInt32 numVertices);
 void RwXbDrawPrimitiveUP(D3DPRIMITIVETYPE primType, RwUInt32 numVertices, const void *vertices, RwUInt32 stride);
 void RwXbSetRenderTarget(D3DSurface *renderTarget, D3DSurface *depthStencil);
@@ -87,13 +87,13 @@ void     _rwXbRenderStateRasterDestroyed(const RwRaster *raster);
 /* the driver's part of a raster */
 typedef struct RwXbRasterExt {
     union {
-        D3DBaseTexture *texture;        /* every type but these two */
-        D3DSurface     *surface;        /* a camera's or a z buffer */
+        D3DBaseTexture *texture;        /* normal rasters, textures, camera textures */
+        D3DSurface     *surface;        /* camera rasters and z buffers */
     } d3d;                              /* +0x00 */
     D3DPalette *palette;                /* +0x04 */
     RwUInt8    *unswizzled;             /* +0x08, while locked: the copy in rows that the application gets */
     RwUInt8    *lockedPixels;           /* +0x0C, while locked: D3D's memory */
-    RwUInt8     lockedLevel;            /* +0x10, 0xFF: not locked */
+    RwUInt8     lockedLevel;            /* +0x10, 0xFF: not locked (locking a camera raster or z buffer does not set it) */
     RwUInt8     compressed;             /* +0x11, 0 or D3DFMT_DXT1 / DXT3 / DXT5 */
     RwUInt8     alpha;                  /* +0x12, the format has alpha */
     RwUInt8     numLevels;              /* +0x13 */

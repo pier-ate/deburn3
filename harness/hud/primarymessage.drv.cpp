@@ -1,15 +1,15 @@
-// The harness of src/hud/strikeout.cpp, which this file was part of (q2x, tools/filesplit.py).
-// Harness driver for src/hud/strikeout.cpp (the award widget's small members).
-#include "hud/strikeout.h"
+// The harness of src/hud/awardmessage.cpp, which this file was part of (q2x, tools/filesplit.py).
+// Harness driver for src/hud/awardmessage.cpp (the award widget's small members).
+#include "hud/awardmessage.h"
 #include "game/racers.h"
 #include "frontend/feicons.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "common/xmmparam.h"
 #include "cg1/twod.h"
-#include "hud/barwidget.h"
+#include "hud/hudscore.h"
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
 #include "core/rdataconst.h"
@@ -33,7 +33,7 @@ bool CB3Game::IsCrashMode()
 }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-// esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
+// esc676: CFeSpritePool::Free = the real batch2d.cpp body (r2d6 case file).
 
 // 0x53BE0 / 0x53C90 CB3HUD::GetAlignPos / PivotPos (the real, matching bodies; hidden result in EAX, this on the stack).
 CVec2 g_hudAnchors[9];
@@ -51,12 +51,12 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
     CVec2 offset = pivot * size;
     return rectMin + offset;
 }
-// 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
-int g_strikePipLayers[32];
+// 0x55C90 AwardMessageStart's tables (0x3895E8 / 0x4608F0) and callees.
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-void *volatile harness_escape_strike5[] = { g_strikePipLayers, &g_hudManager, &g_graphicsManager.m_hudWideBar };
+void *volatile harness_escape_strike5[] = { CB3HUDComponent::IconTextures(), &g_hudManager, &g_graphicsManager.m_splitSideBySide };
 // 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -65,7 +65,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     g_sink += *src;
     g_fp();
 }
-// 0x5AA60 CHudSprite::SetPromptText and 0x5C380 StrikeSpriteDraw: the real bodies, in strikeout.settext.cpp (h8d).
+// 0x5AA60 CHudSprite::SetPromptText and 0x5C380 PromptDrawDissolving: the real bodies, in awardmessage.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
@@ -92,11 +92,11 @@ static __declspec(noinline) void RegSink(int player, CB3HUDManager *owner, int n
     g_initI += (int)owner + nPools;
     g_fp();
 }
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     g_initI <<= nPools;
@@ -118,12 +118,11 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
     g_fp();
 }
 
-// 0x1C6850 CFeTexDict::Alloc and 0x1C1B20 CFeSpriteDef::SetupFontText (+ 0x1C0F50 HudFontTextWidth): the real bodies,
-// in strikeout.font.cpp (esc674; the models that were here kept 0x56200 at 18 while it matched in ltcgfull).
+// 0x1C6850 CFeSpritePool::Alloc and 0x1C1B20 CFeSpriteDef::SetupFontText (+ 0x1C0F50 HudFontTextWidth): the real bodies,
+// in awardmessage.font.cpp (esc674; the models that were here kept 0x56200 at 18 while it matched in ltcgfull).
 void *volatile harness_escape_font[] = { &g_graphicsManager.m_font };     // the game loads its font elsewhere (esc257, from ddc)
-// 2D library: texture binding state, 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX,
-// colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
-C2DTexture *g_2dTexture, *g_2dBoundTexture;
+extern C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
@@ -137,7 +136,7 @@ int g_rectsColourShift;
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 // 0x1C4FA0 FeTextRectsB (both on the stack; an 8-aligned frame): the rect count, corners/UVs in the 2D arrays.
 #include "frontend/fesprite.h"
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 void *volatile harness_escape_2d[] = { g_2dCorners, g_2dUVs };
 int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
@@ -166,8 +165,8 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
     return r;
 }
 
-// 0x1585A0 IsBonusEvent (cdecl) and the mode link's vtable.
-bool IsBonusEvent(unsigned __int64 id) { g_sink = (int)id; g_fp(); return g_sink != 0; }
+// 0x1585A0 IsBeginnerEvent (cdecl) and the mode link's vtable.
+bool IsBeginnerEvent(unsigned __int64 id) { g_sink = (int)id; g_fp(); return g_sink != 0; }
 CB3HUDScore g_bar;
 static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)
 {
@@ -175,11 +174,11 @@ static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, 
     g_sink = g_bar.Prepare(flags, anchor, player, mask);
 }
 
-CStrikePip g_pip;
+CAwardIcon g_pip;
 
 CB3HUDPrimaryMessage g_strike;
 CB3HUDPrimaryMessage *volatile g_strikeV = &g_strike;
-bool StrikeStage(CB3HUDPrimaryMessageHandler *icon) { return icon->time > 3.0f; }
+bool AwardMessageStage(CB3HUDPrimaryMessageHandler *icon) { return icon->time > 3.0f; }
 
 // 0x54630 is called from 0x53420 with an aligned frame (it pads).
 // 0x54CB0 is called from 0x55C90 (an `and esp,-16` frame): origin=ESI points at a local.
@@ -192,13 +191,13 @@ static __declspec(noinline) void CallScore(int score)
 static __declspec(noinline) void CallPip(int n, int a, bool b)
 {
     CVec2 origin((float)a, (float)n);
-    g_pip.Setup(&origin, n, a, b);
+    g_pip.Setup(&origin, n, (CGtTexture *)a, b);
 }
 
 static __declspec(noinline) void CallInit(int player, int anchor, int flags, int arg)
 {
     ALIGN_PROVIDER();
-    g_sink = g_strike.Init(player, anchor, flags, arg);
+    g_sink = g_strike.Init(player, anchor, flags, (CB3HUDScore *)arg);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
@@ -213,14 +212,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_strike.StartTransition(true, i, 0);
     g_sink = (int)g_strike.FindAward();
     g_sink = g_strike.m_icon.IsDone();
-    g_sink = (int)&StrikeIconRunning;   // 0x56550: address-taken (stage callback)
-    g_strike.m_icon.stage[0] = StrikeIconRunning;
-    ALIGN_TAKE(g_alignTaken = (void *)&StrikeIconSlideIn);   // 0x56B30: address-taken (stage callback)
-    g_sink = (int)&StrikeIconSpinIn;    // 0x56300: address-taken (stage callback)
-    g_sink = (int)&StrikeIconHold;      // 0x56570: address-taken (stage callback)
-    g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
-    g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
-    g_sink = (int)&StrikeScoreDraw;     // 0x55400: address-taken (draw callback)
+    g_sink = (int)&AwardMessageRunning;   // 0x56550: address-taken (stage callback)
+    g_strike.m_icon.stage[0] = AwardMessageRunning;
+    ALIGN_TAKE(g_alignTaken = (void *)&AwardMessageSlideIn);   // 0x56B30: address-taken (stage callback)
+    g_sink = (int)&AwardMessageSpinIn;    // 0x56300: address-taken (stage callback)
+    g_sink = (int)&AwardMessageSquashOut;      // 0x56570: address-taken (stage callback)
+    g_sink = (int)&AwardMessageBurstOut;  // 0x568A0: address-taken (stage callback)
+    g_sink = (int)&AwardMessageFadeOut;   // 0x56CF0: address-taken (stage callback)
+    g_sink = (int)&AwardScoreDraw;     // 0x55400: address-taken (draw callback)
 }
 
 // 0x2DDF0 CTexDict::Find: the real (matching) body; the HUD texture dictionary.

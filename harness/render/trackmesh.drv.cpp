@@ -2,7 +2,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 extern const float g_k395D78 = 57.29578f;   // 0x00395D78 (rdataconst.h)
 #include <xtl.h>
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"
@@ -16,8 +16,8 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170
 extern D3DResource *g_blurPassResource;                  // 0x004A1D10
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 void *volatile g_pinStates[] = { &g_graphicsManager, &g_blurPassResource, &g_environment };
-extern CLightVolume g_lightVolume;             // 0x00549E50
-CLightBox *g_box;
+extern CInstancedMesh g_instancedMesh;             // 0x00549E50
+SMeshBox *g_box;
 C2DTexture *g_2dBoundTexture;           // 0x0075DB70
 // 0x00549E08
 CEnvironment g_environment;             // 0x0060E040
@@ -59,18 +59,18 @@ int g_mode;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x1AD18F, 0x1AD494 and four more call sites: plain calls.
-    SetBlurPassStates();
+    SetMirroredSkyPassStates();
     Render_Begin();
     SetWaterPassStates();
-    ResetBlurPassStates();
+    ResetTrackPassStates();
     // 0x1ACEA9: mov eax, 0x549E50 (box in ECX)
-    g_lightVolume.SetBox(*g_box);
+    g_instancedMesh.SetBox(*g_box);
     // 0x1ADC76: mov edi, 0x549E50; vb in EAX, mode in ECX (0), rotate in BL, five pushes.
     // 0x1AD41E: this=EAX, type in ESI
-    g_lightVolume.SetTypeB(g_typeB);
+    g_instancedMesh.SetTypeB(g_typeB);
     // 0x1AD059 / 0x1AD0C8 / 0x1AD59A: this=EAX, type in ESI
-    g_lightVolume.SetType(g_typeB);
-    g_lightVolume.Setup(g_vb, 0, *g_box, g_type, g_f[0], g_f[1], g_f[2], g_rotate);
+    g_instancedMesh.SetType(g_typeB);
+    g_instancedMesh.Setup(g_vb, 0, *g_box, g_type, g_f[0], g_f[1], g_f[2], g_rotate);
 }
 
 // The game's d3d8ltcg copy keeps the stack convention (address taken somewhere): take it here too.

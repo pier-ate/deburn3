@@ -73,11 +73,7 @@ void CRaceClock::ApplyRate()
     m_rate = rate;
     m_tickTime = g_frameStep / rate;
 }
-
-
-// Stand-ins for the undecompiled callees of DrawUiItem.
-// UiItemDrawLeaf 0x1C0BD0 is real source now; its 2D-library callees:
-C2DTexture *g_2dTexture;                // 0x4A1B78
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dBatchCount, g_2dTexture
@@ -89,8 +85,8 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     g_fp();
 }
 PIN_FUNC(D3DDevice_SetPalette);
-// 0x1C8470 Set2DStateA (index=ESI)
-// esc676: Set2DStateA = the real batch2d.cpp body (r2d6 case file).
+// 0x1C8470 Set2DTextureAddress (index=ESI)
+// esc676: Set2DTextureAddress = the real batch2d.cpp body (r2d6 case file).
 // 0x1C7710 Draw2DTexturedStrip: pts=EAX, colour=ECX, three on the stack; 8-aligned frame. Real declaration
 // order (colour, origin, pts, count, uvs) (esc99); colour pinned to ECX by a shift-count use.
 int g_stripColourShift;
@@ -167,7 +163,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, S
         UiListExtent(view->m_list, (CVec2 *)g_esc);
     } else if (which == 2) {
         ALIGN_PROVIDER();
-        DrawUiItem(state, view, (SUiItem *)g_esc, (CTexture *)g_esc, g_esc, (float)g_sink, (float)g_sink);
+        DrawUiItem(state, view, (SUiItem *)g_esc, (CGtTexture *)g_esc, g_esc, (float)g_sink, (float)g_sink);
     } else if (which)
         CallA(state, view);
     else

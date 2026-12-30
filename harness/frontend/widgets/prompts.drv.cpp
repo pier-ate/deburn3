@@ -1,7 +1,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/prompts.cpp.
 #define FE_WIDGETMGR
-// esc676: no FE_ALLOC: CFeTexDict::Alloc is the real batch2d.cpp body (prompts.r2d6.cpp)
+// esc676: no FE_ALLOC: CFeSpritePool::Alloc is the real batch2d.cpp body (prompts.r2d6.cpp)
 #include "widget_standins.h"
 #include "../../../src/frontend/render/buttonsprite.cpp"    // the real CFeSpriteDef::SetupButton
 
@@ -36,9 +36,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
-
-// p194: buttonsprite.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
@@ -51,12 +49,12 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "../../common/xmmparam.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/buddyclient.h"
-void *volatile g_feEscapeB[] = { &g_feFade.m_phase, &g_feFade.m_progress, &g_buddyClient };
+void *volatile g_feEscapeB[] = { &g_frontEndShared.m_phase, &g_frontEndShared.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
-// 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with buttonsprite.cpp (match_m1), and so does its draw
-// callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
+// 0xF24A0 CFeSpriteDef::SetupDirectionPad: the real body comes with buttonsprite.cpp (match_m1), and so does its draw
+// callback DrawFeDirectionPad 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
-// DrawFeFlagBox's data (buttonsprite.cpp declares them; their own harness leaves them unresolved)
+// DrawFeDirectionPad's data (buttonsprite.cpp declares them; their own harness leaves them unresolved)
 CVec2 g_feFlagUv0[2], g_feFlagUv1[2], g_feFlagUv2[2], g_feFlagUv3[2];
 CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
@@ -98,23 +96,23 @@ bool CBuddyClient::HasGameInvites()
     return false;
 }
 
-void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);
-void BuildPromptLabelLeft(CB3PromptsComponent *w);
-void BuildPromptLabelAlt(CB3PromptsComponent *w);
-void BuildPromptLabelRight(CB3PromptsComponent *w);
+void BuildPlayOrderPrompt(CB3PromptsComponent *w, bool flag);
+void BuildSwitchTeamsPrompt(CB3PromptsComponent *w);
+void BuildChatPrompt(CB3PromptsComponent *w);
+void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);
 
 CB3PromptsComponent g_widget;
 // 0xD4C80 keeps the plain thiscall (this=ECX) at both of its call sites in the game. w48j: NOT pinned any more: the
 // game never takes its address, and a pinned (address-taken) function is not entry-aligned for LTCG, so it lost the
 // game's `push ebp; mov ebp,esp` frame (alignscan.py 0xD4C80: EBP frame without `and esp`); conv still SAME.
-void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_feFade, &g_feFade.m_promptColour };
+void *volatile g_feEscape5D0[] = { &g_frontEndShared.m_spritePool, &g_frontEndShared.m_spritePool.m_rootNode, &g_textBank, &g_frontEndShared, &g_frontEndShared.m_promptColour };
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {
-    BuildPromptLabelFlag(&g_widget, false);
-    BuildPromptLabelLeft(&g_widget);
-    BuildPromptLabelAlt(&g_widget);
-    BuildPromptLabelRight(&g_widget);
+    BuildPlayOrderPrompt(&g_widget, false);
+    BuildSwitchTeamsPrompt(&g_widget);
+    BuildChatPrompt(&g_widget);
+    BuildNextSoundtrackPrompt(&g_widget);
     g_widget.SetPrompts(flags, c);
     g_widget.Prepare(flags, c);
 }

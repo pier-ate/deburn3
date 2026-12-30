@@ -11,8 +11,8 @@
 #include "screen_standins.h"
 #include "core/textbank.h"
 
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_c0c8Escape[] = { &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_screen };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_c0c8Escape[] = { &g_textBank, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_phase, &g_frontEndShared.m_timer, &g_frontEndShared.m_screen };
 
 // 0xB9620: this and mode on the stack, ret 8 (an aligned callee of Activate).
 bool CB3BackgroundComponent::Open(int mode)

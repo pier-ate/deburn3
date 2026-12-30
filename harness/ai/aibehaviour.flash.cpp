@@ -3,7 +3,7 @@
 #include "ai/aibehaviour.h"
 #include "ai/aituning.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"           // g_worldTime
+#include "world/entitymgr.h"           // g_worldTime
 
 static void (*volatile g_fpFlash)();
 static volatile int g_sinkFlash;

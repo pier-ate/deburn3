@@ -18,8 +18,8 @@ static RwaInterfaceAttribute xboxDeviceSetTable[] = {
     RWAINTERFACEROW(rwaUUIDDeviceSetListener, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceSetReverb, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceSetSpeakers, rwaUUIDTypeInt32),
-    RWAINTERFACEROW(rwaUUIDDeviceSet5, rwaUUIDTypePointer),
-    RWAINTERFACEROW(rwaUUIDDeviceSetSoundList, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDDeviceSet4, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDDeviceSetVoices, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C3E58
@@ -30,7 +30,7 @@ static RwaInterfaceAttribute xboxDeviceGetTable[] = {
     RWAINTERFACEROW(rwaUUIDDeviceGetListener, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceGetReverb, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceGetSpeakers, rwaUUIDTypeInt32),
-    RWAINTERFACEROW(rwaUUIDDeviceGetSoundList, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDDeviceGetFreeVoice, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x0041CB80

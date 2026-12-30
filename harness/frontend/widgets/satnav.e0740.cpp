@@ -14,8 +14,8 @@ static void (*volatile g_e07Clob)();
 static volatile int g_e07Sink[4];
 
 const CVec2 g_trackPoints[NUM_TRACKS] = { CVec2(1.0f, 2.0f) };
-struct CTexture;
-#define g_winCarIconTexture IN_OBJECT(g_carSlots, 0x4fc, struct CTexture **)  // 0x00464514
+class CGtTexture;
+#define g_winCarIconTexture IN_OBJECT(g_carSlots, 0x4fc, class CGtTexture **)  // 0x00464514
 void *volatile g_e07Esc[] = { &g_winCarIconTexture };   // h1i: inside g_carSlots (+0x4FC), whose address the game takes
 
 // 0x1581F0 EventKindText: the real body, from events.cpp (.d80e0.cpp, c1x; h8w: 0xE0740 27 -> 21).

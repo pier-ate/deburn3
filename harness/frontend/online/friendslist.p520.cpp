@@ -2,18 +2,12 @@
 // from convprobe on the original.
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
 #include "gamemodes/modetext.h"
 #include "common/conv.h"
 #include "common/pin.h"
-class CBuddyList
-{
-public:
-    int GetPresence(const char *name, const char **presence);
-    int IsJoinable(const char *name, bool *joinable);
-};
 
 static void (*volatile g_p5Clob)();
 static volatile int g_p5Sink[16];
@@ -80,10 +74,10 @@ int BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyReques
     g_p5Clob();
     return g_p5Sink[2];
 }
-int BuddyRosterSend(BuddyRosterT *entry, int a, int b) { g_p5Esc[3] = entry; g_p5Sink[3] = a + b; g_p5Clob(); return g_p5Sink[4]; }
+int BuddyRosterJoinGame(BuddyRosterT *entry, int a, int b) { g_p5Esc[3] = entry; g_p5Sink[3] = a + b; g_p5Clob(); return g_p5Sink[4]; }
 void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_p5Clob(); g_p5Sink[5] = error; }
 PIN_FUNC(BuddyApiRespond);
-PIN_FUNC(BuddyRosterSend);
+PIN_FUNC(BuddyRosterJoinGame);
 PIN_FUNC(BuddyRespondCallback);
 int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
 {
@@ -93,26 +87,26 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
     m_respondDone = done;
     m_respondUser = user;
     BuddyApiRespond(m_ref, name, 0, BuddyRespondCallback, this);
-    return BuddyTranslateError(BuddyRosterSend(entry, 0, 0));
+    return BuddyTranslateError(BuddyRosterJoinGame(entry, 0, 0));
 }
-// 0x1BE940 GetPresence / 0x1BE970 IsJoinable: name=EAX, this=ECX, out on the stack, ret 4.
-// esc357: the game body's shape (peerjoin.cpp: find through this+0x118 first, then the getter); the sink
+// 0x1BE940 GetPresence / 0x1BE970 PlaysSameGame: name=EAX, this=ECX, out on the stack, ret 4.
+// esc357: the game body's shape (networkheadset.cpp: find through this+0x118 first, then the getter); the sink
 // form (1 << this) had this on the stack, ret 8.
 static const char *P5BuddyPresence(void *b) { g_p5Esc[0] = b; g_p5Clob(); return (const char *)g_p5Sink[8]; }
 static int P5BuddyJoinable(void *b) { g_p5Esc[1] = b; g_p5Clob(); return g_p5Sink[12]; }
 PIN_FUNC(P5BuddyPresence);
 PIN_FUNC(P5BuddyJoinable);
-int CBuddyList::GetPresence(const char *name, const char **presence)
+int CBuddyClient::GetPresence(const char *name, const char **presence)
 {
-    BuddyRosterT *buddy = BuddyApiFind(*(BuddyApiRefT **)((char *)this + 0x118), name);
+    BuddyRosterT *buddy = BuddyApiFind(m_ref, name);
     if (buddy == 0)
         return 5;
     *presence = P5BuddyPresence(buddy);
     return 0;
 }
-int CBuddyList::IsJoinable(const char *name, bool *joinable)
+int CBuddyClient::PlaysSameGame(const char *name, bool *joinable)
 {
-    BuddyRosterT *buddy = BuddyApiFind(*(BuddyApiRefT **)((char *)this + 0x118), name);
+    BuddyRosterT *buddy = BuddyApiFind(m_ref, name);
     if (buddy == 0)
         return 5;
     *joinable = P5BuddyJoinable(buddy) != 0;

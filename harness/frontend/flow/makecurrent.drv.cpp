@@ -23,7 +23,7 @@ struct CScreenCaller : CScreen
         m_61 = 0;
         m_62 = 0;
         if (instant)
-            g_feFade.m_loading = true;
+            g_frontEndShared.m_loading = true;
     }
 };
 CScreenCaller g_screenA, g_screenB;

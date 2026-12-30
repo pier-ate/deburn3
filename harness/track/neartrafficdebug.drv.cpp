@@ -1,7 +1,7 @@
 // Harness driver for src/track/neartrafficdebug.cpp. The only caller is the main loop at 0x1400F
 // (`mov al,[edi+0x25F0]; test al,al; je; call 0x2C140`).
 #include "core/matrix.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
 #include "common/conv.h"

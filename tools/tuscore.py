@@ -7,6 +7,7 @@ works (ltcgfull, ebxhunt sub). Prints `va score name` per function and the match
 --save F.json writes {va: score}; --cmp F.json compares against a saved table and prints the functions that
 changed (LOST = was 0, GAIN = now 0, better / worse) plus a verdict line: the before/after table for a harness
 repair (keep it only with `0 lost`).
+If the last build of the TU failed there are no scores: it says so with the first error and ends with exit code 1.
 """
 import json
 import os
@@ -71,6 +72,17 @@ def scores(tu, d=None):
     return out
 
 
+def why_not(tu, d):
+    """What to say when the last build of `d` failed (harness.failed), or None if there is no note of it."""
+    note = os.path.join(d, harness.BUILD_ERROR)
+    if not os.path.isfile(note):
+        return None
+    with open(note, encoding='utf-8', errors='replace') as f:
+        lines = [ln.strip() for ln in f if ln.strip()]
+    first = next((ln for ln in lines if 'error' in ln), lines[0] if lines else '')
+    return 'no scores: %s does not build, so there is nothing to compare. First error:\n  %s\n(all of it: %s)' % (tu, first, note)
+
+
 def compare(before, rows):
     """Lines + (lost, gained) for a saved {va: score} table against fresh rows."""
     lines, lost, gained = [], 0, 0
@@ -103,7 +115,7 @@ def main(argv=None):
     try:
         rows = scores(argv[0], argv[1] if len(argv) > 1 else None)
     except FileNotFoundError as e:
-        sys.exit(str(e))
+        sys.exit(why_not(argv[0], argv[1] if len(argv) > 1 else default_dir(argv[0])) or str(e))
     if '--cmp' in opt:
         with open(opt['--cmp'], encoding='utf-8') as f:
             lines, lost, gained = compare(json.load(f), rows)

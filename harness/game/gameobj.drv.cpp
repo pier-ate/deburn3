@@ -1,13 +1,13 @@
 // Harness driver for src/game/gameobj.cpp: call sites shaped like the originals.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "input/options.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/offlinemodes.h"
 #include "common/pin.h"
@@ -19,7 +19,7 @@
 #include "render/graphicsmgr.h"
 #include "race/playerflow.h"
 #include "core/textbank.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (defined in gameobj.data.nogl.cpp)
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
@@ -90,8 +90,8 @@ float g_sfxVolumeScale, g_soundPitchScale;
 extern bool g_pal50Hz;
 extern int g_language;
 UTF16 g_thousandSep = ',';  UTF16 g_decimalPoint = '.';      // q31x: cg1/string/utf8tounicode.cpp
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern int g_netClock;  extern int g_frameCount;
 STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
 // esc482: g_raceClock IS the clock at the start of g_world (0x60EA00 for both: 0x165F0 passes it to
@@ -107,13 +107,13 @@ int g_rwXbRenderStateNumDirty;
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
 // nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_is60Hz costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
-// esc329: re-escaped g_feFade.m_loading, g_trafficActive (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_loading, g_trafficActive (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,
     &g_thousandSep, &g_decimalPoint, &g_gameRunning, &g_memoryManager.m_streamPool.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_musicBuffer.busy, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_trafficActive,
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_frontEndShared.m_loading, &g_trafficActive,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
     &g_memoryManager.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
-    &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the RaceField stores (0x16503, 0x1656C) */,
+    &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the BY_ADDRESS stores (0x16503, 0x1656C) */,
     &g_netConnecting /* esc482: 0x165F0 loads it after the fe2E1E0/resumeRequest stores (0x16789) */,
     &g_audioTime /* esc482: re-read per store in 0x15F10 (0x164F3, 0x1655C) and 0x165F0 (0x16B30, 0x16B4F) */ };
 
@@ -133,7 +133,7 @@ void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_si
 // esc20: the other tiny slot bodies are virtual overrides. A qualified (direct) call keeps each
 // one in the link; being virtual, it keeps its declared thiscall (R1).
 static volatile int g_slotSink;
-extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *o, CModeCStates *st,
+extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CB3OnlineStageLogic *o, COnlineJointCrashMode *st,
     CB3OnlineCompCrashLogic *c80, CB3OnlineTurnBasedCrashLogic *c98, CB3OnlineCoOpCrashLogic *cea, CB3Offline2PRoadRageLogic *b18, CB3OnlineSingleRaceLogic *c528,
     CB3OnlineRoadRageRaceLogic *a240, CB3OfflineBurningLapLogic *c48, CModeSlots *sl, CB3OfflineSingleCrashLogic *c170, CB3Offline2PCrashPartyLogic *e8)
 {
@@ -143,11 +143,11 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *
     g_slotSink += m->CB3StageLogic::GetOnlineGameModeType();
     g_slotSink += m->CB3StageLogic::GetCheckpointMarkerFlags();
     g_slotSink += sl->CModeSlotsBase::UseTakedownCamera((CRacer *)o, (CRacer *)st);
-    g_slotSink += o->CModeCOnline::IsUsingTakedownCamera(g_slotSink);
-    g_slotSink += o->CModeCOnline::GetOfflineGameModeType();
-    o->CModeCOnline::SetFirstResultsPageContinuePressed();
-    o->CModeCOnline::SetSecondResultsPageContinuePressed();
-    g_slotSink += st->CModeCStates::GetTotalScore();
+    g_slotSink += o->CB3OnlineStageLogic::IsUsingTakedownCamera(g_slotSink);
+    g_slotSink += o->CB3OnlineStageLogic::GetOfflineGameModeType();
+    o->CB3OnlineStageLogic::SetFirstResultsPageContinuePressed();
+    o->CB3OnlineStageLogic::SetSecondResultsPageContinuePressed();
+    g_slotSink += st->COnlineJointCrashMode::GetTotalScore();
     g_slotSink += c80->CB3OnlineCompCrashLogic::GetHUDType();
     g_slotSink += c80->CB3OnlineCompCrashLogic::GetTitleType();
     g_slotSink += c80->CB3OnlineCompCrashLogic::GetNumRoundsPlayed();
@@ -163,7 +163,7 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *
     g_slotSink += sl->CModeSlots::CanAdjustCameras();
     g_slotSink += c170->CB3OfflineSingleCrashLogic::CanAdjustCameras();
     g_slotSink += c170->CB3OfflineSingleCrashLogic::IsCrashIntroPlaying();
-    st->CModeCStates::IncrementTotalScore(g_slotSink);
+    st->COnlineJointCrashMode::IncrementTotalScore(g_slotSink);
     c98->CB3OnlineTurnBasedCrashLogic::IncrementTotalScore(g_slotSink);
 }
 // CB3PlayerCameraManager::Init (0x15560) is virtual: CB3PlayerCameraManager's vtable keeps it.
@@ -181,7 +181,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng
     g_game.LeaveFor(&g_frontEnd);            // push 0x4d4008; mov eax,0x4a71a0; call
     if (g_game.IsInSeries())                 // result tested with test al,al
         r++;
-    if (g_game.IsTeamCrashTwoPlayer())                 // 0x261f6: call; test al,al; je
+    if (g_game.IsSplitScreen())                 // 0x261f6: call; test al,al; je
         r++;
     if (g_game.IsCrashMode())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
         r++;

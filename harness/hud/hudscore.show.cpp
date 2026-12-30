@@ -10,7 +10,7 @@ static void (*volatile g_showClob)();
 static volatile int g_showSink[8];
 static volatile float g_showF[2];
 
-// g_hudManager (its colourHi, 0x54FA20): defined in hudscore.drv.cpp
+// g_hudManager (its orange,0x54FA20): defined in hudscore.drv.cpp
 extern UTF16 g_barTitleBuf[];              // 0x463A50
 
 // A callee that writes XMM0-5 and the three caller-saved GPRs, nothing else (SetupTextBox's clobber set in the game).
@@ -36,7 +36,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 // (CHudSprite::SetText 0xF68E0 is already a stand-in in hudscore.standins.cpp.)
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_showF[0] = height;

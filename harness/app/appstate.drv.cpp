@@ -8,18 +8,18 @@
 #include "common/pin.h"
 #include "vehicle/debugdisplay.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "render/graphicsmgr.h"
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
 #include "cg1/unicode.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #define HARNESS_REAL_LINE3D_DRAW
 #include "vehicle/debugdraw_standins.h"
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
-extern bool g_reqShow;  extern bool g_reqPauseState;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqPauseHold;  extern bool g_reqPause;
-extern int g_debugVertexCount, g_debugVertexMax;
+extern bool g_reqShow;  extern bool g_heldFrameRuns;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqStepFrame;  extern bool g_reqPause;
+extern int _gnDebugNumPoints, _gnDebugMaxNumPoints;
 AppCallback g_appCallback;
 CAppState g_app;                        // 0x004A4B90
 
@@ -29,14 +29,14 @@ CGraphicsManager g_graphicsManager;
 extern struct SDebugVertex g_debugVertices[];
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVertices };
 // Debug passes called by 0x13FB0 (stand-ins; conventions per the original).
-void CDebugDisplay::DrawSkeletons() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
+void CDebugDisplay::DrawBodyHulls() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
 void CDebugDisplay::DrawCollisionTris() { CONV_STACK_THIS(); g_sink = (int)this + 1; g_opaque(); }
 void CDebugDisplay::DrawHulls() { CONV_STACK_THIS(); g_sink = (int)this + 2; g_opaque(); }
 void DrawEntityBoxes() { g_sink = 3; g_opaque(); }
 void DrawStreamDebug(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
 void DrawRoadDebug() { g_sink = 4; g_opaque(); }
 void DrawNearTrafficBounds() { g_sink = 5; g_opaque(); }
-void BeginDebugDraw() { g_opaque(); }
+void BeginSimpleDraw() { g_opaque(); }
 void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }

@@ -66,6 +66,7 @@ void CShapeParticlePool::CreateShape(int shape)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// Not about shapes: how many of g_fxListParticles the glow lists have been given (CB3EffectsManager::Construct, fx/effectsmanager.cpp).
 int g_fxListNext = 0;                                    // 0x004A1D14
 // The four pools' 40 + 60 + 40 + 60 particles (g_fxPoolSizes, shapeparticles.cpp).
 CShapeParticle g_fxShapeParticles[200];                  // 0x00549FE0

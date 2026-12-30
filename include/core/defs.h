@@ -4,9 +4,9 @@
 
 // HEADER_INLINE(declaration)
 //
-// Marks where the separate copy of an inline function of a header sits in the game. Most places expand
-// such a function; a few big callers call a copy instead, which the linker puts in front of the functions
-// of the first file that uses it (ltcg-matching.md "Header inline functions").
+// Marks where the separate copy of an inline function of a header sits in the game. Some places expand
+// such a function; the others call the one copy, which the linker puts in front of the functions
+// of the first file that uses it (docs/research/pilot-core.md).
 //
 // The function is defined in the header; its address stands in that src/ file, directly above one of
 // these markers (it expands to nothing):
@@ -16,7 +16,7 @@
 #define HEADER_INLINE(decl)
 
 // 64-bit identifier: a short name packed as a base-40 number (docs/research/subsystems.md section 5.7).
-// Used for states, vehicles, sounds and unlockables.
+// Used for states, vehicles, sounds and unlockables. The functions that pack and unpack it are in cg1/cgsid.h.
 typedef unsigned __int64 CgsID;
 
 #endif

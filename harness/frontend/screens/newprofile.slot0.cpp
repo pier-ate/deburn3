@@ -3,7 +3,7 @@
 #include "frontend/newprofile.h"
 #include "frontend/onscreenkeyboard.h"
 #include "frontend/online/signin.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/savegame.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"
@@ -71,10 +71,10 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
 }
 
 // The keyboard widget (this=EAX, call out).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[2] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[3] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_s0Sink[3] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[4] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[5] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[6] = (int)this; g_s0Clob(); }
@@ -85,7 +85,7 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_s0Sink[8] = (int)this;
     g_s0Clob();
-    g_s0Sink[9] = page.type + page.index;
+    g_s0Sink[9] = page.row + page.column;
 }
 
 // 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX (as a shift count), value=EAX; calls out.
@@ -109,17 +109,17 @@ void CSfxPlayer::PlayKbMove() { g_s0Sink[15] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbSelect() { g_s0Sink[26] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayBack() { g_s0Sink[29] = (int)this; g_s0Clob(); }
 
-// 0x18AC0 CheckSaveFlow: no arguments, calls out.
-void CheckSaveFlow() { g_s0Sink[30]++; g_s0Clob(); }
+// 0x18AC0 StartFormat: no arguments, calls out.
+void StartFormat() { g_s0Sink[30]++; g_s0Clob(); }
 // 0x63B00 FeStartScreenBack / 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; call out.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     g_s0Sink[33] = (int)fade;
     g_s0Sink[34] = result;
     g_s0Sink[35] = flag;
     g_s0Clob();
 }
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_s0Sink[36] = (int)fade;
     g_s0Sink[37] = result;

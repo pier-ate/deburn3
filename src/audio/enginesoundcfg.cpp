@@ -27,10 +27,9 @@
 const float krThrottleHigh   = 0.8f;
 const float krThrottleFull   = 1.0f;
 extern const char kStageDataFile[] = "Stagedat.bgd"; // 0x003A0CB8: no reader found
-const float krThrottleClosed = 0.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants430(float r) { return r * krThrottleHigh + r * krThrottleClosed; }
+// A constant the game's file also has; where it reads it is not known. Like the headers' inline functions this one only keeps it in the file.
+inline float UnplacedConstants430(float r) { return r * krThrottleHigh; }
 
 // FUNCTION: 0x00159470
 // Turns the self-relative offsets of the loaded block into pointers.
@@ -53,16 +52,16 @@ void CEngineSoundCfg::Relocate()
 }
 
 // FUNCTION: 0x001594e0
-// The engine speed goes from radians a second to turns a minute, and is raised by 2% for the second player's car. While
-// boosting the throttle counts as pressed at least as far as 0.8.
-void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
+// The engine speed goes from radians a second to turns a minute, and is raised by 2% times the racer's slot (0 for the first player,
+// 10% for the last of six). While boosting the throttle counts as pressed at least as far as 0.8, in a gear change as let go.
+void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float turboLevel)
 {
-    CCarEntity *car = g_playerSlots[src.m_player].car;
-    out->rpm = ((float)src.m_player * 0.02f + 1.0f) * (car->m_engineSpeed * 9.549296f);
-    out->gear = (float)car->m_gear;
+    CCarEntity *car = g_playerSlots[src.m_slot].car;
+    out->rpm = ((float)src.m_slot * 0.02f + 1.0f) * (car->m_gearbox.m_engineSpeed * 9.549296f);
+    out->gear = (float)car->m_gearbox.m_gear;
 
     float throttle;
-    if (car->m_engineOff == 0) {
+    if (car->m_gearbox.m_shifting == 0) {
         throttle = car->m_throttle;
         if (car->m_boosting) {
             if (throttle < kPoint8)
@@ -77,5 +76,5 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->throttle[1] = throttle;
     out->throttle[2] = throttle;
     out->speedMph = car->m_speed * kMpsToMph;
-    out->f18 = f18;
+    out->turboLevel = turboLevel;
 }

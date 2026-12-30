@@ -1,5 +1,5 @@
-// A message from another player in the online menus (g_widgetMgr+0x5A80): two short lines with a label and a name, and below
-// them the text in a panel.
+// A message from another player in the online menus (g_widgetMgr+0x5A80): two short lines, the sender and the date,
+// and below them the text in a panel.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,8 +38,8 @@
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krMessageTextSize = 24.0f;
 
-const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320
-const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272
+const float krMessageBoxWidth = krMenuCentreX;                      // 0x0056FF78 320: width of the whole
+const float krMessageBoxHeight = krTilePixels * 17.0f;                             // 0x0056FF00 272: its height
 extern SVec2Init g_readMailPositionData;  // 0x00406850 the upper left corner (288, 112)
 #define g_readMailPosition ((CVec2 &)g_readMailPositionData)
 extern CFeTextBoxParams g_readMailTextParams;    // 0x0056FF58 how the text is set
@@ -80,95 +80,98 @@ static __forceinline void SetTextScale(CFeSpriteDef *s)
 }
 
 // FUNCTION: 0x000bc4f0 ?Prepare@CB3BuddyReadMailComponent@@QAE_NPBD00@Z
-// Shows the message: `a` behind the label text 0x30 (up to 15 characters, probably the sender), `b` behind the label text
-// 0x31 (up to 10, probably the date), `c` the message itself. Empty ones become "Unknown" and "Message is empty"; the calls
-// must be written out in both arms of these tests. The only caller (0xAF946) ignores the result.
-bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char *c)
+// Shows the message: `sender` behind the label "From:" (up to 15 characters), `date` behind the label "Date Sent:" (up to
+// 10), and the message itself. Empty ones become "Unknown" and "Message is empty"; the calls must be written out in both
+// arms of these tests. The only caller (0xAF946) ignores the result.
+bool CB3BuddyReadMailComponent::Prepare(const char *sender, const char *date, const char *message)
 {
-    m_active = true;
-    m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    float w = krHintTextCentreLineX;
-    unsigned short *p0 = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x10;
-    m_sender = p0;
-    unsigned short *p1 = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0xB;
-    m_date = p1;
-    unsigned short *p2 = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 200;
-    m_message = p2;
+    CFeWidget::Prepare();
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
+    float width = krMessageBoxWidth;
+    // room for the three texts
+    unsigned short *senderText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x10;
+    m_sender = senderText;
+    unsigned short *dateText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0xB;
+    m_date = dateText;
+    unsigned short *messageText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 200;
+    m_message = messageText;
     m_position = g_readMailPosition;
     m_pivot = CVec2(0.0f, 0.0f);
-    m_size = CVec2(w, krHintY);
+    m_size = CVec2(width, krMessageBoxHeight);
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     m_root->pos = m_position;
-    m_panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-    m_items[0] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
-    m_items[1] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
-    m_items[2] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
-    m_items[3] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
-    m_items[4] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
+    m_panel = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+    m_items[0] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
+    m_items[1] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
+    m_items[2] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
+    m_items[3] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
+    m_items[4] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
     float height = krMessageTextSize;
-    CFeSpriteDef *s0 = m_items[0];
+    // the two labels
+    CFeSpriteDef *fromLabel = m_items[0];
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(3.0f, 25.0f);
-        s0->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x30], g_2dTextDrawB[1]);
-        SetTextScale(s0);
+        fromLabel->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.colour, g_textBank->strings[TEXT_MAIL_FROM], g_2dTextDrawB[1]);
+        SetTextScale(fromLabel);
     }
-    CFeSpriteDef *s1 = m_items[1];
+    CFeSpriteDef *dateLabel = m_items[1];
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(3.0f, 0.0f);
-        s1->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x31], g_2dTextDrawB[1]);
-        SetTextScale(s1);
+        dateLabel->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.colour, g_textBank->strings[TEXT_MAIL_DATE_SENT], g_2dTextDrawB[1]);
+        SetTextScale(dateLabel);
     }
-    if (*a)
-        Utf8ToUnicodeChecked(a, m_sender, 0x10);
+    // the name and the date, each behind its label
+    if (*sender)
+        Utf8ToUnicodeChecked(sender, m_sender, 0x10);
     else
         Utf8ToUnicodeChecked("Unknown", m_sender, 0x10);
-    CFeSpriteDef *s2 = m_items[2];
+    CFeSpriteDef *senderSprite = m_items[2];
     {
-        CFeSpriteDef *r = m_items[0];
+        CFeSpriteDef *label = m_items[0];
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
-        s2->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, m_sender, g_2dTextDrawB[1]);
-        SetTextScale(s2);
+        CVec2 anchor(label->size.x + label->pos.x + 5.0f, label->pos.y);
+        senderSprite->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_selected, m_sender, g_2dTextDrawB[1]);
+        SetTextScale(senderSprite);
     }
-    if (*b)
-        Utf8ToUnicodeChecked(b, m_date, 0xB);
+    if (*date)
+        Utf8ToUnicodeChecked(date, m_date, 0xB);
     else
         Utf8ToUnicodeChecked("Unknown", m_date, 0xB);
-    CFeSpriteDef *s3 = m_items[3];
+    CFeSpriteDef *dateSprite = m_items[3];
     {
-        CFeSpriteDef *r = m_items[1];
+        CFeSpriteDef *label = m_items[1];
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
-        s3->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, m_date, g_2dTextDrawB[1]);
-        SetTextScale(s3);
+        CVec2 anchor(label->size.x + label->pos.x + 5.0f, label->pos.y);
+        dateSprite->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_selected, m_date, g_2dTextDrawB[1]);
+        SetTextScale(dateSprite);
     }
+    // the message in a box below them
     g_readMailTextParams.offset = CVec2(0.0f, 0.0f);
-    g_readMailTextParams.scale = 1.0f;
+    g_readMailTextParams.lineGap = 1.0f;
     g_readMailTextParams.font = g_graphicsManager.m_fontSmall;
     g_readMailTextParams.size = krMessageTextSize;
-    g_readMailTextParams.a = -1;
-    g_readMailTextParams.b = -1;
-    if (*c)
-        Utf8ToUnicodeChecked(c, m_message, 200);
+    g_readMailTextParams.firstLine = -1;
+    g_readMailTextParams.lastLine = -1;
+    if (*message)
+        Utf8ToUnicodeChecked(message, m_message, 200);
     else
         Utf8ToUnicodeChecked("Message is empty", m_message, 200);
-    CFeSpriteDef *s4 = m_items[4];
+    CFeSpriteDef *messageSprite = m_items[4];
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(16.0f, m_items[0]->pos.y + 25.0f);
-        s4->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_feFade, m_message, &g_readMailTextParams, 0x65, 0);
+        messageSprite->SetupTextBox(krMessageBoxWidth - 32.0f, &pos, &pivot, &g_frontEndShared, m_message, &g_readMailTextParams, 0x65, 0);
     }
     {
         CFeSpriteDef *box = m_items[4];
         CVec2 size(m_size.x, m_size.y - box->pos.y);
         CVec2 anchor(0.0f, box->pos.y);
-        ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&anchor, &m_pivot, &size, 0x1f, 0);
+        ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&anchor, &m_pivot, &size, FEPANEL_SMALL_BOX, 0);
     }
     return true;
 }
@@ -178,24 +181,24 @@ void CB3BuddyReadMailComponent::Release()
 {
     m_active = false;
     if (m_panel)
-        g_feFade.m_texDict.Free(m_layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     if (m_items[0])
-        g_feFade.m_texDict.Free(m_layer + 1, m_items[0]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_items[0]);
     if (m_items[1])
-        g_feFade.m_texDict.Free(m_layer + 1, m_items[1]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_items[1]);
     if (m_items[2])
-        g_feFade.m_texDict.Free(m_layer + 1, m_items[2]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_items[2]);
     if (m_items[3])
-        g_feFade.m_texDict.Free(m_layer + 1, m_items[3]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_items[3]);
     if (m_items[4])
-        g_feFade.m_texDict.Free(m_layer + 1, m_items[4]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_items[4]);
     m_panel = 0;
     m_items[0] = 0;
     m_items[1] = 0;
     m_items[2] = 0;
     m_items[3] = 0;
     m_items[4] = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 

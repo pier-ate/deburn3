@@ -32,30 +32,31 @@
 #include <float.h>
 #include "frontend/feicons.h"
 #include "frontend/scrollbar.h"           // CFeSprite::SetImage, g_iconRects
-#include "frontend/screenmgr.h"           // g_feFade
+#include "frontend/screenmgr.h"           // g_frontEndShared
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText
 #include "core/textbank.h"
+#include "core/textids.h"
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krPromptBarHeight = 64.0f;
 const float krLongestText     = 600.0f;
 const float krTextHeightShare = 0.9f;
-const float krTextGap         = 10.0f;
-const float krButtonGap       = 16.0f;
-const float krPairGap         = 20.0f;
-const float krShortTime       = 60.0f;
-const float krLongTime        = 120.0f;
-const float krSlideDistance   = 320.0f;
-const float krFadeDistance    = 160.0f;
-const float krLowTarget       = 70.0f;
-const float krHighTarget      = 90.0f;
-const float krFadeInTime      = 1.0f;
+const float krKind7Gap         = 10.0f;
+const float krKind5Gap       = 16.0f;
+const float krKind1Gap         = 20.0f;
+const float krKind2Gap       = 60.0f;
+const float krKind3Gap        = 120.0f;
+const float krFlagGap   = 320.0f;
+const float krLastLineDistance    = 160.0f;
+const float krSlowSpeed       = 70.0f;
+const float krFastSpeed      = 90.0f;
+const float krLinesFadeTime      = 1.0f;
 const float krShowTime        = 3.0f;
 const float krFullFade        = 1.0f;
-const float krFadeOutTime     = 0.1f;
-extern const float krHintTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
-extern const int knHintColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
+const float krEndWaitTime     = 0.1f;
+extern const float krCreditTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
+extern const int knCreditColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_frontEndShared colour index per kind
 
 const CVec2 kViewportOrigin(0.0f, 71.0f);                               // 0x00406EC0
 const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x00570410 640 416
@@ -63,7 +64,7 @@ const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants293(float r) { return r * krLongestText + r * krFullFade; }
 
-// FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
+// FeFreeNode (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -86,13 +87,37 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 #include "frontend/scrollbar.h"           // CFeSprite
 #define g_creditsMovieTime IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 the time of the movie in milliseconds
 
-// The lines: number of the text, and in `style` the kind (low byte: krHintTextHeights 0x396384, knHintColours 0x3963B4) and
-// flags: 0x100 / 0x200 a wide gap before / after the line, 0x400 two texts side by side, 0x1000 / 0x8000 slower / faster
-// from here on, 0x2000 an empty line after it.
-struct SC518Entry { unsigned short id, style; };
-extern SC518Entry g_c518Table[];        // 0x003EB150
+// The lines: the number of the text, and in `style` CREDIT_ flags and in the low byte the kind of line (krCreditTextHeights
+// 0x396384, knCreditColours 0x3963B4).
+struct SCreditLine { unsigned short id, style; };
+enum
+{
+    CREDIT_KIND         = 0xFF,
+    CREDIT_GAP_BEFORE   = 0x100,
+    CREDIT_GAP_AFTER    = 0x200,
+    CREDIT_PAIR         = 0x400,        // stands beside the text of the next line
+    CREDIT_SLOW         = 0x1000,       // the credits slow down
+    CREDIT_DOUBLE_SPACE = 0x2000,       // one empty line after it
+    CREDIT_FAST         = 0x8000        // they speed up
+};
+enum                                    // the lower byte: the kind of line, which gives it its height and colour
+{
+    CREDITKIND_NAME            = 0,
+    CREDITKIND_JOB             = 1,     // "Producers", above their names
+    CREDITKIND_TEAM            = 2,     // "EA STUDIO TEAM"
+    CREDITKIND_COMPANY         = 3,     // "Criterion Games"
+    CREDITKIND_SMALL_NAME      = 4,     // the many names of the testers and the like, mostly two beside each other
+    CREDITKIND_SECTION         = 5,     // "QUALITY ASSURANCE TESTERS", "Music"
+    CREDITKIND_SONG_DETAIL     = 6,     // who plays and wrote it
+    CREDITKIND_SONG            = 7,
+    CREDITKIND_CONGRATULATIONS = 8,     // the first line, and the two under it: texts with effects
+    CREDITKIND_COMPLETED       = 9,
+    CREDITKIND_LOGO            = 10,    // with TEXT_NONE a picture
+    CREDITKIND_LAST_LINE       = 11
+};
+extern SCreditLine g_creditLines[];        // 0x003EB150
 
-void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
+void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b);
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
@@ -139,17 +164,16 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 // movie's picture (0x406EC0 to 0x570410).
 bool CB3CreditsComponent::Prepare(bool atFourthLine)
 {
-    m_active = true;
-    m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CFeWidget::Prepare();
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_endTime = -1.0f;
     m_lineTime = 0.0f;
     m_nextLine = 0;
     m_counter = 0;
     m_current = 0;
-    m_state = 0;
-    m_speed = krLowTarget;
-    m_targetSpeed = krLowTarget;
+    m_state = STATE_SCROLL;
+    m_speed = krSlowSpeed;
+    m_targetSpeed = krSlowSpeed;
     if (atFourthLine)
         m_nextLine = 3;
     for (int i = 0; i < 32; i++)
@@ -169,7 +193,7 @@ bool CB3CreditsComponent::Prepare(bool atFourthLine)
     // must be a local
     CVec2 size(kViewEnd.x - kViewportOrigin.x, kViewEnd.y - kViewportOrigin.y);
     rootRef->size = size;
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = rootRef;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = rootRef;
     return true;
 }
 
@@ -201,7 +225,7 @@ void CB3CreditsComponent::Release()
     int n = 32;
     do {
         if (*p) {
-            g_feFade.m_texDict.FreeInline(*p, m_layer);
+            g_frontEndShared.m_spritePool.FreeInline(*p, m_layer);
             *p = 0;
         }
         p++;
@@ -212,7 +236,7 @@ void CB3CreditsComponent::Release()
 }
 
 // Moves a line up by `step` pixels, until it is out of sight.
-static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
+static __forceinline void CreditsScrollSprite(CFeSprite *s, float step)
 {
     if (s) {
         CVec2 p = s->pos - CVec2(0.0f, step);
@@ -223,24 +247,24 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
 }
 
 // Must stay a wrapper: a direct call from 0xC36F0 changes the registers of AddLine (0xC3E90), which 0xC3D00 calls.
-static __forceinline void C518UpdateTarget(CB3CreditsComponent *w)
+static __forceinline void CreditsAddNextLine(CB3CreditsComponent *w)
 {
     AddNextCreditsLine(w);
 }
 
 // FUNCTION: 0x000c36f0 ?UpdateScroll@CB3CreditsComponent@@QAEXH@Z
-// The credits' frame. State 0 scrolls the lines up and adds the next one when it is due; after the last line has had time
-// to come up, state 1 holds the picture for 3 s, state 2 fades the lines (and has the movie darkened: m_fadeTime of the
-// background) and state 3 is the end. `arg` holds a float.
+// The credits' frame (m_state). They scroll up and the next line is added when it is due; after the last line has had time
+// to come up, the picture is held for 3 s, then the lines fade (and the movie is darkened: m_fadeTime of the background).
+// `arg` holds a float.
 void CB3CreditsComponent::UpdateScroll(int arg)
 {
     float dt = *(float *)&arg;
     switch ((unsigned int)m_state) {
-    case 0:
+    case STATE_SCROLL:
         if (m_endTime != -1.0f) {
             m_endTime -= dt;
             if (m_endTime < 0.0f) {
-                m_state = 1;
+                m_state = STATE_HOLD;
                 m_endTime = krShowTime;
             }
         }
@@ -249,41 +273,41 @@ void CB3CreditsComponent::UpdateScroll(int arg)
             if (m_lineTime <= 0.0f)
                 m_lineTime = 0.0f;
         } else {
-            C518UpdateTarget(this);
+            CreditsAddNextLine(this);
         }
         {
             float step = m_speed * dt;
             for (int i = 0; i < 32; i++)
-                C518ScrollSprite((CFeSprite *)m_sprites[i], step);
+                CreditsScrollSprite((CFeSprite *)m_sprites[i], step);
         }
         break;
-    case 1:
+    case STATE_HOLD:
         m_endTime -= dt;
         if (m_endTime <= 0.0f) {
-            m_state = 2;
-            m_endTime = krFadeInTime;
-            g_widgetMgr.m_background.m_fadeTime = (float)g_creditsMovieTime * 0.001f + krFadeInTime;
+            m_state = STATE_FADE;
+            m_endTime = krLinesFadeTime;
+            g_widgetMgr.m_background.m_fadeTime = (float)g_creditsMovieTime * 0.001f + krLinesFadeTime;
         }
         break;
-    case 2: {
+    case STATE_FADE: {
         m_endTime -= dt;
         float alpha = m_endTime;
         if (alpha <= 0.0f) {
-            m_endTime = krFadeOutTime;
-            m_state = 3;
+            m_endTime = krEndWaitTime;
+            m_state = STATE_END;
             alpha = 0.0f;
         }
         for (int i = 0; i < 32; i++) {
-            CFeSpriteDef *s = m_sprites[i];
-            if (s) {
-                CVec4 c = s->colour;
-                c.w = alpha;
-                s->colour = c;
+            CFeSpriteDef *line = m_sprites[i];
+            if (line) {
+                CVec4 colour = line->colour;
+                colour.w = alpha;
+                line->colour = colour;
             }
         }
         break;
     }
-    case 3:
+    case STATE_END:
         m_endTime -= dt;
         if (m_endTime < 0.0f)
             m_endTime = 0.0f;
@@ -294,72 +318,73 @@ void CB3CreditsComponent::UpdateScroll(int arg)
 // FUNCTION: 0x000c3c70
 bool CB3CreditsComponent::IsDone()
 {
-    return m_state == 3 && m_endTime == 0.0f;
+    return m_state == STATE_END && m_endTime == 0.0f;
 }
 
 // FUNCTION: 0x000c3ca0
 // Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
 void CB3CreditsComponent::NextSprite()
 {
-    int tex = g_feFade.m_texDict.m_textureId;  // must be read here
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // the sprite's parent (no texture); must be read here
     int slot = (int)m_counter % 32;
     m_counter++;
     if (!m_sprites[slot])
-        m_sprites[slot] = g_feFade.m_texDict.Alloc(tex, m_layer);
+        m_sprites[slot] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     m_current = m_sprites[slot];
 }
 
 // FUNCTION: 0x000c3d00
-// Adds the next line at the bottom (with flag 0x400 two texts beside each other) and works out the wait until the one
+// Adds the next line at the bottom (with CREDIT_PAIR two texts beside each other) and works out the wait until the one
 // after it: the height of this line plus the gaps that its flags and the kind of the next line ask for, over the speed.
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
 {
     CONV_STACK_ASM(w);      // ONLY-MATCHING: passes w on the stack
     int i = w->m_nextLine;
     if (i != -1) {
-        unsigned short style = g_c518Table[i].style;
-        unsigned kind = style & 0xFF;
-        CGt2dFrame *a = w->AddLine(style, g_c518Table[i].id);
-        float h = krHintTextHeights[kind] * krTextHeightShare;
+        unsigned short style = g_creditLines[i].style;
+        unsigned kind = style & CREDIT_KIND;
+        CGt2dFrame *line = w->AddLine(style, g_creditLines[i].id);
+        float height = krCreditTextHeights[kind] * krTextHeightShare;
         i = w->m_nextLine;
         if (i != -1) {
-            if (style & 0x8000) {
-                w->m_targetSpeed = krHighTarget;
-            } else if (style & 0x1000) {
-                w->m_targetSpeed = krLowTarget;
+            if (style & CREDIT_FAST) {
+                w->m_targetSpeed = krFastSpeed;
+            } else if (style & CREDIT_SLOW) {
+                w->m_targetSpeed = krSlowSpeed;
             }
-            if (style & 0x400) {
-                style = g_c518Table[i].style;
-                int id = g_c518Table[i].id;
-                FeCentreNodes(a, w->AddLine(style, id));
+            if (style & CREDIT_PAIR) {
+                style = g_creditLines[i].style;
+                int id = g_creditLines[i].id;
+                FePlaceSideBySide(line, w->AddLine(style, id));
             }
+            // the gap above the line after it
             i = w->m_nextLine;
             if (i != -1) {
-                unsigned short next = g_c518Table[i].style;
-                unsigned long k = next & 0xFF;
-                if (k == 2) {
-                    h += krShortTime;
-                } else if (1 == k) {
-                    h += krPairGap;
-                } else if (k == 3) {
-                    h += krLongTime;
-                } else if (k == 7) {
-                    h += krTextGap;
-                } else if (k == 5) {
-                    h += krButtonGap;
+                unsigned short next = g_creditLines[i].style;
+                unsigned long nextKind = next & CREDIT_KIND;
+                if (nextKind == CREDITKIND_TEAM) {
+                    height += krKind2Gap;
+                } else if (CREDITKIND_JOB == nextKind) {
+                    height += krKind1Gap;
+                } else if (nextKind == CREDITKIND_COMPANY) {
+                    height += krKind3Gap;
+                } else if (nextKind == CREDITKIND_SONG) {
+                    height += krKind7Gap;
+                } else if (nextKind == CREDITKIND_SECTION) {
+                    height += krKind5Gap;
                 }
-                if (next & 0x100) {
-                    h += krSlideDistance;
+                if (next & CREDIT_GAP_BEFORE) {
+                    height += krFlagGap;
                 }
             }
         }
-        if (style & 0x200) {
-            h += krSlideDistance;
+        if (style & CREDIT_GAP_AFTER) {
+            height += krFlagGap;
         }
-        if (style & 0x2000) {
-            h = krHintTextHeights[kind] * krTextHeightShare + h;
+        if (style & CREDIT_DOUBLE_SPACE) {
+            height = krCreditTextHeights[kind] * krTextHeightShare + height;
         }
-        w->m_lineTime = h / w->m_speed;
+        w->m_lineTime = height / w->m_speed;
     }
 }
 
@@ -368,47 +393,47 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
 // FUNCTION: 0x000c3e90 ?AddLine@CB3CreditsComponent@@
-// Lays one text of the credits out at the lower edge of the picture and goes on to the next line of the table. Text 0xF90
-// stands for something else: a logo (kind 10) or, with any other kind, an empty line, for which it returns 0. Kinds 8 and 9
-// are texts with effects. After the last line it sets the clock that ends the credits.
+// Lays one text of the credits out at the lower edge of the picture and goes on to the next line of the table. TEXT_NONE
+// stands for something else: the logo (CREDITKIND_LOGO) or, with any other kind, an empty line, for which it returns 0.
+// After the last line it sets the clock that ends the credits.
 CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
 {
     CGt2dFrame *ret = 0;
-    int kind = style & 0xFF;
-    if (id != 0xF90) {
+    int kind = style & CREDIT_KIND;
+    if (id != TEXT_NONE) {
         NextSprite();
-        if (kind == 8 || kind == 9) {
-            float h = krHintTextHeights[kind];
+        if (kind == CREDITKIND_CONGRATULATIONS || kind == CREDITKIND_COMPLETED) {
+            float height = krCreditTextHeights[kind];
             void **strings = (void **)g_textBank->strings;
-            ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
+            ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_frontEndShared.m_white, 1, 1, 0, height, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = m_current;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 anchor(krMenuTotalWidth * 0.5f, kViewEnd.y);
-            spr->SetupFontText(krHintTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[knHintColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
-            CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
-            spr->textScale = *(CFeTextScale *)&ts;
+            spr->SetupFontText(krCreditTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_frontEndShared)[knCreditColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
+            CVec2 pixel(2.0f / spr->size.x, 2.0f / spr->size.y);
+            spr->textScale = *(CFeTextScale *)&pixel;
         }
         ret = (CGt2dFrame *)m_current;
-    } else if (kind == 10) {
+    } else if (kind == CREDITKIND_LOGO) {
         NextSprite();
         CVec2 size(400.0f, 100.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
-        ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
-                                           g_feBannerTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
+        ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white,
+                                           g_feLogoTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         ret = (CGt2dFrame *)m_current;
     }
     if (++m_nextLine >= 0x2C2) {
         m_nextLine = -1;
-        m_endTime = krFadeDistance / m_speed;
+        m_endTime = krLastLineDistance / m_speed;
     }
     return ret;
 }
 
 // FUNCTION: 0x000c40c0
 // Puts two texts side by side: a ends 16 pixels left of the middle of the screen, b begins 16 pixels right of it.
-void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
+void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b)
 {
     static float half = krMenuTotalWidth * 0.5f;
     // The vectors must not get names: that would change the stack frame.
@@ -416,7 +441,7 @@ void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
     b->pos = CVec2(half + 16.0f, b->pos.y);
 }
 
-SC518Entry g_c518Table[706] = {                          // 0x003EB150
+SCreditLine g_creditLines[706] = {                          // 0x003EB150
 #include "menutextids.inc"
 };
 #include "core/startvalue.h"

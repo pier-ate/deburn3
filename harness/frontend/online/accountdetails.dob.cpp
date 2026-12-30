@@ -1,6 +1,6 @@
 // Stand-ins for CB3CreateAccount2MenuPage::Update (0x8F580): the lobby's web text, the text box and scroll widgets,
 // the option records, the account request and the CRT calls. The input queries, keyboard widget, sound cues,
-// SetPrompts, SetSeparatorOn and the list cursor come from accountdetails.slot0.cpp.
+// SetPrompts, SetYesNo and the list cursor come from accountdetails.slot0.cpp.
 #include "frontend/online/createaccount.h"
 #include "frontend/scrolltext.h"
 #include "frontend/scrollbar.h"
@@ -46,11 +46,11 @@ char *SkipBlockHeader(char *text)
 void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
 {
     g_dbClob();
-    g_dbSink[5] = account->m_spamA;
+    g_dbSink[5] = account->m_contactMe;
     g_dbClob();
-    g_dbSink[6] = account->m_spamB + m_error;
+    g_dbSink[6] = account->m_shareInfo + m_loginState;
     g_dbClob();
-    g_dbSink[7] = m_error + m_busy;
+    g_dbSink[7] = m_loginState + m_busy;
 }
 
 // 0xD0150 Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
@@ -79,13 +79,13 @@ void CB3PageTextComponent::PlaceCursor() { ALIGN_NEED(); g_dbSink[12] = (int)thi
 void CB3PageTextComponent::Release() { g_dbSink[13] <<= (int)this; g_dbClob(); }
 bool CB3PageTextComponent::ScrollUp() { ALIGN_NEED(); g_dbSink[14] <<= (int)this; g_dbClob(); return g_dbSink[15] != 0; }
 bool CB3PageTextComponent::ScrollDown() { ALIGN_NEED(); g_dbSink[16] = (int)this; g_dbClob(); return g_dbSink[17] != 0; }
-// 0xD06D0 NumRows (this=EAX): the real body; its call of ceil makes it opaque to memory, so callers reload.
-int CB3PassCodeComponent::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
+// 0xD06D0 NumTextLines (this=EAX): the real body; its call of ceil makes it opaque to memory, so callers reload.
+int CB3PageTextComponent::NumTextLines() { return (int)ceil(m_text->size.y * (1.0f / 27.0f)); }
 void *volatile g_dbPin[] = { &g_widgetMgr.m_text.m_active };
-// 0xF0CB0 SetItemOn, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
+// 0xF0CB0 SetItemValue, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall DbSinkFast2(int a, int b) { g_dbSink[27] = a + b; g_dbClob(); }
 PIN_FUNC(DbSinkFast2);
-void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemValue(int item, int on)
 {
     CONV_STACK(on);
     DbSinkFast2(item, (int)this);

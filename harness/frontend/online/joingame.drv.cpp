@@ -23,8 +23,8 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #include "online_standins.h"
 
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
-void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
-extern const int g_onlineRowTexts2[]; extern const int g_onlineRowTexts2[];
+void *volatile g_escapeColours[] = { &g_frontEndShared, &g_frontEndShared.m_dimmed };
+extern const int g_joinGameCarClassTexts[]; extern const int g_joinGameCarClassTexts[];
 extern const int g_onlineColCaptions[]; extern const int g_onlineColCaptions[];
 static void *volatile g_crtEsc[8];
 extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
@@ -52,9 +52,9 @@ void *volatile g_escape4900[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_
 void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void CB3ScrollBarComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[4] = 33; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[5] = 44; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[5] = 44; }
 void CB3OnlineJoinGamePage::Release() {}
 CB3OnlineJoinGamePage g_screenFriends;
 // 0x9D580 is reached through the vtable only (this=ECX): a plain noinline caller, no aligned frame.
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     r += g_screenFriends.JoinEntry(index);
     g_screenFriends.JoinWithPassword();
     r += g_screenFriends.UpdateList();          // 0x9D5B6: push this; call
-    r +=g_screenFriends.Prepare((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
+    r +=g_screenFriends.Prepare((const char *)&g_screenFriends, index, (const char *)&g_frontEndShared, index + 4);
     g_screenFriends.LayoutTable();
     Slot0Caller();
     return r;
@@ -103,10 +103,10 @@ void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_o
 // a stand-in that keeps the pointer puts Update's store of request.b one row early).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
-    g_onlSink[30] = request->a + request->b + request->c + request->slot + (int)request->name + (int)request->password +
-                    (int)request->callbackA + (int)request->userA + (int)request->callbackB + (int)request->userB;
+    g_onlSink[30] = request->carIdLow + request->carIdHigh + request->flagsAndColour + request->gameId + (int)request->name + (int)request->password +
+                    (int)request->playersCallback + (int)request->userA + (int)request->eventCallback + (int)request->userB;
     g_onlClob();
-    return m_error;
+    return m_loginState;
 }
 typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
 PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;
@@ -183,4 +183,4 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
 
 #include "frontend/feiconuvs.h"
 CFeUVRect g_iconRects[21];
-void *volatile g_escapeBars[] = { g_iconRects,g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };
+void *volatile g_escapeBars[] = { g_iconRects,g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_frontEndShared.m_text };

@@ -9,7 +9,7 @@
 // whose BUTTONS AND TRIGGERS row opens the second).
 // A page change leaves the screen with a result code of its own (0x70 + page), which the options flow state
 // (port/src/frontend/flow/options.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
-// through the game's own screen life cycle (fade in, widgets released by CFeFade::Reset).
+// through the game's own screen life cycle (fade in, widgets released by CFrontEndShared::Reset).
 //
 // Values change with left / right and apply at once (port/platform/settings.cpp PortSettingsSet). On a category page
 // A confirms (writes deburn3.ini) and B cancels (restores the settings the page was entered with, keys included for
@@ -28,7 +28,8 @@
 #include "frontend/feheap.h"
 #include "frontend/screenmgr.h"
 #include "frontend/voptionsselect.h"
-#include "net/netsession_min.h"
+#include "frontend/backgroundstart.h"
+#include "net/netsession.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "audio/sfxplayer.h"
@@ -45,7 +46,7 @@
 #include <stdio.h>
 #include <string.h>
 
-extern const float krItemTextCentreX[9]; // 0x00572104 the value column x per item type
+extern const float krValueColumnX[9]; // 0x00572104 the value column x per item type
 void PortWideViewsFrame();              // port/render/wideviews.cpp
 
 namespace {
@@ -176,7 +177,7 @@ class CPcSettingsScreen : public CScreen
 {
 public:
     void Update();                       // the per-frame input (the front end's screen tick)
-    void Release() {}                     // release: the widgets are released by CFeFade::Reset
+    void Release() {}                     // release: the widgets are released by CFrontEndShared::Reset
 
     void Open(int page, int cursor);
     void ShowRow(int i);
@@ -185,7 +186,7 @@ public:
     void Leave(int code, bool accept);
     void OpenPage(int page, bool accept);   // leaves with the code that opens `page` (remembering this page's row)
 
-    CFeListPos m_list;                  // the cursor and row count (also the SMenuHeader the widget takes)
+    CFeListPos m_list;                  // the cursor and row count (also the CFeListPos the widget takes)
     COption m_before;                 // always zero: the widget's first tick reads the row in front of the table
                                         // (0xF0372 with selection -1) and recolours row 9 from its disabled
     COption m_body[9];
@@ -388,8 +389,8 @@ void CPcSettingsScreen::ShowRow(int i)
             v = 20;
         if (v < 0)
             v = 0;
-        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xC] = (char)v;   // the bar's level, as the AUDIO screen keeps it
-        g_widgetMgr.m_vOptionsSelect.SetItem(i, v, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)v;  // the bar's level, as the AUDIO screen keeps it
+        g_widgetMgr.m_vOptionsSelect.SetItem(i, v, krValueColumnX[type]);
         return;
     }
     char text[64];
@@ -398,7 +399,7 @@ void CPcSettingsScreen::ShowRow(int i)
     else
         FormatValue(m_page, i, text, sizeof text);
     Widen(m_value[i], 64, text);
-    g_widgetMgr.m_vOptionsSelect.SetItem(i, 0, krItemTextCentreX[type]);
+    g_widgetMgr.m_vOptionsSelect.SetItem(i, 0, krValueColumnX[type]);
 }
 
 void CPcSettingsScreen::Open(int page, int cursor)
@@ -429,7 +430,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
     // centred lower than the game's 240 when the page is long: the widget's panel starts 48 above the first row and
     // would cover the DRIVER DETAILS heading with 9 rows
     float centre = count > 7 ? 240.0f + (float)(count - 7) * 16.0f : 240.0f;
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)&m_list, centre, m_body);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const CFeListPos *)&m_list, centre, m_body);
     for (int i = 0; i < count; i++)
         ShowRow(i);
     Widen(m_caption, 24, kPages[page].caption);
@@ -438,25 +439,15 @@ void CPcSettingsScreen::Open(int page, int cursor)
         // the pause menu's heading (style 5, no logo), the translucent fader over the race (style 7, the fader layers'
         // modes 16 / 8, as the pause menu's FeFaderBegin) and the in-race prompt set (0x80 on top of the front end's)
         g_widgetMgr.m_heading.SetText(5, m_caption);
-        CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-        int lo = fader.m_layer + 1, hi = fader.m_layer + 2;
-        fader.m_loadingShown = g_feFade.m_loading;
-        fader.m_active = true;
-        fader.m_0B = false;
-        fader.m_style = 7;
-        fader.m_fade = -1.0f;
-        fader.m_fadeTime = -1.0f;
-        fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[hi].mode = 16;
-        g_feFade.m_texDict.m_layers[lo].mode = 8;
+        g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_NOTHING);
     } else {
-        // the heading's left-hand logo (style 14) comes from FeTitleEventTextId 0xC8710, which looks the current screen
+        // the heading's left-hand logo (style 14) comes from FeTitleMenuNameId 0xC8710, which looks the current screen
         // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
-        void *self = g_feFade.m_screen;
-        g_feFade.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
+        void *self = g_frontEndShared.m_screen;
+        g_frontEndShared.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
         g_widgetMgr.m_heading.SetText(0xE, m_caption);
-        g_feFade.m_screen = self;
-        g_widgetMgr.m_background.Open(0);
+        g_frontEndShared.m_screen = self;
+        g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the
     // top and keyboard pages (B goes back, A picks a row), as the SETTINGS menu
@@ -579,11 +570,11 @@ void CPcSettingsScreen::OpenPage(int page, bool accept)
 // Leaves through the fade with a result code (phase 3 keeps the selected label, as an accept; 4 slides everything)
 void CPcSettingsScreen::Leave(int code, bool accept)
 {
-    g_feFade.m_result = code;
-    g_feFade.m_pad = g_game.input.acceptPad;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = accept ? 3 : 4;
+    g_frontEndShared.m_result = code;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = accept ? 3 : 4;
     if (accept)
         PlayFeStartSound();
     else
@@ -592,7 +583,7 @@ void CPcSettingsScreen::Leave(int code, bool accept)
 
 void CPcSettingsScreen::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (m_page == PAGE_DISPLAY && m_fullscreenShown != PortSettingsGet().fullscreen) {
         m_fullscreenShown = PortSettingsGet().fullscreen;   // F11 toggled it while the page is open
@@ -640,10 +631,10 @@ void CPcSettingsScreen::Update()
         // as they are now (every change is already live) and are saved, as a Confirm would.
         PortSettingsSave();
         s_active = false;
-        g_feFade.m_result = 6;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = 6;
+        g_frontEndShared.m_startFlag = true;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }

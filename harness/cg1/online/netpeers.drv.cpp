@@ -1,6 +1,6 @@
 // Harness driver for src/cg1/online/netpeers.cpp.
 #include <string.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/netpeers.h"
 #include "cg1/netclock.h"
 #include "common/pin.h"
@@ -108,7 +108,7 @@ extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 
 // ---- p83_cg1 additions ----
 // 0x1B7450 (send hook; address stored in the link) and the CNetSession::ResetMessages callee (this=ESI).
-void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_state0; }
+void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_managerStep; }
 // 0x1B7240: player=EAX, id=ECX (tail-jumped from 0x1B88F0).
 PIN_FUNC(NATTestConnectionMessageDeliveredCallback);
 SNetMsgPair g_pairA;
@@ -160,7 +160,7 @@ extern "C" __declspec(dllexport) int HarnessAckOut(CNetSession *s, CNetMsgHeader
 extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
 {
     s->FinalisePlayerList();
-    return s->m_isHost;
+    return s->m_onlineStage;
 }
 
 // ---- p97_cg1 additions ----
@@ -230,7 +230,7 @@ int XlUserAnswer(XlUserRefT *r, int s, const char *rec) { ESC(r); ESC(rec); g_cl
 int TagFieldSetNumber(char *buf, int size, const char *tag, int v) { ESC(buf); ESC(tag); g_clob(); buf[0] = (char)v; return size; }
 int TagFieldSetString(char *buf, int size, const char *tag, const char *v) { ESC(buf); ESC(tag); ESC(v); g_clob(); buf[1] = *v; return size; }
 }
-PIN_FUNC(XlUserGetState); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserAnswer);
+ PIN_FUNC(XlUserAnswer);
 PIN_FUNC(TagFieldSetNumber); PIN_FUNC(TagFieldSetString);
 // 0xB43D3 (CB3OnlineSignInPage::UpdatePasscode): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
 extern "C" __declspec(dllexport) bool HarnessLinkConfig(CXNetLink *link, const char *passcode)
@@ -258,28 +258,7 @@ extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *
     g_sink[6] = (int)s;
     return msg->type;
 }
-
 // ---- p166_cg1 additions ----
-// 0x1B5D90 CheckPacketParity (src/cg1/online/xnetlink.cpp): packet in ECX, length in ESI (kept).
-// esc171: the real body; the g_sink stand-in took pkt=EAX, len=ECX, which moved ReceiveMessages's registers.
-bool CheckPacketParity(unsigned char *pkt, int len)
-{
-    volatile unsigned char *p = pkt;
-    unsigned char saved = p[0];
-    unsigned char sum = 0;
-    unsigned char flag1 = p[0] & 1;
-    unsigned char flag2 = p[0] & 2;
-    p[0] = 0;
-    for (int i = 0; i < len; i++)
-        sum ^= p[i];
-    sum = (sum & ~1) | flag1;
-    sum = (sum & ~2) | flag2;
-    p[0] = sum;
-    if (sum == saved)
-        return true;
-    pkt[0] = saved;
-    return false;
-}
 // 0xFC8B1 (CNetSession::Update): `push esi; call` with this on the stack.
 extern "C" __declspec(dllexport) void HarnessRecvPump(CNetSession *s)
 {

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A **byte-identical (matching) decompilation** of Burnout 3: Takedown for the original Xbox (USA retail, title ID `0x4541005B`). It is *not* a static recompilation, despite the folder name. Success means our build reproduces `orig/default.xbe` exactly: SHA1 `2b25b18c759f72386917b711291cf2fb79da5d5c`.
 
-**Where it stands (since 2026-12-27): every function matches and the final link has that SHA-1.** Whenever you state this, say in the same place what it does not mean: about 271,000 bytes (6.3%) are still copied from the original file (mainly the network library, data nobody has described, the title pictures), and `tools/placerun.py`, not the linker, puts about 434,000 bytes of our data at their addresses. `docs/images/imagestatus.json` and the README have the current numbers. Only the SHA-1 of a full link proves byte identity; a match of single functions is evidence.
+**Where it stands (since 2026-12-27): every function matches and the final link has that SHA-1.** Whenever you state this, say in the same place what it does not mean: about 258,000 bytes (6.0%) are still copied from the original file (143,040 of them artwork: the fonts and the title pictures; most of the rest parts of Microsoft's network and voice libraries of another version), and `tools/placerun.py`, not the linker, puts about 197,000 bytes of our data (constants, texts, class tables: `.rdata`) at their addresses. `docs/images/imagestatus.json` and the README have the current numbers. Only the SHA-1 of a full link proves byte identity; a match of single functions is evidence.
 
 The work now is **readability**: names, types, comments, one definition per class, without losing a byte. Then the PC version.
 
@@ -20,7 +20,8 @@ What is built from what:
 
 - `docs/CONTRIBUTING.md`: **read first** before changing source: set-up, what the odd-looking parts mean, style, comments, names, what to check before a commit.
 - `docs/README.md` indexes all documents and explains the project's words. `docs/DECOMP_WORKFLOW.md`: how to rework a function so that it still matches.
-- `PROGRESS.md` is the running log. **Update it as work lands**, not only at the end of a session.
+- `PROGRESS.md` is the status and the latest work. **Update it as work lands**, not only at the end of a session, and cut what is no longer news: git keeps it.
+- **No report files per round** in the tree (`docs/research/batches/` and the like are gone): what is worth keeping goes into the page it belongs to, the rest into the commit message or `build/`. The old reports, matching notes, experiments and tools are in the git tag `decomp-archive-2`; `docs/README.md`, last section, says how to read them.
 - **Write down what you learn**, with evidence (addresses, test cases):
   - matching and compiler behaviour → `docs/research/ltcg-matching.md` (index and newest sections; append at its end, then run `python tools/docsplit.py`; older sections are in `ltcg-matching-1.md`..`-4.md`, and citations keep naming `ltcg-matching.md "<section>"`);
   - XBE, XDK and Xbox facts → `docs/research/xbox-platform.md`;
@@ -48,15 +49,14 @@ Changes that look harmless and are not:
 | only comments | `python tools/commentcheck.py [REV]` | 0 files with other code or annotations |
 | code in a file | `python tools/progress.py --no-map <file>` | every function still matches |
 | names, types, shared headers | `python tools/progress.py --no-map --jobs 4`, then `python tools/datacheck.py --report` | 4254 of 4254 *attempted* and matched, EA 433 of 433, no ` ERROR` or `DRIFT` line; the same WRONG and ORDER rows as before |
-| a round of work, before calling it proven | the full link, below | 4,257 of 4,257 and the original's SHA-1 |
+| several rounds of work, before calling them proven | the full link, below | `PROVEN`: the original's SHA-1 |
 
 A file that fails to compile is only missing from progress.py's totals, so read the "attempted" number. `C1083 Permission denied` and `LNK1257` are passing tool errors: run it again.
 
 ```sh
-# the full link (about an hour; one at a time, the linker needs some 2 GB free; SNAP and OUT are new folders under build/)
-B3_HEADER_CONSTS=1 B3_LTCGFULL_OUT=SNAP python tools/ltcgfull.py
-B3_HEADER_CONSTS=1 python -X utf8 tools/finallink.py --snapshot SNAP --out OUT --own-data --blob-libs --fill-missing --own-inits --own-rw
-python -X utf8 tools/finaldiff.py --dir OUT ; python -X utf8 tools/imagestatus.py --dir OUT
+# the full link: compile, link, compare the SHA-1; it looks into functions only when that differs. One at a time (some 2 GB of free memory);
+# the sources must not change meanwhile. 8 minutes, or about 35 when a function differs. --inventory also counts what is copied, for the maps
+python -X utf8 tools/fullbuild.py NAME
 ```
 
 If a function or an alignment differs only there: `docs/research/final-link.md` (recipe at the top) and `docs/research/ltcgfull-gap.md`.
@@ -93,7 +93,7 @@ python tools/docrefs.py                            # addresses and names that th
 python tools/docsplit.py                           # index of ltcg-matching.md
 ```
 
-**A function that no longer matches after a change:** go back to the last form that did and change less at a time. For the hard cases there are about 80 more tools (`permuter.py`, `lookalike.py`, `regswap.py`, `escprune.py`, `standinaudit.py`, `relink.py`, `ebxhunt.py`, `fullgap.py` ..), made while functions were still missing. Their list with one line each is in this file as it was before 2026-12-28: `git show b983958c1:CLAUDE.md`.
+**A function that no longer matches after a change:** go back to the last form that did and change less at a time. For the hard cases there are more tools (`permuter.py`, `lookalike.py`, `regswap.py`, `escprune.py`, `standinaudit.py`, `relink.py`, `ebxhunt.py`, `fullgap.py` ..), made while functions were still missing. Their list with one line each is in this file as it was before 2026-12-28: `git show b983958c1:CLAUDE.md`. Those that `tools/` no longer has come back with `git checkout decomp-archive-2 -- tools/<name>.py`.
 
 `harness.py` is what the checks are built on: a driver in `harness/` lists `// TARGET 0x<va> <map-symbol-substring>` lines and calls the targets *the way the original call sites do*; under LTCG, call sites affect the callee's code. A label is a substring match, so an ambiguous name needs the full decorated name.
 

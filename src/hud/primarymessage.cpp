@@ -1,5 +1,5 @@
 // CB3HUDPrimaryMessage (vtable 0x3AB38C): the big message for an award (takedown, near miss, ...). It takes the award the
-// score has posted, finds its text and kind in a table and starts the icon that strikeout.cpp animates and draws.
+// score has posted, finds its text and kind in a table and starts the icon that awardmessage.cpp animates and draws.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,8 +21,8 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include <xmmintrin.h>
-#include "hud/strikeout.h"
-#include "game/raceobj.h"
+#include "hud/awardmessage.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "core/conv.h"
 #include "frontend/feicons.h"
@@ -30,14 +30,14 @@
 #include "cg1/twod.h"
 #include "cg1/twodtext.h"   // DrawRectsRef / Vec2
 #include "core/maths.h"
-#include "hud/barwidget.h"
+#include "hud/hudscore.h"
 #include "cg1/fenode.h"
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
 #include "hud/timerwidget.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
@@ -97,6 +97,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
 }
 
 // FUNCTION: 0x00054610
+// 1 when the message's last stage has begun: from then on the next one may take its place.
 int CB3HUDPrimaryMessageHandler::IsDone()
 {
     if (duration <= time)
@@ -104,21 +105,23 @@ int CB3HUDPrimaryMessageHandler::IsDone()
     return 0;
 }
 
-// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHH@Z
-bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
+// Puts the widget into the player's HUD, with no award posted. `scoreWidget` is the player's score counter, which shows itself when
+// an award brings points, or 0 if the game mode has none.
+// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHPAVCB3HUDScore@@@Z
+bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *scoreWidget)
 {
-    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);     // two pools: the icon's, and in front of it that of the title and the points
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
     AdjustScalingForSplitScreen();
     m_player = player;
-    m_arg = arg;
+    m_scoreWidget = scoreWidget;
     m_progress = &g_raceState.racerPool[player].progress;
     m_2c = 0;
     m_award = 0;
     m_30 = -1;
     m_timer = 0.0f;
-    m_icon.Init((CFeTexDict *)&m_owner->players[CB3HUDComponent::m_player].view, m_poolId + 1, m_poolId);
+    m_icon.Init((CFeSpritePool *)&m_owner->players[CB3HUDComponent::m_player].view, m_poolId + 1, m_poolId);
     return true;
 }
 
@@ -126,34 +129,36 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 // Called every update: when a new award is posted (CScoreCombo::m_award), starts its message with the animation of its kind, plays its
 // sound and clears the post. It stands in the middle of the player's view; while the picture has black bars (a takedown or a
 // crash) only crashes, takedowns and medals are shown, and at the left edge. Outside crash events (`crashMode`) a
-// new award waits until the last message has gone.
+// new award waits until the last message's time is up.
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
     bool crashMode = g_game.IsCrashMode();
-    bool flagA = false;
-    CRaceProgress *pr = m_progress;
-    if (0.01f > pr->time)
+    bool atLeftEdge = false;
+    CRaceProgress *progress = m_progress;
+    if (0.01f > progress->time)
         return;
-    if (pr->finishReason != 0)
+    if (progress->finishReason != FINISH_NONE)
         return;
-    CB3HUDManager *own = m_owner;
-    if (!(own->players[m_player].fade == -1.0f))
+    CB3HUDManager *manager = m_owner;
+    if (!(manager->players[m_player].fade == -1.0f))
         return;
     const SAwardRow *row = FindAward();
     if (!row)
         return;
-    CVec2 pos;                          // the pivot, then the screen position, then its share of the root sprite
-    bool flagB;
-    bool special = own->letterbox;
-    int state = own->players[m_player].state;
-    if (special && !crashMode && (state == 2 || state == 3)) {
+    CVec2 pos;                          // the share of the safe area, then the place on the screen, then in the scale of the root sprite
+    bool centred;
+    bool special = manager->letterbox;
+    int state = manager->players[m_player].state;
+    // Black bars: a crash, takedown or medal goes to the left edge at once, the others wait. No bars: wait for the last message.
+    if (special && !crashMode && (state == HUDSTATE_CRASH || state == HUDSTATE_TAKEDOWN)) {
         unsigned char kind = row->kind;
-        if (kind != 4 && kind != 3 && kind != 10 && kind != 11 && kind != 12)
+        if (kind != AWARDKIND_TAKEDOWN && kind != AWARDKIND_CRASHED && kind != AWARDKIND_BRONZE_MEDAL &&
+            kind != AWARDKIND_SILVER_MEDAL && kind != AWARDKIND_GOLD_MEDAL)
             return;
-        flagB = false;
+        centred = false;
     } else {
-        if (m_icon.tex0) {
+        if (m_icon.titleSprite) {
             CB3HUDPrimaryMessageHandler *icon = &m_icon;
             // ONLY-MATCHING: Free written in both arms, for the game's places on the stack
             if (crashMode)
@@ -163,26 +168,27 @@ void CB3HUDPrimaryMessage::Refresh()
             else
                 return;
         }
-        flagB = true;
+        centred = true;
     }
-    if (!flagB) {                       // must stay a test of its own: it decides the order of the arms
-        if (row->kind == 4 || row->kind == 3) {
-            pos = own->players[m_player].GetAlignPos(1);
+    // The message's place in the view.
+    if (!centred) {                     // must stay a test of its own: it decides the order of the arms
+        if (row->kind == AWARDKIND_TAKEDOWN || row->kind == AWARDKIND_CRASHED) {
+            pos = manager->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
             pos.x += 64.0f;
             pos.y -= 4.0f;
         } else {
-            pos = own->players[m_player].GetAlignPos(1);
+            pos = manager->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
             pos.x += 48.0f;
             pos.y -= 4.0f;
-            flagA = true;
+            atLeftEdge = true;
         }
     } else {
-        if (m_owner->layoutMode == 2) {
-            if (row->kind == 3) {
-                pos = m_owner->players[m_player].GetAlignPos(1);
+        if (m_owner->numViews == 2) {
+            if (row->kind == AWARDKIND_CRASHED) {
+                pos = m_owner->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
                 pos.x += 64.0f;
                 pos.y -= 4.0f;
-                flagB = false;
+                centred = false;
             } else {
                 pos.x = krMessageCentreX;
                 pos.y = 0.15f;
@@ -194,52 +200,55 @@ void CB3HUDPrimaryMessage::Refresh()
             pos = m_owner->players[m_player].PivotPos(pos);
         }
     }
-    int arg = *(unsigned short *)&row->textLow;
+    int textId = *(unsigned short *)&row->textLow;  // the two bytes as one number
     int mode;
+    // Its look. A boost skill also has its level, and GREAT BOOSTING a text for each.
     switch (row->kind) {
-    case 4:  mode = 6; break;
-    case 3:  mode = 7; break;
-    case 9:  mode = 1; break;
-    case 12: mode = 3; break;
-    case 11: mode = 4; break;
-    case 10: mode = 5; break;
-    case 15: mode = 9; break;
-    case 16: mode = 10; break;
-    case 17: mode = 11; break;
-    case 18: mode = 12; break;
-    case 19: mode = 13; break;
-    case 20: mode = 8; break;
-    case 21: mode = 14; break;
-    case 22: mode = 15; break;
-    case 23: mode = 16; break;
-    case 13:
+    case AWARDKIND_TAKEDOWN:     mode = AWARDLOOK_TAKEDOWN; break;
+    case AWARDKIND_CRASHED:      mode = AWARDLOOK_CRASHED; break;
+    case AWARDKIND_BAD_NEWS:     mode = AWARDLOOK_BAD_NEWS; break;
+    case AWARDKIND_GOLD_MEDAL:   mode = AWARDLOOK_GOLD_MEDAL; break;
+    case AWARDKIND_SILVER_MEDAL: mode = AWARDLOOK_SILVER_MEDAL; break;
+    case AWARDKIND_BRONZE_MEDAL: mode = AWARDLOOK_BRONZE_MEDAL; break;
+    case AWARDKIND_CASH_1:       mode = AWARDLOOK_CASH_1; break;
+    case AWARDKIND_CASH_2:       mode = AWARDLOOK_CASH_2; break;
+    case AWARDKIND_CASH_3:       mode = AWARDLOOK_CASH_3; break;
+    case AWARDKIND_MULTIPLIER_1: mode = AWARDLOOK_MULTIPLIER_1; break;
+    case AWARDKIND_MULTIPLIER_2: mode = AWARDLOOK_MULTIPLIER_2; break;
+    case AWARDKIND_BOOST:        mode = AWARDLOOK_BOOST; break;
+    case AWARDKIND_CRASHBREAKER: mode = AWARDLOOK_CRASHBREAKER; break;
+    case AWARDKIND_HEARTBREAKER: mode = AWARDLOOK_HEARTBREAKER; break;
+    case AWARDKIND_STEALER:      mode = AWARDLOOK_STEALER; break;
+    case AWARDKIND_BOOST_SKILL:
         extra = m_progress->combo.m_awardLevel;
-        mode = 2;
-        if (row->award == 0x75) {
-            arg += extra;
+        mode = AWARDLOOK_BOOST_SKILL;
+        if (row->award == AWARD_GREAT_BOOSTING) {
+            textId += extra;
             extra++;
         }
         break;
     default:
-        mode = 0;
+        mode = AWARDLOOK_GOOD_NEWS;
         break;
     }
-    int slot = m_progress->combo.m_awardValue;
-    if (m_arg && slot) {
-        SetHeldPoints(1, slot, (CB3HUDScore *)m_arg);
-        SetHeldPoints(1, 0, (CB3HUDScore *)m_arg);
+    // Holding the points back and giving them free again brings up the score counter. Then the message, its sound, and the post
+    // is cleared.
+    int points = m_progress->combo.m_awardValue;
+    if (m_scoreWidget && points) {
+        SetHeldPoints(1, points, m_scoreWidget);
+        SetHeldPoints(1, 0, m_scoreWidget);
     } else
-        slot = 0;
+        points = 0;
     CHudSprite *root = m_root;
     pos.x = pos.x / root->size.x;
     pos.y = pos.y / root->size.y;
-    StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[arg], slot, extra, flagB, 0, flagA);
+    AwardMessageStart(mode, &m_icon, &pos, root, g_textBank->strings[textId], points, extra, centred, 0, atLeftEdge);
     AwardCue(row->kind, row->award, extra);
-    CScoreCombo *cb = &m_progress->combo;
-    cb->m_award = 0;
-    cb->m_awardValue = 0;
-    cb->m_awardTime = 0.0f;
-    cb->m_showAward = false;
+    CScoreCombo *combo = &m_progress->combo;
+    combo->m_award = 0;
+    combo->m_awardValue = 0;
+    combo->m_awardTime = 0.0f;
+    combo->m_showAward = false;
 }
 
 // FUNCTION: 0x00054b20 ?Update@CB3HUDPrimaryMessage@@UAEXM@Z
@@ -253,20 +262,20 @@ void CB3HUDPrimaryMessage::Update(float dt)
 // The game calls the header inline CScoreCombo::Post (0x199350) out of line from here.
 #pragma inline_depth(0)
 // FUNCTION: 0x00054b50 ?Tick@CB3HUDPrimaryMessage@@QAEXM@Z
-// While the car is wrecked: half a second into the crash posts award 0x7F, 0x80 or 0x81, each only once a crash and only
-// upwards.
+// While the car is wrecked: half a second into the crash posts CRASHED! (0x7F), TAKEN OUT! (0x80) or TAKEDOWN AVENGED!
+// (0x81), each only once a crash and only upwards. Not in crash events.
 void CB3HUDPrimaryMessage::Tick(float dt)
 {
     CRaceProgress *p = m_progress;
-    if (p->racer->progress.crashing && m_owner->players[m_player].state == 2) {
+    if (p->racer->progress.crashing && m_owner->players[m_player].state == HUDSTATE_CRASH) {
         m_timer = m_timer - dt;
         if (m_timer <= 0.0f) {
             m_timer = 0.0f;
             int msg;
             if (p->revengeTaken)
-                msg = 0x81;
+                msg = AWARD_TAKEDOWN_AVENGED;
             else
-                msg = (p->takenDown ? 1 : 0) + 0x7F;
+                msg = (p->takenDown ? 1 : 0) + AWARD_CRASHED;
             if (msg > m_award && !g_game.IsCrashMode()) {
                 m_award = msg;
                 m_progress->combo.Post(msg, 0, -1, false);
@@ -277,6 +286,7 @@ void CB3HUDPrimaryMessage::Tick(float dt)
 #pragma inline_depth()
 
 // FUNCTION: 0x00054bf0 ?FindAward@CB3HUDPrimaryMessage@@QAEPBUSAwardRow@@XZ
+// The table row of the award that is posted and not yet shown, 0 if there is none. Searched from the end of the table.
 const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 {
     CRaceProgress *p = m_progress;
@@ -295,18 +305,20 @@ const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 }
 
 // FUNCTION: 0x00054c30 ?UpdateTransition@CB3HUDPrimaryMessage@@UAEXM_NHH@Z
-void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b)
+// The message does not slide or fade with the HUD: at the end of a transition it is taken away.
+void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
-    if (t == 1.0f && m_icon.tex0)
+    if (t == 1.0f && m_icon.titleSprite)
         m_icon.Free();
 }
 
 // FUNCTION: 0x00054c60 ?StartTransition@CB3HUDPrimaryMessage@@UAEX_NHH@Z
+// When the HUD changes its state the message goes on to its last stage at once. A crash starts Tick's half second.
 void CB3HUDPrimaryMessage::StartTransition(bool on, int state, int prevState)
 {
-    if (m_icon.tex0 && m_icon.duration > m_icon.time)
+    if (m_icon.titleSprite && m_icon.duration > m_icon.time)
         m_icon.time = m_icon.duration;
-    if (state == 2) {
+    if (state == HUDSTATE_CRASH) {
         m_timer = 0.5f;
         m_award = 0;
     }

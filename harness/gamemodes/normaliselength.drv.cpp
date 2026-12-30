@@ -1,5 +1,6 @@
 // Harness driver for src/gamemodes/normaliselength.cpp (CVec4::NormaliseLength; inline_depth(0)
 // keeps the calls out of line, as in harness/core/vec4.drv.cpp).
+#include "core/consts/unitscale.h"        // the 1.0f: the game's copy comes from a file that has this header (row 53, 0x386194)
 #include "core/vec4.h"
 
 CVec4 g_vec[3];

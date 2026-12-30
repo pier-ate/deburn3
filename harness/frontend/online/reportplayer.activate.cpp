@@ -1,5 +1,5 @@
 // Stand-ins for src/frontend/online/reportplayer.cpp's Activate (p451_fe; 0x977D0): the text box and
-// panel callees (as in connecting.activate.cpp), Utf8ToUnicode (real body), CFeFade::Reset and the
+// panel callees (as in connecting.activate.cpp), Utf8ToUnicode (real body), CFrontEndShared::Reset and the
 // globals Activate touches.
 #include "frontend/online/reportplayer.h"
 #include "frontend/online/terms.h"
@@ -18,11 +18,11 @@ static volatile int g_actSink[16];
 static volatile float g_actF, g_actF2;
 static void *volatile g_actEsc[4];
 
-// 0x63670 CFeFade::Reset: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_actLib(0); }
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out.
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_actLib(0); }
 
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -46,7 +46,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_actF = height;
@@ -77,9 +77,9 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 
 CFeTextBoxParams g_feTextBoxParams;
 // g_fe_56E788/8C (loaded by value into Setup / ShowTextPanel) are not escaped.
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_actEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34),
-                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
+                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_frontEndShared.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
@@ -103,4 +103,4 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_actLib(0);
     g_actSink[15] += size;
 }
-void *volatile g_actEscape2[] = { &g_feFade.m_texDict };
+void *volatile g_actEscape2[] = { &g_frontEndShared.m_spritePool };

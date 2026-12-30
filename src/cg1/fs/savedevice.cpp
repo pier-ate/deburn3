@@ -1,4 +1,4 @@
-// The save-game storage device (CSaveDevice).
+// The save-game storage device (CSaveDevice): the include file says how it is used.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
@@ -6,6 +6,7 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x001b4310
+// At the start of the program: no memory unit has a drive letter (nothing gives them one later), and the hard disk is selected.
 BOOL CSaveDevice::Reset()
 {
     int i;
@@ -34,6 +35,7 @@ BOOL CSaveDevice::Reset()
 }
 
 // FUNCTION: 0x001b43c0
+// The console's last error as an ESaveError; also remembers it in m_error of the device.
 int CSaveDevice::TranslateError()
 {
     switch (GetLastError()) {
@@ -117,7 +119,8 @@ int CSaveDevice::CountSaves(const char *root)
 }
 
 // FUNCTION: 0x001b45e0
-// Looks for the save game called `name` on the current unit and records its file size.
+// Looks for the save game called `name` on the current unit and records its file size, which the next Poll hands out. The file in the
+// save game's folder has the same name.
 BOOL CSaveDevice::FindSave(const char *name)
 {
     char            path[MAX_PATH];
@@ -173,7 +176,8 @@ BOOL CSaveDevice::FindSave(const char *name)
 }
 
 // FUNCTION: 0x001b47f0
-// mode: 1 = open for reading, 2 = open or create for writing, 4 = create for reading and writing.
+// Opens the file of the save game `name`, or makes both. mode: ESaveMode, the first bit that is set counts. Always on the hard
+// disk, but the result goes to the current unit.
 BOOL CSaveDevice::CreateSave(const char *name, unsigned char mode)
 {
     CONV_STACK(mode);
@@ -185,24 +189,24 @@ BOOL CSaveDevice::CreateSave(const char *name, unsigned char mode)
     char  path[MAX_PATH];
     WCHAR wideName[MAX_GAMENAME];
 
-    if (mode & 1) {
+    if (mode & SAVEMODE_READ) {
         creation    = OPEN_EXISTING;
         disposition = OPEN_EXISTING;
         access      = GENERIC_READ;
         share       = FILE_SHARE_READ;
     } else {
-        if (mode & 2) {
+        if (mode & SAVEMODE_WRITE) {
             creation    = OPEN_ALWAYS;
             disposition = OPEN_ALWAYS;
             access      = GENERIC_WRITE;
             share       = FILE_SHARE_WRITE;
-        } else if (mode & 4) {
+        } else if (mode & SAVEMODE_RECREATE) {
             creation    = OPEN_ALWAYS;
             disposition = CREATE_ALWAYS;
             access      = GENERIC_READ | GENERIC_WRITE;
             share       = FILE_SHARE_READ | FILE_SHARE_WRITE;
         } else {
-            goto create;
+            goto create;                // no mode: past the line that both kinds of writing share
         }
         flags = XSAVEGAME_NOCOPY;
     }
@@ -245,6 +249,9 @@ BOOL CSaveDevice::Close()
 }
 
 // FUNCTION: 0x001b4a30
+// Begins to read; Poll says when it is done. The answer is no use: it is not 0 after a failure either; that shows in the unit's
+// m_state and m_error, and so in Poll. It always reads from the beginning of the file, since m_overlapped.Offset stays 0 (Write
+// sets it); the one caller passes offset 0.
 BOOL CSaveDevice::Read(void *buffer, DWORD size, DWORD offset)
 {
     DWORD read = (DWORD)-1;
@@ -277,6 +284,8 @@ BOOL CSaveDevice::Read(void *buffer, DWORD size, DWORD offset)
 }
 
 // FUNCTION: 0x001b4b60
+// Begins to write, after cutting the file to `size` bytes, which must be whole sectors: FALSE only when they are not. Poll says when
+// it is done.
 BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
 {
     if (size % XGetDiskSectorSize("u:\\") != 0) {
@@ -316,17 +325,18 @@ BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
 }
 
 // FUNCTION: 0x001b4cf0
-// Advances the current unit's state machine. mode 0 blocks on pending I/O, mode 1 polls.
-// READING and WRITING must stay two cases with the same body.
+// Advances the current unit's state machine and returns its new state, 13 for a failure (SAVESTATE_ERROR and SAVEERR_FAILED are the same
+// number). mode: ESavePoll. outSize: only used after FindSave, for the size of the file. On an idle unit it finds out the free space,
+// which takes two calls. READING and WRITING must stay two cases with the same body.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
     BOOL wait;
 
     switch (mode) {
-    case 0:
+    case SAVEPOLL_WAIT:
         wait = TRUE;
         break;
-    case 1:
+    case SAVEPOLL_LOOK:
         wait = FALSE;
         break;
     default:
@@ -404,6 +414,8 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
 }
 
 // FUNCTION: 0x001b4f00
+// Looks whether the reading or writing is done, or waits for it (`wait`), and gives the unit's new state. A look while it still goes
+// on counts as a failure: GetOverlappedResult then sets ERROR_IO_INCOMPLETE, which is not among the two errors that are let pass.
 int CSaveDevice::WaitIO(BOOL wait)
 {
     CONV_STACK(wait);
@@ -427,6 +439,7 @@ int CSaveDevice::WaitIO(BOOL wait)
 }
 
 // FUNCTION: 0x001b4fc0
+// The free bytes of the current unit into m_freeBytes; Poll makes blocks (clusters) of them, the measure of the screens.
 BOOL CSaveDevice::QueryFreeSpace()
 {
     char root[] = "x:\\";

@@ -1,4 +1,5 @@
-// CB3PlayerCar::SetCar (0x18E670): gives a player's racer a car by its id.
+// CB3PlayerCar::SetCar (0x18E670): gives a player's racer a car by its id. Its only callers are the menus' two show cars
+// (frontend/widgets/carview.cpp), with all bits set for "no car".
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,10 +26,10 @@
 #include "core/defs.h"
 #include "core/conv.h"
 #include "core/basis.h"                 // LookBasisCall (0xBFB50)
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
 #include "cg1/statemachine.h"
@@ -37,26 +38,26 @@
 #include "vehicle/vehiclemodel.h"
 #include "audio/sound3d.h"
 #include "audio/vehicleaudiomgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "vehicle/playercar.h"
 #include "world/worldstream.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "camera/cameratuning.h"
-#include "vehicle/crashprops.h"
-#include "vehicle/vtcar.h"
-#include "render/water.h"
+#include "vehicle/crashdirector.h"
+#include "vehicle/collidingbody.h"
+#include "render/viewrender.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/feloadtask.h"
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the original's order.
 const float krHalfCategory    = 0.5f;
@@ -78,16 +79,16 @@ void CB3PlayerCar::SetCar(CgsID id)
     else
         m_carCategory = g_vehicleCategory[index];
 }
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
 #include "ai/airoad.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/viewcamera.h"
 #include "render/graphicsmgr.h"
 #include "core/matrix.h"
 #include "assets/idlist.h"
 #include "world/eventmarkers.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"

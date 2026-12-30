@@ -1,5 +1,7 @@
 // Harness driver for src/cg1/movie/xmvmovie.cpp.
 #include "core/inobject.h"
+#include <xtl.h>
+#include <xmv.h>
 #include "cg1/xmvmovie.h"
 #include "cg1/movie/d3drelease.h"
 #include "common/pin.h"

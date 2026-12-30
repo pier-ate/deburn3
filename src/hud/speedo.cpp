@@ -28,7 +28,7 @@ extern const float g_k38994C;
 
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "hud/scorelist.h"
 #include "core/textbank.h"
 
@@ -46,17 +46,18 @@ const float krSpeedUnitHeight = krHudPanelGap;                          // 0x005
 
 // FUNCTION: 0x00059840
 // Must stay `extern inline`: its callers then assume that it changes every XMM register, as in the game.
-extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const
+extern inline __declspec(noinline) float CVehicle::GetSpeed() const
 {
-    return speed;
+    return m_speed;
 }
 
 // FUNCTION: 0x00059850
-// Makes the sprites: bar, unit and number. The number's position must stay built field by field, in this order.
+// Makes the sprites, to the left of and above the anchor (bottom right): the bar, on it the unit, and the number left of the
+// unit on the same base line. The number's position must stay built field by field, in this order.
 bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;
@@ -75,6 +76,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(krSpeedBarWidth, krSpeedoBarSizeY);
+    // Both ends of the bar, 38 and 19 pixels wide, in their own shape (DrawSplitBar).
     float texel = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float u = texel * 38.0f;
     float v = texel * 19.0f;
@@ -83,14 +85,14 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     uv[1] = v * size.y / size.x;
     bar->pos = CVec2(0.0f, 0.0f) - size * CVec2(1.0f, 1.0f);
     bar->size = size;
-    bar->colour = g_hudManager.barColour;
+    bar->colour = g_hudManager.white;
     bar->draw = DrawSplitBar;
 
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(-krSpeedUnitInset, krSpeedoBarSizeY * -0.3f);
-        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSpeedUnitHeight, krSpeedUnitScale, unitText, 0x11, FLT_MAX);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krSpeedUnitHeight, krSpeedUnitScale, unitText, FETEXT_OUTLINE | FETEXT_ITALIC, FLT_MAX);
     }
 
     m_text[0] = '0';
@@ -104,28 +106,31 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     {
         float t = 0.75f;
         np->x = at.x;
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, t);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, t);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text, 0x31, FLT_MAX);
+        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.yellow, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text,
+                                   FETEXT_OUTLINE | FETEXT_ITALIC | FETEXT_NARROW, FLT_MAX);
     }
     m_shownSpeed = 0.0f;
     return true;
 }
 
 // FUNCTION: 0x00059bd0
+// Writes the number anew when the car's speed (metres per second, never negative) has changed. It is cut off, not rounded.
 void CB3HUDSpeedo::Update(float dt)
 {
-    CPlayerCar *car = m_car;
-    if (m_shownSpeed != car->speed) {
+    CVehicle *car = m_car;
+    if (m_shownSpeed != car->m_speed) {
         float speed;
         if (g_language == 0 || g_language == 1)
-            speed = car->speed * krMpsToMph;   // m/s to mph
+            speed = car->m_speed * krMpsToMph;   // m/s to mph
         else
-            speed = car->speed * 3.6f;          // m/s to km/h
+            speed = car->m_speed * 3.6f;        // m/s to km/h
         FormatInt(m_text, (int)speed);
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text, 0x71, FLT_MAX);
-        m_shownSpeed = m_car->speed;
+        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.yellow, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text,
+                                                  FETEXT_OUTLINE | FETEXT_ITALIC | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
+        m_shownSpeed = m_car->m_speed;
     }
 }

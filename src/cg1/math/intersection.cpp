@@ -32,9 +32,10 @@
 #include "camera/cameratuning.h"      // RecipExtent
 #include "core/normaliseone.h"
 
-// A kd-tree of triangle meshes (the world's collision geometry; placeholder names). A child is
-// either an inner node (kind 0xFF; index = the 16-byte node holding its two children) or a leaf (index = the
+// A kd-tree of triangle meshes (the world's collision geometry, CCollMesh). A child is
+// either an inner node (KDCHILD_NODE; index = the 16-byte node holding its two children) or a leaf (index = the
 // mesh in m_leaves). A node's axis is stored in its first child.
+enum { KDCHILD_NODE = 0xFF };           // SKdChild::kind
 struct SKdChild
 {
     float          split;               // +0x00
@@ -42,10 +43,12 @@ struct SKdChild
     unsigned char  axis;                // +0x06 (of the node, in its first child)
     unsigned char  kind;                // +0x07
 };
+// An inner node cuts its triangles in two along one axis.
 struct SKdNode
 {
     SKdChild child[2];
 };
+// A ray's search: a branch still to visit, and the part of the ray that runs through it.
 struct SKdEntry
 {
     const SKdChild *child;
@@ -53,24 +56,13 @@ struct SKdEntry
     float           tB;
 };
 
+// The search with a box or a sphere: a branch still to visit. A bit of the mask is set for each side of the branch that sticks out
+// of the shape; with none left everything in the branch is close enough, and the splits need no more tests.
 struct SKdWalkEntry
 {
     const SKdChild *child;
     unsigned int    mask;
 };
-
-struct CCollMesh
-{
-    CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner
-    const unsigned char *m_nodes;       // +0x20
-    const unsigned char *m_leaves;      // +0x24 16-byte meshes
-    unsigned char        m_rootKind;    // +0x28 the root's kind when it is a leaf
-    char                 m_pad29;
-    unsigned short       m_rootInner;   // +0x2A non-zero when the root is an inner node
-    int                  m_quant;       // +0x2C leaves are quantised (SQuantMesh), else SFloatMesh
-    int Query(const void *a, void *b);  // 0x001AF980 (this=EDI, ret 8)
-};
-typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
 
 // One coordinate passed by value: the game copies `to` through a stack slot in front of each SlabClip call.
 struct SAxisValue { float f; };
@@ -78,10 +70,10 @@ static __forceinline const SAxisValue &AxisValue(const float &v)
 {
     return *(const SAxisValue *)&v;
 }
-static __forceinline bool ClipAxis(float *tMin, float *tMax, SAxisValue to, float from, float hi, float lo)
+static __forceinline bool ClipAxis(float *tMin, float *tMax, SAxisValue to, float from, float lo, float hi)
 {
     float end = to.f;
-    return SlabClip(tMin, tMax, end, from, hi, lo);
+    return SlabClip(tMin, tMax, end, from, lo, hi);
 }
 
 // The component of `v` at byte offset `offset` (axis * 4).
@@ -102,18 +94,18 @@ int CCollMesh::Query(const void *a, void *b)
     float tMax = 1.0f;
     int result = 0;
     do {    // left by `break`: the game returns the register that holds `result` when an axis misses
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.b.x, m_box.a.x))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.lower.x, m_box.upper.x))
         break;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.b.y, m_box.a.y))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.lower.y, m_box.upper.y))
         break;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.b.z, m_box.a.z))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.lower.z, m_box.upper.z))
         break;
     SKdChild root;
     root.index = 0;
-    if (m_rootInner == 0)
-        root.kind = m_rootKind;
+    if (m_numNodes == 0)
+        root.kind = (unsigned char)m_numLeaves;
     else
-        root.kind = 0xFF;
+        root.kind = KDCHILD_NODE;
     CVec4 dir, from, invDir;
     from = seg->from;
     dir = Vec4Sub(seg->to, from);
@@ -127,12 +119,12 @@ int CCollMesh::Query(const void *a, void *b)
     e++;
     do {
         e--;
-        if (e->child->kind == 0xFF) {
+        if (e->child->kind == KDCHILD_NODE) {
             const SKdNode *nodes = (const SKdNode *)m_nodes;
             do {
                 int n = e->child->index;
                 int ax = nodes[n].child[0].axis * 4;    // byte offset into the vectors
-                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*8 + 6]
+                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*16 + 6]
                 float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
@@ -174,7 +166,7 @@ int CCollMesh::Query(const void *a, void *b)
                             e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
                     }
                 }
-            } while (e->child->kind == 0xFF);
+            } while (e->child->kind == KDCHILD_NODE);
         }
         unsigned short leaf = e->child->index;
         if (m_quant)
@@ -197,16 +189,16 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     PFN_MeshHit cb = (PFN_MeshHit)cbArg;
     float tMin = 0.0f;
     float tMax = 1.0f;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, tree->m_box.b.x, tree->m_box.a.x)
-        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, tree->m_box.b.y, tree->m_box.a.y)
-        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, tree->m_box.lower.x, tree->m_box.upper.x)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, tree->m_box.lower.y, tree->m_box.upper.y)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, tree->m_box.lower.z, tree->m_box.upper.z))
         return;
     SKdChild root;
     root.index = 0;
-    if (tree->m_rootInner == 0)
-        root.kind = tree->m_rootKind;
+    if (tree->m_numNodes == 0)
+        root.kind = (unsigned char)tree->m_numLeaves;
     else
-        root.kind = 0xFF;
+        root.kind = KDCHILD_NODE;
     CVec4 dir, from, invDir;
     from = seg->from;
     dir = Vec4Sub(seg->to, from);
@@ -220,12 +212,12 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     e++;
     do {
         e--;
-        if (e->child->kind == 0xFF) {
+        if (e->child->kind == KDCHILD_NODE) {
             const SKdNode *nodes = (const SKdNode *)tree->m_nodes;
             do {
                 int n = e->child->index;
                 int ax = nodes[n].child[0].axis * 4;    // byte offset into the vectors
-                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*8 + 6]
+                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*16 + 6]
                 float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
@@ -267,7 +259,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
                             e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
                     }
                 }
-            } while (e->child->kind == 0xFF);
+            } while (e->child->kind == KDCHILD_NODE);
         }
         unsigned short leaf = e->child->index;
         if (tree->m_quant)
@@ -279,8 +271,10 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
 
 // FUNCTION: 0x001aff70
 // Calls cb for every triangle of every leaf mesh of the kd-tree that the sphere (xyz centre, w radius)
-// can touch. The flags word of a stack entry tells which sides of the sphere's box are still undecided;
+// can touch. The flags word of a stack entry tells which sides of the branch stick out of a small box round the centre;
 // with none left, the whole leaf range below an inner node is walked without testing the splits.
+// Two mistakes of the game, probably: that box should be 0.577 * radius large, not 0.577 / radius; and the start sets the bits
+// 1 << 2 * axis and 2 << 2 * axis, while the walk clears 1 << axis and 2 << axis. The result is only that more or fewer splits are tested.
 void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
 {
     const CCollMesh *mesh = (const CCollMesh *)meshArg;
@@ -288,32 +282,32 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     PFN_MeshHit cb = (PFN_MeshHit)fnArg;
     if (!SphereTouchesBox(&mesh->m_box, sphere))
         return;
-    CVec4 q[4];                         // the sphere's box: upper, lower, then the two 0.577-radius corners
-    CVec4 &hi = q[0], &lo = q[1], &inner = q[2], &outer = q[3];
-    CVec4 c;
-    c = *sphere;
-    float t = sphere->w;
-    lo.v = _mm_sub_ps(c.v, _mm_load1_ps(&t));
-    hi = c + sphere->w;
-    float s = (1.0f / sphere->w) * 0.577f;
-    float u = s;
-    outer.v = _mm_sub_ps(c.v, _mm_load1_ps(&u));
-    inner = c + s;
-    if (!(hi.x >= mesh->m_box.b.x) || !(hi.y >= mesh->m_box.b.y) || !(hi.z >= mesh->m_box.b.z))
+    CVec4 q[4];                         // the sphere's box: upper, lower corner, then those of the box 0.577 / radius round its centre
+    CVec4 &hi = q[0], &lo = q[1], &smallHi = q[2], &smallLo = q[3];
+    CVec4 centre;
+    centre = *sphere;
+    float radius = sphere->w;
+    lo.v = _mm_sub_ps(centre.v, _mm_load1_ps(&radius));
+    hi = centre + sphere->w;
+    float smallHalf = (1.0f / sphere->w) * 0.577f;
+    float smallHalfCopy = smallHalf;
+    smallLo.v = _mm_sub_ps(centre.v, _mm_load1_ps(&smallHalfCopy));
+    smallHi = centre + smallHalf;
+    if (!(hi.x >= mesh->m_box.lower.x) || !(hi.y >= mesh->m_box.lower.y) || !(hi.z >= mesh->m_box.lower.z))
         return;
-    if (!(mesh->m_box.a.x >= lo.x) || !(mesh->m_box.a.y >= lo.y) || !(mesh->m_box.a.z >= lo.z))
+    if (!(mesh->m_box.upper.x >= lo.x) || !(mesh->m_box.upper.y >= lo.y) || !(mesh->m_box.upper.z >= lo.z))
         return;
     SKdChild root;
     root.index = 0;
-    if (mesh->m_rootInner == 0)
-        root.kind = mesh->m_rootKind;
+    if (mesh->m_numNodes == 0)
+        root.kind = (unsigned char)mesh->m_numLeaves;
     else
-        root.kind = 0xFF;
+        root.kind = KDCHILD_NODE;
     SKdWalkEntry stack[64];
     stack[0].child = &root;
-    unsigned int flags = (outer.x > mesh->m_box.b.x ? 1 : 0) | (outer.y > mesh->m_box.b.y ? 4 : 0) |
-                         (outer.z > mesh->m_box.b.z ? 0x10 : 0) | (mesh->m_box.a.x > inner.x ? 2 : 0) |
-                         (mesh->m_box.a.y > inner.y ? 8 : 0) | (mesh->m_box.a.z > inner.z ? 0x20 : 0);
+    unsigned int flags = (smallLo.x > mesh->m_box.lower.x ? 1 : 0) | (smallLo.y > mesh->m_box.lower.y ? 4 : 0) |
+                         (smallLo.z > mesh->m_box.lower.z ? 0x10 : 0) | (mesh->m_box.upper.x > smallHi.x ? 2 : 0) |
+                         (mesh->m_box.upper.y > smallHi.y ? 8 : 0) | (mesh->m_box.upper.z > smallHi.z ? 0x20 : 0);
     stack[0].mask = flags;
     SKdWalkEntry *e = stack + 1;
     do {
@@ -323,7 +317,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
         unsigned short first;
         unsigned short n;
         for (;;) {
-            if (child->kind != 0xFF) {
+            if (child->kind != KDCHILD_NODE) {
                 first = child->index;
                 n = 1;
                 break;
@@ -336,12 +330,12 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
                 } else {
                     e->child = &node->child[1];
                     if (node->child[0].split >= (&lo.x)[ax]) {
-                        if (node->child[1].split >= (&outer.x)[ax])
+                        if (node->child[1].split >= (&smallLo.x)[ax])
                             e->mask = e->mask & ~(1 << ax);
                         e++;
                         e->child = &node->child[0];
                         e->mask = mask;
-                        if ((&inner.x)[ax] >= node->child[0].split)
+                        if ((&smallHi.x)[ax] >= node->child[0].split)
                             e->mask = mask & ~(2 << ax);
                     }
                 }
@@ -350,10 +344,10 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
             } else {
                 const SKdNode *node = (const SKdNode *)(mesh->m_nodes + (child->index << 4));
                 const SKdChild *left = &node->child[0];
-                while (left->kind == 0xFF)
+                while (left->kind == KDCHILD_NODE)
                     left = &((const SKdNode *)(mesh->m_nodes + (left->index << 4)))->child[0];
                 const SKdChild *right = &node->child[1];
-                while (right->kind == 0xFF)
+                while (right->kind == KDCHILD_NODE)
                     right = &((const SKdNode *)(mesh->m_nodes + (right->index << 4)))->child[1];
                 first = left->index;
                 n = right->index - first + 1;
@@ -368,7 +362,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
             if (mesh->m_quant)
                 WalkQuantMeshSphere(sphere, (const SQuantMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), cb, ctxArg);
             else
-                WalkMeshBox((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CAabb *)sphere, cb, ctxArg);
+                WalkMeshSphere((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CVec4 *)sphere, cb, ctxArg);
             leafNo++;
             count--;
         } while (count != 0);
@@ -376,32 +370,32 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
 }
 
 // FUNCTION: 0x001b02b0
-// Turns the header's stored offsets into pointers.
-void CFixupHeader::Fixup()
+// Turns the stored offsets into pointers: the two of the head, and the two of each mesh.
+void CCollMesh::Fixup()
 {
-    if (m_20)
-        m_20 += (int)this;
-    if (m_records)
-        m_records = (CFixupRecord *)((int)m_records + (int)this);
+    if (m_nodes)
+        m_nodes += (int)this;
+    if (m_leaves)
+        m_leaves += (int)this;
     unsigned short i = 0;
-    if (m_2C != 0) {
-        if (i < m_count) {
+    if (m_quant != 0) {
+        if (i < m_numLeaves) {
             do {
-                CFixupRecord *r = &m_records[i];
+                CFixupRecord *r = &((CFixupRecord *)m_leaves)[i];
                 r->a += (int)r;
                 i++;
                 r->b += (int)r;
-            } while (i < m_count);
+            } while (i < m_numLeaves);
         }
         return;
     }
-    if (m_count > 0) {
+    if (m_numLeaves > 0) {
         do {
-            CFixupRecord *r = &m_records[i];
+            CFixupRecord *r = &((CFixupRecord *)m_leaves)[i];
             r->a += (int)r;
             i++;
             r->b += (int)r;
-        } while (i < m_count);
+        } while (i < m_numLeaves);
     }
 }
 
@@ -455,23 +449,23 @@ inline CVec4 MaxZeroVec4(const CVec4 &a)
 // left. The result must go through `hit`, and the function must not be `inline`.
 __declspec(noinline) bool __stdcall SlabClip(float *tMin, float *tMax, float p1, float p0, float lo, float hi)
 {
-    float d = p1 - p0;
-    if (IsNearZero(d)) {
+    float delta = p1 - p0;
+    if (IsNearZero(delta)) {
         // parallel to the slab: inside or out for the whole segment
         if (p0 >= lo && hi >= p0)
             return true;
     } else {
-        float inv = 1.0f / d;
-        float a, b;
+        float inv = 1.0f / delta;
+        float nearPlane, farPlane;
         if (inv > 0.0f) {
-            a = lo;
-            b = hi;
+            nearPlane = lo;
+            farPlane = hi;
         } else {
-            a = hi;
-            b = lo;
+            nearPlane = hi;
+            farPlane = lo;
         }
-        float t1 = (b - p0) * inv;
-        float t0 = (a - p0) * inv;
+        float t1 = (farPlane - p0) * inv;
+        float t0 = (nearPlane - p0) * inv;
         bool hit = t1 >= *tMin && *tMax >= t0;
         if (hit) {
             *tMin = MaxF(*tMin, t0);
@@ -485,8 +479,8 @@ __declspec(noinline) bool __stdcall SlabClip(float *tMin, float *tMax, float p1,
 // FUNCTION: 0x001b0420
 bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere)
 {
-    CVec4 half = Vec4Sub(box->a, box->b) * 0.5f;
-    CVec4 centre = Vec4Add(box->b, half);
+    CVec4 half = Vec4Sub(box->upper, box->lower) * 0.5f;
+    CVec4 centre = Vec4Add(box->lower, half);
     CVec4 d = Vec4Sub(*sphere, centre);
     d = AbsVec4(d);
     d = Vec4Sub(d, half);
@@ -498,38 +492,38 @@ bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere)
 }
 
 // FUNCTION: 0x001b0500
-// Segment against sphere (xyz = centre, w = radius): 0 = misses, 1 = crosses, 2 = both ends inside.
-// p must be built with the intrinsics themselves, not with the vector helpers.
+// Segment against sphere (xyz = centre, w = radius): SPHERETEST_INSIDE with both ends inside.
+// `nearest` must be built with the intrinsics themselves, not with the vector helpers.
 int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere)
 {
-    CVec4 c, from, to;
-    c.v = sphere->v;
-    float r2 = sphere->w;
+    CVec4 centre, from, to;
+    centre.v = sphere->v;
+    float radiusSq = sphere->w;
     to.v = seg->to.v;
     from.v = seg->from.v;
-    float dTo = LengthSq(Vec4Sub(c, to));
-    CVec4 cf = Vec4Sub(c, from);
-    r2 *= r2;
-    float dFrom = LengthSq(cf);
-    if (dTo <= r2) {
-        if (dFrom <= r2)
-            return 2;
-        return 1;
+    float toDistSq = LengthSq(Vec4Sub(centre, to));
+    CVec4 fromToCentre = Vec4Sub(centre, from);
+    radiusSq *= radiusSq;
+    float fromDistSq = LengthSq(fromToCentre);
+    if (toDistSq <= radiusSq) {
+        if (fromDistSq <= radiusSq)
+            return SPHERETEST_INSIDE;
+        return SPHERETEST_CROSSING;
     }
-    if (dFrom <= r2)
-        return 1;
+    if (fromDistSq <= radiusSq)
+        return SPHERETEST_CROSSING;
     CVec4 dir = Vec4Sub(to, from);
-    float t = cf.Dot(dir) / LengthSq(dir);
+    float t = fromToCentre.Dot(dir) / LengthSq(dir);
     if (!(t >= 0.0f) || !(t <= 1.0f))
-        return 0;
-    CVec4 p;
-    float s = t;
-    p.v = _mm_add_ps(from.v, _mm_mul_ps(dir.v, _mm_load1_ps(&s)));
-    p.v = _mm_sub_ps(p.v, c.v);
-    const CVec4 &q = p;                 // one address for both Dot operands (mov ecx,eax)
-    if (q.Dot(q) <= r2)
-        return 1;
-    return 0;
+        return SPHERETEST_OUTSIDE;
+    CVec4 nearest;                      // the segment's nearest point to the centre, then its distance from there
+    float tCopy = t;
+    nearest.v = _mm_add_ps(from.v, _mm_mul_ps(dir.v, _mm_load1_ps(&tCopy)));
+    nearest.v = _mm_sub_ps(nearest.v, centre.v);
+    const CVec4 &offset = nearest;      // one address for both Dot operands (mov ecx,eax)
+    if (offset.Dot(offset) <= radiusSq)
+        return SPHERETEST_CROSSING;
+    return SPHERETEST_OUTSIDE;
 }
 
 // FUNCTION: 0x001b0650
@@ -541,11 +535,11 @@ int SphereClassify(const CVec4 &inner, const CVec4 &outer)
     const CVec4 *op = &outer;
     float sum = inner.w + op->w;
     if (distSq > sum * sum)
-        return 0;
+        return SPHERETEST_OUTSIDE;
     float diff = outer.w - inner.w;
     if (diff < 0.0f || !(diff * diff > distSq))
-        return 1;
-    return 2;
+        return SPHERETEST_CROSSING;
+    return SPHERETEST_INSIDE;
 }
 
 // FUNCTION: 0x001b06e0
@@ -555,23 +549,23 @@ int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
     c = *sphere;
     float r = sphere->w;
     float negR = 0.0f - r;
-    int result = 2;
+    int result = SPHERETEST_INSIDE;
     int i = 0;
     const SPlane *plane = &frustum->m_far;
     for (; i < 2; i++, plane++) {
         float dist = c.Dot(*(const CVec4 *)plane) - plane->d;
         if (dist > r)
-            return 0;
+            return SPHERETEST_OUTSIDE;
         if (dist > negR)
-            result = 1;
+            result = SPHERETEST_CROSSING;
     }
     CVec4 d = Vec4Sub(Vec4Add(Vec4Add(*(const CVec4 *)frustum->m_nx * c.x, *(const CVec4 *)frustum->m_ny * c.y),
                               *(const CVec4 *)frustum->m_nz * c.z),
                       *(const CVec4 *)frustum->m_d);
     if (d.x > r || d.y > r || d.z > r || d.w > r)
-        return 0;
+        return SPHERETEST_OUTSIDE;
     if (d.x > negR || d.y > negR || d.z > negR || d.w > negR)
-        return 1;
+        return SPHERETEST_CROSSING;
     return result;
 }
 
@@ -587,44 +581,44 @@ static __forceinline float MaxF3(float a, float b, float c)
     __asm movss r, xmm0
     return r;
 #else
-    float m = a > b ? a : b;
-    return m > c ? m : c;
+    float larger = a > b ? a : b;
+    return larger > c ? larger : c;
 #endif
 }
 
 // FUNCTION: 0x001b0820
 // Classifies a node's bounding sphere against six frustum planes (query[0..1] as xyz.w planes, then
-// the other four as the transposed rows nx, ny, nz, d): 0 = outside, 1 = crossing, 2 = inside.
-// For a crossing sphere out->c.x receives the penetration (radius - the largest signed distance).
+// the other four as the transposed rows nx, ny, nz, d).
+// For a sphere that crosses one of the four side planes out->c.x receives the penetration (radius - the largest signed distance
+// to them); one that crosses only the first two planes leaves it as it was.
 // There must be one shared `return result`.
 int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
 {
     CVec4 c;
     c.v = node->m_sphere.v;
     float r = node->m_sphere.w;
-    float nr = 0.0f - r;
-    int result = 2;
+    float negR = 0.0f - r;
+    int result = SPHERETEST_INSIDE;
     for (int i = 0; i < 2; i++) {
-        float d = c.Dot(query[i]) - query[i].w;
-        if (d > r)
-            return 0;
-        if (d > nr)
-            result = 1;
+        float dist = c.Dot(query[i]) - query[i].w;
+        if (dist > r)
+            return SPHERETEST_OUTSIDE;
+        if (dist > negR)
+            result = SPHERETEST_CROSSING;
     }
     c = Vec4Sub(Vec4Add(Vec4Add(query[2] * c.x, query[3] * c.y), query[4] * c.z), query[5]);
     if (c.x > r || c.y > r || c.z > r || c.w > r)
-        return 0;
-    if (c.x > nr || c.y > nr || c.z > nr || c.w > nr) {
-        result = 1;
+        return SPHERETEST_OUTSIDE;
+    if (c.x > negR || c.y > negR || c.z > negR || c.w > negR) {
+        result = SPHERETEST_CROSSING;
         float zw = MaxF(c.z, c.w);
-        float m = MaxF3(c.x, c.y, zw);
-        out->c.x = r - m;
+        float largest = MaxF3(c.x, c.y, zw);
+        out->c.x = r - largest;
     }
     return result;
 }
 
-// Sutherland-Hodgman step: clips the polygon src (n corners) against the slab lo <= p[axis] <= hi.
-// Side 0 = inside, 1 = below lo, 2 = above hi.
+// Where a coordinate lies to the slab lo..hi: 0 = inside, 1 = below lo, 2 = above hi.
 static __forceinline int SlabSide(float v, float lo, float hi)
 {
     if (lo > v)
@@ -700,13 +694,13 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int vertexCount, int axis, float 
 int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
 {
     CVec4 tmp[15];
-    int n = ClipPolyAxis(out, tri, 3, 0, box->b.x, box->a.x);
+    int n = ClipPolyAxis(out, tri, 3, 0, box->lower.x, box->upper.x);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(tmp, out, n, 2, box->b.z, box->a.z);
+    n = ClipPolyAxis(tmp, out, n, 2, box->lower.z, box->upper.z);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(out, tmp, n, 1, box->b.y, box->a.y);
+    n = ClipPolyAxis(out, tmp, n, 1, box->lower.y, box->upper.y);
     if (n < 3)
         return 0;
     return n;
@@ -793,19 +787,19 @@ void CBoxCorners::Build(const CBoxBasis *box)
         movaps  [edi+0x70], xmm3
     }
 #else
-    __m128 c0 = box->origin.v;
-    __m128 c1 = _mm_add_ps(box->edge[2].v, c0);
-    __m128 c2 = _mm_add_ps(box->edge[0].v, c1);
-    __m128 c3 = _mm_add_ps(box->edge[0].v, c0);
-    corner[0].v = c0;
-    corner[1].v = c1;
-    corner[2].v = c2;
-    corner[3].v = c3;
-    __m128 e1 = box->edge[1].v;
-    corner[4].v = _mm_add_ps(c0, e1);
-    corner[5].v = _mm_add_ps(c1, e1);
-    corner[6].v = _mm_add_ps(c2, e1);
-    corner[7].v = _mm_add_ps(c3, e1);
+    __m128 base0 = box->origin.v;
+    __m128 base1 = _mm_add_ps(box->edge[2].v, base0);
+    __m128 base2 = _mm_add_ps(box->edge[0].v, base1);
+    __m128 base3 = _mm_add_ps(box->edge[0].v, base0);
+    corner[0].v = base0;
+    corner[1].v = base1;
+    corner[2].v = base2;
+    corner[3].v = base3;
+    __m128 edge1 = box->edge[1].v;
+    corner[4].v = _mm_add_ps(base0, edge1);
+    corner[5].v = _mm_add_ps(base1, edge1);
+    corner[6].v = _mm_add_ps(base2, edge1);
+    corner[7].v = _mm_add_ps(base3, edge1);
 #endif
 }
 
@@ -838,20 +832,20 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh)
 extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
 {
     // inline_depth(0) also stops the header's Vec4Sub/Vec4Cross inlining: written out here
-    __m128 u = _mm_sub_ps(b->v, a->v);
-    __m128 w = _mm_sub_ps(c->v, a->v);
-    __m128 u1 = _mm_shuffle_ps(u, u, 0xC9);
-    __m128 w1 = _mm_shuffle_ps(w, w, 0xD2);
-    __m128 u2 = _mm_shuffle_ps(u1, u1, 0xC9);
-    __m128 w2 = _mm_shuffle_ps(w1, w1, 0xD2);
-    CVec4 n;
-    n.v = _mm_sub_ps(_mm_mul_ps(u1, w1), _mm_mul_ps(u2, w2));
-    n.Normalise();
-    return n;
+    __m128 edgeB = _mm_sub_ps(b->v, a->v);
+    __m128 edgeC = _mm_sub_ps(c->v, a->v);
+    __m128 yzxOfB = _mm_shuffle_ps(edgeB, edgeB, 0xC9);
+    __m128 zxyOfC = _mm_shuffle_ps(edgeC, edgeC, 0xD2);
+    __m128 zxyOfB = _mm_shuffle_ps(yzxOfB, yzxOfB, 0xC9);
+    __m128 yzxOfC = _mm_shuffle_ps(zxyOfC, zxyOfC, 0xD2);
+    CVec4 normal;
+    normal.v = _mm_sub_ps(_mm_mul_ps(yzxOfB, zxyOfC), _mm_mul_ps(zxyOfB, yzxOfC));
+    normal.Normalise();
+    return normal;
 }
 #pragma inline_depth()
 
-// A copy of vec4.h's LengthSq that is always expanded, as TriangleBoxTest needs it.
+// A copy of vec4.h's LengthSq that is always expanded, as TriangleSphereTest needs it.
 static __forceinline float LengthSqInl(const CVec4 &v)
 {
     __m128 sq = _mm_mul_ps(v.v, v.v);
@@ -865,68 +859,69 @@ static __forceinline float LengthSqInl(const CVec4 &v)
 }
 
 // FUNCTION: 0x001b1050
-// Sphere (xyz centre, w radius = box->a) against the triangle (a, b, c): writes the triangle's normal to
+// Sphere (xyz centre, w radius) against the triangle (a, b, c): writes the triangle's normal to
 // out and returns whether the sphere touches it. (Ericson's TestSphereTriangle, with the nearest vertex
 // picked by comparing the squared distances and the three edge tests done on lane vectors.)
-bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
+bool TriangleSphereTest(const CVec4 *sphere, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
     CONV_STACK(c);          // none for out: it would change the callers (0x1073E0)
-    CVec4 p, q, r;
-    p.v = _mm_sub_ps(c->v, box->a.v);
-    q.v = _mm_sub_ps(b->v, box->a.v);
-    r.v = _mm_sub_ps(a->v, box->a.v);
-    CVec4 n;
-    n = TriangleNormal(c, b, a);
-    float rr = box->a.w * box->a.w;
-    out->v = n.v;
-    float d = p.Dot(n);
-    if (d * d > rr)
+    CVec4 toC, toB, toA;                // from the sphere's centre to the corners
+    toC.v = _mm_sub_ps(c->v, sphere->v);
+    toB.v = _mm_sub_ps(b->v, sphere->v);
+    toA.v = _mm_sub_ps(a->v, sphere->v);
+    CVec4 normal;
+    normal = TriangleNormal(c, b, a);
+    float radiusSq = sphere->w * sphere->w;
+    out->v = normal.v;
+    float planeDist = toC.Dot(normal);
+    if (planeDist * planeDist > radiusSq)
         return false;
-    float aa = LengthSqInl(p);
-    if (aa <= rr)
+    float cc = LengthSqInl(toC);
+    if (cc <= radiusSq)
         return true;
-    float bb = LengthSqInl(q);
-    if (bb <= rr)
+    float bb = LengthSqInl(toB);
+    if (bb <= radiusSq)
         return true;
-    float cc = LengthSqInl(r);
-    if (cc <= rr)
+    float aa = LengthSqInl(toA);
+    if (aa <= radiusSq)
         return true;
-    float ab = p.Dot(q);
-    float bc = q.Dot(r);
-    float ac = r.Dot(p);
-    if (aa <= bb) {
-        if (cc <= aa) {
-            if (ac > cc && bc > cc)
+    float cb = toC.Dot(toB);
+    float ba = toB.Dot(toA);
+    float ac = toA.Dot(toC);
+    if (cc <= bb) {
+        if (aa <= cc) {
+            if (ac > aa && ba > aa)
                 return false;
         } else {
-            if (ab > aa && ac > aa)
+            if (cb > cc && ac > cc)
                 return false;
         }
     } else {
-        if (bb <= cc) {
-            if (ab > bb && bc > bb)
+        if (bb <= aa) {
+            if (cb > bb && ba > bb)
                 return false;
         } else {
-            if (ac > cc && bc > cc)
+            if (ac > aa && ba > aa)
                 return false;
         }
     }
-    CVec4 x, y, z, z2, z3;
-    x.x = aa; x.y = bb; x.z = cc;
-    y.x = bb; y.y = cc; y.z = aa;
-    z.x = ab; z.y = bc; z.z = ac;
-    z2.x = bc; z2.y = ac; z2.z = ab;
-    z3.x = ac; z3.y = ab; z3.z = bc;
-    CVec4 dd = Vec4Sub(x, z);
-    CVec4 ee = Vec4Sub(y, z);
-    CVec4 qq = Vec4Sub(x * y, z * z);
-    CVec4 tt = Vec4Add(z3 * ee, z2 * dd);
-    CVec4 lim = Vec4Add(dd * rr, ee * rr);
-    if (qq.x > lim.x && tt.x >= qq.x)
+    // The three edges in the lanes: c to b, b to a, a to c.
+    CVec4 startSq, endSq, startEnd, endThird, startThird;
+    startSq.x = cc; startSq.y = bb; startSq.z = aa;
+    endSq.x = bb; endSq.y = aa; endSq.z = cc;
+    startEnd.x = cb; startEnd.y = ba; startEnd.z = ac;
+    endThird.x = ba; endThird.y = ac; endThird.z = cb;
+    startThird.x = ac; startThird.y = cb; startThird.z = ba;
+    CVec4 startPart = Vec4Sub(startSq, startEnd);
+    CVec4 endPart = Vec4Sub(endSq, startEnd);
+    CVec4 distSq = Vec4Sub(startSq * endSq, startEnd * startEnd);           // of the edge's line, times the edge's length squared
+    CVec4 thirdSide = Vec4Add(startThird * endPart, endThird * startPart);  // is the third corner behind the plane through the nearest point?
+    CVec4 limit = Vec4Add(startPart * radiusSq, endPart * radiusSq);        // the radius squared, times the same
+    if (distSq.x > limit.x && thirdSide.x >= distSq.x)
         return false;
-    if (qq.y > lim.y && tt.y >= qq.y)
+    if (distSq.y > limit.y && thirdSide.y >= distSq.y)
         return false;
-    if (qq.z > lim.z && tt.z >= qq.z)
+    if (distSq.z > limit.z && thirdSide.z >= distSq.z)
         return false;
     return true;
 }
@@ -965,51 +960,51 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 
 // FUNCTION: 0x001b1370
 // Casts the segment against every triangle of a float-vertex mesh (a quad's second triangle is p2 p1 p3) and
-// keeps the nearest hit closer than the best so far: out receives the point, the normal, t/u/v, the index
-// record, whether it is the second triangle and the vertex array.
+// keeps this mesh's nearest hit (it does not look at the hit that `out` already holds): out receives the point,
+// the normal, t/u/v, the index record, whether it is the second triangle and the vertex array.
 // The vectors must be declared in the blocks that use them, and the order of the statements must stay.
 int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh, SMeshHit *out)
 {
     float bestT = 3.402823466e+38f;
     const unsigned char *bestIndices = 0;
-    const unsigned char *p = mesh->m_indices;
+    const unsigned char *indices = mesh->m_indices;
     int stride = mesh->m_stride;
     const float *verts = mesh->m_verts;
-    const unsigned char *end = p + mesh->m_count * stride;
+    const unsigned char *end = indices + mesh->m_count * stride;
     int bestSecond;
     float bestU;
     float bestV;
     float t;
     float u;
     float v;
-    while (p < end) {
+    while (indices < end) {
         CVec4 tri2, tri0, tri1;
-        const float *v2 = verts + p[2] * 3;
-        SetVec3(&tri2, v2);
-        const float *v1 = verts + p[1] * 3;
-        SetVec3(&tri1, v1);
-        SetVec3(&tri0, verts + p[0] * 3);
+        const float *vert2 = verts + indices[2] * 3;
+        SetVec3(&tri2, vert2);
+        const float *vert1 = verts + indices[1] * 3;
+        SetVec3(&tri1, vert1);
+        SetVec3(&tri0, verts + indices[0] * 3);
         if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &t, &u, &v) && t < bestT) {
             bestT = t;
             bestU = u;
-            bestIndices = p;
+            bestIndices = indices;
             bestSecond = 0;
             bestV = v;
         }
-        if (p[3] < 0xFF) {
-            CVec4 q0, q1, q2;
-            SetVec3(&q0, verts + p[3] * 3);
-            SetVec3(&q1, v1);
-            SetVec3(&q2, v2);
-            if (IntersectSegmentTriangle(&seg->from, &q2, &q1, &q0, &t, &u, &v) && t < bestT) {
+        if (indices[3] < 0xFF) {
+            CVec4 quad3, quad1, quad2;
+            SetVec3(&quad3, verts + indices[3] * 3);
+            SetVec3(&quad1, vert1);
+            SetVec3(&quad2, vert2);
+            if (IntersectSegmentTriangle(&seg->from, &quad2, &quad1, &quad3, &t, &u, &v) && t < bestT) {
                 bestT = t;
                 bestU = u;
-                bestIndices = p;
+                bestIndices = indices;
                 bestSecond = 1;
                 bestV = v;
             }
         }
-        p += stride;
+        indices += stride;
     }
     if (!bestIndices)
         return 0;
@@ -1017,17 +1012,17 @@ int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh,
     CVec4 point = LerpDirect(seg->from, seg->to, lerpT);
     out->point = point;
     if (!bestSecond) {
-        CVec4 na, nb, nc;
-        SetVec3(&nc, verts + bestIndices[2] * 3);
-        SetVec3(&nb, verts + bestIndices[1] * 3);
-        SetVec3(&na, verts + bestIndices[0] * 3);
-        out->normal = TriangleNormal(&na, &nb, &nc);
+        CVec4 first, second, third;
+        SetVec3(&third, verts + bestIndices[2] * 3);
+        SetVec3(&second, verts + bestIndices[1] * 3);
+        SetVec3(&first, verts + bestIndices[0] * 3);
+        out->normal = TriangleNormal(&first, &second, &third);
     } else {
-        CVec4 na, nb, nc;
-        SetVec3(&nc, verts + bestIndices[3] * 3);
-        SetVec3(&nb, verts + bestIndices[1] * 3);
-        SetVec3(&na, verts + bestIndices[2] * 3);
-        out->normal = TriangleNormal(&na, &nb, &nc);
+        CVec4 first, second, third;
+        SetVec3(&third, verts + bestIndices[3] * 3);
+        SetVec3(&second, verts + bestIndices[1] * 3);
+        SetVec3(&first, verts + bestIndices[2] * 3);
+        out->normal = TriangleNormal(&first, &second, &third);
     }
     out->t = bestT;
     out->u = bestU;
@@ -1042,26 +1037,26 @@ int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh,
 // 0x1B1C6A).
 static __forceinline CVec4 TriangleNormalInline(const CVec4 *a, const CVec4 *b, const CVec4 *c)
 {
-    __m128 u = _mm_sub_ps(b->v, a->v);
-    __m128 w = _mm_sub_ps(c->v, a->v);
-    __m128 u1 = _mm_shuffle_ps(u, u, 0xC9);
-    __m128 w1 = _mm_shuffle_ps(w, w, 0xD2);
-    __m128 u2 = _mm_shuffle_ps(u1, u1, 0xC9);
-    __m128 w2 = _mm_shuffle_ps(w1, w1, 0xD2);
-    CVec4 n;
-    n.v = _mm_sub_ps(_mm_mul_ps(u1, w1), _mm_mul_ps(u2, w2));
+    __m128 edgeB = _mm_sub_ps(b->v, a->v);
+    __m128 edgeC = _mm_sub_ps(c->v, a->v);
+    __m128 yzxOfB = _mm_shuffle_ps(edgeB, edgeB, 0xC9);
+    __m128 zxyOfC = _mm_shuffle_ps(edgeC, edgeC, 0xD2);
+    __m128 zxyOfB = _mm_shuffle_ps(yzxOfB, yzxOfB, 0xC9);
+    __m128 yzxOfC = _mm_shuffle_ps(zxyOfC, zxyOfC, 0xD2);
+    CVec4 normal;
+    normal.v = _mm_sub_ps(_mm_mul_ps(yzxOfB, zxyOfC), _mm_mul_ps(zxyOfB, yzxOfC));
     {
         // CVec4::Normalise 0x11640 written out: a call would not be expanded here.
-        __m128 sq = _mm_mul_ps(n.v, n.v);
+        __m128 sq = _mm_mul_ps(normal.v, normal.v);
         __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
         __m128 len = _mm_add_ss(sq, yzwx);
         __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
         len = _mm_add_ss(len, zwxy);
         len = _mm_sqrt_ss(len);
         __m128 inv = _mm_div_ss(NormaliseOne(), len);
-        n.v = _mm_mul_ps(n.v, _mm_shuffle_ps(inv, inv, 0));
+        normal.v = _mm_mul_ps(normal.v, _mm_shuffle_ps(inv, inv, 0));
     }
-    return n;
+    return normal;
 }
 
 // FUNCTION: 0x001b1780
@@ -1073,39 +1068,40 @@ int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_Me
     const float *verts = mesh->m_verts;
     int stride = mesh->m_stride;
     const unsigned char *end = p + mesh->m_count * stride;
-    SMeshHit h;
-    CVec4 tri0, q1, q2, na, na2, nc, nb2, tri2, nc2, q0, tri1, nb;
+    SMeshHit found;
+    // The corners of the record's two triangles, once for the test (tri, quad) and once more for the normal.
+    CVec4 tri0, quad1, quad2, triFirst, quadFirst, triThird, quadSecond, tri2, quadThird, quad3, tri1, triSecond;
     for (; p < end; p += stride) {
         SetVec3(&tri2, verts + p[2] * 3);
         SetVec3(&tri1, verts + p[1] * 3);
         SetVec3(&tri0, verts + p[0] * 3);
-        if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &h.t, &h.u, &h.v)) {
-            float lerpT = h.t;
-            h.point = LerpDirect(seg->from, seg->to, lerpT);
-            SetVec3(&nc, verts + p[2] * 3);
-            SetVec3(&nb, verts + p[1] * 3);
-            SetVec3(&na, verts + p[0] * 3);
-            h.normal = TriangleNormalInline(&na, &nb, &nc);
-            h.indices = p;
-            h.triIndex = 0;
-            if (!cb(&h, user))
+        if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &found.t, &found.u, &found.v)) {
+            float lerpT = found.t;
+            found.point = LerpDirect(seg->from, seg->to, lerpT);
+            SetVec3(&triThird, verts + p[2] * 3);
+            SetVec3(&triSecond, verts + p[1] * 3);
+            SetVec3(&triFirst, verts + p[0] * 3);
+            found.normal = TriangleNormalInline(&triFirst, &triSecond, &triThird);
+            found.indices = p;
+            found.triIndex = 0;
+            if (!cb(&found, user))
                 return 0;
             hit = 1;
         }
         if (p[3] < 0xFF) {
-            SetVec3(&q0, verts + p[3] * 3);
-            SetVec3(&q1, verts + p[1] * 3);
-            SetVec3(&q2, verts + p[2] * 3);
-            if (IntersectSegmentTriangle(&seg->from, &q2, &q1, &q0, &h.t, &h.u, &h.v)) {
-                float lerpT = h.t;
-                h.point = LerpDirect(seg->from, seg->to, lerpT);
-                SetVec3(&nc2, verts + p[3] * 3);
-                SetVec3(&nb2, verts + p[1] * 3);
-                SetVec3(&na2, verts + p[2] * 3);
-                h.normal = TriangleNormalInline(&na2, &nb2, &nc2);
-                h.indices = p;
-                h.triIndex = 1;
-                if (!cb(&h, user))
+            SetVec3(&quad3, verts + p[3] * 3);
+            SetVec3(&quad1, verts + p[1] * 3);
+            SetVec3(&quad2, verts + p[2] * 3);
+            if (IntersectSegmentTriangle(&seg->from, &quad2, &quad1, &quad3, &found.t, &found.u, &found.v)) {
+                float lerpT = found.t;
+                found.point = LerpDirect(seg->from, seg->to, lerpT);
+                SetVec3(&quadThird, verts + p[3] * 3);
+                SetVec3(&quadSecond, verts + p[1] * 3);
+                SetVec3(&quadFirst, verts + p[2] * 3);
+                found.normal = TriangleNormalInline(&quadFirst, &quadSecond, &quadThird);
+                found.indices = p;
+                found.triIndex = 1;
+                if (!cb(&found, user))
                     return 0;
                 hit = 1;
             }
@@ -1116,55 +1112,56 @@ int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_Me
 
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
-// index below 0xFF makes it a quad (second triangle p1 p2 p3). Calls cb for every triangle that touches the box.
-int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user)
+// index below 0xFF makes it a quad (second triangle p2 p1 p3). Calls cb for every triangle that touches the sphere
+// (xyz centre, w radius).
+int WalkMeshSphere(const SFloatMesh *mesh, const CVec4 *sphere, PFN_MeshHit cb, void *user)
 {
     int hit = 0;
-    const CAabb *bx = box;
+    const CVec4 *ball = sphere;
     const unsigned char *p = mesh->m_indices;
     const float *verts = mesh->m_verts;
     unsigned int stride = mesh->m_stride;
     const unsigned char *end = p + mesh->m_count * stride;
     for (; p < end; p += stride) {
-        SMeshHit h;
-        CVec4 a, b, c;
-        a.x = verts[p[2] * 3];
-        a.y = verts[p[2] * 3 + 1];
-        a.z = verts[p[2] * 3 + 2];
-        b.x = verts[p[1] * 3];
-        b.y = verts[p[1] * 3 + 1];
-        b.z = verts[p[1] * 3 + 2];
-        c.x = verts[p[0] * 3];
-        c.y = verts[p[0] * 3 + 1];
-        c.z = verts[p[0] * 3 + 2];
+        SMeshHit found;
+        CVec4 tri2, tri1, tri0;
+        tri2.x = verts[p[2] * 3];
+        tri2.y = verts[p[2] * 3 + 1];
+        tri2.z = verts[p[2] * 3 + 2];
+        tri1.x = verts[p[1] * 3];
+        tri1.y = verts[p[1] * 3 + 1];
+        tri1.z = verts[p[1] * 3 + 2];
+        tri0.x = verts[p[0] * 3];
+        tri0.y = verts[p[0] * 3 + 1];
+        tri0.z = verts[p[0] * 3 + 2];
         CVec4 normal;
-        if (TriangleBoxTest(bx, &c, &b, &a, &normal)) {
-            h.indices = p;
-            h.verts = verts;
-            h.triIndex = 0;
-            h.normal = normal;
-            if (!cb(&h, user))
+        if (TriangleSphereTest(ball, &tri0, &tri1, &tri2, &normal)) {
+            found.indices = p;
+            found.verts = verts;
+            found.triIndex = 0;
+            found.normal = normal;
+            if (!cb(&found, user))
                 return 0;
             hit = 1;
         }
         if (p[3] < 0xFF) {
-            CVec4 d;
-            d.x = verts[p[3] * 3];
-            d.y = verts[p[3] * 3 + 1];
-            d.z = verts[p[3] * 3 + 2];
-            CVec4 b2, c2;
-            b2.x = verts[p[1] * 3];
-            b2.y = verts[p[1] * 3 + 1];
-            b2.z = verts[p[1] * 3 + 2];
-            c2.x = verts[p[2] * 3];
-            c2.y = verts[p[2] * 3 + 1];
-            c2.z = verts[p[2] * 3 + 2];
-            if (TriangleBoxTest(bx, &c2, &b2, &d, &normal)) {
-                h.indices = p;
-                h.verts = verts;
-                h.triIndex = 1;
-                h.normal = normal;
-                if (!cb(&h, user))
+            CVec4 quad3;
+            quad3.x = verts[p[3] * 3];
+            quad3.y = verts[p[3] * 3 + 1];
+            quad3.z = verts[p[3] * 3 + 2];
+            CVec4 quad1, quad2;
+            quad1.x = verts[p[1] * 3];
+            quad1.y = verts[p[1] * 3 + 1];
+            quad1.z = verts[p[1] * 3 + 2];
+            quad2.x = verts[p[2] * 3];
+            quad2.y = verts[p[2] * 3 + 1];
+            quad2.z = verts[p[2] * 3 + 2];
+            if (TriangleSphereTest(ball, &quad2, &quad1, &quad3, &normal)) {
+                found.indices = p;
+                found.verts = verts;
+                found.triIndex = 1;
+                found.normal = normal;
+                if (!cb(&found, user))
                     return 0;
                 hit = 1;
             }
@@ -1174,10 +1171,9 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
 }
 
 // FUNCTION: 0x001b1f90
-// Sphere (xyz centre, w radius) against a box: 0 when they don't touch, 2 when the sphere lies fully inside,
-// 1 otherwise. (The only caller is CB3CrashPickup::Update 0x17C170.) The box distance is
-// the squared per-axis overshoot, built with the 0/1 step trick (|x| * FLT_MAX clamped to 1) of the inline asm helpers.
-// The factors of the squares must be read into the small arrays first.
+// Sphere (xyz centre, w radius) against a box: SPHERETEST_INSIDE when the sphere lies fully in the box. (The only caller is
+// CB3CrashPickup::Update 0x17C170.) The box distance is the squared per-axis overshoot, built with the 0/1 step trick
+// (|x| * FLT_MAX clamped to 1) of the inline asm helpers. The factors of the squares must be read into the small arrays first.
 int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
 {
     CVec4 one;
@@ -1186,35 +1182,35 @@ int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
     one.z = 1.0f;
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    CVec4 fromMin = Vec4Sub(*sphere, box->a);
-    CVec4 fromMax = Vec4Sub(*sphere, box->b);
-    CVec4 lo[2], hi[2];
-    lo[0].v = fromMin.v;
-    lo[1].v = fromMin.v;
-    hi[0].v = fromMax.v;
-    hi[1].v = fromMax.v;
+    CVec4 fromUpper = Vec4Sub(*sphere, box->upper);
+    CVec4 fromLower = Vec4Sub(*sphere, box->lower);
+    CVec4 upper[2], lower[2];
+    upper[0].v = fromUpper.v;
+    upper[1].v = fromUpper.v;
+    lower[0].v = fromLower.v;
+    lower[1].v = fromLower.v;
     const float big = 3.4028235e38f;
-    CVec4 hiStep = AbsVec4(Vec4Min(fromMax, zero));     // 1 on the axes where the centre is below box->b
-    CVec4 above = Vec4Max(fromMin, zero);
-    hiStep = hiStep * big;
+    CVec4 belowStep = AbsVec4(Vec4Min(fromLower, zero));    // 1 on the axes where the centre is below box->lower
+    CVec4 above = Vec4Max(fromUpper, zero);
+    belowStep = belowStep * big;
     CVec4 aboveBig = above * big;
-    hiStep = Vec4Min(hiStep, one);
-    CVec4 loStep = Vec4Min(aboveBig, one);              // 1 on the axes where it is above box->a
+    belowStep = Vec4Min(belowStep, one);
+    CVec4 aboveStep = Vec4Min(aboveBig, one);           // 1 on the axes where it is above box->upper
     CVec4 sum;
     sum.v = _mm_setzero_ps();
-    sum += hi[1] * hi[0] * hiStep;
-    sum += lo[1] * lo[0] * loStep;
+    sum += lower[1] * lower[0] * belowStep;
+    sum += upper[1] * upper[0] * aboveStep;
     float distSq = sum.x + sum.y + sum.z;
     if (distSq < sphere->w * sphere->w) {
-        CVec4 e = fromMin + sphere->w;
+        CVec4 e = fromUpper + sphere->w;
         CVec4 f;
         float r = sphere->w;
-        f.v = _mm_sub_ps(fromMax.v, _mm_load1_ps(&r));
+        f.v = _mm_sub_ps(fromLower.v, _mm_load1_ps(&r));
         if (e.x < 0.0f && e.y < 0.0f && e.z < 0.0f && f.x > 0.0f && f.y > 0.0f && f.z > 0.0f)
-            return 2;
-        return 1;
+            return SPHERETEST_INSIDE;
+        return SPHERETEST_CROSSING;
     }
-    return 0;
+    return SPHERETEST_OUTSIDE;
 }
 
 // The game calls the out-of-line CVec4::Dot (0x13C60) for the last product only; the other three
@@ -1224,42 +1220,42 @@ static __forceinline float SegDotOutOfLine(const CVec4 &a, const CVec4 &b) { ret
 #pragma inline_depth()
 
 // FUNCTION: 0x001b2230
-// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
-// fractions along the segment and the barycentric coordinates.
-bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
-                              float *t, float *u, float *v)
+// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle corner0 corner1 corner2. When they meet, `along` is the
+// fraction along the segment (t in the paper), and the point is corner0 + share1 * edge1 + share2 * edge2 (its u and v).
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *corner0, const CVec4 *corner1, const CVec4 *corner2,
+                              float *along, float *share1, float *share2)
 {
-    CVec4 e1 = Vec4Sub(*v1, *v0);
-    CVec4 e2 = Vec4Sub(*v2, *v0);
-    CVec4 d = Vec4Sub(seg[1], seg[0]);
-    CVec4 p = Vec4Cross(d, e2);
-    float det = e1.Dot(p);
+    CVec4 edge1 = Vec4Sub(*corner1, *corner0);
+    CVec4 edge2 = Vec4Sub(*corner2, *corner0);
+    CVec4 dir = Vec4Sub(seg[1], seg[0]);
+    CVec4 dirXEdge2 = Vec4Cross(dir, edge2);
+    float det = edge1.Dot(dirXEdge2);
     if (1e-8f >= det)
         return false;
     float lo = det * -1e-5f;
     float hi = det * 1.00001f;
-    CVec4 s = Vec4Sub(seg[0], *v0);
-    float su = s.Dot(p);
-    if (lo >= su || su > hi)
+    CVec4 fromCorner0 = Vec4Sub(seg[0], *corner0);
+    float scaledShare1 = fromCorner0.Dot(dirXEdge2);          // scaled..: times det
+    if (lo >= scaledShare1 || scaledShare1 > hi)
         return false;
-    CVec4 q = Vec4Cross(s, e1);
-    float sv = d.Dot(q);
-    if (lo >= sv || sv + su > hi)
+    CVec4 fromXEdge1 = Vec4Cross(fromCorner0, edge1);
+    float scaledShare2 = dir.Dot(fromXEdge1);
+    if (lo >= scaledShare2 || scaledShare2 + scaledShare1 > hi)
         return false;
-    float st = SegDotOutOfLine(e2, q);
-    if (lo >= st || st > hi)
+    float scaledAlong = SegDotOutOfLine(edge2, fromXEdge1);
+    if (lo >= scaledAlong || scaledAlong > hi)
         return false;
     float inv = 1.0f / det;
-    *t = inv * st;
-    *u = inv * su;
-    *v = inv * sv;
+    *along = inv * scaledAlong;
+    *share1 = inv * scaledShare1;
+    *share2 = inv * scaledShare2;
     return true;
 }
 
 #if defined(_M_IX86)
 // FUNCTION: 0x001b23f0
-// Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a
-// second pass) against eight corners. Hand-written SSE assembly in the original (not LTCG).
+// A frustum (CFrustumPlanes) against eight corners: first the four side planes (+0x20..+0x50, stored by component), then the
+// far and the near plane (+0x00, +0x10; brought to the same order, each twice). Hand-written SSE assembly in the original (not LTCG).
 // Returns 0 when fully outside, 1 when partly inside, 2 when fully inside.
 // HAND-ASM: the original's `mov reg,0`, `cmovne` and byte loop counters are not what this compiler makes from C++.
 __declspec(naked) int FrustumTest(void *frustum, const void *corners)
@@ -1379,7 +1375,7 @@ int FrustumTest(void *frustum, const void *corners)
 int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMeshHit *out)
 {
     const unsigned short *verts = mesh->m_verts;
-    int stride = mesh->m_dimA;
+    int stride = mesh->m_stride;
     const unsigned char *p = mesh->m_indices;
     const unsigned char *bestIndices = 0;
     int bestSecond = 0;
@@ -1387,7 +1383,7 @@ int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMes
     float bestV;
     CVec4 tri[3];
     CVec4 best[3];
-    const unsigned char *end = p + mesh->m_dimB * stride;
+    const unsigned char *end = p + mesh->m_count * stride;
     float t;
     float u;
     float v;
@@ -1416,7 +1412,7 @@ int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMes
             second = 1;
         } else {
             // matching: the equal arms emit no instruction, but take this load out of the EAX / ECX / EDX rotation
-            int next = mesh->m_dimA;
+            int next = mesh->m_stride;
             p += next ? next : next;
             second = 0;
         }
@@ -1444,8 +1440,8 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 {
     int hit = 0;
     const unsigned char *p = mesh->m_indices;
-    unsigned int stride = mesh->m_dimA;
-    const unsigned char *end = p + mesh->m_dimB * stride;
+    unsigned int stride = mesh->m_stride;
+    const unsigned char *end = p + mesh->m_count * stride;
     int second = 0;
     CVec4 point;
     SMeshHit h;
@@ -1483,16 +1479,16 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 }
 
 // FUNCTION: 0x001b2940
-// Walks the leaf's index records (m_dimB records of m_dimA bytes): each is a triangle (i0 i1 i2) and, unless i3 is
-// 0xFF, a second one (i2' = previous i2 -> i0, i1, i3). Every triangle that touches the sphere is reported to cb
+// Walks the leaf's index records (m_count records of m_stride bytes): each is a triangle (i0 i1 i2) and, unless i3 is
+// 0xFF, a second one (i2 i1 i3). Every triangle that touches the sphere is reported to cb
 // with its normal and index record.
 int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
 {
     int any = 0;
     const unsigned char *rec = mesh->m_indices;
     const unsigned short *verts = mesh->m_verts;
-    int stride = mesh->m_dimA;
-    const unsigned char *end = rec + mesh->m_dimB * stride;
+    int stride = mesh->m_stride;
+    const unsigned char *end = rec + mesh->m_count * stride;
     int second = 0;
     // The triangle lives in the hit record's a/b/c; the contact callback (AddContactTri 0x10A8E0)
     // copies it from there.
@@ -1507,7 +1503,7 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
             hit.c = DequantVertex(rec[3], mesh);
         }
         CVec4 n;
-        if (TriangleBoxTest((const CAabb *)sphere, &hit.a, &hit.b, &hit.c, &n)) {
+        if (TriangleSphereTest(sphere, &hit.a, &hit.b, &hit.c, &n)) {
             hit.indices = rec;
             hit.verts = verts;
             hit.triIndex = 0;

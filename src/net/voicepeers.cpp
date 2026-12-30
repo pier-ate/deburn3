@@ -14,8 +14,8 @@
 // FUNCTION: 0x001044C0 ?HasHeadset@CNetComms@@
 HEADER_INLINE(bool CNetComms::HasHeadset())
 
-// Icon state for the local talker, 0 = no voice; the caller (0x9FBA5) maps it onto the voice
-// state message (net/netmsgvoicestate).
+// The icon of the local player's voice chat (VOICEICON_). The caller (0x9FBA5, frontend/online/lobbypage.cpp) makes a VOICESTATE_
+// of it and sends that to the others (net/netmsgvoicestate.cpp).
 // FUNCTION: 0x001044E0
 int CNetComms::GetVoiceIcon()
 {
@@ -23,13 +23,13 @@ int CNetComms::GetVoiceIcon()
         int status = VoipLocal(m_voip);
         if (status & VOIP_LOCAL_HEADSETOK) {
             if (m_voiceMode == VOICE_SPEAKERS)
-                return 5;
-            return m_voiceMode == VOICE_OFF ? 4 : 2;
+                return VOICEICON_SPEAKERS;
+            return m_voiceMode == VOICE_OFF ? VOICEICON_OFF : VOICEICON_HEADSET;
         }
         if (!(status & VOIP_LOCAL_NOHEADSET))
-            return m_voiceMode == VOICE_SPEAKERS ? 5 : 4;
+            return m_voiceMode == VOICE_SPEAKERS ? VOICEICON_SPEAKERS : VOICEICON_OFF;
     }
-    return 0;
+    return VOICEICON_NONE;
 }
 
 // FUNCTION: 0x00104530

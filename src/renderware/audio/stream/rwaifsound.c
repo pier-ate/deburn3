@@ -21,8 +21,8 @@ static RwaInterfaceAttribute soundSetTable[] = {
     RWAINTERFACEROW(rwaUUIDSoundSetPriorityWeight, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceSetPosition, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceSetVelocity, rwaUUIDTypeV3d),
-    RWAINTERFACEROW(rwaUUIDVoiceSetUp, rwaUUIDTypeV3d),
-    RWAINTERFACEROW(rwaUUIDVoiceSetAt, rwaUUIDTypeV3d),
+    RWAINTERFACEROW(rwaUUIDVoiceSetListenerRelativePos, rwaUUIDTypeV3d),
+    RWAINTERFACEROW(rwaUUIDVoiceSetListenerRelativeVel, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceSetMinDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceSetMaxDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceSetFrequency, rwaUUIDTypeReal),
@@ -33,7 +33,7 @@ static RwaInterfaceAttribute soundSetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeInt8),
     RWAINTERFACEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeUInt8),
-    RWAINTERFACEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C2E20
@@ -42,8 +42,8 @@ static RwaInterfaceAttribute soundGetTable[] = {
     RWAINTERFACEROW(rwaUUIDSoundGetPriorityWeight, rwaUUIDTypeUInt8),
     RWAINTERFACEROW(rwaUUIDVoiceGetPosition, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceGetVelocity, rwaUUIDTypeV3d),
-    RWAINTERFACEROW(rwaUUIDVoiceGetUp, rwaUUIDTypeV3d),
-    RWAINTERFACEROW(rwaUUIDVoiceGetAt, rwaUUIDTypeV3d),
+    RWAINTERFACEROW(rwaUUIDVoiceGetListenerRelativePos, rwaUUIDTypeV3d),
+    RWAINTERFACEROW(rwaUUIDVoiceGetListenerRelativeVel, rwaUUIDTypeV3d),
     RWAINTERFACEROW(rwaUUIDVoiceGetMinDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceGetMaxDistance, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceGetFrequency, rwaUUIDTypeReal),
@@ -53,9 +53,9 @@ static RwaInterfaceAttribute soundGetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceGetLooped, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetWave, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeInt8),
-    RWAINTERFACEROW(rwaUUIDVoiceGetState, rwaUUIDTypeBool),
+    RWAINTERFACEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeUInt8),
-    RWAINTERFACEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x0041C7C8

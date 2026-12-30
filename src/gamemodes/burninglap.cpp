@@ -28,30 +28,31 @@ const float krStartCountdown = 4.5f;
 #include "gamemodes/offlinemodes.h"
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"
 #include "hud/hudplayer_min.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "frontend/online/lobbypage.h"
 #include "game/eventrequest.h"
 #include "frontend/flow.h"
 #include "frontend/carview.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -67,7 +68,9 @@ const float krEventTimeLimit = 300.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants38(float r) { return r * krStartCountdown; }
 
-float g_lapMedalPercent[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
+// 0x003C84A8 the lap times in seconds for bronze, silver and gold. OnWorldPrepared
+// overwrites all three with those of the event.
+float g_lapMedalTimes[3] = { 100.0f, 80.0f, 70.0f };
 
 // FUNCTION: 0x00024750 ?Construct@CB3OfflineBurningLapLogic@@UAEXXZ
 void CB3OfflineBurningLapLogic::Construct()
@@ -85,11 +88,11 @@ bool CB3OfflineBurningLapLogic::Prepare()
     if (!ResetSlotsAndFlag())
         return false;
     m_finished = false;
-    m_state = 1;
+    m_state = RACEMODE_START;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0xf, 0);
+    flow0->Notify(CAMEVENT_INTRO, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0xf, 0);
+    flow1->Notify(CAMEVENT_INTRO, 0);
     m_48 = -1.0f;
     return true;
 }
@@ -100,37 +103,39 @@ void CModeSlots::Release() { m_finished = false; m_state = 0; m_worldPrepared = 
 // FUNCTION: 0x000247d0
 int CB3OfflineBurningLapLogic::GetTitleType()
 {
-    CTask *owner = g_game.current->owner;
+    CChallenge *owner = g_game.current->owner;
     if (owner) {
         switch (owner->type) {
-        case 0:
-            return 8;
-        case 1:
-            return 1;
+        case CHALLENGETYPE_SINGLE:
+            return EVENTTITLE_TIME_ATTACK;
+        case CHALLENGETYPE_SERIES:
+            return EVENTTITLE_BURNING_LAP;
         }
     }
-    return 8;
+    return EVENTTITLE_TIME_ATTACK;
 }
 
-// FUNCTION: 0x00024800 ?OnQuit@CModeSlots@@UAEXXZ
-// Slot 7 (of all six slot-pair modes): back to the front end's idle state.
-void CModeSlots::OnQuit()
+// FUNCTION: 0x00024800 ?OnIntroFinished@CModeSlots@@UAEXXZ
+// Slot 7 (of all six modes that are not crash), called by their Update as soon as the world is ready: the event begins. The menus go
+// to their state for the game, the cameras show the rolling start, and the race clock runs. (All six have HasRollingStart: the other arm
+// never runs.)
+void CModeSlots::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
-    if (CanRestart()) {
+    if (HasRollingStart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x10, 0);
+        flow0->Notify(CAMEVENT_ROLLING_START, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x10, 0);
+        flow1->Notify(CAMEVENT_ROLLING_START, 0);
     } else {
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x11, 0);
+        flow0->Notify(CAMEVENT_IN_GAME, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x11, 0);
-        m_state = 2;
+        flow1->Notify(CAMEVENT_IN_GAME, 0);
+        m_state = RACEMODE_RUN;
     }
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -141,11 +146,11 @@ bool CB3OfflineBurningLapLogic::StartReplay()
 {
     ResetSlots();
     m_finished = false;
-    m_state = 1;
+    m_state = RACEMODE_START;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0x14, 0);
+    flow0->Notify(CAMEVENT_REPLAY, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0x14, 0);
+    flow1->Notify(CAMEVENT_REPLAY, 0);
     m_48 = -1.0f;
     return true;
 }
@@ -157,7 +162,7 @@ void CB3OfflineBurningLapLogic::OnCrashStart(CCarEntity *car, const CRaceResult 
 }
 
 // The online race's and the online road rage's (slot 18 of 0x3A9528 and 0x3AA240), the same body once more; the linker folds the two.
-void CModeCStated::OnCrashStart(CCarEntity *car, const CRaceResult *result)
+void COnlineRaceMode::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);
 }
@@ -166,7 +171,7 @@ void CModeCStated::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 void CModeSlots::OnPostCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
-    if (racer->progress.kind == 0) {
+    if (racer->progress.kind == RACERKIND_PLAYER) {
         int player = racer->progress.playerIndex;
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
@@ -183,10 +188,10 @@ void CB3StageLogic::OnPropHit(CCarEntity *) {}
 bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
 
 // FUNCTION: 0x000249d0 ?OnRaceCarStartNewLap@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@@Z
-// Outside a series, the drive ends after 1500 seconds.
+// Outside a series there is no last lap, but the drive ends with the first lap that is finished after 1500 seconds.
 void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
-    if (g_session && g_session->owner == (CTask *)&g_game.series)
+    if (g_session && g_session->owner == (CChallenge *)&g_game.series)
         return;
     if (krEventTimeLimit > 1800.0f - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
@@ -198,14 +203,15 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 }
 
 // FUNCTION: 0x00024a40 ?OnWorldPrepared@CB3OfflineBurningLapLogic@@UAEXXZ
-// Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer.
+// Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer. The targets count only
+// in a series; outside one the player may drive as many laps as they like (numLaps 0) on a circuit.
 // The tables must stay indexed through bar.m_level, not the number 3.
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
-    g_lapMedalPercent[MEDAL_BRONZE] = g_currentEvent->bronzeTarget;
-    g_lapMedalPercent[MEDAL_SILVER] = g_currentEvent->silverTarget;
-    g_lapMedalPercent[MEDAL_GOLD] = g_currentEvent->goldTarget;
+    g_lapMedalTimes[MEDAL_BRONZE] = g_currentEvent->m_medalLimits[CEventHeader::LIMIT_BRONZE];
+    g_lapMedalTimes[MEDAL_SILVER] = g_currentEvent->m_medalLimits[CEventHeader::LIMIT_SILVER];
+    g_lapMedalTimes[MEDAL_GOLD] = g_currentEvent->m_medalLimits[CEventHeader::LIMIT_GOLD];
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
@@ -215,8 +221,8 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         bar.m_rate = g_boostRate[bar.m_level];
         bar.m_multiplier = g_boostEarningMult[bar.m_level];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
-        if (session && session->owner == (CTask *)&g_game.series) {
-            racer->progress.lapTimeTargets = g_lapMedalPercent;
+        if (session && session->owner == (CChallenge *)&g_game.series) {
+            racer->progress.lapTimeTargets = g_lapMedalTimes;
         } else {
             racer->progress.lapTimeTargets = 0;
             if (!g_raceState.pointToPoint)
@@ -228,7 +234,7 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
 // FUNCTION: 0x00024b20
 bool CB3OfflineBurningLapLogic::CanEndEarly()
 {
-    if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
+    if (g_game.current && g_game.current->owner == (CChallenge *)&g_game.series)
         return false;
     return g_raceState.racerPool[0].progress.lap > 0 ? true : false;
 }
@@ -239,13 +245,13 @@ float CB3OfflineBurningLapLogic::GetBoostEarnScale() { return krBoostEarnScale; 
 // FUNCTION: 0x00024b60
 int CB3OfflineBurningLapLogic::GetHUDType()
 {
-    if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
-        return 4;
-    return 5;
+    if (g_game.current && g_game.current->owner == (CChallenge *)&g_game.series)
+        return HUDTYPE_SERIES_BURNING_LAP;
+    return HUDTYPE_SINGLE_BURNING_LAP;
 }
 
 // FUNCTION: 0x00024b80 ?GetHUDType@CB3Offline2PCrashPartyLogic@@UAEHXZ
-int CB3Offline2PCrashPartyLogic::GetHUDType() { return 14; }
+int CB3Offline2PCrashPartyLogic::GetHUDType() { return HUDTYPE_SPLIT_CRASH; }
 
 // FUNCTION: 0x00024b90 ?GetAIMode@CB3StageLogic@@UAEHXZ
 int CB3StageLogic::GetAIMode() { return 0; }

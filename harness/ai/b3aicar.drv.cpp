@@ -1,6 +1,6 @@
 // Harness driver for src/ai/b3aicar.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 extern const float g_k3A2928;
 extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "ai/airoad.h"
@@ -9,22 +9,22 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "vehicle/vehiclemodel.h"
 #include "vehicle/playercar.h"
 #include "audio/vehicleaudiomgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "ai/aigaps.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
 #include "vehicle/vehiclesim.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "common/pin.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 
 float *volatile g_worldTimePin = &g_worldTime;
 extern "C" char g_trackerStorage[0x100];
 char g_trackerStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+#pragma comment(linker, "/alternatename:?g_carViewer@@3VCRaceSetup@@A=_g_trackerStorage")
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
@@ -80,7 +80,7 @@ void CAIPlanner::ResetLanes()
     m_wideApex = 0;
     m_cornerStartNode = -1;
     m_cornerApexNode = -1;
-    m_2a4 = -1;
+    m_unusedCornerNode = -1;
     m_cornerSearchNode = -1;
     m_cornerStart.v = _mm_setzero_ps();
     m_cornerApex.v = _mm_setzero_ps();
@@ -103,8 +103,8 @@ volatile int g_sinkUpd;
 void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
 static CVec4 *volatile g_fwdEsc;
 static float g_fwdRet;
-float CAIPlanner::DistanceToCarSegFwd() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
-bool CAIDriver::IsCarFlag1550() { g_sink = (int)this; return g_sink != 0; }
+float CAIPlanner::CarAcrossShare() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
+bool CRacer::HasFullPhysics() { g_sink = (int)this; return g_sink != 0; }
 static float g_t1204;
 void CVehicle::SetForwardSpeed(float t) { g_sink = (int)this; g_t1204 = t; }   // m30: ASM_OPAQUE() here loses 0x170820 (the original 0x1204C0 is NOT opaque to it; R6f)
 
@@ -127,7 +127,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry4(CB3AICar *d, CStageBase *ses
 }
 
 // 0x16a7df: mov eax,[esi+0x44]; call (b in ECX).
-extern "C" __declspec(dllexport) float HarnessEntry5(CCarEntity *a, CCarEntity *b)
+extern "C" __declspec(dllexport) float HarnessEntry5(CRacer *a, CRacer *b)
 {
     return CarGapOther(a, b);
 }
@@ -171,9 +171,9 @@ void CMatrix::Orthonormalise()          // 0xFF270 (this=ESI; esc564: a CMatrix 
 static CMatrix g_matCopy170;
 static void __fastcall FSinkMat170(int a, int b) { g_sink += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat170)(int, int) = FSinkMat170;
-// esc362: the real body (src/vehicle/rigidbody.cpp) + a NormaliseLook stand-in (0x40AE0, stdcall ret 4);
+// esc362: the real body (src/vehicle/rigidbody.cpp) + a InvertRigid stand-in (0x40AE0, stdcall ret 4);
 // the old copy/fastcall-sink form had m=EAX only and car on the stack.
-void __stdcall NormaliseLook(CMatrix *m)
+void __stdcall InvertRigid(CMatrix *m)
 {
     CONV_STACK(m);
     g_fp();
@@ -183,6 +183,6 @@ void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
     car->m_invMatrix = *m;
-    NormaliseLook(&car->m_invMatrix);
+    InvertRigid(&car->m_invMatrix);
 }
 extern "C" __declspec(dllexport) void HarnessEntry41(CB3AICar *d) { d->CPlannedCar::UpdateOutOfRange(); }        // q30x: virtual, no pin

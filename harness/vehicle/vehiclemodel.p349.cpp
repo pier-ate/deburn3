@@ -14,7 +14,7 @@ static void (*volatile g_fp349)();
 static int g_s349;
 static volatile int g_s349b;
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 void *volatile harness_escape_p349[] = { &g_eventMarkers, &g_vehicleList, &g_replayRunning, &g_session };
 
 // 0x18C260 NumSplitMarkers is the header inline (kept out of line by #pragma inline_depth(0) in the caller).

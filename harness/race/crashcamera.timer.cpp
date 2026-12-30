@@ -2,9 +2,9 @@
 // the world-stream section lookup, the shot-tree cast and the globals it reads (all owned by other TUs).
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/appstate.h"
 #include "app/racetask.h"
@@ -64,4 +64,4 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
 }
 
 CAppState g_app;                        // 0x004A4B90
-void *volatile g_tmEscape[] = { &g_onlineStage, &g_session, &g_game.crashSetup2P, &g_app };
+void *volatile g_tmEscape[] = { &g_onlineStage, &g_session, &g_game.splitScreenStage, &g_app };

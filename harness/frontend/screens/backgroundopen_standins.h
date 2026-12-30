@@ -21,8 +21,8 @@ CFeUVRect g_iconRects[1];               // 0x005576B0 (q3x)
 #ifndef BGO_NO_464718
 #endif
 #ifndef BGO_NO_ARROW
-#ifdef OWN_g_feArrowTexture
-CTexture *g_feArrowTexture[32];
+#ifdef OWN_g_feSharedIconTextures
+CGtTexture *g_feSharedIconTextures[32];
 #endif
 #endif
 #ifndef BGO_NO_CAMERA
@@ -42,13 +42,13 @@ void CB3BackgroundComponent::Start(int) { g_bgoOpaque(); }
 void CB3BackgroundComponent::FadePatternTo(float) { g_bgoOpaque(); }
 #endif
 #ifndef BGO_NO_CAMERASETUP
-void __stdcall FeCameraSetup(CFeSpriteDef *, const CVec2 *, const CVec4 *, const CVec2 *, const CVec2 *, const CFeCamera *)
+void __stdcall SetupMovieSprite(CFeSpriteDef *, const CVec2 *, const CVec4 *, const CVec2 *, const CVec2 *, const CXmvMovie *)
 {
     g_bgoOpaque();
 }
 #endif
 #ifndef BGO_NO_SETIMAGE
-void CFeSprite::SetImage(const CVec2 *, const CVec2 *, const CVec2 *, const CVec4 *, CTexture *, const CVec2 *,
+void CFeSprite::SetImage(const CVec2 *, const CVec2 *, const CVec2 *, const CVec4 *, CGtTexture *, const CVec2 *,
                          const CVec2 *, int)
 {
     g_bgoOpaque();
@@ -56,7 +56,7 @@ void CFeSprite::SetImage(const CVec2 *, const CVec2 *, const CVec2 *, const CVec
 #endif
 #ifndef BGO_NO_ALLOC
 void *(*volatile g_bgoAlloc)();
-CFeSpriteDef *CFeTexDict::Alloc(int, int) { return (CFeSpriteDef *)g_bgoAlloc(); }
+CFeSpriteDef *CFeSpritePool::Alloc(int, int) { return (CFeSpriteDef *)g_bgoAlloc(); }
 #endif
 #ifndef BGO_NO_SETUPRECT
 void CFeSpriteDef::SetupRect(const CVec2 *, const CVec2 *, const CVec2 *, const CVec4 *) { g_bgoOpaque(); }

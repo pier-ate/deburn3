@@ -17,7 +17,7 @@ struct CVehicleSoundPool
 
 static __forceinline CVehicleSoundPool *VehicleSoundPool()
 {
-    return (CVehicleSoundPool *)((char *)&g_vehicleAudioMgr + 0xC68);
+    return &IN_OBJECT(g_vehicleAudioMgr, 0xC68, CVehicleSoundPool *);
 }
 
 #endif

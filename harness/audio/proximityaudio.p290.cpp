@@ -7,7 +7,7 @@
 #include "world/worldstream.h"
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 static void (*volatile g_p290Fp)();
 static volatile int g_p290Sink;

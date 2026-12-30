@@ -5,7 +5,7 @@
 // (input poll, the task's Update: cars, camera, traffic, effects), FrameService (sound, the player flows' Tick),
 // CFrameTimer::Update (how many steps the next frame takes), then RenderCurrent (the task's Render: the camera's
 // RenderWare frame from its target's placement, the world, the cars, the HUD) and the frame's tail ending in the Swap
-// (RwCameraSetup).
+// (PortShowRaster).
 //
 // So with a presentation rate above the simulation's, CFrameTimer::Update (the real member is defined here; the
 // original is renamed in port/src/cg1/timer/timer.cpp) is where a race frame's extra frames are drawn:
@@ -40,10 +40,10 @@
 #include "cg1/frametimer.h"
 #include "cg1/raceclock.h"
 #include "cg1/viewcamera.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/racetask.h"
 #include "app/appstate.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include <port/interp.h>
 #include <port/settings.h>
@@ -279,8 +279,8 @@ void XAddUiView(XList &l, UiView *v, int poolCount)
 }
 
 // Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
-// 0x54F900: players[i].view at +0x14 + i * 0x70, layoutMode +0x170) and the front end's sprites (the Update tail:
-// g_feFade.m_texDict 0x557A20, g_feFade.m_viewCamera pool records, while g_feFade.m_screen 0x557A70 or g_padPromptActive).
+// 0x54F900: players[i].view at +0x14 + i * 0x70, numViews +0x170) and the front end's sprites (the Update tail:
+// g_frontEndShared.m_texDict 0x557A20, g_frontEndShared.m_viewCamera pool records, while g_frontEndShared.m_screen 0x557A70 or g_padPromptActive).
 void CaptureUi(XList &l, bool race)
 {
     static int s_ui = getenv("B3_INTERPUI") ? atoi(getenv("B3_INTERPUI")) : 1;   // 0: no 2D interpolation
@@ -337,7 +337,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
     for (int i = 0; i < n; i++)
         if (char *car = *(char **)(w + 0x12B7A8 + i * 4))
             XAddModelBlock(l, car + 0x10, car + 0x90, true);
-    // the flow cars (g_flowCars 0x731E90, g_numFlowCars 0x731F9C: the traffic cars that were hit, now physics bodies;
+    // the flow cars (g_crashedTraffic 0x731E90, g_numCrashedTraffic 0x731F9C: the traffic cars that were hit, now physics bodies;
     // RenderTraffic 0x1A4710 draws them from their draw view car+0x1360 and block car+0x13E0)
     int nf = *(int *)0x731F9C;
     if (nf > 64) nf = 64;
@@ -391,7 +391,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
 
 // ---- the widgets' own state (agent 34) ----
 // Much of what the HUD and the menus animate is not in the 2D nodes but in the widget objects, read by their draw
-// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFeFade+0x1E0,
+// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFrontEndShared+0x1E0,
 // list scrolls, the car-show phase), bar values, pop-up clocks. The widgets are static objects in three ranges of
 // .data / .bss; a step's change of a float there is interpolated like the rest (the floats only: a dword is taken as
 // a float when both values are normal floats of magnitude 1e-6..1e6 or zero; pointers, small integers, bytes,
@@ -399,10 +399,10 @@ void CaptureExtras(XList &l, bool frontEnd = false)
 // changed meanwhile is left alone).
 const struct { size_t lo, hi; } kRanges[] = {
     {0x3FD460, 0x3FFA60},   // the HUD widgets (g_boostBarWidgets 0x3FD550, g_timeWidget, g_crashBreaker0,
-                            // g_strikeWidget0, g_popupBarWidget ...: hud/hudmanager's statics)
+                            // g_primaryMessage0, g_crashComboWidget ...: hud/hudmanager's statics)
     {0x54F900, 0x567170},   // g_hudManager (its views' fades), the HUD's statics, g_widgetMgr 0x54FF30 (the
-                            // front end's widgets), g_feFade 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
-                            // +0x1E0, the sprite view g_feFade.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
+                            // front end's widgets), g_frontEndShared 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
+                            // +0x1E0, the sprite view g_frontEndShared.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
 };
 const int kNumRanges = sizeof(kRanges) / sizeof(kRanges[0]);
 unsigned *s_rangeBuf[kNumRanges][2];
@@ -588,7 +588,7 @@ unsigned HashItems(const XList &l, bool ui)
 }
 
 // $B3_STATELOG=<n> in the front end (agent 34): every n simulation steps (g_frameCount), the current screen
-// (g_feFade.m_screen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
+// (g_frontEndShared.m_screen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
 // placements and the 2D nodes' hash: an interpolated run must print the same lines, at the same frames, as one
 // without (menus react to the same input at the same steps)
 void StateLogFrontEnd(int every)
@@ -757,7 +757,7 @@ char *World() { return (char *)&g_world; }
 bool SplitScreen() { return (char *)g_game.current == (char *)&g_game + 0x2D5F8; }
 bool RaceEligible()
 {
-    // (CB3Game::loading is set while a race runs: PrepareWorld's "loaded" result, despite the name)
+    // (CB3Game::worldLoaded is set while a race runs: PrepareWorld's "loaded" result, despite the name)
     // The in-race pause menu (pausedBy = the pausing player, agent 34): the steps run the menu and freeze the
     // world, the render draws the frozen race and the menu's sprites; $B3_INTERPPAUSE=0 keeps it at 59.94 Hz
     static int s_pause = getenv("B3_INTERPPAUSE") ? atoi(getenv("B3_INTERPPAUSE")) : 1;
@@ -773,7 +773,7 @@ bool RaceEligible()
 }
 
 // The front end (agent 34): it is a task too, the loader CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C), run by
-// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeFade::Update 0x636D0 (the
+// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFrontEndShared::Update 0x636D0 (the
 // fade, the screen's Tick, the widgets' Slot0), the task's Update (CB3FrontEnd::Slot2 0x14C80: the movie, the
 // sub-objects) while running; then FrameService, CFrameTimer::Update, RenderCurrent = the task's Render
 // (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass RenderFrontEndWorld
@@ -1409,14 +1409,14 @@ void StepDiff()
 // accumulates from one render to the next, so that the game's own render continues from what it left last frame:
 // the EA Trax panel's clock, the sun flare's fades, the particle list, the HUD's boost pips and icon flags, the
 // boost blur view, the texture animation ticks, the flare quad / sun / projection, the spark trails' camera history
-// and stamps, the light volume, the effects manager (timer, spark / streak / trail pools), the name tags' range.
+// and stamps, g_instancedMesh, the effects manager (timer, spark / streak / trail pools), the name tags' range.
 // Not put back:
 //   - what every render recomputes from the state it draws (the views and the camera blocks, the cars' and traffic
 //     cars' light samples and world sections, the world streams' visibility): the game's own render writes them
 //     again from S_n;
-//   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_graphicsManager.m_rsDefault93, the
+//   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_graphicsManager.m_cullMode, the
 //     model blur state, the vertex scratch buffers), which must stay coherent with the port's D3D state;
-//   - anything another thread writes: the game's DVD I/O thread (DvdIoThread, src/cg1/fs/filedevice.cpp) completes
+//   - anything another thread writes: the game's DVD I/O thread (DvdIoThread, src/cg1/fs/dvddevice.cpp) completes
 //     reads into g_dvdDevice 0x3F9040, the music player and the world streams while the extra frames draw. Putting
 //     the whole range back reverted those and broke the music stream (a crash in the WMA decoder within 600 frames).
 const size_t kSnapLo = 0x3B2360, kSnapHi = 0x759000;
@@ -1426,7 +1426,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
                             // g_timeNow - its last time in every render (agent 34: the extra frames see an
                             // interpolated g_timeNow)
     {0x45BB00, 0x45BB20},   // g_eaTraxDisplay: its clock (m_lastTime 0x45BB08) and timer
-    {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsPassB (its test ring
+    {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsCrashing (its test ring
                             // is set again after the hidden game frame: FlareRing below)
     {0x45D4C0, 0x45ED80},   // g_fxListParticles (SFxParticle[], 0x30 each)
     {0x4631D0, 0x463600},   // g_boostPipTex: the HUD's boost pips
@@ -1444,7 +1444,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
     {0x4D9430, 0x4E1430},   // g_streakVerts (streaks.cpp: the light streaks' vertex scratch, 0x20 a vertex;
                             // declared [256], used past it: up to 0x4DD9A0 seen; nothing named up to 0x549280)
     {0x5492B0, 0x549DF0},   // g_trailCamHist (both views: split screen's second at 0x549850)
-    {0x549E50, 0x549F30},   // g_lightVolume
+    {0x549E50, 0x549F30},   // g_instancedMesh
     {0x5A9A00, 0x60E000},   // g_effectsManager (timer, pools)
     {0x60E680, 0x60E6B0},   // g_tagRangeB
     {0x73A184, 0x74A7C0},   // g_raceState (g_racers, the AI drivers): a 36-byte block at +0x68 of the racers and
@@ -1454,7 +1454,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
 unsigned *s_snap;
 size_t s_restored;               // dwords put back after the last frame's extra frames
 
-// The sun flare's visibility-test ring (agent 43; FlushFlareA 0x33130, src/render/lensflare.cpp): each render
+// The sun flare's visibility-test ring (agent 43; TestSunSeen 0x33130, src/render/lensflare.cpp): each render
 // opens test g_flareFrame % 10 and reads test g_flareQueryIdx % 10, which moves on only when that result is in, so
 // the read index settles where results are ready (two presents behind on Vulkan). The ring follows the PRESENTED
 // frames: put back to S_n with the rest, the extra frames each period started from the index the hidden game frame
@@ -1743,8 +1743,8 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     static unsigned s_lastHc;
     static int s_key = -1;
     static unsigned long s_since;
-    int key = minFrames | maxFrames << 4 | frames << 8 | (g_frameSaverOn ? 1 << 12 : 0) | (g_screenSaverOn ? 1 << 13 : 0) |
-              (g_hudHidden ? 1 << 14 : 0) | (int)(PortBlanksPerSwap() & 7) << 16 | ((int)g_game.mode & 15) << 20 |
+    int key = minFrames | maxFrames << 4 | frames << 8 | (g_halfRateRequest ? 1 << 12 : 0) | (g_halfRateOn ? 1 << 13 : 0) |
+              (g_player1Crashing ? 1 << 14 : 0) | (int)(PortBlanksPerSwap() & 7) << 16 | ((int)g_game.mode & 15) << 20 |
               (*(int *)((char *)&g_game + 0x2E198) & 7) << 24;
     unsigned long f = PortFrameNumber();
     bool camSame = hc == s_lastHc;
@@ -1752,7 +1752,7 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     if (key != s_key || (f >= s_a && f <= s_b && s_b)) {
         fprintf(stderr, "deburn3: steplog frame %lu (after %lu) timer(%d,%d)->%d req %d saver %d hud-hidden %d blanks %u "
                 "rs7f %08X mode %d steps %d time %.5f cam %08X%s car %08X%s tmode %d current +0x%X\n", f, f - s_since,
-                minFrames, maxFrames, frames, (int)g_frameSaverOn, (int)g_screenSaverOn, (int)g_hudHidden, PortBlanksPerSwap(),
+                minFrames, maxFrames, frames, (int)g_halfRateRequest, (int)g_halfRateOn, (int)g_player1Crashing, PortBlanksPerSwap(),
                 (unsigned)D3D__RenderState[0x7F], (int)g_game.mode, g_frameCount, (double)g_worldTime, hc,
                 camSame ? " same" : "", hm, carSame ? " same" : "", *(int *)((char *)&g_game + 0x2E198),
                 (unsigned)((char *)g_game.current - (char *)&g_game));
@@ -1832,7 +1832,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     StateLog();
     StepDiff();
     bool fe = FrontEndEligible();
-    // the 30 Hz mode (CB3Game::saverOn: the timer's (2, 8), render state 0x7F = two blanks a Swap) kept at 60 Hz by
+    // the 30 Hz mode (CB3Game::halfRateOn: the timer's (2, 8), render state 0x7F = two blanks a Swap) kept at 60 Hz by
     // an extra frame per Swap (DrawKeep30; until agent 48 the timer was asked for (1, 4) instead: one step a Swap,
     // which ran the game's per-Swap code twice as often). Keyed on the Swap's blanks, which the presentation follows:
     // the mode's first frame already asks (2, 8) but still waits one blank, its last asks (1, 4) and waits two. With
@@ -1846,7 +1846,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     if (s_debug && PortFrameNumber() % 300 == 0)
         fprintf(stderr, "deburn3: interp check frame %lu rate %.1f mode %d state %d loading %d local %d current +0x%X "
                 "target %p\n", (unsigned long)PortFrameNumber(), PortInterpRateHz(), g_game.mode, g_game.state,
-                (int)g_game.loading, g_game.pausedBy, (unsigned)((char *)g_game.current - (char *)&g_game),
+                (int)g_game.worldLoaded, g_game.pausedBy, (unsigned)((char *)g_game.current - (char *)&g_game),
                 (void *)g_viewCamera.m_target);
     static bool s_wasOn;
     if (on != s_wasOn) {
@@ -1915,7 +1915,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     return frames;
 }
 
-// After the game's own Swap (RwCameraSetup, port/rw/bacamera.cpp): the race frame is over.
+// After the game's own Swap (PortShowRaster, port/rw/names.cpp): the race frame is over.
 void PortInterpAfterShow(int camera, int dev, int flags)
 {
     (void)camera; (void)dev; (void)flags;

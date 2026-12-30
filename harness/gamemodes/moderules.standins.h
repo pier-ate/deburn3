@@ -60,7 +60,7 @@ bool CB3StageLogic::IsCrashBattle() { return s_modeSink == 40; }
 bool CB3StageLogic::IsCrashIntroPlaying() { return s_modeSink == 41; }
 bool CB3StageLogic::UseCrashBattleScoring() { return s_modeSink == 42; }
 bool CB3StageLogic::IsCrashType() { return s_modeSink == 45; }
-bool CB3StageLogic::CanRestart() { return s_modeSink == 46; }
+bool CB3StageLogic::HasRollingStart() { return s_modeSink == 46; }
 bool CB3StageLogic::DisplayDollarValuesAboveTraffic() { return s_modeSink == 47; }
 bool CB3StageLogic::DoAfterTouchNotSlowMo() { return s_modeSink == 48; }
 void CB3StageLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { s_modeSink = 49; }
@@ -80,7 +80,7 @@ int  CB3StageLogic::GetNumRoundsPlayed() { s_modeSink = 62; return 62; }
 #ifndef HAVE_ONRACERRESULT
 void CB3StageLogic::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 18; }
 #endif
-void CB3StageLogic::OnQuit() { s_modeSink = 7; }
+void CB3StageLogic::OnIntroFinished() { s_modeSink = 7; }
 int  CB3StageLogic::GetTitleType() { return s_modeSink; }
 #ifndef HAVE_GAMEOBJ_SLOTS
 float CB3StageLogic::GetBoostEarnScale() { return 1.0f; }
@@ -95,7 +95,7 @@ void CB3StageLogic::OnWorldPrepared() { s_modeSink = 27; }
 int  CB3StageLogic::AssignStartPositionIndex(int value) { return value + s_modeSink; }
 #endif
 #ifndef HAVE_RESETFORRACE_C
-void CModeCRacing::OnWorldPrepared() { s_modeSink = 28; }
+void COnlineCrashMode::OnWorldPrepared() { s_modeSink = 28; }
 #endif
 #ifdef NEED_GETQUERYVALUE
 void CB3StageLogic::GetGameModeScore(int, const CB3FinishedScore *, int *) {}
@@ -117,7 +117,7 @@ bool CB3Offline2PRoadRageLogic::UseTakedownCamera(const CRacer *, const CRacer *
 // Group C mode 0x3A9280's overrides, for the drivers that don't test them (HAVE_MODEC_<name> skips one).
 #ifdef NEED_MODEC
 #ifndef HAVE_MODEC_V00
-void CModeCRun::Construct() { s_modeSink = 100; }
+void COnlineStateMode::Construct() { s_modeSink = 100; }
 #endif
 #ifndef HAVE_MODEC_V01
 bool CB3OnlineCompCrashLogic::Prepare() { s_modeSink = 101; return true; }
@@ -126,16 +126,16 @@ bool CB3OnlineCompCrashLogic::Prepare() { s_modeSink = 101; return true; }
 void CB3OnlineCompCrashLogic::Update() { s_modeSink = 102; }
 #endif
 #ifndef HAVE_MODEC_V04
-void CModeCStates::Release() { s_modeSink = 104; }
+void COnlineJointCrashMode::Release() { s_modeSink = 104; }
 #endif
 #ifndef HAVE_MODEC_V05
-void CModeCRun::Destruct() { s_modeSink = 105; }
+void COnlineStateMode::Destruct() { s_modeSink = 105; }
 #endif
 #ifndef HAVE_MODEC_V33
-bool CModeCStates::ClearUpCrash(int) { s_modeSink = 133; return false; }
+bool COnlineJointCrashMode::ClearUpCrash(int) { s_modeSink = 133; return false; }
 #endif
 #ifndef HAVE_MODEC_OnQuit
-void CB3OnlineCompCrashLogic::OnQuit() { s_modeSink = 107; }
+void CB3OnlineCompCrashLogic::OnIntroFinished() { s_modeSink = 107; }
 #endif
 #ifndef HAVE_MODEC_V32
 void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int) { s_modeSink = 132; }
@@ -154,22 +154,22 @@ bool CB3OnlineCompCrashLogic::AllowRestartButton() { s_modeSink = 152; return fa
 #endif
 #endif
 
-// The overrides the online group C base (CModeCOnline) adds (HAVE_COL_<name> skips one).
+// The overrides the online group C base (CB3OnlineStageLogic) adds (HAVE_COL_<name> skips one).
 #if defined(NEED_MODEC) || defined(NEED_MODE98)
 #ifndef HAVE_MODEC_ResetState
-void CModeCOnline::Construct() { s_modeSink = 153; }           // 0x29B40 ResetState (esc56: virtual)
+void CB3OnlineStageLogic::Construct() { s_modeSink = 153; }           // 0x29B40 ResetState (esc56: virtual)
 #endif
 #ifndef HAVE_MODEC_Func_29BF0
-void CModeCOnline::OnQuit() { s_modeSink = 154; }        // 0x29BF0 (esc56: virtual)
+void CB3OnlineStageLogic::OnIntroFinished() { s_modeSink = 154; }        // 0x29BF0 (esc56: virtual)
 #endif
 #ifndef HAVE_COL_V28
-void CModeCOnline::UpdateLoading() { s_modeSink = 228; }
+void CB3OnlineStageLogic::UpdateLoading() { s_modeSink = 228; }
 #endif
 #ifndef HAVE_COL_OnRacerResult
-void CModeCRacing::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 218; }
+void COnlineCrashMode::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 218; }
 #endif
 #ifndef HAVE_COL_GetQueryValue
-void CModeCRacing::GetGameModeScore(int, const CB3FinishedScore *, int *) { s_modeSink = 257; }
+void COnlineCrashMode::GetGameModeScore(int, const CB3FinishedScore *, int *) { s_modeSink = 257; }
 #endif
 #endif
 
@@ -212,7 +212,7 @@ void CB3OnlineTurnBasedCrashLogic::UpdateCameras() { s_modeSink = 303; }
 void CB3OnlineTurnBasedCrashLogic::Release() { s_modeSink = 304; }
 #endif
 #ifndef HAVE_M98_OnQuit
-void CB3OnlineTurnBasedCrashLogic::OnQuit() { s_modeSink = 307; }
+void CB3OnlineTurnBasedCrashLogic::OnIntroFinished() { s_modeSink = 307; }
 #endif
 #ifndef HAVE_M98_V32
 void CB3OnlineTurnBasedCrashLogic::OnGameOwnerChanged(int, int) { s_modeSink = 332; }
@@ -229,12 +229,12 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags() { s_modeSink = 399; }
 // src/game/gameobj.cpp (HAVE_GAMEOBJ_SLOTS) or src/gamemodes/crashmode.cpp (HAVE_GM007_SLOTS);
 // these copies let any driver that emits one of the mode vtables link.
 #ifndef HAVE_GAMEOBJ_SLOTS
-unsigned char CModeCOnline::IsUsingTakedownCamera(int) { return false; }
-int  CModeCOnline::GetOfflineGameModeType() { return 7; }
-void CModeCOnline::SetFirstResultsPageContinuePressed() { m_firstContinuePressed = true; }
-void CModeCOnline::SetSecondResultsPageContinuePressed() { m_secondContinuePressed = true; }
-int  CModeCStates::GetTotalScore() { return m_totalScore; }
-void CModeCStates::IncrementTotalScore(int value) { m_totalScore += value; }
+unsigned char CB3OnlineStageLogic::IsUsingTakedownCamera(int) { return false; }
+int  CB3OnlineStageLogic::GetOfflineGameModeType() { return 7; }
+void CB3OnlineStageLogic::SetFirstResultsPageContinuePressed() { m_firstContinuePressed = true; }
+void CB3OnlineStageLogic::SetSecondResultsPageContinuePressed() { m_secondContinuePressed = true; }
+int  COnlineJointCrashMode::GetTotalScore() { return m_totalScore; }
+void COnlineJointCrashMode::IncrementTotalScore(int value) { m_totalScore += value; }
 void CB3OnlineTurnBasedCrashLogic::IncrementTotalScore(int value) { m_totalScore += value; }
 bool CB3OfflineSingleCrashLogic::IsCrashIntroPlaying() { return m_state == 1 || m_state == 4; }
 int  CB3OnlineCompCrashLogic::GetHUDType() { return 15; }
@@ -261,9 +261,9 @@ void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CB3FinishedScore *,
 void CModeSlots::Release() { m_finished = false; m_state = 0; m_worldPrepared = false; }
 bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
 float CB3OfflineBurningLapLogic::GetBoostEarnScale() { return 3.0f; }
-void CB3OfflineSingleCrashLogic::Construct() { m_finished51 = false; m_state = 0; }
-void CB3OfflineSingleCrashLogic::Release() { m_finished51 = false; m_state = 0; m_worldPrepared = false; }
-bool CB3OfflineSingleCrashLogic::HasStageFinished() { return m_finished51; }
+void CB3OfflineSingleCrashLogic::Construct() { m_stageFinished = false; m_state = 0; }
+void CB3OfflineSingleCrashLogic::Release() { m_stageFinished = false; m_state = 0; m_worldPrepared = false; }
+bool CB3OfflineSingleCrashLogic::HasStageFinished() { return m_stageFinished; }
 bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return true; }
 bool CB3OfflineSingleCrashLogic::IsAftermathPlaying() { return m_state == 4; }
 int  CB3OfflineSingleCrashLogic::GetHUDType() { return 10; }
@@ -284,11 +284,11 @@ void CB3OfflineSingleCrashLogic::OnPostCrashReset(CCarEntity *) { s_modeSink = 6
 #endif
 #ifndef HAVE_GM013_SLOTS
 // esc20: the gamemodes/onlinemode slot overrides (HAVE_GM013_SLOTS: the TU defines them).
-void CModeCRun::UpdateCameras() { s_modeSink = 903; }
-void CModeCRun::OnGameOwnerChanged(int, int) { s_modeSink = 932; }
-void CModeCOnline::OnPostCrashReset(CCarEntity *) { s_modeSink = 920; }
-void CModeCOnline::OnTakedown(CRacer *, CRacer *) { s_modeSink = 923; }
-bool CModeCOnline::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return s_modeSink == 925; }
+void COnlineStateMode::UpdateCameras() { s_modeSink = 903; }
+void COnlineStateMode::OnGameOwnerChanged(int, int) { s_modeSink = 932; }
+void CB3OnlineStageLogic::OnPostCrashReset(CCarEntity *) { s_modeSink = 920; }
+void CB3OnlineStageLogic::OnTakedown(CRacer *, CRacer *) { s_modeSink = 923; }
+bool CB3OnlineStageLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return s_modeSink == 925; }
 bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return s_modeSink == 1025; }
 void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *) { s_modeSink = 1020; }
 void CB3OnlineRoadRageRaceLogic::OnPlayerCarDeath(CRacer *) { s_modeSink = 1029; }

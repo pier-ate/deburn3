@@ -2,7 +2,7 @@
 #include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
 extern const float g_k3A69D0 = 65535.0f;    // cg1/input/pad.cpp
 extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
@@ -52,15 +52,15 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 #define g_worldMapTexture IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
 unsigned char g_globeGridPass;  unsigned char g_globeTexturedPass;     // render/shadow.cpp's
 float g_debugQuadAlpha;                 // 0x004A1D34
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 static void (*volatile g_fp0)();
 // k1b: a sink of its own each, or the linker folds the five identical bodies into one address (tools/foldaudit.py)
 static volatile int g_sinkFlush, g_sinkEnd, g_sinkPresent, g_sinkBegin, g_sinkReset;
 __declspec(noinline) void Flush2D() { g_sinkFlush = 0; g_fp0(); }           // 0x1C69C0
-__declspec(noinline) void HudEndBatch() { g_sinkEnd = 0; g_fp0(); }         // 0x1C6F30
+__declspec(noinline) void End2D() { g_sinkEnd = 0; g_fp0(); }         // 0x1C6F30
 __declspec(noinline) void Set2DRenderStates() { g_sinkPresent = 0; g_fp0(); }       // 0x1C6B30
-__declspec(noinline) void BeginDebugDraw() { g_sinkBegin = 0; g_fp0(); }    // 0x43920
+__declspec(noinline) void BeginSimpleDraw() { g_sinkBegin = 0; g_fp0(); }    // 0x43920
 __declspec(noinline) void ResetAlphaBlend() { g_sinkReset = 0; g_fp0(); }   // 0x43B80
 static CFeSpriteDef *volatile g_globeSpr;
 static void *volatile g_globeCtx;
@@ -68,15 +68,15 @@ static void *volatile g_globeCtx;
 // first TransformPoint call (0xF5D50 102 -> 18; the link gave 20).
 static __declspec(noinline) void CallGlobe() { ALIGN_PROVIDER(); DrawGlobe(g_globeSpr, g_globeCtx); }
 
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 static void (*volatile g_fp)();
@@ -87,7 +87,7 @@ CGraphicsManager g_graphicsManager;
 // touches no XMM register, so its callers keep floats in XMM across the call (0xF5D50 keeps 500/z in XMM0).
 // n2x: the real body (src/render/shadow.cpp), with RenderWare's stage caches left undefined (opaque): behind the short
 // stand-in that wrote two globals of its own, DrawGlobe kept the 1 of its next render states in EAX (0xF3665): 100 -> 0.
-// The real BeginDebugDraw / ResetAlphaBlend too: 8.
+// The real BeginSimpleDraw / ResetAlphaBlend too: 8.
 void *g_bstTexture;                     // n2x: unused; without these two symbols the reloads at 0xF49B7 come in another order (14).
 unsigned char g_bstTextured;            // The whole-program link needs no such pad: DrawGlobe is 0 there.
 extern unsigned char g_texturedFlag;

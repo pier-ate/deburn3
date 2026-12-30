@@ -1,4 +1,4 @@
-// Debug drawing of the world triangles that cars collide with (0x116E30).
+// Debug drawing of the world triangles that cars collide with (0x116E30). Nothing in the retail game records any.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +24,7 @@
 inline float UnplacedConstants372(float r) { return r * krHalfFrame; }
 #include "vehicle/debugdisplay.h"
 #include "vehicle/carentity.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 
 // Sets one end of the debug line. Must be a helper.
 static __forceinline void SetEnd(CVec4 &end, const CDebugPoint &p)

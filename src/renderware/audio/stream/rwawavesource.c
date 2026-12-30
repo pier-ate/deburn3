@@ -84,6 +84,8 @@ static RwaObject *WaveSourceConstruct(RwaObject *object, RwaObject *parent, void
     return object;
 }
 
+/* Once a frame: takes the next buffer of the node in front, plays, pauses or stops as it was told, marks the buffers that have been played as
+   free, fills one of them, and works out its state. After the stream's last buffer it asks itself to stop. */
 // FUNCTION: 0x00207F70
 static RwaObject *WaveSourceEndFrame(RwaObject *object)
 {

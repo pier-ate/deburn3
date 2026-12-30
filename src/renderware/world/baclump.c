@@ -138,6 +138,7 @@ void _rpAtomicResyncInterpolatedSphere(RpAtomic *atomic)
 
 #define RwMaxMacro(a, b) ((a) >= (b) ? (a) : (b))
 
+/* recalculated only when the frame or the sphere changed; the radius grows with the longest axis of the matrix */
 // FUNCTION: 0x001ED570
 const RwSphere *RpAtomicGetWorldBoundingSphere(RpAtomic *atomic)
 {

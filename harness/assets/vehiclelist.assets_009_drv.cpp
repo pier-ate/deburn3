@@ -1,5 +1,5 @@
 // The driver of assets_009.cpp before the merge (q22x): call sites of FindCrashEventChallengeGroup 0x157850.
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 
 static volatile int g_sink009;
 CChallengeGroup *FindCrashEventChallengeGroup(int index);

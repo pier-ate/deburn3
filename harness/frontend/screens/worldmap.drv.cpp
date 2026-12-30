@@ -32,15 +32,15 @@ bool CB3SatNavComponent::IsSelectedLocked()
 }
 typedef bool (CB3SatNavComponent::*PFN_IsSelectedLocked)();
 PIN_METHOD(CB3SatNavComponent, IsSelectedLocked, PFN_IsSelectedLocked);  // address taken: keeps this=ECX (ddc)
-// 0x157C20 EventText (event=EAX).
-int EventText(int event)
+// 0x157C20 CrashEventHelpTextId (event=EAX).
+int CrashEventHelpTextId(int event)
 {
     g_ssSink[2] = event;
     g_ssClob();
     return g_ssSink[3];
 }
-// 0x1585F0 GetEventTextId (type=EAX, title=CL).
-int GetEventTextId(int type, bool title)
+// 0x1585F0 GetEventHelpTextId (type=EAX, title=CL).
+int GetEventHelpTextId(int type, bool title)
 {
     g_ssSink[4] = type;
     g_ssSink[5] = title;

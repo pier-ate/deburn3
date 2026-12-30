@@ -16,7 +16,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CBoxEntity *e, char *buf)
 {
     e->hull.verts = (CHullVec *)buf;
     e->hull.edges = (CHullEdge *)(buf + 0x180);
-    e->hull.f10 = buf + 0x1a4;
+    e->hull.weights = buf + 0x1a4;
     e->hull.MakeBox(e->mn, e->mx);
     e->mn.x = 0.0f;
 }

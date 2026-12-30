@@ -1,5 +1,5 @@
-// Menu-flow state of making an online game (CB3OnlineGameCreateState): the game's settings (screen CB3OnlineGameCreateOptionsPageStorage), its options (screen
-// CB3OnlineGameOptionsPageStorage), then the wait until the server has made it (screen CB3OnlineGameCreatePageStorage).
+// Menu-flow state of making an online game (CB3OnlineGameCreateState): the game's settings (screen CB3OnlineGameCreateOptionsPage), its options (screen
+// CB3OnlineGameOptionsPage), then the wait until the server has made it (screen CB3OnlineGameCreatePage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,10 +36,10 @@
 #include "frontend/online/creategame.h"
 #include "cg1/xnetlink.h"               // SetTitleKey
 #include "game/eventrequest.h"
-#include "frontend/onlineflowscreens.h"    // OnlineListOpenOn
+#include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
-#include "gamemodes/modec.h"                // g_feFade
+#include "gamemodes/onlinemodeglobals.h"    // g_frontEndShared
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "core/textbank.h"
@@ -60,23 +60,24 @@ static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
 }
 
 // FUNCTION: 0x0006d100 ?OnMessage@CB3OnlineGameCreateState@@
-// The state's message handler: msg 0 clears the game's settings (the settings screen's m_game), msg 3 resets the
-// lobby session and opens the settings screen, msg 5 acts on a screen's result (a): 0..2 go on to the next
-// screen (m_mode: 0 settings, 1 options, 2 waiting; from there to the lobby state), 3 goes back.
-// `kbd` is the settings screen. m_mode must be set before the ids.
+// The start of the program clears the game's settings (the settings screen's m_game); entering resets the lobby session and
+// opens the settings screen. A screen's result (a) goes on to the next screen, from the last one to the game's lobby, or back.
+// `settings` is the settings screen. m_mode must be set before the ids.
 void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CB3OnlineGameCreateOptionsPage *kbd = (CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions;
+    CB3OnlineGameCreateOptionsPage *settings = (CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions;
     SLobbyGameInfo *game = &((CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions)->m_game;
     switch (msg) {
-    case 5:
+    case STATEMSG_NOTIFY:
         switch (a) {
-        case 0:
-        case 1:
-        case 2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE_2:
             switch (m_mode) {
-            case 2:
+            case MODE_WAITING:
+                // The lobby has made the game: into its own lobby. The title key is 32 bytes of the maker's record with
+                // the lobby, from SLobbyUser::m_machineAddress (+0x198) on; nothing reads its bytes.
                 g_netSession.SetGameID(g_netSession.m_lobby.m_gameId);
                 g_netSession.ClearBufferedMessages();
                 {
@@ -85,52 +86,52 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 }
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 break;
-            case 1:
+            case MODE_OPTIONS:
                 g_onlineRaceType = game->m_mode;
-                m_mode = 2;
+                m_mode = MODE_WAITING;
                 g_tourTrack = JoinId(game->m_trackLo, game->m_trackHi);
                 g_tourEvent = JoinId(game->m_eventLo, game->m_eventHi);
                 PrepareGameCreatePage(&g_screenMgr.m_onlineGameCreate, game);
                 break;
-            case 0:
-                m_mode = 1;
+            case MODE_SETTINGS:
+                m_mode = MODE_OPTIONS;
                 g_gameOptionsScreen.m_randomRegion = false;
                 g_gameOptionsScreen.m_randomTrack = false;
                 OpenOnlineGameOptions(game, &g_gameOptionsScreen, true);
                 break;
             }
             break;
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             switch (m_mode) {
-            case 0:
-            case 2:
+            case MODE_SETTINGS:
+            case MODE_WAITING:
                 g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 break;
-            case 1:
-                m_mode = 0;
-                kbd->Activate();
+            case MODE_OPTIONS:
+                m_mode = MODE_SETTINGS;
+                settings->Activate();
                 break;
             }
             break;
-        case 0x1B:
-            if (m_mode == 0)
-                kbd->OnKeyboardDone();
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
+            if (m_mode == MODE_SETTINGS)
+                settings->OnKeyboardDone();
             break;
-        case 0x1A:
-            if (m_mode == 0)
-                kbd->ClearResult();
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
+            if (m_mode == MODE_SETTINGS)
+                settings->CloseKeyboard();
             break;
-        case 0x19:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
         }
         break;
-    case 3:
-        m_mode = 0;
+    case STATEMSG_ENTER:
+        m_mode = MODE_SETTINGS;
         g_netSession.ClearAllPlayers();
         g_netSession.ResetNATStatusData();
-        kbd->Activate();
+        settings->Activate();
         break;
-    case 0:
+    case STATEMSG_INIT:
         memset(game, 0, sizeof(*game));
         game->m_maxPlayers = 6;
         game->m_numLaps = 3;

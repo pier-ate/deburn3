@@ -1,5 +1,5 @@
-// The arrow box sprite: four small arrows (up, down, left, right), each drawn bright or dim, to show which ways a stick or
-// pad can be pushed.
+// The picture of the direction pad in the bar of prompts (CB3PromptsComponent::AddDpadHint): four small arrows (up, down, left,
+// right), each drawn bright or dim, to show which of them do something. "Arrow box" and "flag box" in the names below mean this picture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,12 +56,12 @@ const CVec2 kFlagSideArrowPosition(OverLength(CVec2(krPadBoxSide - g_sideArrowWi
 const CVec2 kDownShift(OverLength(CVec2((krPadBoxSide - krArrowWidth) * 0.5f, krPadBoxSide - krArrowSizeY), krPadBoxSide)); // 0x005723E8
 
 // Each arrow is drawn in the "on" or "off" colour by one flag byte at +0x20 of the sprite.
-void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx);       // 0x000F2570
+void DrawFeDirectionPad(CFeSpriteDef *spr, void *ctx);       // 0x000F2570
 
 // FUNCTION: 0x000f24a0
-// Sets the sprite up as an arrow box at anchor - pivot * size: the low four bits of flags (up, down, left,
-// right) pick the "on" arrows (the bytes at +0x20, the draw callback's context).
-void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags)
+// Sets the sprite up as the picture, 32 x 32 at anchor - pivot * size: the low four bits of flags (1, 2, 4, 8: PADARROW_UP,
+// DOWN, LEFT, RIGHT of frontend/widgetmgr.h) pick the bright arrows (the four bytes at +0x20, the draw callback's context).
+void CFeSpriteDef::SetupDirectionPad(const CVec2 *anchor, const CVec2 *pivot, int flags)
 {
     unsigned char *f = (unsigned char *)&invSize;
     float s = krPadBoxSide;
@@ -73,20 +73,21 @@ void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int fla
     if (flags & 8) f[3] = 1;
     pos = *anchor - *pivot * s;
     size = boxSize;
-    colour = g_feFade.m_white;
-    draw = DrawFeFlagBox;
+    colour = g_frontEndShared.m_white;
+    draw = DrawFeDirectionPad;
 }
 
 extern C2DTexture *g_feFlagBoxTexture;  // 0x00464688 (g_carSlots+0x670) the arrows' texture
 
-// DrawFeFlagBox must add through this wrapper: it decides the order of the function's float loads.
+// DrawFeDirectionPad must add through this wrapper: it decides the order of the function's float loads.
 static __forceinline CVec2 AddVec2(const CVec2 &a, const CVec2 &b) { return a + b; }
 
-// FUNCTION: 0x000f2570 DrawFeFlagBox
-// Draw callback of SetupFlagBox: ctx points at the four flag bytes (+0x20). The cell geometry is
-// computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0).
+// FUNCTION: 0x000f2570 DrawFeDirectionPad
+// Draw callback of SetupDirectionPad: ctx points at the four flag bytes (+0x20). The cell geometry is
+// computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0): s_off3 the place of the right
+// arrow, s_off1 of the down arrow, s_size23 the size of the side arrows, s_size01 of the other two.
 // The statics, products and locals must stay as they are: their number decides the order of the float loads.
-void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
+void DrawFeDirectionPad(CFeSpriteDef *spr, void *ctx)
 {
     // Each static has its own guard bit (0x754BE0 bits 1..0x10), initialised where it is declared.
     static CVec2 s_off3 = spr->size * kFlagSideArrowPosition;
@@ -97,8 +98,8 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
     static CVec2 s_zero(0.0f, 0.0f);
     const signed char *flags = (const signed char *)ctx;
     CVec4 colours[2];
-    colours[0].v = _mm_mul_ps(g_feFade.m_promptShade.v, spr->colour.v);
-    colours[1].v = _mm_mul_ps(g_feFade.m_promptColour.v, spr->colour.v);
+    colours[0].v = _mm_mul_ps(g_frontEndShared.m_promptShade.v, spr->colour.v);
+    colours[1].v = _mm_mul_ps(g_frontEndShared.m_promptColour.v, spr->colour.v);
     // c[2..7] are filled and never read, in the original too
     CVec2 c[8];
     float cx = spr->pos.x + s_off1.x;

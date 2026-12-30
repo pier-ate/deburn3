@@ -32,20 +32,20 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 }
 
 // h3s: no CONV_STACK on out here or in src: it made 0x170B30's `dir` escape (231 -> 177 with WalkDrivableLanesToFindPosition's pins gone).
-bool CAILaneView::Right0(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardLeft(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
-    const CAILaneLink *l = m_links->m_links + idx;
+    const CAILaneLink *l = m_track->m_points + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[0].m_a], ((const CVec4 *)g_trackDataTables[4])[l[1].m_a]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;
 }
 
-bool CAILaneView::Right1(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardRight(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
-    const CAILaneLink *l = m_links->m_links + idx;
+    const CAILaneLink *l = m_track->m_points + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[1].m_b], ((const CVec4 *)g_trackDataTables[4])[l[0].m_b]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
@@ -90,12 +90,12 @@ CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
 }
 
 // esc525: the real bodies of 0x1744F0 / 0x174580 / 0x173E40 (copied from src/ai/aiplanner.cpp, all MATCH there).
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -112,12 +112,12 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
     return true;
 }
 
-bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -147,33 +147,33 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
     CONV_STACK(node);
-    const CAILaneLink *l = m_links->m_links + node;
+    const CAILaneLink *l = m_track->m_points + node;
     unsigned flags = 0;
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
     CVec4 right;
-    if (AILaneRight2(this, (unsigned short)(node + 1), &right)) {
+    if (AILaneForward(this, (unsigned short)(node + 1), &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
             flags = 4;
     }
-    if (Right0(node, &right)) {
+    if (OutwardLeft(node, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
             flags |= 1;
     }
-    if (Right1(node, &right)) {
+    if (OutwardRight(node, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
             flags |= 2;
     }
-    if (AILaneRight3(node, this, &right)) {
+    if (AILaneBackward(node, this, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)

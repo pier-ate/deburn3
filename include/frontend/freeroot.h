@@ -1,4 +1,4 @@
-// FreeRootInline: FeFreeRootSprite 0x1C1610 with the first level of CGt2dFrame::FreeChildren 0x1C1740 expanded, for the
+// FreeRootInline: FeFreeNode 0x1C1610 with the first level of CGt2dFrame::FreeChildren 0x1C1740 expanded, for the
 // widget Release functions where the game has the whole body in line (0xC5670, 0xD9860, 0xBF860). Same behaviour.
 #ifndef FRONTEND_FREEROOT_H
 #define FRONTEND_FREEROOT_H

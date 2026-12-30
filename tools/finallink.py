@@ -63,6 +63,8 @@ import srcsets  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
 import hdrlink  # noqa: E402
+import libmatch  # noqa: E402
+import libtables  # noqa: E402
 import ltcgfull  # noqa: E402
 import mvplink  # noqa: E402
 from blobrelink import imagebld_args  # noqa: E402
@@ -91,14 +93,15 @@ BLOB_LIBS = [("b3rw.lib", [(0x1D7036, 0x20F9AE)], "xonlines.lib"),
              ("b3rw2.lib", [(0x24D594, 0x24DAD2)], "b3rw.lib")]
 # (q26x) --own-data: the data of these libraries, cut out of the original like their code; all other library data comes from the real library files.
 # (0x36EEE8-0x36F7E4, the texts of the online errors, comes from src/eaonline/xlusermessages.cpp and lobbymessages.cpp: q27x)
-LIB_BLOB_DATA = [("b3rw.lib", ".rdata", 0x36C38C, 0x36EDD8), ("b3rw.lib", ".data", 0x3C0810, 0x3C441C), ("b3rw.lib", ".bss", 0x41AA30, 0x41CC7C),
+# (pb2) RenderWare's .bss begins at 0x41AA34: the 4 bytes in front of it are a static of dsound.lib's x86.obj (g_bSupportMMX), which our link has too.
+LIB_BLOB_DATA = [("b3rw.lib", ".rdata", 0x36C38C, 0x36EDD8), ("b3rw.lib", ".data", 0x3C0810, 0x3C441C), ("b3rw.lib", ".bss", 0x41AA34, 0x41CC7C),
                  ("b3xhv.lib", ".rdata", 0x373FF8, 0x374010), ("b3xhv.lib", ".data", 0x3C60C0, 0x3C60F8), ("b3xhv.lib", ".bss", 0x41D28C, 0x41D29C),
-                 ("b3rw2.lib", ".rdata", 0x374CDC, 0x374DD8), ("b3rw2.lib", ".bss", 0x4205E0, 0x420630)]
+                 ("b3rw2.lib", ".rdata", 0x374CDC, 0x374DD8), ("b3rw2.lib", ".data", 0x3C6F54, 0x3C6F58), ("b3rw2.lib", ".bss", 0x4205E0, 0x420630)]
 # float literals inside RenderWare's part that XVOICE has too: COMDATs, the first library's copy stays, so they need the literal's own name
 LIB_BLOB_LITERALS = [0x36C418, 0x36D0D8, 0x36D6B8, 0x36E830, 0x36E844]
 # The game's own data (LTCG's), still needed from the original for what no object of ours has. It lies in discardable sections, which imagebld drops:
 # tools/placerun.py takes from there only what is missing. (name, output section, first, end, zero-fill)
-GAME_DATA_COPY = [("gcopy_rdata", "B3COPY", 0x3830E0, 0x3B2354, False), ("gcopy_data", "B3COPY", 0x3C7F70, 0x41A7AC, False),
+GAME_DATA_COPY = [("gcopy_rdata", "B3COPY", 0x3830E0, 0x3B2354, False), ("gcopy_data", "B3COPY", 0x3C7DC0, 0x41A7AC, False),
                   ("gcopy_bss", "B3ZERO", 0x420AD8, 0x76B93C, True)]
 DATA_SECTIONS = [(".rdata", 0x40000040), (".data", 0xC0000040), ("DOLBY", 0x40000040), ("XON_RD", 0x40000040), (".data1", 0xC0000040)]
 
@@ -338,7 +341,7 @@ class FinalBlobs(mvplink.Blobs):
 
 
 def compiler_helper(name, own):
-    """(q29x) A name of ours for one of the compiler's own functions, with the same calling convention: `func_00011000` (netsession.cpp) for the vector
+    """(q29x) A name of ours for one of the compiler's own functions, with the same calling convention: `ConstructArray` (netsession.cpp) for the vector
     constructor iterator ??_H 0x11000. mvplink.decorated_conv() cannot read `??_H@YG..`, which has no `@@`, so the call in 0xFC3D0 went to a trap byte"""
     a, b = re.match(r"\?\w+@@(Y[AGI])", name), re.match(r"\?\?_[A-Z]@(Y[AGI])", own)
     return bool(a and b and a.group(1) == b.group(1))
@@ -512,7 +515,7 @@ def blob_libraries(objs, libs_=None):
     libs_ (q4x, a Libraries): the EA SDK's compiled objects are b3ea.lib, the qfe_* objects go into the patched copies."""
     left, members = [], {name: [] for name, _r, _b in BLOB_LIBS}
     if libs_:
-        members["b3ea.lib"] = list(libs_.ea_objs) + [vecdtor_object(OUT)]
+        members["b3ea.lib"] = list(libs_.ea_objs)
         for name, own in getattr(libs_, "rw_members", {}).items():          # (rwl) --own-rw
             members[name] += own
         qfe = {os.path.basename(o)[:-4]: o for o in objs if os.path.basename(o).startswith("qfe_")}
@@ -572,10 +575,8 @@ LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D"
 # front of D3D_RD were 0 where the game has int3. With D3D_RD's own alignment the int3 bytes belong to the code (d3dexp.py: 1, 2, 4 -> 0; 8 -> int3)
 SECTION_ALIGN = {"D3D": 8}
 
-# (q12x) xapilib.lib has two files xmem.obj, one with XMemAllocDefault / XMemFreeDefault, one with XMemAlloc / XMemFree. Their code is equal and
-# folds into 0x1D2879; the second was loaded in the second round only and kept the code there, 0x4478 bytes late
-# Further names that belong behind a row: crt0.obj has no name of its own (four files define __amsg_exit; the first is the one), bitmapa.obj no row
-SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
+# (q12x) Further names that belong behind a row: crt0.obj has no name of its own (four files define __amsg_exit; the first is the one), bitmapa.obj no row
+SAME_FILE_NAME = {("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
                   ("xapilib.lib", "xapiterm.obj"): ["@RtlFindFirstSetRightMember@4"],
                   # (q24x) xapiatls.obj has no code, but an empty .text section with alignment 2. Not named it was loaded last, behind xapidlla.obj
                   # (0x1D6AAC, 37 bytes), and moved dsapi.obj from the odd 0x1D6AD1 on: +1, then +16 from RenderWare's first block. (q26x) Its place
@@ -589,6 +590,7 @@ SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", 
                   # (q32x) psdpca.obj needs psdp32fa6w7as.obj, psdppxm6ca.obj and psdp16sa6as.obj, in that order. Nothing of the second is used, but
                   # its empty .text (alignment 4) stands at 0x23E1E8: the linker does not fill the 8 bytes behind an empty contribution with int3
                   ("xvoice.lib", "psdp32fa6w7as.obj"): ["_DotProd_64f"],
+                  ("xvoice.lib", "hawk2.obj"): ["_b3_vecdtor"],         # (pa2) vecdtor_object()
                   ("libcmt.lib", "setmode.obj"): ["?_Xlen@_String_base@std@@QBEXXZ"]}
 # (q29x) Behind setmode.obj the game has five files of the SINGLE-threaded library: hooks.obj's terminate() is libc.lib's 0x34 bytes (0x24D1CF), not
 # libcmt.lib's 0x3C. The order ehprolog, hooks, lowhelpr, unhandld, validate is the one in which the linker meets them from the C++ frame handler
@@ -605,6 +607,56 @@ CXX_RUNTIME = {("libcmt.lib", "ehprolog.obj"), ("libc.lib", "hooks.obj"), ("libc
 # linked with XONLINES QFE 7 (approval 1) and XVOICE QFE 4 (approval 2), our XDK has QFE 1 of both: the copies of the two libraries that hold the
 # other version's files (Libraries.swap) get its number too. The numbers are read off the original's header (0x1080A, 0x1081A).
 LIBRARY_QFE = {"xonlines.lib": (b"XONLINES", 0x2001, 0x2007), "xvoice.lib": (b"XVOICE\0\0", 0x4001, 0x4004)}
+
+
+# (pa1) What the game's .data says about voice library files of the other version whose code we do not have:
+# - localtalker.obj is linked as the game's bytes, and those refer only to what is left of the program. The file itself asks for the voice commands
+#   (_FnxVoiceRecognize ..) too. Nothing of their code is left, but the data of the files behind them is: SearchGraph.obj 0x3C7070, avgfilter_dual.obj
+#   0x3C70C4, melcep_Int.obj 0x3C70F8, nnet_dual.obj 0x374ED8. So the copy gets the undefined names of our version of the file (add_undefined).
+# - wmsencrom.obj's tables (0x1400 bytes of .data, 0x11DC8 of .rdata) and wmsclc.obj's names for debugging (0xB8 of .data) are not in the game, although
+#   the files that need them were loaded. The same goes for wmslspqnt.obj's list of tables (0xC8 of .data, 0xC04 of .rdata), which alone refers to
+#   wmsencrom.obj's and kept them. (pa2) Nor are the two tables of com_wmsfft.obj (0x80 of .rdata). We mark these sections as COMDATs, so /OPT:REF
+#   drops them (drop_unread).
+QFE_NEEDS = {"localtalker.obj"}
+QFE_WITHOUT = {"xvoice.lib": {"wmsencrom.obj": (".data", ".rdata"), "wmslspqnt.obj": (".data", ".rdata"), "wmsclc.obj": (".data",), "com_wmsfft.obj": (".rdata",)}}
+
+
+def add_undefined(path, names):
+    """undefined external names behind an object's symbols: the linker looks for their files, as for any name the file uses"""
+    d = open(path, "rb").read()
+    table, n = struct.unpack_from("<II", d, 8)
+    end = table + 18 * n
+    strings = bytearray(d[end:])
+    if len(strings) < 4:
+        strings = bytearray(struct.pack("<I", 4))
+    more = b""
+    for s in names:
+        more += struct.pack("<IIIhHBB", 0, len(strings), 0, 0, 0x20, 2, 0)
+        strings += s.encode("latin-1") + b"\0"
+    struct.pack_into("<I", strings, 0, len(strings))
+    with open(path, "wb") as f:
+        f.write(d[:12] + struct.pack("<I", n + len(names)) + d[16:end] + more + strings)
+
+
+def drop_unread(d, sections):
+    """an object's bytes with these sections as COMDATs (one definition each): the linker leaves out the ones nothing refers to"""
+    d, hit = bytearray(d), set()
+    count, table, n, opt = struct.unpack_from("<H", d, 2)[0], *struct.unpack_from("<IIH", d, 8)
+    for i in range(count):
+        o = 20 + opt + 40 * i
+        if bytes(d[o:o + 8]).rstrip(b"\0").decode("latin-1") in sections and not struct.unpack_from("<I", d, o + 36)[0] & 0x1000:
+            struct.pack_into("<I", d, o + 36, struct.unpack_from("<I", d, o + 36)[0] | 0x1000)
+            hit.add(i + 1)
+    i = 0
+    while i < n:
+        o = table + 18 * i
+        sec, cls, aux = struct.unpack_from("<h", d, o + 12)[0], d[o + 16], d[o + 17]
+        if sec in hit and cls == 3 and aux:             # the section's own symbol: the kind of COMDAT stands in its second record
+            d[o + 18 + 14] = 1
+            hit.discard(sec)
+        i += 1 + aux
+    assert not hit, "a section without a symbol of its own"
+    return bytes(d)
 
 
 def set_qfe(path, name, old, new):
@@ -653,15 +705,23 @@ BYTE_ORDER = {0x33A271: "_htons@4", 0x33A280: "_htonl@4"}
 EA_NAMES = {"_XdkNtohl@4": "_ntohl@4", "_XdkNtohs@4": "_ntohs@4"}
 # (q12x) The compiler's vector destructor iterator stands alone between the EA SDK and XVOICE in the game (0x2276E9): a C++ file of theirs, of which
 # nothing else was linked, came in front of xvoice.lib's. vecdtor_object() lets the compiler write it again.
+# (pa2) The file is one of xvoice.lib itself (of the other version): its two doubles 0x3710F0 (0.005 and 1 / 30000, which networkqueue.obj, loaded in the
+# second round, reads) stand behind hawk2.obj's class table 0x3710D4 and in front of nciscmr3200.obj's texts. So hawk2.obj is the first file taken from
+# xvoice.lib (libplace.BY_HAND), then comes this one. Which file it is, is not known; networkqueue.obj has the same function and the same two numbers.
 VECDTOR = "??_I@YGXPAXIHP6EX0@Z@Z"
+VECDTOR_LITERALS = ("__real@3f747ae147ae147b", "__real@3f0179ec9cbd821e")
 
 
 def vecdtor_object(out):
     src, obj = os.path.join(out, "vecdtor.cpp"), os.path.join(out, "vecdtor.obj")
     with open(src, "w") as f:
-        f.write('struct SVecDtor { ~SVecDtor(); int x; };\nextern "C" void b3_vecdtor(SVecDtor *p) { delete[] p; }\n')
+        f.write('struct SVecDtor { ~SVecDtor(); int x; };\nextern "C" void b3_vecdtor(SVecDtor *p) { delete[] p; }\n'
+                'extern "C" double b3_literals(double x) { return x * (1.0 / 30000.0) + 0.005; }\n'          # the order the game has
+                # (pb2) 16 zero bytes stand between hawk2.obj's and nellymem.obj's (0x41D248-0x41D258). networkqueue.obj, the file with the same function
+                # and numbers, has 16: two times
+                "__int64 b3_queue_times[2];\n")
     r = xdk.run("cl", ["/nologo", "/c", "/O1", "/G6", "/Gy", "/Zl", src, "/Fo" + obj], capture_output=True, text=True)
-    if r.returncode or VECDTOR.encode() not in open(obj, "rb").read():
+    if r.returncode or any(n.encode() not in open(obj, "rb").read() for n in (VECDTOR, *VECDTOR_LITERALS)):
         sys.exit("vecdtor.obj: " + r.stdout[-800:])
     return obj
 
@@ -874,7 +934,7 @@ class Libraries:
                 continue
             lib, member, sym, rnd = f[:4]
             if lib == "xvoice.lib" and self.ea_objs:
-                names += [n for n in [*self.ea_order, VECDTOR] if n not in names]       # b3ea.lib stands in front of xvoice.lib
+                names += [n for n in self.ea_order if n not in names]       # b3ea.lib stands in front of xvoice.lib
             q = next((q for q in self.qfe if (q["lib"], q["member"]) == (lib, member)), None)
             if (lib, member) in CXX_RUNTIME:        # (q29x)
                 continue
@@ -904,11 +964,25 @@ class Libraries:
             os.makedirs(os.path.join(OUT, "libs"), exist_ok=True)
             src, p = repo_paths.sdk("xdk5849", "XDK", "xbox", "lib", lib), os.path.join(OUT, "libs", lib)
             r = xdk.run("lib", ["/nologo", "/LIST", src], capture_output=True, text=True)
-            gone = [m for m in r.stdout.split() if any(m.replace("\\", "/").split("/")[-1].lower() == q["member"].lower()
-                                                       for q in mine)]
-            tmp = p + ".tmp.lib"
+            cut, tables = QFE_WITHOUT.get(lib, {}), libtables.TABLES.get(lib, {})
+            base = lambda m: m.replace("\\", "/").split("/")[-1]
+            gone = [m for m in r.stdout.split() if base(m) in cut or base(m) in tables or any(base(m).lower() == q["member"].lower() for q in mine)]
+            tmp, changed = p + ".tmp.lib", []
+            with open(src, "rb") as f:
+                for m, body in libmatch.archive_members(f.read()):
+                    if base(m) in cut or base(m) in tables:                  # (pa1, pa2)
+                        changed.append(os.path.join(OUT, "libs", base(m)))
+                        with open(changed[-1], "wb") as g:
+                            g.write(drop_unread(body, cut[base(m)]) if base(m) in cut else libtables.rebuilt(self.pl, lib, base(m), body))
+            assert len(changed) == len(cut) + len(tables), f"{lib}: {sorted([*cut, *tables])}"
+            if lib == "xvoice.lib":
+                changed.append(vecdtor_object(OUT))
+            for q in mine:
+                if q["member"] in QFE_NEEDS:            # (pa1)
+                    o = next(o for o in self.pl.objs if (o.lib, o.member) == (q["lib"], q["member"]))
+                    add_undefined(blob_objs[q["regions"][0]], sorted({s[0] for s in o.syms if s and s[2] == 0 and s[1] == 0 and s[4] == 2 and s[0] in self.pl.defs}))
             for args in (["/nologo", f"/OUT:{tmp}", src, *[f"/REMOVE:{m}" for m in gone]],
-                         ["/nologo", f"/OUT:{p}", tmp, *[blob_objs[n] for q in mine for n in q["regions"]]]):
+                         ["/nologo", f"/OUT:{p}", tmp, *changed, *[blob_objs[n] for q in mine for n in q["regions"]]]):
                 r = xdk.run("lib", args, capture_output=True, text=True)
                 if r.returncode:
                     sys.exit(f"lib {lib} failed: {(r.stdout + r.stderr)[-1500:]}")
@@ -977,9 +1051,33 @@ def build_xbe(x, out):
     return r
 
 
+def read_steers(path):
+    """What an earlier link of ours found out, as a first guess for this one (--steers), or {}:
+    late    {name: how it was resolved} of the names that only the second pass reports as unresolved;
+    bad     names whose first answer did not work;
+    folded  [function, second name of the same code] pairs for the /ORDER file;
+    icf     {section: [[number, size], ..]} of unreferenced COMDATs that make the linker keep the game's copy of equal functions;
+    pad     bytes behind .text.
+    A guess only saves links: every step still checks its result and does the old work when the guess does not hold."""
+    if not path or not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def order_with_twins(order, folded):
+    """the /ORDER names with the second names of folded functions right behind the function's own"""
+    twins = {}
+    for s, t in folded:
+        twins.setdefault(s, []).append(t)
+    return [n for s in order for n in [s, *twins.get(s, [])]]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--steers", metavar="FILE", help="start from what an earlier link found out (read_steers); saves two or three of the links and the search "
+                                                     "for the right copies of equal functions. What this link found is in OUT/steers.json")
     ap.add_argument("--relink", action="store_true")
     ap.add_argument("--no-order", action="store_true")
     ap.add_argument("--passes", type=int, default=4)
@@ -1134,7 +1232,7 @@ def main():
         mvplink.LIB_DATA = mvplink.LIB_DATA + own_rw.data_names()
         print(f"RenderWare: {len(own_rw.files)} files of our own, {own_rw.summary()['code']} bytes of code and {own_rw.summary()['data']} of data", flush=True)
     fnames, dnames = mvplink.load_name_maps()
-    fnames.setdefault("func_00011000", 0x11000)      # (q26x) src's name for the compiler's vector constructor iterator ??_H (one call, 0xFC40B)
+    fnames.setdefault("ConstructArray", 0x11000)     # (q26x) src's name for the compiler's vector constructor iterator ??_H (one call, 0xFC40B)
     gfuncs = game_functions()
     annotated = {int(v, 16) for s, _ in objs for v, _n in harness.find_targets([s])}
     known = {}
@@ -1239,8 +1337,11 @@ def main():
     for va, _ in gfuncs:
         order.append(src_va[va] if va in src_va else f"_f_{va:08x}")
     orderf = os.path.join(OUT, "order.txt")
+    steers = read_steers(a.steers)
+    in_order = set(order)
+    ordered = order_with_twins(order, [(s, t) for s, t in steers.get("folded", []) if t not in in_order])      # as written to the file
     with open(orderf, "w") as f:
-        f.write("\n".join(order_name(s) for s in order) + "\n")
+        f.write("\n".join(order_name(s) for s in ordered) + "\n")
     # (p6x) /OPT:ICF as a switch of its own: it also folds equal read-only data COMDATs, the one /OPT:REF implies only
     # functions. The game has one copy of the inverse DCT's constants (0x2D46E0), XMV was 0x88 bytes too long without it
     extra_args = multi + ["/OPT:ICF"] + ([] if a.no_order else [f"/ORDER:@{orderf}"]) + \
@@ -1307,8 +1408,29 @@ def main():
             for n, va in q["names"].items():
                 if not n.startswith(("??_C@", "__real@")) and len(libs.pl.defs[n]) == 1 and blobs.region_of(va):
                     qfe_names[n] = seen[va] = va
-    aliases, traps, zeros, why, bad = {}, {}, {}, {}, set()
+    def pad_obj(size, comdats):
+        """textpad.obj: `size` int3 bytes behind all of .text, and unreferenced COMDATs {section: [(number, size), ..]} (steers only, LIBRARY_PADS)"""
+        pc = Coff()
+        pc.section(".text$ya", b"\xcc" * size, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
+        for g, spec in comdats.items():
+            flags, i = Coff.CODE if g == ".text" else Coff.CODE & ~0x00F00000 | Coff.align_flag(1), 0
+            for n, bytes_ in spec:
+                for _ in range(n):
+                    pc.symbol(f"_icfpad_{g.strip('.')}_{i}", pc.section(g, b"\xc3" * bytes_, flags, comdat=2), 0)
+                    i += 1
+        p = os.path.join(OUT, "textpad.obj")
+        pc.write(p)
+        return p
+    aliases, traps, zeros, why, bad = {}, {}, {}, {}, set(steers.get("bad", []))
     library_uses = libs.game_targets() if a.own_data and libs else {}
+    # (--steers) the names the second pass would report, asked for at once; one that is resolved in another way than last time (it has been renamed or
+    # is gone) waits until the linker names it. With them that pass may be the last, so it gets the pads of the earlier link too
+    guess = {s: how for s, how in steers.get("late", {}).items() if s not in unres}
+    first_unres, late = set(unres), set()
+    unres = unres | set(guess)
+    icf_pads = {g: [tuple(q) for q in spec] for g, spec in steers["icf"].items()} if steers.get("icf") else dict(LIBRARY_PADS)
+    pad = steers.get("pad", 0) if a.own_data and libs else 0
+    guessed = [pad_obj(pad, icf_pads)] if steers and a.own_data and libs else []
     rc = None
     for p in range(2, a.passes + 2):
         extra = set()
@@ -1345,6 +1467,8 @@ def main():
                         target, va, how = t, use, "library-use"
                 elif how == "trap" and va in src_va and compiler_helper(s, src_va[va]) and s not in bad:            # (q29x)
                     target, how = src_va[va], "src-other-name"
+            if p == 2 and s in guess and guess[s] != (how if target or how == "trap" else "zero"):
+                continue
             if target:
                 aliases[s], why[s] = target, how
                 if target.startswith(("_f_", "_d_")):
@@ -1405,28 +1529,17 @@ def main():
             run = [o for b in ("rdata", "data", "bss") for o in rest if os.path.basename(o) == b + ".obj"]
             game_objs = run + game_objs
             rest = [o for o in rest if o not in run]
-        rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub], link_aliases, False,
+        rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub] + guessed, link_aliases, False,
                                                 f"pass{p}",
                                                 extra_args)
+        late |= unres - first_unres
         print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
               f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}", flush=True)
         if (ok and rc == 0 and not unres) or p == a.passes + 1:
             break
-    def pad_obj(size, comdats):
-        """textpad.obj: `size` int3 bytes behind all of .text, and unreferenced COMDATs {section: [(number, size), ..]} (steers only, LIBRARY_PADS)"""
-        pc = Coff()
-        pc.section(".text$ya", b"\xcc" * size, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
-        for g, spec in comdats.items():
-            flags, i = Coff.CODE if g == ".text" else Coff.CODE & ~0x00F00000 | Coff.align_flag(1), 0
-            for n, bytes_ in spec:
-                for _ in range(n):
-                    pc.symbol(f"_icfpad_{g.strip('.')}_{i}", pc.section(g, b"\xc3" * bytes_, flags, comdat=2), 0)
-                    i += 1
-        p = os.path.join(OUT, "textpad.obj")
-        pc.write(p)
-        return p
+    last_link = f"link_pass{p}.rsp"
     # (q29x) with the last known numbers from the first complete link on: where they still hold, no list and no further link is needed
-    textpad = [pad_obj(0, LIBRARY_PADS)] if a.own_data and libs else []
+    textpad = [pad_obj(pad, icf_pads)] if a.own_data and libs else []
     folded = []
     if ok and rc == 0 and not a.no_order:
         # (p2x) identical-code folding may keep the copy /ORDER does not name (a second name of the same function:
@@ -1441,6 +1554,7 @@ def main():
             names += [s] + twins
             inorder |= set(twins)
             folded += [(s, t) for t in twins]
+        gone = []
         if a.fill_missing:
             # (p6x) int3 bytes in the place of each game function the link did not emit, so that what follows keeps its
             # address. Plain bytes and not the original's code: a blob's calls would pin its callees' conventions
@@ -1456,18 +1570,20 @@ def main():
             sup.append(os.path.join(OUT, "fillers.obj"))
             fc.write(sup[-1])
             print(f"fillers: {len(gone)} functions the link did not emit: {' '.join(hex(v) for v in gone)}", flush=True)
-        if folded or a.fill_missing:
+        if guessed and names == ordered and not gone:
+            print(f"order: the earlier link's {len(folded)} second names of folded functions still hold", flush=True)
+        elif folded or a.fill_missing:
+            last_link = "link_folded.rsp"
             with open(orderf, "w") as f:
                 f.write("\n".join(order_name(s) for s in names) + "\n")
             rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub] + textpad, link_aliases,
                                                     False, "folded", extra_args)
             print(f"order: {len(folded)} second names of folded functions added; rc={rc}", flush=True)
-    pad = 0
     if (a.data_at_orig or a.own_data) and ok and rc == 0:
         # pad .text (a .text$ya group: after every .text contribution, before the initialiser bodies) until the
         # .rdata section, i.e. the thunk table and the data run behind it, starts at the original's VA
         rd_orig = next(s["va"] for s in x.sections if s["name"] == ".rdata")
-        icf_pads, icf_tries = dict(LIBRARY_PADS) if a.own_data else {}, [1, 2, 3, 4, 6, 9, 14, 23]         # (q25x)
+        icf_pads, icf_tries = icf_pads if a.own_data else {}, [1, 2, 3, 4, 6, 9, 14, 23]         # (q25x)
         icf_open = bool(libs and libs.ea_objs)
 
         def icf_wrong():
@@ -1483,11 +1599,11 @@ def main():
             """(q27x) the COMDATs with which the linker's sort keeps the copies the game has, from the lists of the link itself (4 minutes)"""
             import earaw
             import linkicf
-            res = linkicf.lists(os.path.join(OUT, "link_folded.rsp" if folded or a.fill_missing else f"link_pass{p}.rsp"), os.path.join(OUT, "icf.exe"),
+            res = linkicf.lists(os.path.join(OUT, last_link), os.path.join(OUT, "icf.exe"),
                                 ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", *mvplink.ENTRY, "/LTCG", "/OPT:REF", "/FIXED:NO", *extra_args])
             linkicf.write_lists(res, os.path.join(OUT, "icf.tsv"))
             obj = next(o for o in libs.ea_objs if os.path.basename(o) == "buddyapi.obj")
-            n, wrong = linkicf.pads(res, {"buddyapi.obj": earaw.Obj(obj).by["_BuddyRosterName"][1]})
+            n, wrong = linkicf.pads(res, {"buddyapi.obj": earaw.Obj(obj).by["_BuddyRosterName"][1]}, first=icf_pads)
             print(f"  equal functions: {n} (number, size) unreferenced COMDATs give the game's copies" +
                   (", but for " + ", ".join(wrong) if wrong else ""), flush=True)
             return n if a.own_data else {".text": n[".text"]}
@@ -1544,6 +1660,12 @@ def main():
             runs = code_elsewhere(OUT, x, {**(libs.names if libs else {}), **src_va})
             print(f"code at another place than the game's: {sum(r[3] for r in runs)} names in {len(runs)} runs of two or more" +
                   "".join(f"; {a:#x}-{b:#x} {d:+#x} ({n})" for a, b, d, n in runs[:12]), flush=True)
+    if ok and rc == 0:
+        found = {s: "trap" if s in traps else "zero" if s in zeros else why.get(s) for s in sorted(late | set(guess))}
+        with open(os.path.join(OUT, "steers.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(dict(late={s: how for s, how in found.items() if how}, bad=sorted(bad), folded=folded,
+                           icf=icf_pads, pad=pad), f, indent=0)
+            f.write("\n")
     redir = None
     if a.own_data and ok and rc == 0:           # (q26x) our data at the game's addresses, no second copy in the image
         import finaldata

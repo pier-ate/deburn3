@@ -1,11 +1,11 @@
-// esc416: the real bodies of CTrafficCar::Unlink 0x1A06F0 and CTrafficRoute::Clear 0x1A0600 (both MATCH in
-// src/world/trafficmodels.cpp; keep in step). Both are call-free leaves (game write sets eax,ecx,edx and
+// esc416: the real bodies of CTrafficCar::LeaveLightQueues 0x1A06F0 and CTrafficCar::LeaveLane 0x1A0600 (both MATCH in
+// src/world/trafficsystem.cpp; keep in step). Both are call-free leaves (game write sets eax,ecx,edx and
 // xmm0,eax,ecx,edx): callers keep values in XMM2/ECX/EDX across them (esc414: 0x1A6B40), which an opaque g_fp()
 // stand-in forbids (xmmclobber MORE!). The including driver defines g_trafficSystem, g_trafficCars[254] and
-// g_laneCars (declared in traffic/trafficcar.h and world/trafficnet.h).
+// g_laneCars (declared in traffic/trafficcar.h and world/trafficsystem.h).
 #pragma once
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "common/conv.h"
 
 // 0x1A06F0: this on the stack, ret 4.
@@ -23,7 +23,7 @@ void CTrafficCar::Unlink()
     }
 }
 // 0x1A0600: this in EAX.
-bool CTrafficRoute::Clear()
+bool CTrafficCar::Clear()
 {
     CTrafficCar *self = (CTrafficCar *)this;
     unsigned char *laneCars = g_laneCars;

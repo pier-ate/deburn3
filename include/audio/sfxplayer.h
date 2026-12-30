@@ -5,6 +5,7 @@
 
 #include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
+#include "audio/soundids.h"             // SOUND_SELECT ..
 
 struct RwSound;                         // RenderWare audio voice handle
 struct CVoice;                          // audio engine voice (audio/soundparams.h)
@@ -15,31 +16,71 @@ struct CVec4;                           // core/vec4.h
 // CRaceProgress + 0x1370).
 #define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610
 
-// A playing looped voice (+0x04 of the player).
+// The kinds of award messages (SAwardRow::kind, hud/primarymessage.cpp): they choose the animation and the sound (PlayAward).
+enum EAwardKind
+{
+    AWARDKIND_GOOD_NEWS    = 1,         // LAP LEADER, TOOK 1st
+    AWARDKIND_CRASHED      = 3,         // the player crashed or was taken out
+    AWARDKIND_TAKEDOWN     = 4,         // by the player
+    AWARDKIND_ESCAPE       = 5,
+    AWARDKIND_CRASH_STUNT  = 6,
+    AWARDKIND_HIT          = 7,         // by the player: SLAM, SHUNT, SIDESWIPE
+    AWARDKIND_CONTACT      = 8,         // RUBBIN', TAILGATING, NUDGE
+    AWARDKIND_BAD_NEWS     = 9,         // SLAM by another, ELIMINATED; SPEED UP is one too
+    AWARDKIND_BRONZE_MEDAL = 10,
+    AWARDKIND_SILVER_MEDAL = 11,
+    AWARDKIND_GOLD_MEDAL   = 12,
+    AWARDKIND_BOOST_SKILL  = 13,        // DRIFT, AIR, ONCOMING, NEAR MISS
+    AWARDKIND_TARGET       = 14,        // a target or trophy reached
+    AWARDKIND_CASH_1       = 15,        // 15 to 23: what a pick-up of a crash event gives, from the smallest cash bonus up
+    AWARDKIND_CASH_2       = 16,
+    AWARDKIND_CASH_3       = 17,
+    AWARDKIND_MULTIPLIER_1 = 18,
+    AWARDKIND_MULTIPLIER_2 = 19,
+    AWARDKIND_BOOST        = 20,
+    AWARDKIND_CRASHBREAKER = 21,
+    AWARDKIND_HEARTBREAKER = 22,
+    AWARDKIND_STEALER      = 23,
+    AWARDKIND_TEXT_BOX     = 24         // only a text of the small message bar: may take several lines (hud/hudscore.cpp)
+};
+
+// The level of a takedown (PlayTakedown, PlayTakedownHit): how many cars at once, in the order of the messages from
+// AWARD_DOUBLE_TAKEDOWN and AWARD_AFTERTOUCH_TAKEDOWN on. In a World Tour Road Rage the takedowns beyond the third target count
+// as levels too.
+enum ETakedownLevel
+{
+    TAKEDOWNLEVEL_SINGLE   = 0,
+    TAKEDOWNLEVEL_DOUBLE   = 1,
+    TAKEDOWNLEVEL_TRIPLE   = 2,
+    TAKEDOWNLEVEL_FOUR_WAY = 3,
+    TAKEDOWNLEVEL_TOTAL    = 4
+};
+
+// One of the sound player's voices, looped or not (the same object as audio/soundparams.h's CVoice).
 struct CSfxVoice
 {
     char          pad00[0x0C];
     RwSound      *sound;                // +0x0C
     char          pad10[0x30 - 0x10];
-    float         level;                // +0x30
+    float         startDelay;                // +0x30
     bool          active;               // +0x34
     char          pad35[2];
     unsigned char flags;                // +0x37 bit 0 kept on stop
 };
 
 // RenderWare audio (cdecl).
-extern "C" void RwSoundStop(RwSound *sound, int flags);        // 0x001FB100
-extern "C" void RwSoundSetCallback(RwSound *sound, void *cb);  // 0x001FB140
+extern "C" void RwSoundPlay(RwSound *sound, int flags);        // 0x001FB100
+extern "C" void RwSoundSetWave(RwSound *sound, void *cb);  // 0x001FB140
 
 // Stops a voice, detaches it and clears the owner's pointer (inlined at 0x142160, 0x1521C0).
 inline void ReleaseVoice(CSfxVoice *&voice)
 {
     CSfxVoice *v = voice;
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         voice = 0;
     }
@@ -48,19 +89,19 @@ inline void ReleaseVoice(CSfxVoice *&voice)
 // The player. The ids of its sounds are their names in base 40 (CgsID), given in capitals below.
 struct CSfxPlayer
 {
-    bool       m_enabled;               // +0x00
+    bool       m_inGame;               // +0x00 in an event, not in the menus (LoadBanks): which bank the cues of the menus come from
     char       m_01;                    // +0x01 only cleared
     char       pad02[2];
-    CSfxVoice *m_voice;                // +0x04
+    CSfxVoice *m_noiseVoice;                // +0x04 the noise of the car viewer: PlayStaticNoise starts it, StopStaticNoise stops it
     CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
     CVoice    *m_testVoiceB;            // +0x0C
-    bool       m_verticalStarted;       // +0x10 front-end vertical-move cue played once (0x141400)
-    bool       m_started;               // +0x11 front-end start cue played once (0x411571)
-    bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
+    bool       m_verticalStarted;       // +0x10 VERTICAL has been started in this frame: not twice (Update clears these three)
+    bool       m_selectStarted;               // +0x11 the same for SELECT
+    bool       m_backStarted;           // +0x12 the same for BACK
     bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
     int        m_unusedTimer;                    // +0x14 counted down by Update, never set
     char       pad18[4];
-    float      m_testLevel;             // +0x1C 1 for the speaker test, 0 for the effects test
+    float      m_testLevel;             // +0x1C volume of the sound test: the speaker test starts at 1, the effects test fades in from 0 (20 frames)
     // The volumes of the messages. They must be real members: the compiler then knows that two of them never overlap.
     float      m_popup;                 // +0x20 "Popup Message Volume" and so on: the names of Sound/HUD.cfg
     float      m_position;              // +0x24
@@ -79,12 +120,12 @@ struct CSfxPlayer
     float      m_shunt3D;               // +0x58 "3d Shunt Vol"
     float      m_slam3D;                // +0x5C "3d Slam Vol"
     int        m_lastTick;             // +0x60 last countdown second ticked (999 = none)
-    int        m_tickCount;             // +0x64 timer ticks played (every 10th is loud)
-    char       m_paint2Delay;                    // +0x68
-    char       m_busy;                  // +0x69 nonzero while a one-shot cue is playing
+    int        m_tickCount;             // +0x64 ticks of PlayTimerTick played (every 10th is loud)
+    char       m_paint2Delay;                    // +0x68 frames until PAINT2 follows PAINT1
+    char       m_busy;                  // +0x69 frames in which some of the cues are not started again (1 to 20, whatever their length)
     char       m_satNavDelay;           // +0x6A frames before the sat nav's opening sound may play again (30)
     char       m_unusedDelay;                    // +0x6B counted down by Update, never set
-    char       m_countBusy;             // +0x6C nonzero while the COUNT cue is playing (0x140FE0)
+    char       m_countBusy;             // +0x6C frames before the COUNT cue may play again (2; 0x140FE0)
     char       pad6D[0x70 - 0x6D];
     int        m_lastPlayers;           // +0x70 players in the lobby last frame (-1: not known yet)
     int        m_timeMark;              // +0x74 the time mark the last mark cue was for (hud/timewidget.cpp; 2 at the start)
@@ -96,15 +137,17 @@ struct CSfxPlayer
     bool LoadBanks(bool inGame);
     void Init();                        // 0x0013FE10 (this=EAX; registers Sound/HUD.cfg)
 
-    // 0x00141010: plays a sound of a bank, or with 0 of any loaded bank (bank=EAX; `this` unused; ret 0x18).
-    void Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade);
+    // 0x00141010: plays a sound of a bank, or with 0 of any loaded bank (bank=EAX; `this` unused; ret 0x18). onVoice: on one of
+    // the 140 voices, else on one of the 16 channels; delay: seconds before it starts.
+    void Play(void *bank, CgsID id, float volume, float pitch, bool onVoice, float delay);
 
     void PlayVertical();                 // 0x00141400 (this=EAX; front end)
     void PlaySelect();                 // 0x00141440 (this=EAX; front end)
     void PlayBack();                 // 0x00141480 (this=EAX; front end, the "back" counterpart)
     void PlayTallySwoosh(float volume, float pitch);    // 0x00141F90 (this=ESI, ret 8)
-    void PlayCountLoop();                 // 0x00141FF0 (this=ESI)
-    void StopVoice();                   // 0x00142160 (this=EDI)
+    void PlayTallyCount();                 // 0x00141FF0 (this=ESI) COUNT once; no loop
+    void PlayStaticNoise();                   // 0x00142020 (this on the stack, ret 4)
+    void StopStaticNoise();                   // 0x00142160 (this=EDI)
     void PlayPointsCount();                 // 0x001421A0 (this=ESI)
     void PlayPointsTotal();                 // 0x001421D0 (this=EAX)
     void PlayPointsMulti();                 // 0x001423C0 (this=EAX)
@@ -112,7 +155,7 @@ struct CSfxPlayer
     void PlayDing();                 // 0x00142420 (this=EAX)
     void PlayPaint();                 // 0x00142450 (this=ESI)
     void PlayTickBox();                 // 0x00142480 (this=EAX)
-    void PlayCountdown(int step);       // 0x001424B0 (this=EAX, step=ECX)
+    void PlayTakedownRow(int row);        // 0x001424B0 (this=EAX, row=ECX) the row 1 to 4 of the takedown summary
 
     // sfxplayer.cpp cues (sound ids decoded from base 40).
     void PlayCount();                   // 0x00140FE0 (this=ESI) COUNT
@@ -167,9 +210,9 @@ struct CSfxPlayer
 
 // g_sfx.Play from an inline function. Must be used instead of a direct call by callers that align their stack frame to 16
 // bytes: a direct call there changes the registers of FindSound 0x1C9E50 for the whole program.
-static __forceinline void SfxPlayInline(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
+static __forceinline void SfxPlayInline(void *bank, CgsID id, float volume, float pitch, bool onVoice, float delay)
 {
-    g_sfx.Play(bank, id, volume, pitch, loop, fade);
+    g_sfx.Play(bank, id, volume, pitch, onVoice, delay);
 }
 // The cue members need a plain helper each, next to the caller (`static __forceinline void RowMoveCue() {
 // g_sfx.PlayVertical(); }`); a template over the member pointer does not do.

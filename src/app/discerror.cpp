@@ -56,7 +56,6 @@ extern const char kDiscErrorDutch1[]   = "Er is een probleem met de disc die jij
 extern const char kDiscErrorDutch2[]   = "De disc is mogelijk vuil of beschadigd.";                          // 0x00384D64
 
 extern "C" int __cdecl wsprintfW(wchar_t *buffer, const wchar_t *format, ...);   // 0x001CF979 (XAPI)
-void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
 
 
 // x that centres a line of text of 30-pixel glyphs on the safe area.
@@ -68,14 +67,17 @@ static __forceinline float DiscErrorCentreX(const wchar_t *text)
 }
 
 // ---- the start-up step that brings up input, the file devices and sound (0x21790) ----------------------------
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/filedevice.h"
 #include "audio/soundmgr.h"
+#include "frontend/flow.h"              // LANGUAGE_
+#include "core/loadsteps.h"             // LOADSTEP_
 
 // FUNCTION: 0x000214b0
 // Draws two lines of text (the game's language: DVD problem / dirty or damaged) over a cleared screen, forever.
-// The file system calls it on a read error; it never returns, the player has to switch off.
-void ShowDiscError(int drive, int arg)
+// The DVD device calls it on a read error (as its error callback) and CLoadQueue::Update when the device reports one; it never
+// returns, the player has to switch off.
+void ShowDiscError(int error, int user)
 {
     CVec4 colour;
     colour.x = 0.7f;
@@ -86,27 +88,27 @@ void ShowDiscError(int drive, int arg)
     wchar_t line2[256];
 
     switch (g_language) {
-    case 3:     // German
+    case LANGUAGE_GERMAN:     // German
         wsprintfW(line1, L"%hs", kDiscErrorGerman1);
         wsprintfW(line2, L"%hs", kDiscErrorGerman2);
         break;
-    case 4:     // French
+    case LANGUAGE_FRENCH:     // French
         wsprintfW(line1, L"%hs", kDiscErrorFrench1);
         wsprintfW(line2, L"%hs", kDiscErrorFrench2);
         break;
-    case 5:     // Spanish
+    case LANGUAGE_SPANISH:     // Spanish
         wsprintfW(line1, L"%hs", kDiscErrorSpanish1);
         wsprintfW(line2, L"%hs", kDiscErrorSpanish2);
         break;
-    case 6:     // Italian
+    case LANGUAGE_ITALIAN:     // Italian
         wsprintfW(line1, L"%hs", kDiscErrorItalian1);
         wsprintfW(line2, L"%hs", kDiscErrorItalian2);
         break;
-    case 10:    // Dutch
+    case LANGUAGE_DUTCH:    // Dutch
         wsprintfW(line1, L"%hs", kDiscErrorDutch1);
         wsprintfW(line2, L"%hs", kDiscErrorDutch2);
         break;
-    case 11:    // Swedish
+    case LANGUAGE_SWEDISH:    // Swedish
         wsprintfW(line1, L"%hs", kDiscErrorSwedish1);
         wsprintfW(line2, L"%hs", kDiscErrorSwedish2);
         break;
@@ -119,19 +121,19 @@ void ShowDiscError(int drive, int arg)
     for (;;) {
         D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
         g_graphicsManager.m_feClearedFlag = true;
-        g_graphicsManager.RenderWater(0);
-        HudBeginBatch();
+        g_graphicsManager.StartView(0);
+        Begin2D();
         Set2DMode(0);
         DrawFontString(g_graphicsManager.m_font, line1, DiscErrorCentreX(line1), 200.0f, kThirty, &colour.x);
         DrawFontString(g_graphicsManager.m_font, line2, DiscErrorCentreX(line2), 240.0f, kThirty, &colour.x);
         if (g_2dBatchCount > 0)
             Flush2D();
-        HudEndBatch();
-        RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
+        End2D();
+        RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
         g_graphicsManager.m_currentView = 0;
-        g_graphicsManager.m_currentView2 = 0;
+        g_graphicsManager.m_currentBlurView = 0;
         g_graphicsManager.m_feClearedFlag = false;
-        RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
+        RwCameraShowRaster(g_graphicsManager.m_fullView.camera, 0, 1);
     }
 }
 
@@ -139,7 +141,13 @@ extern CDvdDevice g_dvdDevice;                  // 0x003F9040
 extern CDvdFile   g_dvdFiles[5];                // 0x003F9070
 extern CHddDevice g_rwDevice;                   // 0x003F9750 the "rw:" device (RenderWare's file system)
 extern CHddFile   g_rwFiles[5];                 // 0x003F9768
-#define g_dspEffects IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0 (its +0x88 word goes to the voice wrapper)
+// The console's sound device as RenderWare Audio keeps it: the beginning of its RwaDevice (renderware/audio/rwavoice.h).
+struct SSoundDevice
+{
+    char  m_pad[0x88];
+    void *m_effectImageDesc;                    // +0x88 the DSP effects that were loaded
+};
+#define g_dspEffects IN_OBJECT(g_soundMgr, 0x6ab0, SSoundDevice **)  // 0x00411DC0 (CEngineDsp::m_effects)
 #define g_voipRef IN_OBJECT(g_netSession, 0x91b8, int *)  // 0x0057BB38
 int  FileUpdate(IFile *fp, int wait);           // 0x001B3600
 int  FileCancel(IFile *fp);                     // 0x001B3610
@@ -150,28 +158,28 @@ void RwFileFunc_1F56B0(int (*cancel)(IFile *));         // 0x001F56B0 (RenderWar
 void VoipSetEffects(int a, int b, int c);             // 0x002423E0 (voice wrapper: stores three words)
 }
 
-// ONLY-MATCHING: a member that stores its own `this`, so that WaitDiscReady's two stores of the device's address stay apart.
+// ONLY-MATCHING: a member that stores its own `this`, so that InitPadsFilesAndSound's two stores of the device's address stay apart.
 struct CDefaultDvdDevice : public CDvdDevice
 {
     void MakeDefault() { g_defaultDevice = this; }
 };
 
 // FUNCTION: 0x00021790
-// Start-up step, by the boot state at +0x2E1F8: 1 or 0x18 resets the input object first; then
-// (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
-// the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
-bool WaitDiscReady(CB3Game *race)
+// Start-up step. By CB3Game::bootState: the first step sets up the pads; the second the DVD device "dvd:" with ShowDiscError
+// as its error callback, RenderWare's file system, the "rw:" device, the file callbacks RW uses, and the sound manager. Both run in
+// one call. Always true.
+bool InitPadsFilesAndSound(CB3Game *race)
 {
     int &state = race->bootState;
     switch (state) {
-    case 1:
-    case 0x18: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED: {
         CInput *input = &race->input;
         input->InitDevices();
         input->ResetMenus();
-        state = 2;
+        state = BOOTSTEP_FILES;
     }
-    case 2:
+    case BOOTSTEP_FILES:
         IN_OBJECT(*race, 0x7bfc, CDvdDevice **) = &g_dvdDevice;         // g_fileDevice
         g_dvdDevice.Init(5, g_dvdFiles, "dvd:");
         g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscError;
@@ -185,11 +193,11 @@ bool WaitDiscReady(CB3Game *race)
         RwFileFunc_1F56A0(FileUpdate);
         RwFileFunc_1F56B0(FileCancel);
         g_soundMgr.Init();
-        state = 3;
+        state = BOOTSTEP_DONE;
         g_voipRef = 0;
-        VoipSetEffects(*(int *)(g_dspEffects + 0x88), 0x12, 0x1A);
+        VoipSetEffects((int)g_dspEffects->m_effectImageDesc, 0x12, 0x1A);
     }
-    race->loadStep = 0x17;
+    race->loadStep = LOADSTEP_READY;
     return true;
 }
 
@@ -197,7 +205,7 @@ bool WaitDiscReady(CB3Game *race)
 void CInput::InitDevices()
 {
     numActive = 0;
-    rumbleEnabled = false;
+    rumblePaused = false;
     active[0] = 0;
     active[1] = 0;
     active[2] = 0;
@@ -221,3 +229,4 @@ CHddDevice g_rwDevice;                                   // 0x003F9750
 CHddFile   g_rwFiles[5];                                 // 0x003F9768
 int g_language;                                          // 0x0045B9BC
 bool g_pal50Hz;                                          // 0x0045B9C0
+char g_unknown45B9C4[0x1C];                              // 0x0045B9C4 nothing touches it

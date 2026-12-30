@@ -6,7 +6,7 @@ machine-readable source of truth. This page explains the bigger picture.
 
 ## From power-on to a race
 
-`main()` 0x156400 (src/assets/main.cpp) does everything with one object, the game, `CB3Game g_game` at 0x4A71A0 (include/game/raceobj.h, src/game/gameobj.cpp):
+`main()` 0x156400 (src/assets/main.cpp) does everything with one object, the game, `CB3Game g_game` at 0x4A71A0 (include/game/b3game.h, src/game/gameobj.cpp):
 
 1. Before `main`, the C runtime runs 13,959 start-up functions ("Dynamic initialisers" below). They compute constants and construct the big global objects;
    the first one constructs `g_game` (`ConstructRaceObj` 0x15790), which holds the stages and the game modes.
@@ -22,9 +22,9 @@ machine-readable source of truth. This page explains the bigger picture.
 **Stage, mode, task.** `g_game.current` points at the running *stage* (CStageBase, include/app/stagebase.h): the front end (CB3FrontEnd), the race for one
 player (src/app/oneplayerstage.cpp), split screen (splitscreenstage.cpp), online (onlinestage.cpp) or the developers' car viewer (app/carviewer.cpp). A race stage has a
 *mode*, the rules (CB3StageLogic, include/gamemodes/gamemode.h; 16 classes in src/gamemodes), and may have an *owner*, a task that runs a series of races
-(CTask; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
+(CChallenge; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
 
-**The world** (cars, traffic, road, streaming, replay, effects) is one object, `CB3World g_world` at 0x60EA00 (src/debug/b3world.cpp loads and updates it,
+**The world** (cars, traffic, road, streaming, replay, effects) is one object, `CB3World g_world` at 0x60EA00 (src/world/b3world.cpp loads and updates it,
 entitymgr.cpp draws it). **The menus** are a state machine, `CB3MenuFlowFSM g_menuFlow` (src/frontend/flow, a state per step), over pages (`g_screenMgr`,
 src/frontend/screens) that share widgets (`g_widgetMgr`, src/frontend/widgets).
 
@@ -195,7 +195,7 @@ Many systems are single global objects whose methods get `this` as a constant in
 
 | Address | Object | Notes |
 |---|---|---|
-| `0x3F9CC0` | `g_memoryManager` (CB3MemoryManagerXBox) | the big memory blocks and who owns them: 16-byte lock records from `0x3FA604` (`CLock::TryAcquire` `0x18BB0`) |
+| `0x3F9CC0` | `g_memoryManager` (CB3MemoryManagerXBox) | the big memory blocks and who owns them: 16-byte records from `0x3FA604` (`CMemoryBlock::TryAcquire` `0x18BB0`) |
 | `0x40B310` | `g_soundMgr` (CSoundMgr) | all sound: voices, music, the cars' sounds |
 | `0x463AF0` | `g_eventRequest` (CEventRequest) | which event with which cars is to be started |
 | `0x464018` | `g_carSlots` (CCarSlots) | textures of the menus and car pictures |
@@ -243,11 +243,11 @@ the code that reads these values.
 `/Data/vdb.xml` on the disc is not XML but a binary image (our own finding, verified byte-for-byte on the Xbox
 file; extract with `MSYS_NO_PATHCONV=1 python tools/xdvdfs.py extract /Data/vdb.xml build/ext_b3pc/vdb.xml`):
 
-- 24-byte header: version 2, then the counts 7525 (values) / 452 (16-byte vector records) / 348 (cfg-file
+- 20-byte header: version 2, then the counts 7525 (values) / 452 (16-byte vector records) / 348 (cfg-file
   records) and the offset of the file table (`0x10918`).
-- 7525 x (int32 key, 32-bit value) sorted by signed key (`CValueRegistry::FindValue` 0x1AEFE0 bisects it). The
+- 7525 x (32-bit value, int32 key) sorted by signed key (`CValueRegistry::FindValue` 0x1AEFE0 bisects it). The
   value is a float/int/bool, or for vector entries a byte offset into the image.
-- 452 x (f32, f32, f32, 0xCDCDCDCD) vector records (`CValueRegistry::Apply` 0x1AF040 copies them), 408 bytes not
+- 452 x (f32, f32, f32, 0xCDCDCDCD) vector records (`CValueRegistry::Apply` 0x1AF040 copies them), 412 bytes not
   yet decoded, then 348 x (int32 tag = 1, int32 key) at `0x10918` (`IsFileEnabled` 0x1AF180: the key is the CRC of
   a cfg path, "present" = tag).
 - Key = `ValueDBCrc(name + group [+ "/"] + cfg path)` (`ValueDBMakeKey` 0x1AEEB0, src/cg1/valuedb/valuedb.cpp; the
@@ -257,9 +257,13 @@ file; extract with `MSYS_NO_PATHCONV=1 python tools/xdvdfs.py extract /Data/vdb.
 
 `tools/vdbnames.py` names keys by brute force over the string literals in the XBE data sections (names x groups x
 cfgs, solved backwards through the CRC so it does not form the product) plus the literals at Register* call sites in
-`src/`. Coverage on the retail Xbox file: 265 of 7,525 main keys (the AI, rumble, score, sound and vehicle tables
-registered with literal names); 0 of the 348 cfg-file keys (their paths are built at run time from directory prefixes such as
-`../export/ValueDB/TrackBloom/` and per-vehicle names, not literals). The rest of the keys belong to
+`src/`. On the retail Xbox file it gives a name to 1,046 of 7,525 main keys and to 29 of the 348 cfg-file keys (most of those
+paths are built at run time from directory prefixes such as `../export/ValueDB/TrackBloom/` and per-vehicle names, not
+literals). **Do not trust a single name:** 6,282 names x 1,030 groups x 40 paths against 7,525 keys of 32 bits give about 450
+hits by chance (names like `P?`). Sure are the 404 of the 411 registrations with a fixed path in
+config/subsystems/vdb_entries.csv whose key stands in the file; of those that the tool names, 391 get the same name and 10
+another. Until 2026-12-29 the tool shifted the CRC without its sign and read each key with the next record's value: its 265
+names of then were all chance hits. The rest of the keys belong to
 registrations whose names are not literal strings in the XBE. Output: `build/reports/vdbnames.tsv` (untracked, it
 contains game data).
 
@@ -290,7 +294,7 @@ and pc-port.md "Silver Lake soft-lock against the original (agent 44)".
 the "LTCG" in text-regions.md's table is wrong). It is C, plain cdecl throughout, and allocates through the
 title-supplied hooks DirtyMemAlloc 0x1B9070 / DirtyMemFree 0x1B9050; its tick source is the 5-byte
 `jmp GetTickCount` at 0x243210. The game calls it from 681 sites (include/cg1/netconn.h, buddyclient.h,
-lobbyclient.h, peerjoin.h).
+lobbyclient.h, networkheadset.h).
 
 **Module map** (provisional object files, `config/tu_split_eaonline.csv`, kept apart from tu_split.csv, which
 datadefs.py and finallink.py read as the game's objects). Boundaries come from the call graph (cuts no short call
@@ -314,8 +318,8 @@ cryptstrcmp.cpp); the csv has the exact limits:
 | 0x21AFE0-0x21B830 | lobbysession.cpp | LobbySession (XUID, PURCHBAN, GTAG) | 11 | low |
 | 0x21B830-0x21BEC0 | lobbytracker.cpp | LobbyTracker stats views | 10 | low |
 | 0x21BEC0-0x21C3E0 | lobbylist.cpp | LobbyList room / user lists | 16 | high |
-| 0x21C3E0-0x21C5C0 | eaonline_21c3e0.cpp | NetTime and a hash user | 6 | low |
-| 0x21C5C0-0x21C930 | eaonline_21c5c0.cpp | the network lock and the thread that runs the idle callbacks (0x41CE70-0x41CFC4) | 9 | medium |
+| 0x21C3E0-0x21C5C0 | netutil.cpp | NetTimeZoneOffset and a hash user | 6 | low |
+| 0x21C5C0-0x21C930 | netthread.cpp | the network lock and the thread that runs the idle callbacks (0x41CE70-0x41CFC4) | 9 | medium |
 | 0x21C930-0x221320 | buddyclient.cpp | buddy protocol client ("BuddyApi: Doing %s Action", presence) | 73 | low |
 | 0x221320-0x221E80 | protoaries.cpp | message transport shared by lobby and buddy | 12 | low |
 | 0x221E80-0x222820 | hashtable.cpp | small containers / allocators | 19 | low |
@@ -324,7 +328,7 @@ cryptstrcmp.cpp); the csv has the exact limits:
 | 0x224CA0-0x2256C0 | cryptmd5.cpp | MD5 transform + hex digest | 4 | low |
 | 0x2256C0-0x2262E0 | buddyxbox.cpp | Xbox Live friends wrapper (XOnlineFriendsStartup, EA::CrossGame) | 20 | low |
 | 0x2262E0-0x226500 | packetsecurity.cpp | single-caller helpers of the transport / SSL | 9 | low |
-| 0x226500-0x226970 | hostlookup.cpp | XDK socket wrappers | 10 | low |
+| 0x226500-0x226970 | protoping.cpp | XDK socket wrappers | 10 | low |
 | 0x226970-0x2276E9 | cryptrsa.cpp | big-number / RSA for the certificate checks | 16 | low |
 
 The buddy code is two layers: buddyapi.cpp (what the game calls) calls down into buddyclient.cpp at 0x21C930+
@@ -343,12 +347,12 @@ calls the pump once per frame and keeps the returned clock).
 stores host / port / timeout, builds the login record at +0x5B0 (PROD = product title, VERS, PRES = product name,
 then either USER = resource + LKEY = user when the user has no ':', or USER = "name" + resource and PASS = password /
 LKEY = the text after '$'), copies the resource (cut at '/') to +0x6B0, starts a host-name lookup (EaLookupCreate ->
-BuddyLookupCreate 0x221050; a leading '*' on the host means "secure"), enters state 1 and arms the connect deadline
+HostLookupCreate 0x221050; a leading '*' on the host means "secure"), enters state 1 and arms the connect deadline
 +0x14. States (+0x10): 0 idle, 1 looking up, 2 lookup failed, 3 timed out, 5 online, 6 dropped, 7 waiting to
 reconnect; each change fires a 'conn' event (BuddyClientSetState 0x21D230; 7 fires none).
 
 **The pump, per call.** (1) clock = NetConnElapsed; ProtoAriesUpdate. (2) The lookup's poll (+8): resolved ->
-ProtoAriesConnect(host, address, port), ProtoAriesControl(1) for a '*' host, send 'AUTH' with the login record;
+ProtoAriesConnect(host, address, port), ProtoAriesSecure(1) for a '*' host, send 'AUTH' with the login record;
 failed -> state 2 (and the event callback dropped unless +0x1A8 keeps it); either way the lookup is closed. (3) The
 deadline +0x14 passed: state 7 -> BuddyClientReconnect(1), else state 3. (4) Online: the presence refresh
 (BuddyClientSendPresence 0x21D0E0 'PSET' when +0x4DC is due), BuddyXboxUpdate, and the 'addu' request time-out
@@ -373,9 +377,9 @@ is the kind and iC the code:
 | RADD / RADM | answer of an add / block (slot 0 'addu'): the record whose pending id (+0xFC, flag 0x10000) matches ID; code 'blck' -> 0, 'full' -> -5, else -2, the record dropped; success: FUSR renames the record, the flag cleared |
 | PADD / PDEL | clear the slot 0 / slot 1 deadline on an empty record |
 | RDEL / RDEM, RRSP, GRSP / GRVK, GINV, EPST | BuddyClientReply 0x21D700 with ev.iA 'delu' / 'invt' / 'ginv' / 'ginv' / 'epst' for slot 1 / 6 / 7 / 8 / 5 |
-| GNOT | roster dirty (LobbyListSetMode 1) |
+| GNOT | roster dirty (LobbyListDirty 1) |
 | EPGT | ID 4, code 0: ADDR -> +0x6C0, ENAB "T" -> flag bit 0 of +0x8C0 (bit 8 cleared) |
-| USCH / USER | user search (slot 3 'user'): ID 3 SIZE = results to come (+0x9C0); each USER result goes to BuddyClientAddReply 0x21DBD0; when none is left the request is answered |
+| USCH / USER | user search (slot 3 'user'): ID 3 SIZE = results to come (+0x9C0); each USER result goes to BuddyClientUserFoundReply 0x21DBD0; when none is left the request is answered |
 
 (7) After the packets: the roster callback +0x8D8 gets 'rost' with the list when LobbyListUpdate reports changes,
 and the list is marked dirty once the roster completed this call. The return value is the clock.
@@ -388,7 +392,7 @@ add pending (id at +0xFC), 0x40000 / 0x80000 invited / blocked, 0x100000 ATTR bi
 ### LobbyApi: the lobby connection and its message pump (ea8e)
 
 src/eaonline/lobbyapi.cpp; the pump is LobbyApiUpdate 0x217360. `LobbyApiT` (include/eaonline/lobbyapi.h, 0x15F8 bytes, LobbyApiCreate 0x216E10) owns a
-ProtoAries transport (+0), the shared address cache used for pings (+4), a 4cc state (+8), sixteen list slots
+ProtoAries transport (+0), the shared ping cache (PingManager, +4), a 4cc state (+8), sixteen list slots
 (+0xF60: an EaTable keyed by IDENT or name + a LobbyList + an optional change callback), 32 event handlers (+0x1108,
 LobbyApiSetHandler: kind, callback, user; id | 0x1000) and a list of pending requests (+0x1288, 0x5C-byte records).
 
@@ -410,23 +414,23 @@ up in slot 0 and adds its IDENT.
 
 **State machine** (LobbyApiUpdate). 'init' (LobbyApiConnect 0x216F50: host name, a leading '*' = secure, port + 1 when
 the transport has no 'cryp' yet) -> connect to the redirector, 'rdir'. In 'rdir': on connect (kind -1, type -1)
-send '@tic' "RC4+MD5-V2" and '@dir' with the VERS record; '@tic' installs the certificate; '@dir' gives ADDR/PORT of
+send '@tic' "RC4+MD5-V2" and '@dir' with the VERS record; '@tic' installs the key of the packet cipher; '@dir' gives ADDR/PORT of
 the lobby server (or DIRECT), SESS, MASK, and the local address ('ladr'): with an address -> disconnect, start the
-server ping (EaCacheStart, LobbyApiPingDone 0x215EB0 keeps the result in +0x18, retries 3 times, re-pings every 30 s),
+server ping (PingManagerPingServer, LobbyApiPingDone 0x215EB0 keeps the result in +0x18, retries 3 times, re-pings every 30 s),
 connect to the server, state 'conn' and leave the pump for this frame; without one -> kind-3 'disc' 'down'. A failed
-secure connect (type 0xFEFEFEFE with 'cryp') drops the certificate and goes back to 'init'. In 'conn', on connect:
+secure connect (type 0xFEFEFEFE with 'cryp') drops the key and goes back to 'init'. In 'conn', on connect:
 send 'addr' (ADDR + PORT 'lprt'), 'skey' (SKEY = "Public Key"), state 'skey', and a 'news' request ("NAME=7") whose
-reply handler LobbyApiOnConnect 0x216120 keeps 'new7' text in the 'conf' record and raises kind-3 'conn'. The 'skey'
+reply handler LobbyApiConfigCb 0x216120 keeps 'new7' text in the 'conf' record and raises kind-3 'conn'. The 'skey'
 or 'sele' reply (type 0) moves 'skey' -> 'idle' (SKEY = the 16-byte password key). A server disconnect (type
 0xFEFEFEFE outside 'conn') logs out with 'serv'; any reply typed 'auth' logs out with 'auth'; 'auth' (type 0) ->
-state 'auth' + our name (+0xD44) + our address as the server sees it; 'acct' -> 'acct'. LobbyApiLogout 0x216190
+state 'auth' + our name (+0xD44) + our address as the server sees it; 'acct' -> 'acct'. LobbyApiDisconnect 0x216190
 (state 'offl', kind-3 'disc' with the reason, drops the transport, all list rows and requests); 'term' at destroy.
 
 **Timeouts and clock.** Every packet moves the deadline (+0xC) to now + 60 s (+0x28); a pending request older than
 30 s (+0x2C) or a passed deadline logs out with 'time'; a gap of more than 5 s between updates (paused title)
 pushes the deadline by the gap. The server clock (+0x129C, seconds) is set from '~png' REF and advanced by the tick
-(+0x12A0/+0x12A4); '~png' is echoed with TIME = our last ping result. LobbyApiIdle 0x215CD0 (every update) times out
-'ping' requests (kind-0 'ping' event, argument -1) and touches one user of slot 1 per update in the address cache,
+(+0x12A0/+0x12A4); '~png' is echoed with TIME = our last ping result. LobbyApiUpdatePing 0x215CD0 (every update) times out
+'ping' requests (kind-0 'ping' event, argument -1) and asks the ping cache for one user of slot 1 per update,
 writing its ping ("%d") into the user row.
 
 **Lobby records** (by packet kind; rows are added, updated in place with LobbyListNotify, or removed when the
@@ -434,10 +438,10 @@ name field is missing): '+who' our user record (LobbyApiUserDecode 0x217070 -> '
 room: LobbyApiMoved 0x215F10, kind-4 'move', clears slots 1 and 5); '+rom' room list (slot 0, LobbyApiRoomInfoT
 0x10C bytes: I N H D F A T L C P; a measured ping is kept), '+pop' room populations (Z = "room,count,..."), '+usr'
 users of our room (slot 1, LobbyApiUserT; F bit 21 = ourselves, copied to 'self'; T = room count), '+uss' (slot 10,
-LobbyApiServT by N), '+ust' four stat rows at +0x12A8 by I (kind-4 'uset'), '+usm' member rows of slots 11..14
+LobbyApiUserSetT by N), '+ust' our four user sets at +0x12A8 by I (kind-4 'uset'), '+usm' member rows of slots 11..14
 (S = slot - 11; I N F G, 0x1C bytes), '+rnk' ranks (slot 2, by N; D = -2 clears, A < 1 removes), '+snp' snapshot rows
 of channel slot CHAN from the last 'snap' reply (LobbyApiRankT; flag 1 = ourselves, 4 = O), '+agm' / '+gam' games
-(slots 5 / 4, LobbyApiRoomT 0x4E0 bytes from LobbyApiRoomDecode 0x216810: IDENT NAME HOST PARAMS ROOM flags sizes
+(slots 5 / 4, LobbyApiGameT 0x4E0 bytes from LobbyApiGameDecode 0x216810: IDENT NAME HOST PARAMS ROOM flags sizes
 SEED WHEN AUTH, OPIDn.. per opponent, PARTSIZEn.., SESS or "<opp0>-<opp1>-<when>"), '+sst' server statistics
 (UIL UIR UIG GIP GCR GCM, kind-4 'stat'), 'sele' (MORE, SLOTS, STATS), 'pers' (PERS name; 'perd' record), 'move' /
 'room' replies (LIDENT/LCOUNT = the room left, IDENT/COUNT/NAME/FLAGS = the room entered), '+bud' (kind-4 'budd').

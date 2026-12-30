@@ -16,7 +16,7 @@ void CAIPlanner::ResetLanes()
     m_wideApex = 0;
     m_cornerStartNode = -1;
     m_cornerApexNode = -1;
-    m_2a4 = -1;
+    m_unusedCornerNode = -1;
     m_cornerSearchNode = -1;
     m_cornerStart.v = _mm_setzero_ps();
     m_cornerApex.v = _mm_setzero_ps();

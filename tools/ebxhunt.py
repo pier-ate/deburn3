@@ -310,7 +310,7 @@ def path_report(ctx, va, cobj, depth=8):
 
 def hunt_one(ctx, va, reg, depth, with_objs=()):
     """with_objs (--with, esc577): objects always linked next to the loser's own one; for a loser that already loses
-    with its own object alone because the caller context that keeps the param lives elsewhere (UpdateReplay
+    with its own object alone because the caller context that keeps the param lives elsewhere (UpdateTally
     0x165F30 keeps EBX only with race/playerflow's OnMessage 0x167F50 above its caller Update 0x165940)."""
     r = ctx.rows.get(va)
     if not r or r["name"] not in ctx.syms:

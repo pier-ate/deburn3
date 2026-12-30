@@ -15,9 +15,9 @@ static volatile float g_enF, g_enF2;
 static void *volatile g_enAlignedPtr;
 static void *volatile g_enEsc[4];
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -40,8 +40,8 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return spr;
 }
 
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -61,7 +61,7 @@ void CFeTexDict::Free(int layer, void *mem)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_enF = height;
@@ -108,8 +108,8 @@ extern CVec2 g_passcodePanelPivot;
 
 CFeTextBoxParams g_feTextBoxParams;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F598
-void *volatile g_enEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_signInWaitPanelPivot, &g_feFade.m_texDict, &g_graphicsManager.m_font,
-                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
+void *volatile g_enEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_signInWaitPanelPivot, &g_frontEndShared.m_spritePool, &g_graphicsManager.m_font,
+                                &g_feTextBoxParams, &g_frontEndShared.m_spritePool.m_rootNode };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_enSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 

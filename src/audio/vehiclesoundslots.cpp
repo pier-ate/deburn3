@@ -1,4 +1,5 @@
-// The engine sounds of the cars near the player: five slots (CVehicleSoundSlot), each with a car's bank and its voices.
+// The engine sounds of the racers' cars but for the first player's, which has a richer one (CVehicleSoundBank): five slots
+// (CVehicleSoundSlot), each with a car's bank and its voices. A car keeps its slot from Init to Stop, near or far.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,26 +23,26 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 // enginesoundcfg.h's curve record shares its name with trafficaudio.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
 #undef CSoundCurve
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 #include "game/racers.h"
@@ -64,11 +65,11 @@ static inline CSfxVoice *AllocVoiceRec()
 static inline void StopStreamVoice(void *voice)
 {
     CPlayerChannel *r = (CPlayerChannel *)voice;
-    RwSoundStopHandle(r->handleA, 0);
-    RwSoundDetachHandle(r->handleA, 0);
+    RwVoicePlay(r->handleA, 0);
+    RwVoiceSetWave(r->handleA, 0);
     if (r->handleB) {
-        RwSoundStopHandle(r->handleB, 0);
-        RwSoundDetachHandle(r->handleB, 0);
+        RwVoicePlay(r->handleB, 0);
+        RwVoiceSetWave(r->handleB, 0);
     }
     r->state = 0;
     r->flags &= 1;
@@ -79,9 +80,9 @@ extern bool g_ambTuningRegistered;      // 0x004A1DCC
 
 // FUNCTION: 0x00149fe0
 // Loads the bank of the car `id` and takes the voices: one per layer, and a second set of voices when `kind` is set.
-bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c)
+bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int racerSlot)
 {
-    if (!Load(kind, id, c))
+    if (!Load(kind, id, racerSlot))
         return false;
     if (m_loadState != SOUND_SET_READY) {
         for (unsigned i = 0; i < m_cfg->numGroups; i++) {
@@ -104,10 +105,10 @@ bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c)
 }
 
 // FUNCTION: 0x0014a0d0
-// Per-frame engine sound of the slot: while the source car is audible, gathers its engine
+// Per-frame engine sound of the slot: while the racer takes part, gathers his engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
 // src = the engine audio source (the racer); `layer` is unused here.
-void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load, float layer)
+void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float turboLevel, float layer)
 {
     if (!src->m_active) {
         if (m_started)
@@ -119,10 +120,10 @@ void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load
     if (m_updateStopped)
         return;
     CEngineAudioParams params;
-    GetEngineParamsOf(&params, *src, load);
+    GetEngineParamsOf(&params, *src, turboLevel);
     LimitParamChange((CEngineAudioParams *)m_prevParams, &params, m_cfg->limits);
-    AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
-    VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
+    ShakeEngineAfterShift((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
+    ShakeEngineOffRoad(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(m_cfg, &params.rpm, out);
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
@@ -140,18 +141,18 @@ void CVehicleSoundSlot::Unload()
     Stop();
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         CSfxVoice *v = m_voices[i];
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags = 0;
         m_voices[i] = 0;
         if (m_hasSecondVoices) {
             v = m_secondVoices[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags = 0;
             m_secondVoices[i] = 0;
         }
@@ -166,13 +167,13 @@ void CVehicleSoundSlot::Unload()
 }
 
 // FUNCTION: 0x0014a2d0
-// Restarts every voice of the slot's set (the sounds named by the set's id table) at a long range
-// and priority 6, looped, then marks the slot started.
+// Starts every voice of the slot's set (the sounds named by the set's id table), looped, heard up to 150 m, in the
+// group 6 of g_streamGroupLevels (not a priority), then marks the slot started.
 void CVehicleSoundSlot::Start()
 {
     CSoundParams params;
     params.m_looped = true;
-    params.m_priority = 6;
+    params.m_group = 6;
     params.m_maxDistance = 150.0f;
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         const CgsID *id = &m_cfg->groups[i].id;
@@ -190,17 +191,17 @@ void CVehicleSoundSlot::Stop()
 {
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         CSfxVoice *v = m_voices[i];
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         if (m_hasSecondVoices) {
             v = m_secondVoices[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags &= 1;
         }
     }

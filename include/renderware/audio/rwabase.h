@@ -86,7 +86,7 @@ RwaUniqueID  *RwaUniqueIDDeinitialize(RwaUniqueID *id);
 // EXTERN: 0x001F64C0
 RwaUniqueID  *RwaInterfaceSetID(RwaUniqueID *object, const RwUUID *uuid, RwChar *name);
 
-/* reads size bytes of *src with the other byte order to *dst and moves *dst */
+/* Writes the number of size bytes (1, 2 or 4) at src to *dst with the other byte order. dst is the address of the pointer, which moves on. */
 // EXTERN: 0x001FFD80
 void _rwaSwapEndian(void *dst, const void *src, RwInt32 size);
 
@@ -220,6 +220,7 @@ RwaList     *RwaListRemove(RwaList *list, void *data);
 /* what follows the last '.' of a name, or the name itself */
 // EXTERN: 0x001F5670
 const RwChar *_rwaFindExtension(const RwChar *name);
+/* the low 32 bits of the processor's counter: they start again at 0 about every six seconds */
 // EXTERN: 0x001FC930
 RwUInt32 _rwaTimerGetTicks(void);
 // EXTERN: 0x001FC950
@@ -234,7 +235,7 @@ RwInt32  _rwaVolumeToMillibel(RwReal volume);
 /* the length of a vector, with a table of square roots */
 // EXTERN: 0x001FFE00
 void     _rwaV3dLength(RwReal *length, const RwV3d *v);
-/* a * b as two halves of 31 bits each */
+/* a * b as a number of 64 bits. Its highest bit is lost: right for products below 2 to the power of 63 */
 // EXTERN: 0x001FFE80
 void     _rwaMultiply64(RwUInt32 a, RwUInt32 b, RwUInt32 *high, RwUInt32 *low);
 /* the number of the lowest bit that is set, 32 if none is */
@@ -245,7 +246,7 @@ RwUInt8  _rwaLowestBit(RwUInt32 value);
 extern RwInt8 _rwaBitCount[256];
 
 /* o = a x b. One spelling for all seven functions that use it (rwalistener.c, rwaphyslistener.c). Every pair of brackets around a float operation
-   counts: it is a step of its own for the compiler, though it leaves no code (docs/research/renderware-matching.md, "rwaH"), so this macro says
+   counts: it is a step of its own for the compiler, though it leaves no code (docs/research/renderware-matching.md, "Rules from the last open functions of audio's core"), so this macro says
    how many the library's had: two around a product, one around the difference. */
 #define RwaV3dCrossProduct(o, a, b)                                                     \
     do {                                                                                \

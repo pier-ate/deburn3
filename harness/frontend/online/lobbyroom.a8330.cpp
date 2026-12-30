@@ -10,15 +10,15 @@
 
 float g_feScrollAnchor; 
 
-void *volatile g_onl8330Escape[] = { &g_feFade.m_black, &g_feScrollAnchor, &g_feFade.m_texDict.m_textureId };
+void *volatile g_onl8330Escape[] = { &g_frontEndShared.m_black, &g_feScrollAnchor, &g_frontEndShared.m_spritePool.m_rootNode };
 static void (*volatile g_onl8330Clob)();
 static volatile int g_onl8330Sink[8];
 static CVec4 *volatile g_onl8330Aligned;
 static volatile float g_onl8330F;
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -42,7 +42,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);

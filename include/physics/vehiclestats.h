@@ -1,5 +1,5 @@
 // Per-vehicle physics stats read from ../Export/ValueDB/VehiclePhysics/<name>.cfg: an array of
-// 0xB0-byte records at 0x00479560 (the count is a byte at 0x60EA00+0x34450). Registered by
+// 0xB0-byte records at 0x00479560 (their number is m_numModels, world/trafficsystem.h). Registered by
 // 0x134AC0 and unregistered by 0x134DA0. Names from the ValueDB keys.
 #ifndef PHYSICS_VEHICLESTATS_H
 #define PHYSICS_VEHICLESTATS_H
@@ -8,8 +8,8 @@
 #include "core/rdataconst.h"
 
 // Mass and suspension: the nine values both CVehicleStats and CVehicleTuning register.
-// SetDefaults must read the damping default from the named constant 0x3A3408, not a literal 5000.0f
-// (0x1A1770, 0x17DBE0).
+// Nothing calls SetDefaults: CVehicleTuning::SetDefaults and the loading of the traffic models (0x1A1770) write the same numbers out
+// in an order of their own. Leave its k5000 (the constant at 0x3A3408) as it is, not a literal 5000.0f.
 struct CVehicleSprings
 {
     float mass;                         // +0x00 "Physics/Vehicle" "Mass (Kg)"
@@ -36,6 +36,8 @@ struct CVehicleSprings
     }
 };
 
+// The weight and springs of one kind of traffic vehicle. They count only when it is hit and becomes a wreck: before that traffic
+// is moved along its lane without any physics. (Racers have a CVehicleTuning, which begins with the same fields.)
 struct CVehicleStats                    // 0xB0 bytes
 {
     char  m_cfg[0x80];                  // +0x00 "../Export/ValueDB/VehiclePhysics/%s.cfg"

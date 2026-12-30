@@ -10,7 +10,7 @@ static volatile int g_lySink[8];
 
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FCA0
-void *volatile g_lyEsc[] = { &g_sfx, &g_feFade.m_white };
+void *volatile g_lyEsc[] = { &g_sfx, &g_frontEndShared.m_white };
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)

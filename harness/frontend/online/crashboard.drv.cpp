@@ -32,16 +32,16 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0 / 0x8A2F0: `this` unused, the argument on the stack (ret 4).
-void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
-void CB3RoadRageResultsPage::ReplaceRow(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_sink[2] = (int)arg; g_clob(); }
+void CB3RoadRageResultsPage::ReplaceRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_sink[3] = (int)arg; g_clob(); }
 void CB3OnlineCrashResultsPage::Release() {}
 CB3OnlineCrashResultsPage g_screenBF84;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreenItemI14 *s = &g_screenBF84;
-    s->AddRow(1);
-    s->ReplaceRow(2);
+    CResultBoardBase *s = &g_screenBF84;
+    s->AddRow((const SOnlineBoardRow *)1);
+    s->ReplaceRow((const SOnlineBoardRow *)2);
 }
 
 // ---- the driver of C_vt_003AC084.cpp before the merge (tools/filemerge.py) ----
@@ -50,12 +50,11 @@ CB3OnlineCrashRecordsMenuPage g_screen6E20;
 CB3OnlineCrashResultsPage g_screen9500;
 extern "C" char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-struct COnlinePlayerInput { char pad[0x188]; };
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);
 extern const float g_k395D54 = 140.0f;  // 0x00395D54
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 volatile int g_sinkP;
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     ALIGN_NEED();
     g_sinkP = (int)screen;
@@ -70,7 +69,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
 
 // Both Slot0s are virtual-only: call them through the vtable (esc36), not directly.
 CScreen *volatile g_screenPtrA = &g_screen6E20;
-CScreenItemI14 *volatile g_screenPtrB = &g_screen9500;
+CResultBoardBase *volatile g_screenPtrB = &g_screen9500;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AC084()
 {
     g_screenPtrA->Update();

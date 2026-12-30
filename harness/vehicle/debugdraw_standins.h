@@ -2,7 +2,7 @@
 #ifndef HARNESS_VEHICLE_DEBUGDRAW_STANDINS_H
 #define HARNESS_VEHICLE_DEBUGDRAW_STANDINS_H
 
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "common/conv.h"
 
 static void (*volatile g_ddFp)();

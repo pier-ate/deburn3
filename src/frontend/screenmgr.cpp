@@ -244,31 +244,31 @@ CScreenMgr::CScreenMgr()
 // The screens' empty virtuals. In the game the linker folded all empty functions without arguments into 0x20CD0; in the
 // original they were probably empty bodies in the class definitions.
 void CB3ErrorPage::Release() {}
-void CB3OnlineRankingsMenuPageStorage::Release() {}
-void CB3OnlineMenuPageStorage::Release() {}
-void CB3OnlineFeedbackPageStorage::Release() {}
+void CB3OnlineRankingsMenuPage::Release() {}
+void CB3OnlineMenuPage::Release() {}
+void CB3OnlineFeedbackPage::Release() {}
 void CB3ReplayPage::Release() {}
-void CB3OnlineReadMailMenuPageStorage::Release() {}
+void CB3OnlineReadMailMenuPage::Release() {}
 void CB3NFSConfirmPage::Release() {}
 void CB3MultiplayerModeSelectPage::Release() {}
-void CB3OnlineSignInPageStorage::Release() {}
+void CB3OnlineSignInPage::Release() {}
 void CB3PostEventPage::Release() {}
-void CB3OnlineConnectingPageStorage::Release() {}
-void CB3OnlineGameCreateOptionsPageStorage::Release() {}
+void CB3OnlineConnectingPage::Release() {}
+void CB3OnlineGameCreateOptionsPage::Release() {}
 void CB3MyBurnoutProfilePage::Release() {}
 void CB3OnlineUploadResultsPage::Release() {}
 void CB3EventFinishedPage::Release() {}
-void CB3OnlineOptimatchMenuPageStorage::Release() {}
-void CB3OnlineJoinGamePageStorage::Release() {}
-void CB3OnlineSelectTrackPageStorage::Release() {}
-void CB3OnlineGameCreatePageStorage::Release() {}
+void CB3OnlineOptimatchMenuPage::Release() {}
+void CB3OnlineJoinGamePage::Release() {}
+void CB3OnlineSelectTrackPage::Release() {}
+void CB3OnlineGameCreatePage::Release() {}
 void CWaitForButtonPage::Release() {}
 void CB3MyBurnoutRewardsPage::Release() {}
 void CB3RaceResultsPage::Release() {}
 void CB3MyBurnoutRewardsStatsPage::Release() {}
 void CB3CrashJunctionSelectPage::Release() {}
 void CB3MyBurnoutExtrasPage::Release() {}
-void CB3OnlineGameOptionsPageStorage::Release() {}
+void CB3OnlineGameOptionsPage::Release() {}
 void CB3ConfirmPage::Release() {}
 void CB3MyBurnoutPage::Release() {}
 void CB3MoviePage::Release() {}
@@ -283,10 +283,10 @@ void CB3MyBurnoutRewardsCarPage::Release() {}
 void CB3CheatTimeItem::Activate() {}
 void CB3InGameCheatPage::Release() {}
 void CB3RecordsSelectPage::Release() {}
-void CB3OnlineCrashResultsPageStorage::Release() {}
-void CB3OnlineBuddiesMenuPageStorage::Release() {}
-void CB3OnlineRecordsDisplayMenuPageStorage::Release() {}
-void CB3OnlineDupNameMenuPageStorage::Release() {}
+void CB3OnlineCrashResultsPage::Release() {}
+void CB3OnlineBuddiesMenuPage::Release() {}
+void CB3OnlineRecordsDisplayMenuPage::Release() {}
+void CB3OnlineDupNameMenuPage::Release() {}
 void CB3MyBurnoutDevelopmentPage::Release() {}
 void CB3CrashResultsPage::Release() {}
 void CB3MultiplayerNamesPage::Release() {}
@@ -300,21 +300,21 @@ void CB3MyBurnoutRewardsTrophiesPage::Release() {}
 void CB3CrashIntroPage::Release() {}
 void CB3LoadingScreenPage::Release() {}
 void CB3CheatBoolItem::Activate() {}
-void CB3CreateAccount1MenuPageStorage::Release() {}
+void CB3CreateAccount1MenuPage::Release() {}
 void CB3MyBurnoutSettingsGameplayPage::Release() {}
 void CB3ChallengeInfoPage::Release() {}
 void CB3MyBurnoutAutoSavePage::Release() {}
 void CB3PlayVideoPage::Release() {}
 void CB3CheatIntItem::Activate() {}
-void CB3OnlineCrashRecordsMenuPageStorage::Release() {}
-void CB3OnlineLobbySelectPageStorage::Release() {}
-void CB3OnlinePlayerStatsPageStorage::Release() {}
+void CB3OnlineCrashRecordsMenuPage::Release() {}
+void CB3OnlineLobbySelectPage::Release() {}
+void CB3OnlinePlayerStatsPage::Release() {}
 void CB3MyBurnoutProfileRenamePage::Release() {}
 void CB3CrashAftermathPage::Release() {}
 void CB3OnlineOptimatchOptionsPage::Release() {}
 void CB3MyBurnoutSettingsPage::Release() {}
 void CB3PartyCrashSetupPage::Release() {}
-void CB3OnlinePlayersMenuPageStorage::Release() {}
+void CB3OnlinePlayersMenuPage::Release() {}
 void CB3MultiplayerGameOptionsPage::Release() {}
 
 #ifdef B3_WHOLE_PROGRAM
@@ -325,8 +325,8 @@ void CB3MultiplayerGameOptionsPage::Release() {}
 #pragma comment(linker, "/alternatename:?Release@CB3MyBurnoutProfileLoadPage@@UAEXXZ=?Release@CB3BootMemoryCardPage@@UAEXXZ")            // 0x7F9C0
 #pragma comment(linker, "/alternatename:?Release@CB3OnlineOpenLobbyPage@@UAEXXZ=?Release@CB3OnlineLobbyPage@@UAEXXZ") // 0xA1AB0
 #pragma comment(linker, "/alternatename:?Release@CB3OnlineLoginToLobbyPage@@UAEXXZ=?FreeBuffers@CB3OnlineLoginToLobbyPage@@QAEXXZ")  // 0xA57A0
-#pragma comment(linker, "/alternatename:?ReplaceRow@CB3RaceResultsPage@@UAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
-#pragma comment(linker, "/alternatename:?ReplaceRow@CB3CrashResultsPage@@UAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?ReplaceRow@CB3RaceResultsPage@@UAEXPBUSOnlineBoardRow@@@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXPBUSOnlineBoardRow@@@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?ReplaceRow@CB3CrashResultsPage@@UAEXPBUSOnlineBoardRow@@@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXPBUSOnlineBoardRow@@@Z")          // 0x8A2F0
 #pragma comment(linker, "/alternatename:?Update@CB3RoadRageResultsPage@@UAEXXZ=?Update@CB3RaceResultsPage@@UAEXXZ")            // 0x88CC0
 #pragma comment(linker, "/alternatename:?Update@CB3CrashResultsPage@@UAEXXZ=?Update@CB3OnlineCrashResultsPage@@UAEXXZ")      // 0x96A90
 #pragma comment(linker, "/alternatename:?Update@CB3AwardPresentationPage@@UAEXXZ=?Update@CWaitForButtonPage@@UAEXXZ")            // 0x8D6C0

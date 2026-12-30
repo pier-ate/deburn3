@@ -20,7 +20,7 @@
 // (ComputeBoostFx 0x179C90) divides its x extent by the scale: in screen fractions, so the same blur in pixels.
 //
 // Applied in two places: SetView / SetSplitViews below (the real members; the originals are renamed in
-// port/src/render/radialblur.cpp) and once per frame (PortWideViewsFrame, from D3DDevice_Swap through
+// port/src/render/viewsetup.cpp) and once per frame (PortWideViewsFrame, from D3DDevice_Swap through
 // PortHudLayoutFrame), which also follows a window resize or a settings change and restores the game's values when
 // Fill is left. Values are recognised by what they hold: the game's own pairs, or the ones this file wrote.
 #include "render/graphicsmgr.h"
@@ -31,7 +31,7 @@
 
 #include <stdio.h>
 
-void PortSetViewXbox(CGraphicsManager *gm, int view);   // port/src/render/radialblur.cpp: the original bodies
+void PortSetViewXbox(CGraphicsManager *gm, int view);   // port/src/render/viewsetup.cpp: the original bodies
 void PortSetSplitViewsXbox(CGraphicsManager *gm);
 
 namespace {
@@ -42,7 +42,7 @@ const Shape kOn[] = {{16.0f / 9.0f, 1.2f}, {3.5555556f, 1.62f}, {0.8888889f, 0.7
 const int kSlots = 2;                 // the views SetView / SetSplitViews write (0x4D6200, 0x4D62A0)
 Shape s_base[kSlots];                 // the game's pair a slot held before Fill widened it
 float s_slotK[kSlots];                // the factor applied to it (0 = the game's own values)
-const float kLod[5] = {15.0f, 30.0f, 60.0f, 20.0f, 80.0f};   // g_lodSwitchDistances (gameobj.cpp, InitBlurEffects)
+const float kLod[5] = {15.0f, 30.0f, 60.0f, 20.0f, 80.0f};   // g_lodSwitchDistances (gameobj.cpp, InitViewsAndFonts)
 float s_lodK;                         // the factor applied to them (0 = the game's own)
 
 float *SlotField(int slot, int ofs) { return (float *)((char *)&g_graphicsManager + 0x90 + slot * 0xA0 + ofs); }

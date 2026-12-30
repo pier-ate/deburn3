@@ -2,13 +2,13 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
 #include "vehicle/carcontrols.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "game/input.h"
@@ -25,21 +25,21 @@
 void CCarControls::PackFull(CControlPacket *out, char extra)
 {
     out->steer = (signed char)(steer * 127.0f);
-    out->analog = (unsigned char)(shift * 7.0f) << 5;
+    out->analog = (unsigned char)(brake * 7.0f) << 5;
     out->analog -= (unsigned char)(pedal * -31.0f);
     out->buttons = extra << 5;
     out->buttons += buttons & 0x1F;
-    out->value = value;
-    out->aux = (signed char)(aux * 127.0f);
+    out->packedCamera = packedCamera;
+    out->stickY = (signed char)(stickY * 127.0f);
 }
 
 // FUNCTION: 0x0018fef0
 unsigned char UnpackControls(const CControlPacket *in, CCarControls *c)
 {
     unsigned tmp0 = c->UnpackBasic(in);
-    c->value = in->value;
+    c->packedCamera = in->packedCamera;
     tmp0;
-    c->aux = in->aux * (1.0f / 127.0f);
+    c->stickY = in->stickY * (1.0f / 127.0f);
     unsigned tmp1 = c->UnpackBasic(in);
     return tmp1;
 }
@@ -54,7 +54,7 @@ bool g_onlineStage;                           // 0x005A3759
 void *volatile harness_escape_p361[] = { &g_onlineStage, &g_raceState, &g_autoImpactTime };
 
 // 0x17DCF0: this=ECX, slot=EAX, kind on the stack, ret 4.
-void CBreakerState::AddAward(int slot, int kind)
+void CB3CrashScore::AddAward(int slot, int kind)
 {
     CONV_STACK(kind);
     g_s361 = slot;

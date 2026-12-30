@@ -1,5 +1,4 @@
-// Helpers of the cameras: tuning values registered with the ValueDB, loading of the keyframe clips (intro, aftermath, replay),
-// keeping a camera out of the scenery, the road under a camera (its "cross line"), walking along the road graph, and smooth
+// Helpers of the cameras: tuning values registered with the ValueDB, keeping a camera out of the scenery, the road under a camera (its "cross line"), walking along the road graph, and smooth
 // Hermite paths.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -28,12 +27,12 @@
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 #include "camera/orbitcamera.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/byval.h"                 // Get
 #include "core/conv.h"
@@ -42,25 +41,23 @@
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "game/racers.h"
 #include "input/options.h"
+#include "vehicle/surfacetypes.h"
 #include <stdio.h>
 
 extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC
-
-int FindCrashEventIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
-#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/lobbypage.h)
 extern int g_cameraBuffer;          // 0x0047A134
 #define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 void ReleaseSlot(unsigned __int64 id);
 
-extern float g_camAimLimit;             // 0x003F7228 (0.2)
-extern float g_camAimStep;              // 0x003F722C (0.3)
+extern float g_camDeadZoneSide;             // 0x003F7228 (0.2)
+extern float g_camDeadZoneUp;              // 0x003F722C (0.3)
 
 static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 {
@@ -72,16 +69,16 @@ static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 
 // FUNCTION: 0x00160690
 // The camera tuning slot of car `id`: the one it has, else a free one with default values, else 0 (there are two).
-CReplaySlot *AcquireSlot(unsigned __int64 id)
+CCarCameraTuning *AcquireSlot(unsigned __int64 id)
 {
-    CReplayCam *cam = (CReplayCam *)g_cameraBuffer;
-    CReplaySlot *a = &cam->m_slots[0];
-    CReplaySlot *b = &cam->m_slots[1];
+    CRaceCamData *cam = (CRaceCamData *)g_cameraBuffer;
+    CCarCameraTuning *a = &cam->m_slots[0];
+    CCarCameraTuning *b = &cam->m_slots[1];
     if (a->m_id == id)
         return a;
     if (b->m_id == id)
         return b;
-    CReplaySlot *s;
+    CCarCameraTuning *s;
     if (a->m_id == 0)
         s = a;
     else if (b->m_id == 0)
@@ -96,9 +93,9 @@ CReplaySlot *AcquireSlot(unsigned __int64 id)
 // FUNCTION: 0x00160710
 void ReleaseSlot(unsigned __int64 id)
 {
-    CReplayCam *cam = (CReplayCam *)g_cameraBuffer;
-    CReplaySlot *a = &cam->m_slots[0];
-    CReplaySlot *b = &cam->m_slots[1];
+    CRaceCamData *cam = (CRaceCamData *)g_cameraBuffer;
+    CCarCameraTuning *a = &cam->m_slots[0];
+    CCarCameraTuning *b = &cam->m_slots[1];
     if (a->m_id == id) {
         a->m_id = 0;
         ClearSlot(a);
@@ -113,7 +110,7 @@ void ReleaseSlot(unsigned __int64 id)
 
 // FUNCTION: 0x00160790
 // Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot.
-void BuildSlotPath(CReplaySlot *s)
+void BuildSlotPath(CCarCameraTuning *s)
 {
     char name[CGSID_MAX_CHARS + 1];
     CgsIDToString(s->m_id, name);
@@ -148,7 +145,7 @@ static __forceinline CValueEntry *RegisterVector(const char *name, const char *g
 
 // FUNCTION: 0x00160840
 // Sets the slot's default camera offsets and registers them with the ValueDB (cfg = the slot's path).
-void InitSlot(CReplaySlot *s)
+void InitSlot(CCarCameraTuning *s)
 {
     BuildSlotPath(s);
     float *f = (float *)s;
@@ -183,7 +180,7 @@ void InitSlot(CReplaySlot *s)
 
 // FUNCTION: 0x00160ad0
 // Drops the slot's six registered values.
-void ClearSlot(CReplaySlot *s)
+void ClearSlot(CCarCameraTuning *s)
 {
     UnregisterValue(s->m_bumper);
     UnregisterValue(s->m_lookBack);
@@ -228,66 +225,66 @@ void InitCamTuning(char *p)
     RegisterVector("Damping", "Crash/HandyCam/", damping, cfg);
     g_valueDB->m_registry.RegisterFloat("Safe FOV Horiz", "Crash/HandyCam/", &f[8], cfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Safe FOV Vert", "Crash/HandyCam/", &f[9], cfg, 0.0f, 0.0f, 0, 0);
-    float *sp0 = &f[12];
-    SetVec3(sp0, 15.0f, 15.0f, 15.0f);
+    float *burnoutSpring = &f[12];
+    SetVec3(burnoutSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[16], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[20], 0.0f, 0.0f, 50.0f);
     SetVec3(&f[24], 150.0f, 150.0f, 150.0f);
     SetVec3(&f[28], 1.0f, 1.0f, 1.0f);
     SetVec3(&f[32], 0.0f, 0.0f, 0.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Position/", sp0, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Position/", burnoutSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Burnout/Position/", &f[16], cfg);
     RegisterVector("Force", "InGame/Effect/Burnout/Position/", &f[20], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Angular/", &f[24], cfg);
     RegisterVector("Damping", "InGame/Effect/Burnout/Angular/", &f[28], cfg);
     RegisterVector("Force", "InGame/Effect/Burnout/Angular/", &f[32], cfg);
-    float *sp1 = &f[36];
-    SetVec3(sp1, 15.0f, 15.0f, 15.0f);
+    float *shuntSpring = &f[36];
+    SetVec3(shuntSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[40], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[44], 0.0f, 0.0f, 20.0f);
     SetVec3(&f[48], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[52], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[56], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Position/", sp1, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Position/", shuntSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Shunt/Position/", &f[40], cfg);
     RegisterVector("Force", "InGame/Effect/Shunt/Position/", &f[44], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Angular/", &f[48], cfg);
     RegisterVector("Damping", "InGame/Effect/Shunt/Angular/", &f[52], cfg);
     RegisterVector("Force", "InGame/Effect/Shunt/Angular/", &f[56], cfg);
-    float *sp2 = &f[60];
-    SetVec3(sp2, 15.0f, 15.0f, 15.0f);
+    float *shuntedSpring = &f[60];
+    SetVec3(shuntedSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[64], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[68], 0.0f, 0.0f, -20.0f);
     SetVec3(&f[72], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[76], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[80], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Position/", sp2, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Position/", shuntedSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Shunted/Position/", &f[64], cfg);
     RegisterVector("Force", "InGame/Effect/Shunted/Position/", &f[68], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Angular/", &f[72], cfg);
     RegisterVector("Damping", "InGame/Effect/Shunted/Angular/", &f[76], cfg);
     RegisterVector("Force", "InGame/Effect/Shunted/Angular/", &f[80], cfg);
-    float *sp3 = &f[84];
-    SetVec3(sp3, 15.0f, 15.0f, 15.0f);
+    float *slamSpring = &f[84];
+    SetVec3(slamSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[88], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[92], 0.0f, 0.0f, 0.0f);
     SetVec3(&f[96], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[100], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[104], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Slam/Position/", sp3, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Slam/Position/", slamSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Slam/Position/", &f[88], cfg);
     RegisterVector("Force", "InGame/Effect/Slam/Position/", &f[92], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Slam/Angular/", &f[96], cfg);
     RegisterVector("Damping", "InGame/Effect/Slam/Angular/", &f[100], cfg);
     RegisterVector("Force", "InGame/Effect/Slam/Angular/", &f[104], cfg);
-    float *sp4 = &f[108];
-    SetVec3(sp4, 15.0f, 15.0f, 15.0f);
+    float *shakeSpring = &f[108];
+    SetVec3(shakeSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[112], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[116], 0.0f, 0.0f, 0.0f);
     SetVec3(&f[120], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[124], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[128], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Shake/Position/", sp4, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Shake/Position/", shakeSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Shake/Position/", &f[112], cfg);
     RegisterVector("Force", "InGame/Effect/Shake/Position/", &f[116], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Shake/Angular/", &f[120], cfg);
@@ -296,7 +293,7 @@ void InitCamTuning(char *p)
 }
 
 // FUNCTION: 0x00161990
-// Drops every ValueDB registration of the camera tuning block (52 variables, called from CB3World::Release).
+// Drops every ValueDB registration of the camera tuning block (34 variables, called from CB3World::Release).
 void UnregisterCamTuning(char *p)
 {
     UnregisterValue(p + 0x30);
@@ -335,99 +332,6 @@ void UnregisterCamTuning(char *p)
     UnregisterValue(p + 0x24);
 }
 
-struct CKfsRec { CgsID id; int size; int offset; };
-
-// The work of the loader's current state. Must stay an inline helper.
-static __forceinline int KfsRunState(CB3CameraEditor *ld, void *buf, int mode)
-{
-    char path[64];
-    char name[16];
-    switch (ld->m_state) {
-    case 0: {
-        if (mode == 1)
-            memcpy(path, "Data\\Intro.kfs", 15);
-        else if (mode == 3)
-            memcpy(path, "Data\\After.kfs", 15);
-        else
-            memcpy(path, "Data\\Replay.kfs", 16);
-        ld->m_file = g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
-        ld->m_state = 1;
-        break;
-    }
-    case 1:
-        if (!ld->m_file) {
-            ld->m_state = 0;
-            return 0;
-        }
-        ld->m_file->Read(buf, 0x800);
-        ld->m_state = 2;
-        break;
-    case 2: {
-        const CKfsRec *rec = (const CKfsRec *)((int *)buf + 2);
-        int count = ((const int *)rec)[-2];     // the record count stands in the 8 bytes in front of the records
-        CgsID id;
-        if (mode == 3) {
-            sprintf(name, "%012d", FindCrashEventIndex(g_tourEvent) + 1);
-            id = CgsIDFromString(name);
-        } else if (mode == 1) {
-            id = g_tourEvent;
-        } else {
-            id = *(CgsID *)&g_raceState.trackIdLo;
-        }
-        bool found = false;
-        int i;
-        for (i = 0; i < count; i++) {
-            if (id == rec[i].id) {
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            memset(buf, 0, 0x800);
-            ld->m_file->Close();
-            ld->m_file = 0;
-            ld->m_state = 0;
-            return 0;
-        }
-        // ONLY-MATCHING: equal arms, for the choice of registers; no test is left in the code
-        ld->m_file->Seek(i < count ? rec[i].offset : rec[i].offset, 1);
-        ld->m_size = rec[i].size;
-        ld->m_state = 3;
-        return 1;
-    }
-    case 3:
-        ld->m_file->Read(buf, ld->m_size);
-        ld->m_state = 4;
-        break;
-    case 4:
-        ld->m_file->Close();
-        ld->m_file = 0;
-        ld->m_state = 0;
-        return 2;
-    }
-    return 1;
-}
-
-// FUNCTION: 0x00161de0
-// One step of the clip loader: opens Data\{Intro,After,Replay}.kfs (mode 1, 3, other), reads its 0x800-byte directory into
-// buf, finds the record for the current event (or its car, or the track), seeks to it and reads the clip. Returns 1 while it
-// works, 2 when the clip is loaded, 0 when there is none.
-int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
-{
-    CONV_STACK_ASM(ld);
-    if (ld->m_file) {
-        switch (ld->m_file->Poll()) {
-        case 3:
-            ld->m_state = 0;
-            return 0;
-        case 0:
-        case 2:
-            return 1;
-        }
-    }
-    return KfsRunState(ld, buf, mode);
-}
-
 #include "core/vec4init.h"
 extern CVec4F g_hermiteK[4];            // 0x00414B00 the Hermite basis
 
@@ -450,15 +354,15 @@ CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 // as in the game (0x1C09E0).
 extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const float *v)
 {
-    __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
+    __m128 row0 = m->row[0].v, row1 = m->row[1].v, row2 = m->row[2].v, row3 = m->row[3].v;
     float x = v[0], y = v[1], z = v[2], w = v[3];
-    r3 = _mm_mul_ps(r3, _mm_load1_ps(&w));
-    r2 = _mm_mul_ps(r2, _mm_load1_ps(&z));
-    r1 = _mm_mul_ps(r1, _mm_load1_ps(&y));
-    r0 = _mm_mul_ps(r0, _mm_load1_ps(&x));
-    CVec4 o;
-    o.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(r0, r1), r2), r3);
-    return o;
+    row3 = _mm_mul_ps(row3, _mm_load1_ps(&w));
+    row2 = _mm_mul_ps(row2, _mm_load1_ps(&z));
+    row1 = _mm_mul_ps(row1, _mm_load1_ps(&y));
+    row0 = _mm_mul_ps(row0, _mm_load1_ps(&x));
+    CVec4 out;
+    out.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(row0, row1), row2), row3);
+    return out;
 }
 
 // FUNCTION: 0x00162350 ?RecipExtent@CMoveSegment@@QBE?AUCVec4@@XZ
@@ -474,24 +378,6 @@ extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
     return r;
 }
 
-// The car as the box test sees it: the inverse of its matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
-// record (position at +0x30) at +0x204. Both g_slotCars[].car and g_flowCars[] point at it.
-struct CBoxCar
-{
-    char          pad00[0x70];
-    CMatrix       m_matrix;             // +0x070
-    char          pad0B0[0x1CC - 0xB0];
-    float         m_radius;             // +0x1CC
-    CVec4         m_boxA;               // +0x1D0 (the corner the point is tested against from above)
-    CVec4         m_boxB;               // +0x1E0
-    char          pad1F0[0x204 - 0x1F0];
-    CFollowLive  *m_live;               // +0x204
-    char          pad208[0x210 - 0x208];
-    bool          m_crashed;                // +0x210
-    char          pad211[0x218 - 0x211];
-    signed char   m_slot;               // +0x218
-};
-
 // A traffic car's collision body as the box test sees it: radius at +0x14, local box at +0xE80/+0xE90.
 struct CBoxBody
 {
@@ -502,32 +388,32 @@ struct CBoxBody
     CVec4 m_boxB;                       // +0xE90
 };
 
-static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
+static __forceinline bool InBox(const CVec4 &lp, const CVec4 &boxMax, const CVec4 &boxMin)
 {
-    return lp.x >= b.x - 1.5f && lp.y >= b.y - 1.5f && lp.z >= b.z - 1.5f
-        && a.x + 1.5f >= lp.x && a.y + 1.5f >= lp.y && a.z + 1.5f >= lp.z;
+    return lp.x >= boxMin.x - 1.5f && lp.y >= boxMin.y - 1.5f && lp.z >= boxMin.z - 1.5f
+        && boxMax.x + 1.5f >= lp.x && boxMax.y + 1.5f >= lp.y && boxMax.z + 1.5f >= lp.z;
 }
 static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 
 // FUNCTION: 0x00162440
-// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
-// the same slot, any racer, or the traffic cars listed near racer `slot`.
+// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: when car `slot` has crashed, the wrecked
+// traffic of its crash (g_crashedTraffic), then any racer, or the traffic cars in range of racer `slot`.
 bool IsCameraInVehicle(const CVec4 &pos, int slot)
 {
     CVec4 box[2];                       // must be one array, not two vectors
-    CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
+    CCarEntity *car = g_slotCars[slot].car;
     if (car->m_crashed) {
-        int id = car->m_slot;
-        for (int i = 0; i < g_numFlowCars; i++) {
-            CBoxCar *f = (CBoxCar *)g_flowCars[i];
-            if (f->m_slot == id) {
-                CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
-                float r = f->m_radius + 1.5f;
+        int id = car->m_racerIndex;
+        for (int i = 0; i < g_numCrashedTraffic; i++) {
+            CPoolCar *f = g_crashedTraffic[i];
+            if (f->m_racerIndex == id) {
+                CVec4 d = Vec4Sub(f->m_matrix->row[3], pos);
+                float r = f->m_boundRadius + 1.5f;
                 if (r * r >= LengthSq(d)) {
-                    box[0] = f->m_boxA;
-                    box[1] = f->m_boxB;
+                    box[0] = f->m_boxMax;
+                    box[1] = f->m_boxMin;
                     CMatrix m;
-                    m = f->m_matrix;
+                    m = f->m_invMatrix;
                     CVec4 lp;
                     lp = TransformPoint(m, pos);
                     if (InBox(lp, box[0], box[1]))
@@ -537,21 +423,21 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
         }
     }
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        CBoxCar *f = (CBoxCar *)g_slotCars[i].car;
-        CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
-        float r = f->m_radius + 1.5f;
+        CCarEntity *f = g_slotCars[i].car;
+        CVec4 d = Vec4Sub(f->m_matrix->row[3], pos);
+        float r = f->m_boundRadius + 1.5f;
         if (r * r >= LengthSq(d)) {
-            box[0] = f->m_boxA;
-            box[1] = f->m_boxB;
+            box[0] = f->m_boxMax;
+            box[1] = f->m_boxMin;
             CMatrix m;
-            m = f->m_matrix;
+            m = f->m_invMatrix;
             CVec4 lp = TransformPointInl(m, pos);
             if (InBox(lp, box[0], box[1]))
                 return true;
         }
     }
     for (int j = 0; j < g_trafficSystem.m_numInRange[slot]; j++) {
-        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
+        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_inRangeIndices[slot][j]];
         CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
         CBoxBody *body = (CBoxBody *)drv->m_body;
         float r = body->m_radius + 1.5f;
@@ -560,7 +446,7 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
             box[1] = body->m_boxB;
             CMatrix m;
             m = drv->m_matrix;
-            NormaliseLook(&m);
+            InvertRigid(&m);
             CVec4 lp = TransformPointInl(m, pos);
             if (InBox(lp, box[0], box[1]))
                 return true;
@@ -570,13 +456,14 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
 }
 
 // FUNCTION: 0x001629a0
-// Hit filter of PlaceAt's rays: takes the hit's distance unless the surface is of a kind that cameras see through, and allows
-// some depth to surfaces with the flags 0x800 and 0x400. Always goes on to the next surface.
+// Hit filter of PlaceAt's rays: takes the hit's fraction of the ray (0..1) if it is smaller than the one so far, unless the
+// surface is of a kind that cameras see through. A surface with flag 0x800 counts only when it shortens the ray by less than
+// half; the limit of 10 for flag 0x400 can never be reached. Always goes on to the next surface.
 bool CameraRayFilter(CShotPick2 *p, float *range)
 {
     unsigned short flags = p->m_surface->m_flags;
     unsigned type = flags & 0xFF;
-    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+    if (type == SURFACE_CAMERA_COLLISION_ONLY || type == SURFACE_SHADOW || type == SURFACE_DRIVE_COLLIDE_ONLY || type == SURFACE_GAME_CHEVRONS)
         return true;
     if (*range > p->m_fraction) {
         if ((flags & 0x800) && *range - p->m_fraction < 0.5f)
@@ -590,26 +477,26 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
     return true;
 }
 
-// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces. The names of the members
-// are wrong (camera/cameratuning.h). Must stay a helper: Select below must have one call of Emit, not one per branch.
-static inline CVec4 SubjectPos(const CShotSubject *s)
+// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces.
+// Must stay a helper: Select below must have one call of Emit, not one per branch.
+static inline CVec4 SubjectDirection(const CCarEntity *s)
 {
     if (kTenth > s->m_speed) {
         CVec4 r;
-        r.v = s->m_matrix->m_forward.v;
+        r.v = s->m_matrix->row[2].v;
         return r;
     }
     return s->m_direction;
 }
 
 // FUNCTION: 0x00162a30
-// Moves the camera's pose `s` along its view axis, then as PlaceAt. (m must be assigned, not initialised. ToMatrix is 0x13E50.)
-bool Place(CCamPath *p, int a, float s, int b)
+// PlaceAt for the point `distance` metres in front of the camera. (m must be assigned, not initialised. ToMatrix is 0x13E50.)
+bool Place(CCamPath *p, int lens, float distance, int stream)
 {
     CMatrix m;
     m = p->m_pose.ToMatrix();
-    CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
-    return PlaceAt(p, &pos, (const CCamLens *)a, b);
+    CVec4 pos = Vec4Add(m.row[3], m.row[2] * distance);
+    return PlaceAt(p, &pos, (const CCamLens *)lens, stream);
 }
 
 // GetPositionAtParam as the game expands it inside NearestPointAcrossRoad and SubjectEye.
@@ -630,37 +517,20 @@ struct CRoadSegTable
     CRoadTrackNodes *m_tbl;           // +0x04
 };
 
-// The point nearest ctx on the line straight across the road (the "cross line", camera/cameratuning.h), `f` of the way from node
-// idx to the next. a and b are where that line meets the two edges of the road (two GetPositionAtParam, inlined).
-// The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
-static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short idx, float f, const CVec4 *ctx)
+// The point nearest `from` on the line straight across the road (the "cross line", camera/cameratuning.h), `fraction` of the way
+// from node idx to the next. The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
+static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short idx, float fraction, const CVec4 *from)
 {
-    CVec4 a = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 0, f);
-    CVec4 b = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 1, f);
-    CVec4 dir = Vec4Sub(b, a);
+    CVec4 edge0 = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 0, fraction);
+    CVec4 edge1 = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 1, fraction);
+    CVec4 dir = Vec4Sub(edge1, edge0);
     dir.Normalise();
-    float d = dir.Dot(Vec4Sub(*ctx, a));
-    return Vec4Add(a, dir * d);
+    float along = dir.Dot(Vec4Sub(*from, edge0));
+    return Vec4Add(edge0, dir * along);
 }
 
-// The shot subject as SubjectEye sees it.
-struct CShotLiveEye
-{
-    char  pad00[0x30];
-    CVec4 m_pos;                // +0x30
-};
-struct CShotSubjectEye
-{
-    char          pad00[0x204];
-    CShotLiveEye *m_live;       // +0x204
-    char          pad208[0x215 - 0x208];
-    unsigned char m_mode;       // +0x215
-    char          pad216[0x13F4 - 0x216];
-    CRacerRoadPlace      *m_racer;        // +0x13F4
-};
-
 // FUNCTION: 0x00162a90
-// Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
+// Moves the camera forward along its view axis until no scenery stands between it and `pos`; returns whether it moved. Each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
 // Must stay: the order in which the lens fields are read, and ext.x built with one factor per statement.
@@ -674,25 +544,27 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     // the stream must be indexed inside the call, not through `ws`
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     CWorldStream *ws = &g_worldStreams[stream];
-    float l70 = lens->m_windowScale;
+    float windowScale = lens->m_windowScale;
     float along = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]);
-    float l74 = lens->m_aspect, l84 = lens->m_nearDistance;
-    float depth = along - l84;
+    float aspect = lens->m_aspect, nearDistance = lens->m_nearDistance;
+    float depth = along - nearDistance;
     float halfFov = lens->m_fov * 0.5f;   // must stay a statement of its own, or the compiler folds 0.5f * pi/180
     CVec4 ext;
     ext.x = Tan(halfFov * 0.017453292f);
-    ext.x *= l70;
-    ext.x *= l84;
-    ext.y = ext.x / l74;
-    ext.z = l84;
+    ext.x *= windowScale;
+    ext.x *= nearDistance;
+    ext.y = ext.x / aspect;
+    ext.z = nearDistance;
     CVec4 seg[2];
+    // The four corners of the picture, one after the other: a change of sign each (the camera's x points to the left).
+    enum { CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT };
     for (int i = 0; i < 4; i++) {
         switch (i) {
-        case 1:
-        case 3:
+        case CORNER_TOP_RIGHT:
+        case CORNER_BOTTOM_LEFT:
             ext.x = 0.0f - ext.x;
             break;
-        case 2:
+        case CORNER_BOTTOM_RIGHT:
             ext.y = 0.0f - ext.y;
             break;
         }
@@ -714,39 +586,40 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 
 // FUNCTION: 0x00162d70 SubjectEye
 // The place of a car for a camera: a racer's car, except in the crash mode, is put onto the road under it (the cross line), so
-// that bumps and jumps do not move the camera. For driver kind 1 the racer's stored fraction is used, for 2 and 3 it is
-// worked out. m_mode is SCarBody::driverKind.
-void SubjectEye(CShotSubject *s, CVec4 *out)
+// that bumps and jumps do not move the camera. How far a local player is along his piece of road is known; for the others it is
+// worked out.
+void SubjectEye(CCarEntity *s, CVec4 *out)
 {
-    CShotSubjectEye *e = (CShotSubjectEye *)s;
-    CShotLiveEye *live = e->m_live;
-    if (!g_game.IsCrashMode() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
-        CRacerRoadPlace *o = e->m_racer;
-        unsigned short idx = o->m_roadNode;
-        CRoadSegView *h = (CRoadSegView *)o->m_road;
-        float f;
-        if (e->m_mode == 1)
-            f = o->m_roadFraction;
+    CCarEntity *car = s;
+    const CMatrix *live = car->m_matrix;
+    if (!g_game.IsCrashMode() && (car->m_driverKind == DRIVERKIND_LOCAL || car->m_driverKind == DRIVERKIND_AI || car->m_driverKind == DRIVERKIND_NETWORK)) {
+        CRacer *racer = car->m_racer;
+        unsigned short idx = racer->progress.roadNode;
+        CRoadSegView *seg = (CRoadSegView *)racer->progress.roadSegment;
+        float fraction;
+        if (car->m_driverKind == DRIVERKIND_LOCAL)
+            fraction = racer->progress.sliceFrac;
         else
-            f = h->GetFwdFrac(idx, (CWorldPos *)&live->m_pos);
-        *out = ProjectOnCrossLine(h, idx, f, &live->m_pos);
+            fraction = seg->GetFwdFrac(idx, (CWorldPos *)&live->row[3]);
+        *out = ProjectOnCrossLine(seg, idx, fraction, &live->row[3]);
         return;
     }
-    *out = live->m_pos;
+    *out = live->row[3];
 }
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look);
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look);
 
+// The frame a camera is placed in: at the car (SubjectEye), facing the way it goes, level (Emit).
 // FUNCTION: 0x00162ef0
-void CCamCtl::Select(CShotSubject *s)
+void CCamCtl::Select(CCarEntity *s)
 {
-    CVec4 pos = SubjectPos(s);
-    Emit(this, s, &pos);
+    CVec4 look = SubjectDirection(s);
+    Emit(this, s, &look);
 }
 
 // FUNCTION: 0x00162f60
-// Builds the camera basis in ctl (a CMatrix: right, up, at, pos): looks along `look` flattened to the
-// horizontal plane (straight down +Z when it is nearly vertical), up is the world up.
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
+// Builds the camera basis in ctl (a CMatrix: left, up, at, pos): looks along `look` flattened to the
+// horizontal plane (along +Z when it is nearly vertical), up is the world up.
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look)
 {
     CMatrix *m = (CMatrix *)ctl;
     CVec4 *at = &m->row[2];
@@ -770,12 +643,14 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
 
 // FUNCTION: 0x00163040
 // Hit filter of SnapToGround: keeps the height difference (range[1]) of the nearest surface that a camera can stand on and
-// that is flat enough. range[0] is the camera's height.
+// that is flat enough. range[0] is the camera's height. Taking one (false) ends the search in that leaf of the collision tree: of
+// two such surfaces in the same leaf the first one wins, not the nearest.
 bool GroundRayFilter(CShotPick *p, float *range)
 {
     unsigned short flags = p->m_surface->m_flags;
     unsigned type = flags & 0xFF;
-    if (type != 0x22 && type != 0x23 && type != 0x24 && type != 0x20 && !(flags & 0x800)) {
+    if (type != SURFACE_CAMERA_COLLISION_ONLY && type != SURFACE_SHADOW && type != SURFACE_DRIVE_COLLIDE_ONLY && type != SURFACE_GAME_CHEVRONS
+        && !(flags & 0x800)) {
         float d = p->m_hitY - range[0];
         if (p->m_normalY > 0.5f) {
             float ad = Abs(d);
@@ -791,8 +666,8 @@ bool GroundRayFilter(CShotPick *p, float *range)
 
 
 // FUNCTION: 0x001630d0
-// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
-// block holding it, taking the nearest hit GroundRayFilter accepts; y moves by that distance.
+// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the track
+// block holding it, taking the hit that GroundRayFilter chooses; y moves by that distance (not at all without a hit).
 // Must stay: FLT_MAX as kFloatMax (0x3B172C), not a literal, and the stream indexed in each call.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
 {
@@ -855,10 +730,10 @@ unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, u
 // FUNCTION: 0x001633f0
 // Finds the place of the road under ctx, starting from the racer's, and puts the nearest point on the line across the road there
 // into `arg` (a CVec4 *).
-unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx)
+unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx)
 {
-    unsigned short idx = o->m_roadNode;
-    CRoadSegView *h = WalkLanesToFindPosition(idx, o->m_road, &idx, ctx);
+    unsigned short idx = o->progress.roadNode;
+    CRoadSegView *h = WalkLanesToFindPosition(idx, (unsigned)o->progress.roadSegment, &idx, ctx);
     float f = h->GetFwdFrac(idx, ctx);
     NearestPointAcrossRoad(h, arg, ctx, idx, f);
     return arg;
@@ -877,21 +752,11 @@ CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float
     return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
-struct CRoadDist { float m_cum; float m_pad; };         // cumulative length at the end of each node
-struct CRoadTrackView
-{
-    void           *m_points;           // +0x00
-    CRoadDist      *m_dist;             // +0x04
-    CRoadNode      *m_nodes;            // +0x08
-    unsigned short  m_count;            // +0x0C
-    bool            m_loops;            // +0x0E
-};
-#define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
 // FUNCTION: 0x001634a0
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
-// looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards
-// (dist < 0) the same in reverse. The remainder moves *frac on.
+// looped track or, at the end, going over to the lane beside it (`lane` = the side, 0 or 1); backwards
+// (dist < 0) the same in reverse. The remainder moves *frac on. It does not check that there is a lane beside it (0xFF = none).
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
 {
     while (dist > 0.0f) {
@@ -899,18 +764,18 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
         CRoadSeg *seg = i ? *road : *road;      // ONLY-MATCHING: equal arms, for the choice of registers
         float len;
         if (i == 0)
-            len = TRK(seg)->m_dist[0].m_cum;
+            len = seg->m_track->m_distances[0].m_atEnd;
         else
-            len = TRK(seg)->m_dist[i].m_cum - TRK(seg)->m_dist[i - 1].m_cum;
+            len = seg->m_track->m_distances[i].m_atEnd - seg->m_track->m_distances[i - 1].m_atEnd;
         float rem = (1.0f - *frac) * len;
         if (dist > rem) {
-            if (i < TRK(seg)->m_count - 1) {
+            if (i < seg->m_track->m_count - 1) {
                 i++;
-            } else if (TRK(seg)->m_loops) {
+            } else if (seg->m_track->m_loops) {
                 i = 0;
             } else {
-                unsigned short s = TRK(seg)->m_nodes[i].m_seg[lane];
-                i = TRK(seg)->m_nodes[i].m_next[lane];
+                unsigned short s = seg->m_track->m_nodes[i].m_seg[lane];
+                i = seg->m_track->m_nodes[i].m_next[lane];
                 seg = &g_roadSegs[s];
             }
             *road = seg;
@@ -925,21 +790,21 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
     while (dist < 0.0f) {
         CRoadSeg *seg = *road;
         unsigned short i = seg ? *idx : *idx;   // ONLY-MATCHING: equal arms
-        CRoadTrackView *track = *(CRoadTrackView *MATCH_VOLATILE *)&seg->m_track;   // ONLY-MATCHING: volatile, read before the test and again below
+        CRoadTrack *track = *(CRoadTrack *MATCH_VOLATILE *)&seg->m_track;   // ONLY-MATCHING: volatile, read before the test and again below
         float len;
         if (i == 0)
-            len = track->m_dist[0].m_cum;
+            len = track->m_distances[0].m_atEnd;
         else
-            len = track->m_dist[i].m_cum - track->m_dist[i - 1].m_cum;
+            len = track->m_distances[i].m_atEnd - track->m_distances[i - 1].m_atEnd;
         float rem = *frac * len;
         if (-dist > rem) {
             if (i > 0) {
                 i--;
-            } else if (TRK(seg)->m_loops) {
-                i = TRK(seg)->m_count - 1;
+            } else if (seg->m_track->m_loops) {
+                i = seg->m_track->m_count - 1;
             } else {
-                unsigned short s = TRK(seg)->m_nodes[i].m_seg[lane];
-                i = TRK(seg)->m_nodes[i].m_next[lane];
+                unsigned short s = seg->m_track->m_nodes[i].m_seg[lane];
+                i = seg->m_track->m_nodes[i].m_next[lane];
                 seg = &g_roadSegs[s];
             }
             *road = seg;
@@ -954,50 +819,50 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
 }
 
 // FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z
-// The cubic Hermite segment from this (the previous key) to *next with tangents m0/m1 at parameter t:
-// the geometry matrix (this, next, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1).
+// The cubic Hermite segment from this (the previous key) to *next with their tangents at parameter t:
+// the geometry matrix (this, next, tangent, nextTangent) is run through the basis, then evaluated at (t^3, t^2, t, 1).
 // The result keeps w = 1.
-CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
+CVec4 CKey::Hermite(const CVec4 *tangent, const CKey *next, const CVec4 *nextTangent, float t)
 {
-    CVec4 o;
-    CMatrix g;
+    CVec4 out;
+    CMatrix coeffs;                     // first the geometry matrix, then the cubic's coefficients
     {
-        g.row[0].x = pos.x;
+        coeffs.row[0].x = pos.x;
     }
-    g.row[0].y = pos.y;
-    g.row[0].z = pos.z;
-    g.row[0].w = 0.0f;
-    g.row[1].x = next->pos.x;
-    g.row[1].y = next->pos.y;
-    g.row[1].z = next->pos.z;
-    g.row[2].x = m0->x;
-    g.row[2].y = m0->y;
-    g.row[2].z = m0->z;
-    g.row[1].w = 0.0f;
-    g.row[2].w = 0.0f;
-    g.row[3].x = m1->x;
-    g.row[3].y = m1->y;
-    g.row[3].z = m1->z;
-    g.row[3].w = 0.0f;
-    CMatrix basis = HermiteBasis(&g, &g_hermiteK[0].x);
-    g = basis;
-    float v[4];
-    v[0] = t * (t * t);
-    v[1] = t * t;
-    v[2] = t;
-    v[3] = 1.0f;
+    coeffs.row[0].y = pos.y;
+    coeffs.row[0].z = pos.z;
+    coeffs.row[0].w = 0.0f;
+    coeffs.row[1].x = next->pos.x;
+    coeffs.row[1].y = next->pos.y;
+    coeffs.row[1].z = next->pos.z;
+    coeffs.row[2].x = tangent->x;
+    coeffs.row[2].y = tangent->y;
+    coeffs.row[2].z = tangent->z;
+    coeffs.row[1].w = 0.0f;
+    coeffs.row[2].w = 0.0f;
+    coeffs.row[3].x = nextTangent->x;
+    coeffs.row[3].y = nextTangent->y;
+    coeffs.row[3].z = nextTangent->z;
+    coeffs.row[3].w = 0.0f;
+    CMatrix product = HermiteBasis(&coeffs, &g_hermiteK[0].x);
+    coeffs = product;
+    float powers[4];
+    powers[0] = t * (t * t);
+    powers[1] = t * t;
+    powers[2] = t;
+    powers[3] = 1.0f;
     {
-        CVec4 r;
-        r = TransformVec4(&g, v);
-        o.x = r.x;
-        o.y = r.y;
-        o.z = r.z;
+        CVec4 point;
+        point = TransformVec4(&coeffs, powers);
+        out.x = point.x;
+        out.y = point.y;
+        out.z = point.z;
     }
-    // PORT: o.w is never assigned here. The game returns w = 1 because o.w and v[3] share a place on the stack. Portable
-    // would be `o.w = v[3];`, but that is other code than the game's.
-    CVec4 tmp1 = o;
-    tmp1.w = v[3];
-    return o;
+    // PORT: out.w is never assigned here. The game returns w = 1 because out.w and powers[3] share a place on the stack. Portable
+    // would be `out.w = powers[3];`, but that is other code than the game's.
+    CVec4 unusedCopy = out;
+    unusedCopy.w = powers[3];
+    return out;
 }
 
 // FUNCTION: 0x001637c0 ?AddPoint@@YAXPAUCCamPathObj@@PBUCVec4@@@Z
@@ -1034,86 +899,86 @@ void CCamPathObj::BuildTangents()
 {
     CKey *k = (CKey *)this;
     for (int i = 1; i < m_numKeys - 1; i++) {
-        CVec4 a = Vec4Sub(k[i + 1].pos, k[i].pos);
-        CVec4 b = Vec4Sub(k[i - 1].pos, k[i].pos);
-        a.Normalise();
-        b.Normalise();
-        k[i].tan = Vec4Sub(a, b);
+        CVec4 toNext = Vec4Sub(k[i + 1].pos, k[i].pos);
+        CVec4 toPrev = Vec4Sub(k[i - 1].pos, k[i].pos);
+        toNext.Normalise();
+        toPrev.Normalise();
+        k[i].tan = Vec4Sub(toNext, toPrev);
         k[i].tan.Normalise();
     }
     {
-        CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
-        d *= 3.0f;
-        CVec4 q = d;
-        CVec4 r;
-        r = DivSplat(q, k->dt);
-        float h = 0.5f;
-        __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, k[1].tan);
-        r.v = _mm_mul_ps(r.v, hv);
-        k[0].tan = r;
+        CVec4 step = Vec4Sub(k[1].pos, k[0].pos);
+        step *= 3.0f;
+        CVec4 step3 = step;
+        CVec4 tangent;
+        tangent = DivSplat(step3, k->dt);
+        float half = 0.5f;
+        __m128 halves = _mm_load1_ps(&half);
+        tangent = Vec4Sub(tangent, k[1].tan);
+        tangent.v = _mm_mul_ps(tangent.v, halves);
+        k[0].tan = tangent;
     }
     {
         int j = m_numKeys - 1;
-        CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
-        d *= 3.0f;
-        CVec4 q = d;
-        CVec4 r;
-        r = DivSplat(q, k[j - 1].dt);
-        float h = 0.5f;
-        __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, k[j - 1].tan);
-        r.v = _mm_mul_ps(r.v, hv);
-        k[m_numKeys - 1].tan = r;
+        CVec4 step = Vec4Sub(k[j].pos, k[j - 1].pos);
+        step *= 3.0f;
+        CVec4 step3 = step;
+        CVec4 tangent;
+        tangent = DivSplat(step3, k[j - 1].dt);
+        float half = 0.5f;
+        __m128 halves = _mm_load1_ps(&half);
+        tangent = Vec4Sub(tangent, k[j - 1].tan);
+        tangent.v = _mm_mul_ps(tangent.v, halves);
+        k[m_numKeys - 1].tan = tangent;
     }
     SmoothTangents(this);
     SmoothTangents(this);
     SmoothTangents(this);
 }
 
-// One-sided Hermite tangent estimate ((p1 - p0) * 3 / dt - tan) * 0.5, in the statements of CKey::Tangent 0x163D60.
-static __forceinline CVec4 TanEst(const CVec4 &p1, const CVec4 &p0, float dt, const CVec4 &tan)
+// One-sided Hermite tangent estimate ((to - from) * 3 / dt - tan) * 0.5, in the statements of CKey::Tangent 0x163D60.
+static __forceinline CVec4 TanEst(const CVec4 &to, const CVec4 &from, float dt, const CVec4 &tan)
 {
-    CVec4 d = Vec4Sub(p1, p0);
-    d *= 3.0f;
-    CVec4 q = d;
-    CVec4 r;
-    r = DivSplat(q, dt);
-    float h = 0.5f;
-    __m128 hv = _mm_load1_ps(&h);
-    r = Vec4Sub(r, tan);
-    r.v = _mm_mul_ps(r.v, hv);
-    return r;
+    CVec4 step = Vec4Sub(to, from);
+    step *= 3.0f;
+    CVec4 step3 = step;
+    CVec4 tangent;
+    tangent = DivSplat(step3, dt);
+    float half = 0.5f;
+    __m128 halves = _mm_load1_ps(&half);
+    tangent = Vec4Sub(tangent, tan);
+    tangent.v = _mm_mul_ps(tangent.v, halves);
+    return tangent;
 }
 
 // FUNCTION: 0x00163a90 ?SmoothTangents@@
-// One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
-// estimates; the new tangent of key i-1 is stored one step late. The end keys as in BuildTangents.
+// One smoothing pass: each interior tangent becomes the mean of the two one-sided Hermite estimates, that of the shorter
+// segment counting more; the new tangent of key i-1 is stored one step late. The end keys as in BuildTangents.
 void SmoothTangents(CCamPathObj *path)
 {
     CKey *k = (CKey *)path;
     CVec4 prev;
     prev = k->Tangent(0);
     for (int i = 1; i < path->m_numKeys - 1; i++) {
-        CVec4 a = TanEst(k[i + 1].pos, k[i].pos, k[i].dt, k[i + 1].tan) * k[i - 1].dt;
-        CVec4 b = TanEst(k[i].pos, k[i - 1].pos, k[i - 1].dt, k[i - 1].tan) * k[i].dt;
+        CVec4 after = TanEst(k[i + 1].pos, k[i].pos, k[i].dt, k[i + 1].tan) * k[i - 1].dt;
+        CVec4 before = TanEst(k[i].pos, k[i - 1].pos, k[i - 1].dt, k[i - 1].tan) * k[i].dt;
         float sum = k[i].dt + k[i - 1].dt;
-        __m128 sv = _mm_load1_ps(&sum);     // must stand here, not inside a DivSplat call
+        __m128 sums = _mm_load1_ps(&sum);   // must stand here, not inside a DivSplat call
         k[i - 1].tan = prev;
-        prev.v = _mm_div_ps(_mm_add_ps(b.v, a.v), sv);
+        prev.v = _mm_div_ps(_mm_add_ps(before.v, after.v), sums);
     }
     {
         int j = path->m_numKeys - 1;
-        CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
-        d *= 3.0f;
-        CVec4 q = d;
-        CVec4 r;
-        r = DivSplat(q, k[j - 1].dt);
-        float h = 0.5f;
-        __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, k[j - 1].tan);
-        r.v = _mm_mul_ps(r.v, hv);
-        k[path->m_numKeys - 1].tan = r;
+        CVec4 step = Vec4Sub(k[j].pos, k[j - 1].pos);
+        step *= 3.0f;
+        CVec4 step3 = step;
+        CVec4 tangent;
+        tangent = DivSplat(step3, k[j - 1].dt);
+        float half = 0.5f;
+        __m128 halves = _mm_load1_ps(&half);
+        tangent = Vec4Sub(tangent, k[j - 1].tan);
+        tangent.v = _mm_mul_ps(tangent.v, halves);
+        k[path->m_numKeys - 1].tan = tangent;
     }
     k[path->m_numKeys - 2].tan = prev;
 }
@@ -1139,28 +1004,18 @@ CVec4 CCamPathObj::PosAt(float t)
 
 // FUNCTION: 0x00163d60
 // The tangent at key i estimated from its segment to the next key alone: ((p1 - p0) * 3 / dt - next tangent) / 2.
-// ONLY-MATCHING: the copy `q` and the 0.5 as a named float right behind the divide.
+// ONLY-MATCHING: the copy `step3` and the 0.5 as a named float right behind the divide.
 CVec4 CKey::Tangent(int i)
 {
     CKey *k = this + i;
-    CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
-    d *= 3.0f;
-    CVec4 q = d;
-    CVec4 r;
-    r = DivSplat(q, k->dt);
-    float h = 0.5f;
-    __m128 hv = _mm_load1_ps(&h);
-    r = Vec4Sub(r, k[1].tan);
-    r.v = _mm_mul_ps(r.v, hv);
-    return r;
+    CVec4 step = Vec4Sub(k[1].pos, k[0].pos);
+    step *= 3.0f;
+    CVec4 step3 = step;
+    CVec4 tangent;
+    tangent = DivSplat(step3, k->dt);
+    float half = 0.5f;
+    __m128 halves = _mm_load1_ps(&half);
+    tangent = Vec4Sub(tangent, k[1].tan);
+    tangent.v = _mm_mul_ps(tangent.v, halves);
+    return tangent;
 }
-float g_camAimLimit = 0.2f;                              // 0x003F7228
-float g_camAimStep = 0.3f;                               // 0x003F722C
-// Names for the camera editor of the developers, which the retail game does not have: nothing reads them.
-const char *g_camShotKindNames[3] = { "Static", "Rig Position", "Rig Orientation" }; // 0x003F7230
-const char *g_camBlendNames[4] = { "Cut", "Linear", "Smooth In/Out", "Catmull" }; // 0x003F723C
-const char *g_camFreezeNames[3] = { "Normal", "World Freeze", "World Unfreeze" }; // 0x003F724C
-const char *g_camRecordNames[3] = { "Normal", "Recording Start", "Recording End" }; // 0x003F7258
-const char *g_camSequenceNames[4] = { "Replay", "Intro", "Video", "Aftermath" }; // 0x003F7264
-const char *g_camKeyFrameFile = "KeyFrames.dat";         // 0x003F7274
-// ==== end of data ====

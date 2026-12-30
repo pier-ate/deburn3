@@ -67,7 +67,9 @@ void InitFeGlyphUvs()
 }
 
 // FUNCTION: 0x000f2140 ?SetupButton@CFeSpriteDef@@QAEXPBUCVec2@@0H@Z
-// Makes this sprite the picture of button `id`, in its own size, with `pivot` (0..1) at `anchor`.
+// Makes this sprite the picture of button `id`, in its own size, with `pivot` (0..1) at `anchor`. The ids are the places along
+// the bar of prompts (widgets/prompts.cpp), so several have the same picture: 0 = B, 1 = A, 2 = START, 3, 6, 7 and 10 = X, 4, 8
+// and 9 = Y, 5 = the button that changes the voice output.
 void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 {
     CVec2 glyph = g_feButtonSizes[id];
@@ -78,20 +80,21 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
     c->glyph = id;
     pos = *anchor - *pivot * glyph;
     size = glyph;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFeButtonSprite;
     RebuildGlyphUvs(false);         // ONLY-MATCHING: see the helper
 }
 
 // FUNCTION: 0x000f2220 DrawFeButtonSprite
-// Draws a button glyph (full rect with UV set B and the faded colour, then the inset rect with UV set A and the raw sprite colour).
+// Draws a button glyph: the full rect with UV set B in the prompts' colour, then, inset by half the difference of the two sets'
+// sizes, set A in the sprite's own colour. The two sets are equal, so that the second covers the first.
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 {
     // ONLY-MATCHING: the macro in place of a local, the sprite's copies s / sA / sB and the chain of pointers to the corners.
 #define ctx ((CFeButtonCtx *)ctxp)
     CVec4 colour;
     CFeSpriteDef *s = spr;
-    colour.v = _mm_mul_ps(g_feFade.m_promptColour.v, spr->colour.v);
+    colour.v = _mm_mul_ps(g_frontEndShared.m_promptColour.v, spr->colour.v);
     // must be one expression
     CVec2 inset = ((g_feGlyphSizeB[ctx->glyph] - g_feGlyphSizeA[ctx->glyph]) * (s->size * ctx->scale)) * 0.5f;
     CVec2 origin(0.0f, 0.0f);
@@ -117,7 +120,7 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 #undef ctx
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 // The tables must be made with constructors.
 CVec2 g_feButtonSizes[11] = {                            // 0x00408BA0
     CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(30.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(18.0f, 18.0f),

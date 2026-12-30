@@ -43,25 +43,28 @@ const float krIconTextSize = 24.0f;
 #include "frontend/fesprite.h"          // Draw2DTextB 0x001C51A0 (2D library text draw callback)
 #include "cg1/fenode.h"
 #include "frontend/barsprites.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/feloader.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// krResumePlace is the place of "Resume" along the bar and krBarMiddle the middle of it; krHiddenRowInsetY is the height of
+// the bar while it is hidden and krHelpShift the way from there to its place; krLabelCentre is where the direction pad goes
+// when "Change Names" stands in the bar too.
 const float krBarWidth64      = 64.0f;
 const float krBarHeight32     = 32.0f;
-const float krButtonSize      = 30.0f;
-const float krSmallButtonSize = 31.0f;
+const float krButtonWidth      = 30.0f;
+const float krButtonHeight = 31.0f;
 const float krPromptTextSize  = 24.0f;
 const float krButtonGap       = 5.0f;
-const float krHalfShown       = 0.5f;
+const float krBarMiddle       = 0.5f;
 const float krIconGap         = 3.0f;
-extern const float krHintScales[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8: default scale per hint slot
-// Hint placement order (0x397B24, .rdata): the slots in the order the layout pass visits them.
+extern const float krHintPlaces[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8: default place of each slot along the bar (0 = left end, 1 = right end)
+// The slots from the left end of the bar to the right (0x397B24, .rdata), the order in which FitTexts visits them.
 extern const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
-const float krHiddenScale     = 0.24f;
+const float krResumePlace     = 0.24f;
 
-const float krIconWidth = krButtonSize;                                 // 0x00571354 30
-const float krButtonRise = krSmallButtonSize;                           // 0x00571328 31
+const float krIconWidth = krButtonWidth;                                 // 0x00571354 30
+const float krButtonRise = krButtonHeight;                           // 0x00571328 31
 const float krShownOffsetY = krLayoutBottomEdge - krButtonRise * 0.5f;  // 0x00571364 442.5
 extern const float krLeftBaseX = krIconWidth * 0.5f + 30.0f;            // 0x00571348 45
 extern const float krRightLeft = krMenuPageRightEdge - krIconWidth * 0.5f; // 0x00571368 595
@@ -70,12 +73,12 @@ extern const float krLabelCentre = krRightLeft * 0.65f;                 // 0x005
 const float krHiddenRowInsetY = (float)knMenuHeight + krPromptTextSize; // 0x0057131C 504
 extern const float krHelpShift = krShownOffsetY - krHiddenRowInsetY;    // 0x00571394 -61.5
 const CVec2 kNoticeAnchor(41.25f, 400.0f);                              // 0x00407EB0 no reader known
-const CVec2 kFlagAnchor(64.0f, 368.0f);                                 // 0x00407EB8
-const CVec2 kBackAnchor(64.0f, 336.0f);                                 // 0x00407EC0
-const CVec2 kUpperRightAnchor(krRightLeft - 7.0f, 91.0f);               // 0x00407EC8 588
-const CVec2 kLowerRightAnchor(krRightLeft - 7.0f, 119.0f);              // 0x00407ED0 588
-const CVec2 kSlideAnchor(280.5f, krHiddenRowInsetY + krHelpShift);      // 0x00407ED8 442.5 (the order of the sum must stay, 0x2AD860)
-const CVec2 kAltAnchor(krRightLeft, 104.0f);                            // 0x00407EE0 595
+const CVec2 kFlagAnchor(64.0f, 368.0f);                                 // 0x00407EB8 "CHANGE VOICE OUTPUT" above the bar
+const CVec2 kBackAnchor(64.0f, 336.0f);                                 // 0x00407EC0 "SWITCH TEAMS"
+const CVec2 kUpperRightAnchor(krRightLeft - 7.0f, 91.0f);               // 0x00407EC8 588 the play order
+const CVec2 kLowerRightAnchor(krRightLeft - 7.0f, 119.0f);              // 0x00407ED0 588 "NEXT SOUNDTRACK"
+const CVec2 kSlideAnchor(280.5f, krHiddenRowInsetY + krHelpShift);      // 0x00407ED8 442.5 "CHANGE VOICE OUTPUT" in the bar (the order of the sum must stay, 0x2AD860)
+const CVec2 kAltAnchor(krRightLeft, 104.0f);                            // 0x00407EE0 595 "Chat"
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants312(float r) { return r * krIconTextSize + r * krBarWidth64 + r * krBarHeight32 + r * krButtonGap + r * krListTop; }
@@ -103,67 +106,50 @@ void CB3PromptsComponent::Init()
     d[3] = 0;
     c[4] = 0;
     d[4] = 0;
-    m_flagBoxText = 0;
-    m_flagBox = 0;
+    m_dpadText = 0;
+    m_dpad = 0;
 }
 
 // FUNCTION: 0x000d3f30 ?AddHint@CB3PromptsComponent@@QAEXHHM@Z
-// Adds a button hint to the prompts bar: a button sprite plus its text label for the given slot, placed by
-// scale (negative = use the slot's default); the label goes left or right of the button depending on the side.
-void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
+// Adds a button hint to the prompts bar: a button sprite plus its text label for the given slot. `place` is where
+// along the bar, 0 = left end, 1 = right end (negative = the slot's default); the label goes to the right of the button,
+// in the right half of the bar to its left.
+void CB3PromptsComponent::AddHint(int textId, int slot, float place)
 {
     int layer = m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
-    if (scale < 0.0f)
-        scale = krHintScales[slot];
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
+    if (place < 0.0f)
+        place = krHintPlaces[slot];
     float pivotX = 0.0f;
-    float buttonX = (krRightLeft - krLeftBaseX) * scale + krLeftBaseX;
+    float buttonX = (krRightLeft - krLeftBaseX) * place + krLeftBaseX;
     float posY = krHiddenRowInsetY;
-    if (g_feFade.m_phase == 5)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         posY = krHiddenRowInsetY + krHelpShift;
     float textX;
     float halfWidth = 0.5f * g_feButtonSizes[slot].x + 5.0f;
-    if (scale > krHalfShown) {
+    if (place > krBarMiddle) {
         pivotX = 1.0f;
         textX = buttonX - halfWidth;
     } else
         textX = halfWidth + buttonX;
     if (!m_texts[slot])
-        m_texts[slot] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_texts[slot] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 textPivot(pivotX, 0.5f);
     CVec2 textPos(textX, posY);
-    m_texts[slot]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
+    m_texts[slot]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_buttons[slot])
-        m_buttons[slot] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_buttons[slot] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     CVec2 buttonPos(buttonX, posY);
     m_buttons[slot]->SetupButton(&buttonPos, &buttonPivot, slot);
 }
 
-// FeFree with the layer table g_feFade.m_texDict.m_layers (0x557A4C) indexed by byte offset.
-static __forceinline void FreeSpriteLayer(void *mem, int layer)
-{
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)&g_feFade.m_texDict.m_layers->blocks + layer * sizeof(CFeHeapLayer));
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
-
-// The free with the layer given as a byte offset into the layer table. Release needs this form.
+// FeFree with the layer given as a byte offset into the table g_frontEndShared.m_spritePool.m_layers (0x557A4C). Release needs
+// this form.
 static __forceinline void FreeSpriteAtOffset(void *mem, int off)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)g_feFade.m_texDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
+    CFeBlockList *list = (CFeBlockList *)((char *)g_frontEndShared.m_spritePool.m_layers + off + offsetof(CFeHeapLayer, blocks));
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -178,38 +164,20 @@ static __forceinline void FreeSpriteAtOffset(void *mem, int off)
     list->heap->freeList = block;
 }
 
-// The same free with the layer's list formed before the block.
-static __forceinline void FreeSpriteInLayer(int layer, void *mem)
-{
-    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
-
-void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);   // 0xD44D0
-void BuildPromptLabelLeft(CB3PromptsComponent *w);              // 0xD42E0
-void BuildPromptLabelAlt(CB3PromptsComponent *w);               // 0xD4080
-void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
+void BuildPlayOrderPrompt(CB3PromptsComponent *w, bool randomly);   // 0xD44D0
+void BuildSwitchTeamsPrompt(CB3PromptsComponent *w);              // 0xD42E0
+void BuildChatPrompt(CB3PromptsComponent *w);               // 0xD4080
+void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);             // 0xD43D0
 
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
 // layer of the widget. Only called from Prepare.
 
-// FUNCTION: 0x000d4080 BuildPromptLabelAlt
-void BuildPromptLabelAlt(CB3PromptsComponent *w)
+// "Chat" (text 0xBFA) with button 3, at the upper right of the screen. It takes slot 3 of the bar, where "Profile" would be.
+// FUNCTION: 0x000d4080 BuildChatPrompt
+void BuildChatPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float x = kAltAnchor.x;
     float y = kAltAnchor.y;
     float bx = x;
@@ -218,42 +186,42 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     half = half * 0.5f + 5.0f;
     x -= half;
     if (!w->m_texts[3])
-        w->m_texts[3] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_texts[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 pivot(1.0f, 0.5f);
-    const unsigned short *text = g_textBank->strings[0xBFA];
+    const unsigned short *text = g_textBank->strings[TEXT_CHAT_PROMPT];
     CVec2 textPos(x, y);
-    w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_buttons[3])
-        w->m_buttons[3] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_buttons[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(bx, y);
     w->m_buttons[3]->SetupButton(&anchor, &btnPivot, 3);
 }
 
 // FUNCTION: 0x000d4180 ?CreateTalkPrompt@CB3PromptsComponent@@QAEX_N@Z
-// The prompt with text 0x14 beside button 5: in the bar (`useAltLayout`) or at the left above it.
+// The prompt "CHANGE VOICE OUTPUT" (text 0x14) beside button 5: in the bar (`inBar`) or at the left above it.
 // The pivots must be declared in each arm.
-void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
+void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 {
     int layer = m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_upperTexts[1])
-        m_upperTexts[1] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_upperTexts[1] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
-    if (useAltLayout) {
-        const unsigned short *label = g_textBank->strings[0x14];
+    if (inBar) {
+        const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kSlideAnchor.x + textOffsetX, kSlideAnchor.y);
-        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     } else {
-        const unsigned short *label = g_textBank->strings[0x14];
+        const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kFlagAnchor.x + textOffsetX, kFlagAnchor.y);
-        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     }
     if (!m_upperButtons[1])
-        m_upperButtons[1] = g_feFade.m_texDict.Alloc(texId, layer);
-    if (useAltLayout) {
+        m_upperButtons[1] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
+    if (inBar) {
         CVec2 buttonPivot(0.5f, 0.5f);
         m_upperButtons[1]->SetupButton(&kSlideAnchor, &buttonPivot, 5);
     } else {
@@ -262,119 +230,120 @@ void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
     }
 }
 
+// "SWITCH TEAMS" (text 0x147) with button 3, at the left above the bar.
 // FUNCTION: 0x000d42e0
-void BuildPromptLabelLeft(CB3PromptsComponent *w)
+void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += kBackAnchor.x;
     if (!w->m_upperTexts[2])
-        w->m_upperTexts[2] = g_feFade.m_texDict.Alloc(texId, layer);
-    const unsigned short *text = g_textBank->strings[0x147];
+        w->m_upperTexts[2] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
+    const unsigned short *text = g_textBank->strings[TEXT_SWITCH_TEAMS];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, kBackAnchor.y);
-    w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_frontEndShared.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_upperButtons[2])
-        w->m_upperButtons[2] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_upperButtons[2] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->m_upperButtons[2]->SetupButton(&kBackAnchor, &btnPivot, 3);
 }
 
 // FUNCTION: 0x000d43d0
-// The lower of the two prompts at the upper right of the screen: text and button icon.
-void BuildPromptLabelRight(CB3PromptsComponent *prompts)
+// The lower of the two prompts at the upper right of the screen: "NEXT SOUNDTRACK" (text 0x1C7) with button 3.
+void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float labelX = kLowerRightAnchor.x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[4])
-        prompts->m_upperTexts[4] = g_feFade.m_texDict.Alloc(texId, layer);
-    const unsigned short *labelText = g_textBank->strings[0x1C7];
+        prompts->m_upperTexts[4] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
+    const unsigned short *labelText = g_textBank->strings[TEXT_NEXT_SOUNDTRACK];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kLowerRightAnchor.y);
-    prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[4])
-        prompts->m_upperButtons[4] = g_feFade.m_texDict.Alloc(texId, layer);
+        prompts->m_upperButtons[4] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->m_upperButtons[4]->SetupButton(&kLowerRightAnchor, &buttonPivot, 3);
 }
 
 // FUNCTION: 0x000d44d0
-// The upper of the two: text 0x1C5 or 0x1C6 by `flag`, and its button icon.
-void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
+// The upper of the two: "PLAY TRACKS RANDOMLY" or "PLAY TRACKS SEQUENTIALLY" with button 8.
+void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 {
     int layer = prompts->m_layer;
-    int texDictId = g_feFade.m_texDict.m_textureId;
-    int stringId = flag ? 0x1C5 : 0x1C6;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
+    int stringId = randomly ? TEXT_PLAY_TRACKS_RANDOMLY : TEXT_PLAY_TRACKS_IN_ORDER;
     float labelX = kUpperRightAnchor.x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[3])
-        prompts->m_upperTexts[3] = g_feFade.m_texDict.Alloc(texDictId, layer);
+        prompts->m_upperTexts[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     const unsigned short *text = g_textBank->strings[stringId];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kUpperRightAnchor.y);
-    prompts->m_upperTexts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->m_upperTexts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[3])
-        prompts->m_upperButtons[3] = g_feFade.m_texDict.Alloc(texDictId, layer);
+        prompts->m_upperButtons[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->m_upperButtons[3]->SetupButton(&kUpperRightAnchor, &buttonPivot, 8);
 }
 
 // FUNCTION: 0x000d45e0
-// Lays out one prompt entry: its label text sprite (offset 21 right of the anchor) and the
-// flag box sprite at the anchor, creating the sprites on first use.
-void CB3PromptsComponent::AddFlagBoxHint(int textId, bool flag)
+// Adds the prompt with the direction pad: four small arrows (the bits of m_dpadArrows, PADARROW_, say which light
+// up) and the text 21 to the right of their middle. They stand in the middle of the bar or, with `rightOfMiddle`, beside it.
+void CB3PromptsComponent::AddDpadHint(int textId, bool rightOfMiddle)
 {
     int layer = m_layer;
-    int texDictId = g_feFade.m_texDict.m_textureId;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float anchorX = krLabelCentre;
     float anchorY = krHiddenRowInsetY;
-    if (!flag)
+    if (!rightOfMiddle)
         anchorX = krMiddleHintMiddle;
-    if (g_feFade.m_phase == 5)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         anchorY = krHelpShift + krHiddenRowInsetY;
-    if (!m_flagBoxText)
-        m_flagBoxText = g_feFade.m_texDict.Alloc(texDictId, layer);
+    if (!m_dpadText)
+        m_dpadText = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
-    m_flagBoxText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
-    if (!m_flagBox)
-        m_flagBox = g_feFade.m_texDict.Alloc(texDictId, layer);
+    m_dpadText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    if (!m_dpad)
+        m_dpad = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 boxPivot(0.5f, 0.5f);
     CVec2 boxAnchor(anchorX, anchorY);
-    m_flagBox->SetupFlagBox(&boxAnchor, &boxPivot, m_flagBoxFlags);
+    m_dpad->SetupDirectionPad(&boxAnchor, &boxPivot, m_dpadArrows);
 }
 
-// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and AddFlagBoxHint (0xD45E0).
-static __forceinline void PromptsAddHint(CB3PromptsComponent *w, int textId, int slot, float scale)
+// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and AddDpadHint (0xD45E0).
+static __forceinline void PromptsAddHint(CB3PromptsComponent *w, int textId, int slot, float place)
 {
-    w->AddHint(textId, slot, scale);
+    w->AddHint(textId, slot, place);
 }
-static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, bool flag)
+static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, bool rightOfMiddle)
 {
-    w->AddFlagBoxHint(textId, flag);
+    w->AddDpadHint(textId, rightOfMiddle);
 }
 
 // FUNCTION: 0x000d4700 ?Prepare@CB3PromptsComponent@@QAE_N_KH@Z
-// Opens the bar for the 64-bit prompt mask: adds a prompt for each bit that is set. `extra` goes to SetupFlagBox
-// (AddFlagBoxHint). `? true : false` on the three questions at the end must stay.
-bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
+// Opens the bar for the 64-bit prompt mask (HINT_, and the bits without a name below). A slot takes one text, that of the
+// first bit in the order of the tests. `arrows` says which arrows of the direction pad light (PADARROW_). `? true : false`
+// on the three questions at the end must stay.
+bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
 {
     CONV_STACK_THIS();
     CONV_STACK(promptFlags);
     int stringId;                      // left unassigned on the paths where no flag matched
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_prompts = promptFlags;
-    m_flagBoxFlags = extra;
+    m_dpadArrows = arrows;
     m_hidden = false;
     float fadeAlpha;
-    switch (g_feFade.m_phase) {
-    case 2: case 3: case 4:
-        fadeAlpha = g_feFade.m_progress * 0.4f;
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN: case CFrontEndShared::PHASE_FORWARD: case CFrontEndShared::PHASE_BACK:
+        fadeAlpha = g_frontEndShared.m_progress * 0.4f;
         break;
-    case 5:
+    case CFrontEndShared::PHASE_SHOWN:
         fadeAlpha = 0.4f;
         break;
     default:
@@ -382,104 +351,111 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
         break;
     }
     m_slideTime = fadeAlpha;
-    if (promptFlags & 0x419E9003) {
-        if (promptFlags & 1)
-            stringId = 0x13D;
-        else if (promptFlags & 2)
-            stringId = 0x13E;
-        else if (promptFlags & 0x1000)
-            stringId = 0x1AC;
-        else if (promptFlags & 0x8000)
-            stringId = 0x1AD;
-        else if (promptFlags & 0x20000)
-            stringId = 0x148;
-        else if (promptFlags & 0x800000)
-            stringId = 0x2F2;
-        else if (promptFlags & 0x40000)
-            stringId = 0x2ED;
-        else if (promptFlags & 0x80000)
-            stringId = 0x258;
-        else if (promptFlags & 0x100000)
-            stringId = 0x146;
-        else if (promptFlags & 0x1000000)
-            stringId = 0x82;
-        else if (promptFlags & 0x40000000)
-            stringId = 0xBFB;
+    // Both masks, HINTS_ON_B and HINTS_ON_A, hold all the bits tested below them.
+    // slot 0, at the left end: back and its like
+    if (promptFlags & HINTS_ON_B) {
+        if (promptFlags & HINT_BACK)
+            stringId = TEXT_PROMPT_BACK;
+        else if (promptFlags & HINT_CANCEL)
+            stringId = TEXT_PROMPT_CANCEL;
+        else if (promptFlags & HINT_NO)
+            stringId = TEXT_BOX_NO;
+        else if (promptFlags & HINT_BACK_RETRY)
+            stringId = TEXT_BOX_RETRY;
+        else if (promptFlags & HINT_QUIT)
+            stringId = TEXT_PROMPT_QUIT;
+        else if (promptFlags & HINT_QUIT_TO_LOBBY)
+            stringId = TEXT_PROMPT_QUIT_TO_LOBBY;
+        else if (promptFlags & HINT_REPLAY)
+            stringId = TEXT_PROMPT_REPLAY;
+        else if (promptFlags & HINT_WINNING_REPLAY)
+            stringId = TEXT_PROMPT_WINNING_REPLAY;
+        else if (promptFlags & HINT_LEAVE_GAME)
+            stringId = TEXT_PROMPT_LEAVE_GAME;
+        else if (promptFlags & HINT_SIGN_OUT)
+            stringId = TEXT_PROMPT_SIGN_OUT;
+        else if (promptFlags & HINT_CLOSE)
+            stringId = TEXT_PROMPT_CLOSE;
         PromptsAddHint(this,stringId, 0, -1.0f);
     }
+    // slot 1, at the right end: select and its like
     unsigned __int64 flags = m_prompts;
-    if (flags & 0x1C00020681CULL) {
-        if (flags & 4)
-            stringId = 0x13F;
-        else if (flags & 8)
-            stringId = 0x140;
-        else if (flags & 0x10)
-            stringId = 0x144;
-        else if (flags & 0x800)
-            stringId = 0x1AB;
-        else if (flags & 0x4000)
-            stringId = 0x1A9;
-        else if (flags & 0x2000)
-            stringId = 0x1AD;
-        else if (flags & 0x200000)
-            stringId = 0x2F1;
-        else if (flags & 0x4000000000ULL)
-            stringId = 0xC3D;
-        else if (flags & 0x8000000000ULL)
-            stringId = 0xBF6;
-        else if (flags & 0x10000000000ULL)
-            stringId = 0xC4D;
+    if (flags & HINTS_ON_A) {
+        if (flags & HINT_SELECT)
+            stringId = TEXT_PROMPT_SELECT;
+        else if (flags & HINT_CONFIRM)
+            stringId = TEXT_PROMPT_CONFIRM;
+        else if (flags & HINT_CONTINUE)
+            stringId = TEXT_PROMPT_CONTINUE;
+        else if (flags & HINT_YES)
+            stringId = TEXT_BOX_YES;
+        else if (flags & HINT_OK)
+            stringId = TEXT_BOX_OK;
+        else if (flags & HINT_RETRY)
+            stringId = TEXT_BOX_RETRY;
+        else if (flags & HINT_CONTINUE_TO_LOBBY)
+            stringId = TEXT_CONTINUE_TO_LOBBY;
+        else if (flags & HINT_CREATE_GAME)
+            stringId = TEXT_PROMPT_CREATE_GAME;
+        else if (flags & HINT_NEXT_ROUND)
+            stringId = TEXT_PROMPT_NEXT_ROUND;
+        else if (flags & HINT_OPTIMATCH)
+            stringId = TEXT_PROMPT_OPTIMATCH;
         PromptsAddHint(this,stringId, 1, -1.0f);
     }
-    if (m_prompts & 0x480) {
-        float scale = -1.0f;
-        if (m_prompts & 0x400)
-            stringId = 0x396;
-        else if (m_prompts & 0x80) {
-            scale = krHiddenScale;
-            stringId = 0x145;
+    // slot 2, the START button
+    if (m_prompts & (HINT_RESUME | HINT_START_GAME)) {
+        float place = -1.0f;
+        if (m_prompts & HINT_START_GAME)
+            stringId = TEXT_PROMPT_START_GAME;
+        else if (m_prompts & HINT_RESUME) {
+            place = krResumePlace;
+            stringId = TEXT_PROMPT_RESUME;
         }
-        PromptsAddHint(this,stringId, 2, scale);
+        PromptsAddHint(this,stringId, 2, place);
     }
-    if (m_prompts & 0x4000000)
-        PromptsAddHint(this,0x986, 6, -1.0f);
+    // the prompts above the bar, and "Color" and "CHANGE VOICE OUTPUT" in it
+    if (m_prompts & HINT_COLOUR)
+        PromptsAddHint(this, TEXT_PROMPT_COLOR, 6, -1.0f);
     if (m_prompts & 0x200)
         CreateTalkPrompt(0);
     if (m_prompts & 0x400000)
         CreateTalkPrompt(1);
-    if (m_prompts & 0x2000000)
-        BuildPromptLabelLeft(this);
-    if (m_prompts & 0x2000000000ULL)
-        BuildPromptLabelAlt(this);
-    if (m_prompts & 0x20000000)
-        BuildPromptLabelRight(this);
-    if (m_prompts & 0x18000000)
-        BuildPromptLabelFlag(this, (m_prompts & 0x10000000) == 0x10000000);
-    if (m_prompts & 0x20) {
-        stringId = 0x143;
+    if (m_prompts & HINT_SWITCH_TEAMS)
+        BuildSwitchTeamsPrompt(this);
+    if (m_prompts & HINT_CHAT)
+        BuildChatPrompt(this);
+    if (m_prompts & HINT_NEXT_SOUNDTRACK)
+        BuildNextSoundtrackPrompt(this);
+    if (m_prompts & (HINT_PLAYS_IN_ORDER | HINT_PLAYS_RANDOMLY))
+        BuildPlayOrderPrompt(this, (m_prompts & HINT_PLAYS_RANDOMLY) == HINT_PLAYS_RANDOMLY);
+    // the other slots of the bar
+    if (m_prompts & HINT_PROFILE) {
+        stringId = TEXT_PROMPT_PROFILE;
         PromptsAddHint(this,stringId, 3, -1.0f);
     }
-    if (m_prompts & 0x1000000040ULL) {
-        if (m_prompts & 0x40)
-            stringId = 0x13;
-        else if (m_prompts & 0x1000000000ULL)
-            stringId = 0xBF0;
+    if (m_prompts & (HINT_FRIENDS | HINT_OPTIONS)) {
+        if (m_prompts & HINT_FRIENDS)
+            stringId = TEXT_PROMPT_FRIENDS;
+        else if (m_prompts & HINT_OPTIONS)
+            stringId = TEXT_PROMPT_OPTIONS;
         PromptsAddHint(this,stringId, 4, -1.0f);
     }
-    if (m_prompts & 0x10000)
-        PromptsAddHint(this,0x411, 4, -1.0f);
-    if (m_prompts & 0x100)
-        PromptsFlagBox(this, 0x141,(m_prompts & 0x80000000) != 0);
-    if (m_prompts & 0x80000000)
-        PromptsAddHint(this,0x9CF, 7, -1.0f);
-    if (m_prompts & 0x100000000ULL)
-        PromptsAddHint(this,0x28, 9, -1.0f);
-    if (m_prompts & 0x200000000ULL)
-        PromptsAddHint(this,0x29, 9, -1.0f);
-    if (m_prompts & 0x400000000ULL)
-        PromptsAddHint(this,0x20, 10, -1.0f);
-    if (m_prompts & 0x800000000ULL)
-        PromptsAddHint(this,0xBE2, 9, -1.0f);
+    if (m_prompts & HINT_DELETE)
+        PromptsAddHint(this, TEXT_PROMPT_DELETE, 4, -1.0f);
+    if (m_prompts & HINT_CHANGE)
+        PromptsFlagBox(this, TEXT_PROMPT_CHANGE,(m_prompts & HINT_CHANGE_NAMES) != 0);
+    if (m_prompts & HINT_CHANGE_NAMES)
+        PromptsAddHint(this, TEXT_PROMPT_CHANGE_NAMES, 7, -1.0f);
+    if (m_prompts & HINT_APPEAR_OFFLINE)
+        PromptsAddHint(this, TEXT_PROMPT_APPEAR_OFFLINE, 9, -1.0f);
+    if (m_prompts & HINT_APPEAR_ONLINE)
+        PromptsAddHint(this, TEXT_PROMPT_APPEAR_ONLINE, 9, -1.0f);
+    if (m_prompts & HINT_SEARCH)
+        PromptsAddHint(this, TEXT_PROMPT_SEARCH, 10, -1.0f);
+    if (m_prompts & HINT_DRIVER_DETAILS)
+        PromptsAddHint(this, TEXT_PROMPT_DRIVER_DETAILS, 9, -1.0f);
+    // what is there already makes no sound
     m_messageCued = g_buddyClient.HasMessages() ? true : false;
     m_inviteCued = g_buddyClient.HasGameInvites() ? true : false;
     m_requestCued = g_buddyClient.HasFriendRequests() ? true : false;
@@ -489,32 +465,11 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
 }
 
 
-// A hint slot takes part in the layout when it has a button sprite and its text sprite is not above 416.
-static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
-{
-    if (!w->m_buttons[slot])
-        return false;
-    return !(416.0f > w->m_texts[slot]->pos.y);
-}
-static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
-{
-    int j = i - 1;
-    while (j >= 0 && !HintVisible(w, kHintOrder[j]))
-        j--;
-    return j;
-}
-// The sound of a new message or invitation. Must stay a wrapper: a direct call from UpdateFrame (0xD5180) changes the
-// registers of FindSound (0x1C9E50).
+// The sound of a new message, invitation or friend request. Must stay a wrapper: a direct call from UpdateFrame (0xD5180)
+// changes the registers of FindSound (0x1C9E50).
 static __forceinline void PromptsNotifyCue()
 {
-    g_sfx.Play(g_sfx.m_frontEndBank, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
-}
-static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
-{
-    int j = i + 1;
-    while (j < 11 && !HintVisible(w, kHintOrder[j]))
-        j++;
-    return j;
+    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_MAILGOT, 0.5f, 1.0f, false, 0.0f);
 }
 
 // The slot's text sprite, read from the slot again at each use (FitTexts).
@@ -563,12 +518,12 @@ void CB3PromptsComponent::FitTexts()
         if (!hint || 416.0f > hint->pos.y)
             continue;
         CVec2 pivot, anchor;
-        if (0.5f >= krHintScales[slot] || (slot == 2 && (m_prompts & 0x80))) {
+        if (0.5f >= krHintPlaces[slot] || (slot == 2 && (m_prompts & HINT_RESUME))) {
             anchor = hint->pos;
             pivot = CVec2(0.0f, 0.5f);
             anchor.y = hint->size.y * 0.5f + anchor.y;
-            if (slot == 0 && (m_prompts & 0x80)) {
-                e = 2;
+            if (slot == 0 && (m_prompts & HINT_RESUME)) {
+                e = 2;                  // "Resume" stands next to it then
             } else {
                 for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];
@@ -582,9 +537,9 @@ void CB3PromptsComponent::FitTexts()
             if (m_notifyIcon
                 && m_notifyIcon->pos.x > hint->pos.x) {
                 limit = m_notifyIcon->pos.x - hint->pos.x - 5.0f;
-            } else if (j < 11 && m_flagBox && krHintScales[e] > 0.5f
-                       && m_flagBox->pos.x > hint->pos.x) {
-                limit = m_flagBox->pos.x - hint->pos.x - 5.0f;
+            } else if (j < 11 && m_dpad && krHintPlaces[e] > 0.5f
+                       && m_dpad->pos.x > hint->pos.x) {
+                limit = m_dpad->pos.x - hint->pos.x - 5.0f;
             } else {
                 // no visible hint after this one leaves j at 11
                 for (j = i + 1; j < 11; j++) {
@@ -612,16 +567,16 @@ void CB3PromptsComponent::FitTexts()
                     break;
             }
             // the limit must be worked out in each arm
-            if (m_flagBox && j >= 0 && 0.5f >= krHintScales[e]
-                && EndsBeyond(hint, m_flagBoxText)) {
-                limit = RightEdgeGap(hint, m_flagBoxText);
+            if (m_dpad && j >= 0 && 0.5f >= krHintPlaces[e]
+                && EndsBeyond(hint, m_dpadText)) {
+                limit = RightEdgeGap(hint, m_dpadText);
             } else {
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
                     if (m_buttons[e] && 416.0f > m_texts[e]->pos.y)
                         continue;
                     if (m_buttons[e]) {
-                        if (0.5f >= krHintScales[e])
+                        if (0.5f >= krHintPlaces[e])
                             limit = RightEdgeGap(hint, m_texts[e]);
                         else
                             limit = RightEdgeGap(hint, m_buttons[e]);
@@ -649,18 +604,18 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
 }
 
 // FUNCTION: 0x000d5180 ?UpdateFrame@CB3PromptsComponent@@UAEXH@Z
-// Per frame: when the bar shows the online hints (bit 6 / bit 36), a buddy message,
-// invite or game invite lights the notification icon and plays the alert once per kind.
-// Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or m_hidden set) over
-// 0.4 s: every hint sprite on the bottom row (y >= 416) and its label follow.
+// Per frame: when the bar shows "Friends" or "Options", a game invitation, a friend request or a
+// message (in this order) lights the notification icon and plays the alert once per kind; for messages again after there
+// were none. Then the bar slides in, or out while the screen closes or with m_hidden, over 0.4 s: every text on the bottom
+// row (y >= 416), its button, the direction pad and the icon follow.
 void CB3PromptsComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     bool lit = false;
     int icon;
     unsigned __int64 shown = m_prompts;
-    if ((shown & 0x40) || (shown & 0x1000000000ui64)) {
+    if ((shown & HINT_FRIENDS) || (shown & HINT_OPTIONS)) {
         if (g_buddyClient.HasGameInvites()) {
             if (!m_inviteCued) {
                 PromptsNotifyCue();
@@ -694,14 +649,14 @@ void CB3PromptsComponent::UpdateFrame(int arg)
         if (lit == true) {
             CFeSprite *spr = (CFeSprite *)m_notifyIcon;
             if (!spr) {
-                spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer);
+                spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
                 m_notifyIcon = (CFeSpriteDef *)spr;
                 CVec4 colour;
                 colour.x = 1.0f; colour.y = 1.0f; colour.z = 1.0f; colour.w = 1.0f;
                 CVec2 size(krIconSize, krIconSize);
                 CVec2 pivot(0.0f, 0.5f);
                 CVec2 pos((m_buttons[4]->pos.x - krIconSize) - krIconGap, krShownOffsetY);
-                spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
+                spr->SetImage(&pos, &pivot, &size, &colour, (CGtTexture *)g_feIconTextures[icon],
                               &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);    // 0x5576B0
                 FitTexts();
             } else {
@@ -715,13 +670,13 @@ void CB3PromptsComponent::UpdateFrame(int arg)
     float t;
     float &timer = m_slideTime;
     bool slideOut;
-    switch (g_feFade.m_phase) {
-    case 2:
-    case 5:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_SHOWN:
         slideOut = m_hidden;
         break;
-    case 3:
-    case 4:
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK:
         slideOut = true;
         break;
     default:
@@ -760,9 +715,9 @@ void CB3PromptsComponent::UpdateFrame(int arg)
             SlideHint(m_upperButtons[(int)i], y);
         }
     }
-    if (m_flagBoxText) {
-        SlideHint(m_flagBoxText, y);
-        SlideHint(m_flagBox, y);
+    if (m_dpadText) {
+        SlideHint(m_dpadText, y);
+        SlideHint(m_dpad, y);
     }
     if (m_notifyIcon)
         SlideHint(m_notifyIcon, y);
@@ -799,7 +754,7 @@ void CB3PromptsComponent::Release()
             i++;
         } while (i < 5);
     }
-    a = &m_flagBoxText;                         // then m_flagBox and m_notifyIcon
+    a = &m_dpadText;                         // then m_dpad and m_notifyIcon
     if (a[0]) {
         FreeSpriteAtOffset(a[0], layer * sizeof(CFeHeapLayer));
         a[0] = 0;
@@ -814,9 +769,9 @@ void CB3PromptsComponent::Release()
 
 // FUNCTION: 0x000d5da0
 // Changes the prompts of the bar: closes it if it is open and opens it with the new mask.
-void CB3PromptsComponent::SetPrompts(unsigned __int64 flags, int c)
+void CB3PromptsComponent::SetPrompts(unsigned __int64 flags, int arrows)
 {
     if (m_active)
         Release();
-    Prepare(flags, c);
+    Prepare(flags, arrows);
 }

@@ -1,6 +1,6 @@
 // The part of the track that is read while the player drives (src/world/worldstream.cpp): the block pool that reads
 // "<track>streamed.dat" (0x739B60) and the per-view streamers that keep a ring of blocks around the
-// camera (0x1CC bytes each, the first at 0x7397C8).
+// player's car (0x1CC bytes each, the first at 0x7397C8).
 //
 // The pool and the streamers are members of the world object 0x60EA00 (+0x12B160, +0x12ADC8);
 // they are declared here as globals at those addresses.
@@ -49,14 +49,15 @@ struct SStreamBlock
     char  pad08[0x10 - 0x08];
     float corners[4][4];                // +0x10 the bottom corners of its box (CVec4 each); the w of the first is the height
     char  geometry[0x10];               // +0x50 (fixed up by 0x19B440)
-    short count;                        // +0x60 of a lighting block
+    short count;                        // +0x60 how many mesh parts `geometry` has (CMeshBatch::numParts)
     char  pad62[2];
-    int   relocated;                         // +0x64 1 = relocated
+    int   relocated;                         // +0x64 once fixed up: 1 in a lighting block, 0 in a geometry block. No reader found
     char  pad68[0x70 - 0x68];
     float bounds[3][4];                 // +0x70 of a lighting block: a SBlockBounds
     int   collision;                        // +0xA0 offset, then pointer
     int   lightTable;                         // +0xA4 offset, then pointer
-    int   m_table[2];                      // +0xA8 table header (FixupTable)
+    int   m_table[2];                      // +0xA8 the scenery that is drawn many times (SInstanceBlock, world/entitymgr.cpp): [0] how many
+                                        // of each kind stand in the section, [1] a table with the matrices of each kind
 
     void Fixup(int count);                                      // 0x19D7A0 (this=ESI, count=EDI)
 };
@@ -69,15 +70,28 @@ struct SStreamSection
     unsigned sizeA;                     // +0x08
     unsigned sizeB;                     // +0x0C
 };
+struct CMatrix;
+struct SCrashProp;                      // world/entitymgr.h
+// The track's own tables. The props in them are copied to the SCrashPropTable (world/entitymgr.h) by CopyWorldStreamIndex 0x18CBC0.
 struct SStreamIndex
 {
     char            pad00[0x34];
     short           m_tableCount;               // +0x34
-    char            pad36[0x54 - 0x36];
+    unsigned char   m_numPropTypes;     // +0x36
+    char            pad37[0x3C - 0x37];
+    char           *m_propBoxes;                // +0x3C records of 0x70 bytes that begin with the box of a prop (maximum, minimum)
+    unsigned short  m_numPropMatrices;  // +0x40
+    char            pad42[2];
+    unsigned char  *m_propKinds;        // +0x44 [type]
+    CMatrix        *m_propMatrices;     // +0x48
+    unsigned char **m_propCounts;       // +0x4C [section][type]
+    SCrashProp   ***m_propLists;        // +0x50 [section][type] -> props
     short           m_numSections;      // +0x54
     char            pad56[2];
     SStreamSection *m_sections;         // +0x58
 };
+typedef char CheckOffset_StreamIndex[offsetof(SStreamIndex, m_propBoxes) == 0x3C && offsetof(SStreamIndex, m_propLists) == 0x50 &&
+                                     offsetof(SStreamIndex, m_sections) == 0x58 ? 1 : -1];
 
 // A neighbour record in a block's link table (17 of them at SStreamBlock+0x12A, 0xA9 bytes each):
 // the section offset of a neighbouring block, and whether it is usable.
@@ -86,8 +100,10 @@ struct SStreamLink
     signed char offset;                 // +0x00
     char        valid;                  // +0x01 1 = usable
     char        pad02;
-    signed char farParts[0x53];         // +0x03 per material of this block: the first mesh part of the neighbour (-1 none)
-    signed char nearParts[0x53];        // +0x56 the same for the neighbour's block of the second row
+    // Per material of this block the first mesh part of the neighbour, -1 = none. firstRowParts is for its block in the
+    // first row (m_near[0], detailed when it is near), secondRowParts for the one in the second (m_near[1], always the simple meshes).
+    signed char firstRowParts[0x53];         // +0x03
+    signed char secondRowParts[0x53];        // +0x56
 };
 enum { kStreamLinks = 17 };
 
@@ -111,10 +127,42 @@ struct SStreamGeometry
 };
 typedef char CheckOffset_StreamLinks[offsetof(SStreamGeometry, links) == 0x12A ? 1 : -1];
 inline SStreamLink *StreamLinks(SStreamBlock *block) { return ((SStreamGeometry *)block)->links; }
-// The link pass only keeps the lighting blocks where this is positive.
+// How many mesh parts a lighting block has. Link leaves out those with none: there is nothing to draw in them.
 inline short StreamBlockCount(SStreamBlock *block) { return block->count; }
 
-// The block pool: slots A (geometry) and B (lighting), each backed by a status-table lock.
+#include "core/loadsteps.h"
+
+// CWorldStream::m_state, the steps of Start after LOADSTEP_BEGIN. Once the ring is full it stays at STREAMSTEP_CLAIM.
+enum EStreamStep
+{
+    STREAMSTEP_CLAIM = 2,               // clear the lists, give back the blocks of the race before; when a race starts again and no ring
+                                        // has moved since, the blocks are kept and nothing is read
+    STREAMSTEP_FIRST = 4,               // get the memory of the blocks; begin some sections behind the player
+    STREAMSTEP_FILL  = 5                // read until both rings are full
+};
+
+// CWorldStream::m_phase: what Update is reading.
+enum EStreamPhase
+{
+    STREAMPHASE_IDLE     = 0,           // looks for the next block that is wanted
+    STREAMPHASE_GEOMETRY = 1,
+    STREAMPHASE_LIGHTING = 2,
+    STREAMPHASE_DONE     = 3            // both are read: move the ring on
+};
+
+// CWorldStream::m_stepA and m_stepB: how far the block that is being read is.
+enum EStreamBlockStep
+{
+    BLOCKSTEP_NONE  = 0,
+    BLOCKSTEP_SEEK  = 1,
+    BLOCKSTEP_READ  = 2,
+    BLOCKSTEP_FIXUP = 3                 // it is in: turn its offsets into pointers
+};
+
+enum { POOLSTEP_OPEN = 2 };             // CStreamPool::m_state, the one step of Open after LOADSTEP_BEGIN; it stays there
+
+// The block pool: slots A (geometry) and B ("lighting"), each backed by a status-table lock. A B block holds more than its name
+// says: the simple geometry of a section that is drawn far away, the collision triangles and the light of the road.
 class CStreamPool
 {
 public:
@@ -126,7 +174,9 @@ public:
     void          ReleaseB(SStreamBlock *block);    // 0x19DB90 (this=ESI, block=EDI)
 
     CStreamFile  *m_file;               // +0x00
-    bool          m_open;               // +0x04 (0x739B64)
+    // Not whether the file is open: true from the first time that a ring moves (QueueNext), and after Close; PrepareWorld (0x1AA100)
+    // clears it when the start of the track is loaded. While it is false, starting the race again needs no loading.
+    bool          m_moved;               // +0x04 (0x739B64)
     char          pad05[3];
     CgsID         m_track;              // +0x08
     SStreamBlock *m_blocksA[19];        // +0x10
@@ -134,9 +184,9 @@ public:
     int           m_numA;               // +0xE8
     int           m_numB;               // +0xEC (0x739C4C)
     int           m_state;              // +0xF0
-    int           m_F4;                 // +0xF4
-    int           m_section;            // +0xF8 (0x739C58) the camera's section
-    int           m_unread;             // +0xFC set to 0 with m_section; no reader known
+    int           padF4;                // +0xF4
+    int           m_section;            // +0xF8 (0x739C58) the first player's section on the grid (CB3PlayerCar::Prepare)
+    int           m_unread;             // +0xFC the second player's, written as m_section[1]; no reader known
 };
 
 // The streamer of one view: its ring of geometry (A) and lighting (B) blocks.
@@ -178,39 +228,40 @@ public:
         return 0;
     }
 
-    int           m_curA;               // +0x000
-    int           m_curB;               // +0x004
-    int           m_numA;               // +0x008
-    int           m_numB;               // +0x00C
-    int           m_state;              // +0x010
-    SStreamSection *m_section;          // +0x014
+    int           m_curA;               // +0x000 the slot in m_blocksA in the middle of the ring
+    int           m_curB;               // +0x004 the same in m_blocksB
+    int           m_numA;               // +0x008 the slots of the ring: 10. One is always empty, for the next block
+    int           m_numB;               // +0x00C 18, the same
+    int           m_state;              // +0x010 ELoadStep, EStreamStep
+    SStreamSection *m_section;          // +0x014 where in the file the block that is being read lies
     bool          m_splitScreen;        // +0x018 two human players, each with a stream
-    bool          m_busy;               // +0x019
+    bool          m_moved;               // +0x019 the ring has moved since the start (or was never filled): as CStreamPool::m_moved
     char          pad1A[2];
-    int           m_owner;              // +0x01C
-    int           m_loadedA;            // +0x020
-    int           m_loadedB;            // +0x024
-    int           m_wantA;              // +0x028
+    int           m_owner;              // +0x01C the local player it follows
+    int           m_loadedA;            // +0x020 how many blocks have been read since the start; modulo m_numA the slot that is
+    int           m_loadedB;            // +0x024     being read or empty
+    int           m_wantA;              // +0x028 how many are to be read; above m_loadedA while a block is on its way
     int           m_wantB;              // +0x02C
-    int           m_slotA;              // +0x030
+    int           m_slotA;              // +0x030 the slot that was read last
     int           m_slotB;              // +0x034
-    int           m_phase;              // +0x038
-    int           m_stepA;              // +0x03C
+    int           m_phase;              // +0x038 EStreamPhase
+    int           m_stepA;              // +0x03C EStreamBlockStep
     int           m_stepB;              // +0x040
     bool          m_ringsLoaded;        // +0x044 set once m_doneA and m_doneB are, cleared when a load starts
     bool          m_doneA;              // +0x045
     bool          m_doneB;              // +0x046
-    bool          m_locked;             // +0x047
-    int           m_geometrySlot;                 // +0x048
-    int           m_lightSection;                 // +0x04C
-    int           m_nextA;              // +0x050
+    bool          m_locked;             // +0x047 the ring is moving on: the next blocks have been asked for (Follow)
+    int           m_geometrySlot;                 // +0x048 where in m_blocksA the block of the racer's section is
+    int           m_lightSlot;                 // +0x04C the same in m_blocksB (a slot, not a section)
+    int           m_nextA;              // +0x050 the track section to read next
     int           m_nextB;              // +0x054
     unsigned short m_visible[18];       // +0x058 of each of the 17 near blocks, bits 0-1: the frustum test (2 = wholly inside)
-    SStreamBlock *m_near[3][18];        // +0x07C the blocks around the current one: geometry, lighting, lighting + 0xA8
+    SStreamBlock *m_near[3][18];        // +0x07C the blocks around the current one, three rows: what is drawn, the
+                                        // simple meshes (for the environment cube), the scenery (SStreamBlock::m_table). See Link
     SStreamBlock *m_blocksA[10];        // +0x154
     SStreamBlock *m_blocksB[18];        // +0x17C
-    int           m_curGeometry;                // +0x1C4
-    int           m_wantedGeometry;                // +0x1C8
+    int           m_curGeometry;                // +0x1C4 the geometry block in the middle of the ring (SStreamGeometry), set by Link
+    int           m_wantedGeometry;                // +0x1C8 the one of the racer's section, at m_geometrySlot
 };
 typedef char CheckSize_CWorldStream[sizeof(CWorldStream) == 0x1CC ? 1 : -1];
 
@@ -227,7 +278,8 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos);
 void FixupTable(int *table, int count);
 
 struct CRacer;
-int RacerSection(CRacer *racer);        // 0x18CAF0 (racer=EAX) the stream section the racer is in, or -1
+// 0x18CAF0 (racer=EAX): where the racer is, as a slot of m_blocksB of its stream (not a number of a track section), or -1.
+int RacerSection(CRacer *racer);
 
 #define g_streamPool IN_OBJECT(g_world, 0x12b160, CStreamPool *)  // 0x00739B60
 #define g_streamIndex IN_OBJECT(g_world, 0x12adb4, SStreamIndex **)  // 0x007397B4

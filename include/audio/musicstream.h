@@ -1,5 +1,5 @@
-// Music stream: the DirectSound stream and WMA decoder that play soundtrack songs (EA Trax
-// and user soundtracks). One instance, CMusicPlayer+8 (0x004115F0; audio/musicplayer.h).
+// Music stream: the DirectSound stream and WMA decoder that play the songs of the user's own soundtracks (the songs of EA Trax go
+// through a CAudioStream, CMusicPlayerImpl::m_streamObj). One instance, CMusicPlayer+8 (0x004115F0; audio/musicplayer.h).
 // Code: musicstream.cpp.
 #ifndef AUDIO_MUSICSTREAM_H
 #define AUDIO_MUSICSTREAM_H
@@ -13,7 +13,7 @@
 enum EMusicStreamState
 {
     MUSIC_OPENING  = 1,                 // waiting for the song file (m_file)
-    MUSIC_DECODER  = 2,                 // decoder created, waiting for the file
+    MUSIC_DECODER  = 2,                 // the file is open, the decoder ordered: plays as soon as it is there
     MUSIC_PLAYING  = 4,
     MUSIC_CLOSING  = 5,
     MUSIC_IDLE     = 6,
@@ -22,7 +22,10 @@ enum EMusicStreamState
 enum
 {
     MUSICF_STOPPED   = 0x01,            // stop requested while the decoder was being created
-    MUSICF_LOOP      = 0x08,            // restart when the song ends
+    MUSICF_PAUSED    = 0x02,            // the sound chip's stream is paused
+    MUSICF_PREPARED  = 0x04,            // opened by PrepareSong and paused until it may be heard
+    MUSICF_GO_ON     = 0x08,            // when the song ends the next one begins at once, without the DJ
+    MUSICF_HELD      = 0x10,            // set with MUSICF_PAUSED: a pause of the game leaves such a stream alone (soundmgrpause.cpp)
     MUSICF_DECODER   = 0x20,            // create the decoder once the file is open
     MUSICF_CLOSE     = 0x40,            // close the file once it settles
     MUSICF_REOPEN    = 0x80,            // reopen (m_song) once the file settles
@@ -43,11 +46,11 @@ struct CSoundtrackInfo
     bool    m_isBuiltIn;                       // +0x54
 
     // 0x001538F0 (this=EAX, index=ECX, out=ESI, ret 8): song `index`'s entry (m_entries = the entries
-    // of a built-in soundtrack), or the user soundtrack's info (title/artist/album = 0xF90).
+    // of a built-in soundtrack), or the user soundtrack's info (title/artist/album = TEXT_NONE).
     void GetSong(int index, struct CMusicEntry *out, WCHAR *name, UINT nameChars);
 };
 
-// Which soundtrack a song is from.
+// Which soundtrack a song is from: the first two fields of a CMusicPreset.
 struct CMusicSongId
 {
     DWORD   m_soundtrack;               // +0x00 -> m_soundtrack
@@ -82,7 +85,8 @@ public:
     CFile              *m_file;                     // +0x9C
     BYTE               *m_buffer;                   // +0xA0 MUSIC_PACKETS x MUSIC_PACKET_SIZE
     DWORD               m_decoded;                  // +0xA4
-    int                 m_mode;                     // +0xA8 3 = loop
+    enum { ONCE = 1, REPEAT = 3 };                  // m_mode: PLAYMODE_IN_ORDER and PLAYMODE_REPEAT of EMusicPlayMode
+    int                 m_mode;                     // +0xA8 EMusicPlayMode, from Play; only REPEAT matters: go on as with MUSICF_GO_ON
     DWORD               m_songCount;                       // +0xAC
     DWORD               m_soundtrack;               // +0xB0
     int                 m_song;                     // +0xB4
@@ -95,7 +99,7 @@ public:
 // The owner is audio/musicplayer.h's CMusicPlayer (g_musicPlayer; CMusicPlayer::NextSong).
 
 // Music buffer hand-off from the start-up code (0x003FA68C-0x003FA698).
-extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
+extern CRandom g_musicRandom;           // 0x0047A080 seeded by Init; nothing draws from it (g_soundRandom shuffles the songs)
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8 (cg1/audioengine.h)
 #define g_musicVolumeScale IN_OBJECT(g_streamGroupLevels, 0x6C, float *)    // 0x004A1C54 g_streamGroupLevels[13].volume, the music's group
 // The file device (0x004AED9C), also declared by core/loadqueue.h (the same cg1/hddfile.h class).

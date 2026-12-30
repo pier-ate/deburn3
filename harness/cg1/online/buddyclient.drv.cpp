@@ -25,9 +25,9 @@ int  BuddyApiInviteToGame(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT 
 int  BuddyApiRespond(BuddyApiRefT *r, const char *n, int a, BuddyRequestCallbackT cb, void *u) { ESC(r); ESC(n); ESC(u); g_lib((int)cb + a); return g_sink; }
 int  BuddyApiRemoveFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u) { ESC(r); ESC(n); ESC(u); g_lib((int)cb + 3); return g_sink; }
 int  BuddyApiUnmute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u) { ESC(r); ESC(n); ESC(u); g_lib((int)cb + 4); return g_sink; }
-void BuddyApiSetFlags(BuddyApiRefT *r, const char *n, int f) { ESC(r); ESC(n); g_lib(f); }
+void BuddyApiClearMarks(BuddyApiRefT *r, const char *n, int f) { ESC(r); ESC(n); g_lib(f); }
 int  BuddyApiRemove(BuddyApiRefT *r, const char *n) { ESC(r); ESC(n); g_lib(17); return g_sink; }
-int  BuddyRosterSend(BuddyRosterT *e, int a, int b) { ESC(e); g_lib(a + b); return g_sink; }
+int  BuddyRosterJoinGame(BuddyRosterT *e, int a, int b) { ESC(e); g_lib(a + b); return g_sink; }
 BuddyRosterMsgT *BuddyRosterGetMsg(BuddyRosterT *e, int i, int p) { ESC(e); g_lib(i + p); return (BuddyRosterMsgT *)g_escape; }
 int  BuddyRosterMsgCount(BuddyRosterT *e) { ESC(e); g_lib(18); return g_sink; }
 void BuddyRosterFreeMsg(BuddyRosterT *e, int i) { ESC(e); g_lib(i); }
@@ -36,17 +36,17 @@ int  BuddyRosterIsAsked(BuddyRosterT *e) { ESC(e); g_lib(20); return g_sink + 3;
 int  BuddyRosterIsFriend(BuddyRosterT *e) { ESC(e); g_lib(21); return g_sink + 4; }
 int  BuddyRosterIsTemp(BuddyRosterT *e) { ESC(e); g_lib(22); return g_sink + 5; }
 unsigned BuddyRosterGetFlags(BuddyRosterT *e) { ESC(e); g_lib(23); return g_sink + 6; }
-unsigned NetTime() { g_lib(24); return g_sink + 7; }
+unsigned NetTimeZoneOffset() { g_lib(24); return g_sink + 7; }
 int  TagFieldGetDate(const char *f, int *y, int *m, int *d, int *h, int *mi, int *s, unsigned now)
 { ESC(f); ESC(y); ESC(m); ESC(d); ESC(h); ESC(mi); ESC(s); g_lib(now); *y = *m = *d = *h = *mi = *s = g_sink; return 0; }
 }
 PIN_FUNC(BuddyApiGetRoster); PIN_FUNC(BuddyApiFind); PIN_FUNC(BuddyRosterState); PIN_FUNC(BuddyRosterIsMuted);
 PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetString); PIN_FUNC(_snprintf); PIN_FUNC(_stricmp);
 PIN_FUNC(BuddyApiFindUser); PIN_FUNC(BuddyApiAskFriend); PIN_FUNC(BuddyApiInviteToGame); PIN_FUNC(BuddyApiRespond);
-PIN_FUNC(BuddyApiRemoveFriend); PIN_FUNC(BuddyApiUnmute); PIN_FUNC(BuddyApiSetFlags); PIN_FUNC(BuddyApiRemove);
-PIN_FUNC(BuddyRosterSend); PIN_FUNC(BuddyRosterGetMsg); PIN_FUNC(BuddyRosterMsgCount); PIN_FUNC(BuddyRosterFreeMsg);
+PIN_FUNC(BuddyApiRemoveFriend); PIN_FUNC(BuddyApiUnmute); PIN_FUNC(BuddyApiClearMarks); PIN_FUNC(BuddyApiRemove);
+PIN_FUNC(BuddyRosterJoinGame); PIN_FUNC(BuddyRosterGetMsg); PIN_FUNC(BuddyRosterMsgCount); PIN_FUNC(BuddyRosterFreeMsg);
 PIN_FUNC(BuddyRosterAskedUs); PIN_FUNC(BuddyRosterIsAsked); PIN_FUNC(BuddyRosterIsFriend);
-PIN_FUNC(BuddyRosterIsTemp); PIN_FUNC(BuddyRosterGetFlags); PIN_FUNC(NetTime); PIN_FUNC(TagFieldGetDate);
+PIN_FUNC(BuddyRosterIsTemp); PIN_FUNC(BuddyRosterGetFlags); PIN_FUNC(NetTimeZoneOffset); PIN_FUNC(TagFieldGetDate);
 
 // Callback addresses are taken by the library calls and by the front end.
 void *volatile g_callbacks[] = { (void *)BuddySendCallback, (void *)BuddyMuteCallback, (void *)BuddyUnmuteCallback,

@@ -5,7 +5,7 @@ decomp.wtf by Sam Wolfs; decomp.wtf's code is MIT, see decompdecomp's LICENSE-de
 AGPL-3.0). It drives decomp-permuter (github.com/simonlindholm/decomp-permuter, MIT, Copyright (c) 2019 Simon
 Lindholm and contributors), which it imports at run time from decomp-permuter's own folder and never copies.
 Burnout 3 changes (perm2): type_names() no longer takes `T (*q)[4]` (a parameter that is a pointer to an array of T)
-for a call of a function named T (render/water 0x41480 was unreadable).
+for a call of a function named T (render/viewrender 0x41480 was unreadable).
 
 A program of its own, not a module of this repo: tools/permuter_dp.py runs it with the Python of decomp-permuter's
 environment, `python -I permuter_gen.py <decomp-permuter's folder>`, and it imports nothing but the standard library
@@ -448,7 +448,7 @@ def type_names(header: str, source: str) -> str:
 
     def taken(name: str) -> bool:
         # something other than a type is called this (C++'s `T(...)` and `sizeof(T)` are the type: only the
-        # header's functions count; `T (*q)[4]`, a pointer to an array of T, is no call: perm2, render/water)
+        # header's functions count; `T (*q)[4]`, a pointer to an array of T, is no call: perm2, render/viewrender)
         return bool(re.search(rf"(?<!struct )(?<!union )(?<!enum )(?<!class )\b{name}\s*[;=\[]", untyped)
                     or re.search(rf"\b{name}\s*\((?!\s*\*)", header))
 

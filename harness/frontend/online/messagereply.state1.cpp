@@ -2,7 +2,7 @@
 #include "frontend/online/messagereply.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/onscreenkeyboard.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "audio/sfxplayer.h"
 #include "cg1/buddyclient.h"
@@ -24,10 +24,10 @@ CB3Game *volatile g_s1RaceEsc = &g_game;
 
 
 // The 0xF40 widget's page selectors (this=EAX, call out) and CF2E0 (type/index on the stack, ret 8).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s1Sink[0] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s1Sink[1] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_s1Sink[2] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_s1Sink[3] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_s1Sink[0] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_s1Sink[1] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_s1Sink[2] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_s1Sink[3] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s1Sink[4] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s1Sink[5] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s1Sink[6] = (int)this; g_s1Clob(); }
@@ -37,7 +37,7 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_s1Sink[8] = (int)this;
     g_s1Clob();
-    g_s1Sink[9] = page.type + page.index;
+    g_s1Sink[9] = page.row + page.column;
 }
 // 0xCD7F0: this=ECX (kept), calls out.
 struct CS1Pinned { __declspec(noinline) void Touch() { g_s1Sink[11] = (int)this; g_s1Clob(); } };
@@ -130,13 +130,13 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
 }
 // 0x211440 (EA buddy library, non-LTCG cdecl).
 extern "C" {
-int BuddyRosterKind(BuddyRosterT *e) { g_s1Esc = e; g_s1Clob(); return g_s1Sink[35]; }
+int BuddyRosterIsNoReply(BuddyRosterT *e) { g_s1Esc = e; g_s1Clob(); return g_s1Sink[35]; }
 }
-PIN_FUNC(BuddyRosterKind);
-// 0x63670 CFeFade::Reset: this=EAX, calls out (the game's g_feFade is escaped by the driver).
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); }
+PIN_FUNC(BuddyRosterIsNoReply);
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out (the game's g_frontEndShared is escaped by the driver).
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); }
 bool CPad::IsComboHeld() { g_s1Clob(); return g_s1Sink[36] != 0; }
-void *volatile g_s1FadeEsc = &g_feFade;
+void *volatile g_s1FadeEsc = &g_frontEndShared;
 
 // 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called by State0; calls out.
 void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }

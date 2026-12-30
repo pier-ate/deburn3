@@ -3,9 +3,9 @@
 #include "frontend/menuflow.h"
 #include "frontend/felist.h"
 #include "frontend/widgetmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -158,7 +158,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
 {
     g_s0ReqEsc = (void *)request;
     g_s0Clob();
-    return m_error;
+    return m_loginState;
 }
 typedef int (CLobbyClient::*PFN_S0Join)(const SLobbyRequest *);
 PFN_S0Join volatile g_s0PinJoin = &CLobbyClient::Join;

@@ -1,10 +1,10 @@
 // Harness driver for src/gamemodes/gamemodes_002.cpp.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8
 #include "gamemodes/gamemode.h"
 #include "cg1/statemachine.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 
 struct CFrontEndRequest { int m_data[8]; };
 
@@ -24,7 +24,7 @@ class CModeStub : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
-    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
+    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnIntroFinished() {}
     virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
     virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
     virtual void DamageRaceCar(CRacer *racer, CRacer *attacker, int reason);
@@ -32,7 +32,7 @@ public:
 
 void CModeStub::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
-    if (!racer->progress.finished)
+    if (!racer->progress.isPursuer)
         CB3StageLogic::DamageRaceCar(racer, attacker, reason);
 }
 
@@ -41,7 +41,7 @@ CRacer    g_racer;
 
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_002(CB3StageLogic *mode, int reason)
 {
-    if (!g_noFrontEndReturn)            // 0x267F6: the caller tests the flag too
+    if (!g_replayPlaying)            // 0x267F6: the caller tests the flag too
         ReturnToFrontEnd();
     mode->DamageRaceCar(&g_racer, 0, reason);
     if (mode->IsAftermathPlaying())

@@ -11,6 +11,7 @@
 #include "game/racers.h"
 #include "traffic/carview.h"
 #include "vehicle/poolcar.h"
+#include "vehicle/entitytable.h"        // SLOTTYPE_
 #include "core/matrix.h"
 #include "core/rdataconst.h"
 
@@ -24,29 +25,30 @@ inline float UnplacedConstants379(float r) { return r * krDebrisValueA; }
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 
 // FUNCTION: 0x00127080
-// The id of the vehicle's model: the racer's for player, AI and network cars (control 1-3), the traffic slot's for
-// traffic (4, 5), 0 otherwise.
+// The id of the vehicle's model: the racer's for player, AI and network cars, that of the model for a crashed traffic car,
+// 0 for anything else.
 CgsID VehicleIdOf(const CCarEntity *car)
 {
-    char control = car->m_driverKind;
-    if (control == 4 || control == 5)
+    char driver = car->m_driverKind;
+    if (driver == DRIVERKIND_TRAFFIC || driver == DRIVERKIND_TRAFFIC_5)
         return g_trafficCarIds[((const CPoolCar *)car)->m_modelIndex];
-    if (control == 1 || control == 2 || control == 3)
+    if (driver == DRIVERKIND_LOCAL || driver == DRIVERKIND_AI || driver == DRIVERKIND_NETWORK)
         return car->m_racer->progress.CarId();
     return 0;
 }
 
-// 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit, probably.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
-                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, bool one2);
+// 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit, damageCause an EDamageCause
+// (physics/cardamage.h).
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
+                                CgsID owner, int slotType, int damageCause, const CVec4 *pos, const CVec4 *dir,
+                                float dist, bool atOnce);
 
 // A 3-vector local; must be aligned to 16 bytes.
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
 
 // FUNCTION: 0x001270d0
-// Applies one hit to the car's parts at a point given as fractions (a) between the two corners of its box
-// (+0x1E0 min, +0x1D0 max), in the direction dir; both are taken to world space by the car's matrix.
+// Applies one hit of the strength `dist` to the car's parts, at a point given as fractions (a) of its box, 0 = the smallest corner,
+// 1 = the greatest, and in the direction dir; both are taken to world space by the car's matrix.
 void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
 {
     CVec4 *lo = &m_boxMin;
@@ -59,15 +61,16 @@ void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
     pos = TransformPoint(*mat, local);
     d = TransformDirection(*m_matrix, *(const CVec4 *)dir);
     CgsID owner = VehicleIdOf((const CCarEntity *)this);
-    if (owner != 0)
-        ImpactVehicleDeform(m_damage, 0xC, &((SCarDamage *)m_damage)->fx, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
+    if (owner != 0)     // 0xC: no traffic type; the last 1: all at once
+        ImpactVehicleDeform(m_damage, 0xC, &m_damage->fx, this, m_def, owner, SLOTTYPE_PLAYER_CAR, DAMAGECAUSE_WORLD, &pos, &d, dist, 1);
 }
 
 // FUNCTION: 0x00127180
-// Hits the car very hard on five of its sides (all but the bottom), so that all its parts are damaged.
+// Hits the car very hard on five of its sides (all but the bottom), so that all its parts are damaged. (sic) At the rear and on
+// one side it uses -1 for the smallest corner, which is 0: those two points lie a whole car outside the car.
 void CCarView::HitAllSides()
 {
-    float d = 1000000.0f;
+    float d = 1000000.0f;                   // the strength
     {
         CVec3A dir(0.0f, -1.0f, 0.0f); CVec3A a(0.5f, 1.0f, 0.5f);
         HitAtBoxPoint(a, &dir, d);

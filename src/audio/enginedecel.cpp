@@ -1,4 +1,4 @@
-// The sound of the engine when the driver lets go of the accelerator (CEngineDecel).
+// The dump valve of the turbo, heard when the driver lets go of the accelerator or changes gear (CEngineDecel).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,7 @@
 #include "audio/vehicleaudiomgr.h"
 #include "audio/vehiclesoundpool.h"
 #include "audio/sound3d.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/sfxplayer.h"
 #include "audio/trackaudio.h"
 #include "cg1/audioengine.h"
@@ -44,8 +44,11 @@
 const float krDecelStart = 0.0f;
 const CgsID kEngineDumpSound = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
 
+const char *g_soundTurboCfg = "../export/ValueDB/Sound/Turbo.cfg"; // 0x003EC224 (nothing reads these two)
+const char *g_soundTurboGroup = "Sound/Turbo";           // 0x003EC228
+
 // FUNCTION: 0x0013e5b0
-// Loads the deceleration bank and forgets the sound that was playing.
+// Loads the bank with the dump valve and stops the one that was playing.
 bool CEngineDecel::Init(const char *name)
 {
     if (!m_bank && name) {
@@ -59,10 +62,10 @@ bool CEngineDecel::Init(const char *name)
     CVoice *voice = m_voice;
     if (voice && voice->m_id == m_voiceId) {
         CSfxVoice *v = (CSfxVoice *)voice;
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         m_voice = 0;
     }
@@ -108,20 +111,20 @@ static inline float ClampRise(float value, float lo, float hi)
 }
 
 // FUNCTION: 0x0013e640
-// Tracks the engine RPM drop when the throttle is released: a big fall starts the decel sound
-// (scaled by the fall), the RPM then follows within the rise limits, and the decel level
-// is a smoothstep of the RPM between the fade start and end.
+// The turbo's speed follows the engine's while the throttle is down, and goes to 0 without it or in a gear change, at most
+// m_maxFallStep down and m_maxRise up a frame. A bigger fall starts the dump valve (scaled by the fall) and is let through down to
+// m_maxFall. The level is a smoothstep of that speed between m_fadeStart and m_fadeEnd.
 void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
     float rpm;
-    if (car->m_throttle > 0.0f && 0 == car->m_engineOff) {
+    if (car->m_throttle > 0.0f && 0 == car->m_gearbox.m_shifting) {
         // Throttle on: fade out any decel voice still playing.
-        rpm = 9.549296f * car->m_engineSpeed; // rad/s to RPM
+        rpm = 9.549296f * car->m_gearbox.m_engineSpeed; // rad/s to RPM
         CVoice *voice = m_voice;
         if (voice) {
             if (voice->m_id == m_voiceId) {
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeB = 0.125f;
                 voice->m_fadeA = voice->m_fadeB;
                 m_voice = 0;
@@ -136,8 +139,8 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
         ClampInPlace(change, cfg->m_maxFall, cfg->m_trigger);
         float fallRatio = change / cfg->m_maxFall;
         Start(racer, cfg, m_level * fallRatio);
-    } else if (change < cfg->m_minRise) {
-        change = cfg->m_minRise;
+    } else if (change < cfg->m_maxFallStep) {
+        change = cfg->m_maxFallStep;
     } else if (change >= cfg->m_maxRise) {
         change = cfg->m_maxRise;
     }
@@ -158,7 +161,7 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 
 // FUNCTION: 0x0013e7b0
 // racer arrives in ECX and cfg in EAX although racer is declared first.
-// Starts the engine-decel sound unless it is still playing; louder and earlier into the sample as throttle-off level rises.
+// Starts the dump valve unless it is still playing: the higher the level, the louder and the nearer to the recording's start.
 void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
 {
     if (m_sound) {
@@ -168,9 +171,9 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
         params.m_volume = (cfg->m_volMax - cfg->m_volMin) * level + cfg->m_volMin;
         if (Abs(params.m_volume) <= kNearZero)
             return;
-        params.m_voice = (1.0f - level) * cfg->m_offsetRange;
+        params.m_startSample = (1.0f - level) * cfg->m_offsetRange;
         params.m_sound = m_sound;
-        const CRacerSoundPos *racerPos = (const CRacerSoundPos *)racer;
+        const CVec4 *racerPos = &racer->Position();
         params.m_x = racerPos->x;
         params.m_y = racerPos->y;
         params.m_z = racerPos->z;
@@ -187,7 +190,7 @@ void CEngineDecel::UpdateVoice(CRacer *racer)
 {
     if (m_voice && m_voice->m_id == m_voiceId && m_voice->IsPlaying()) {
         CgsSoundParams params;
-        const CRacerSoundPos *pos = (const CRacerSoundPos *)racer;
+        const CVec4 *pos = &racer->Position();
         params.m_x = pos->x;
         params.m_y = pos->y;
         params.m_z = pos->z;

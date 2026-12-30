@@ -31,98 +31,97 @@
 #include <string.h>
 #include <stdio.h>
 #include "frontend/barsprites.h"
-#include "frontend/screenmgr.h"         // g_feFade
+#include "frontend/screenmgr.h"         // g_frontEndShared
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krAnchorLift     = 1.0f;
 const float krRowHeight      = 23.0f;
-const float krHelpTextSize   = 16.0f;
-const float krPromptTextSize = 9.0f;
+const float krStyle0Margin   = 16.0f;
+const float krRoomChatMargin = 9.0f;
 
-extern const CVec2 kHelpBoxPosition(48.0f, 192.0f);                     // 0x00406C60
-extern const CVec2 kHelpBoxPivot(0.0f, 1.0f);                           // 0x00406C68
-extern const CVec2 kHelpBoxSize(560.0f, 96.0f);                         // 0x00406C70
-extern const CVec2 kHelpTextSize(560.0f, 240.0f);                       // 0x00406C78
-extern const CVec2 kPromptBoxPosition(304.0f, 128.0f);                  // 0x00406C80
-extern const CVec2 kPromptBoxPivot(0.0f, 0.0f);                         // 0x004A3270
-extern const CVec2 kPromptBoxSize(305.0f, 241.0f);                      // 0x00406C88
+extern const CVec2 kTypingBoxPosition(48.0f, 192.0f);                     // 0x00406C60
+extern const CVec2 kTypingBoxPivot(0.0f, 1.0f);                           // 0x00406C68
+extern const CVec2 kTypingBoxSize(560.0f, 96.0f);                         // 0x00406C70
+extern const CVec2 kTypingTextSize(560.0f, 240.0f);                       // 0x00406C78
+extern const CVec2 kRoomBoxPosition(304.0f, 128.0f);                  // 0x00406C80
+extern const CVec2 kRoomBoxPivot(0.0f, 0.0f);                         // 0x004A3270
+extern const CVec2 kRoomBoxSize(305.0f, 241.0f);                      // 0x00406C88
 const CVec2 kChatBoxPosition(0.0f, 158.0f);                             // 0x00406C90
 const CVec2 kChatBoxPivot(0.0f, 1.0f);                                  // 0x00406C98
 const CVec2 kChatBoxSize(krMenuTotalWidth, 80.0f);                      // 0x00406CA0 640
-const float krWrapFontScale = krTilePixels * 5.0f;                      // 0x005701F0 80
-const CVec2 kChatTextSize(krWrapFontScale + 448.0f, 240.0f);            // 0x00406CA8 528
+const float krChatTextMargin = krTilePixels * 5.0f;                      // 0x005701F0 80: left margin of the texts
+const CVec2 kChatTextSize(krChatTextMargin + 448.0f, 240.0f);            // 0x00406CA8 528
 const CVec2 kTallChatBoxPosition(0.0f, 174.0f);                         // 0x00406CB0
 const CVec2 kTallChatBoxPivot(0.0f, 1.0f);                              // 0x00406CB8
 const CVec2 kTallChatBoxSize(krMenuTotalWidth, 96.0f);                  // 0x00406CC0 640
-const float krLargeBoxFontScale = krTilePixels * 5.0f;                  // 0x005701FC 80
-const CVec2 kTallChatTextSize(krLargeBoxFontScale + 448.0f, 240.0f);    // 0x00406CC8 528
+const float krTallChatTextMargin = krTilePixels * 5.0f;                  // 0x005701FC 80: the same for the taller box
+const CVec2 kTallChatTextSize(krTallChatTextMargin + 448.0f, 240.0f);    // 0x00406CC8 528
 void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 
 struct CFont;
-// 0x001C1060: finds the part of `text` that fits into a row of width `scale`: from *cursor to *next.
-float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
+// 0x001C1060: finds the part of `text` that fits into a row of width `width`: from *cursor to *next.
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float width, const unsigned short **next, bool flag);
 
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000c1630 ?SetOrientation@CB3ChatDisplayComponent@@QAEXH@Z
-// Gives the box its place and size: 1 = the right half of the screen (in a room), 2 = the lobby for the host, 3 = the same,
-// a little taller, for the guests; who uses 0 is not known. The gap of the first column is the
-// left margin.
+// Gives the box its place and size, `style` = STYLE_; nobody passes 0. The gap of the first column is the left
+// margin.
 void CB3ChatDisplayComponent::SetOrientation(int style)
 {
-    CVec2 p;        // must be declared first
-    int mode = 0;
-    float h;
+    CVec2 corner;   // must be declared first
+    int panelFlags = 0;
+    float margin;
     switch (style) {
     case 0:
-        m_position = kHelpBoxPosition;
-        m_pivot = kHelpBoxPivot;
-        m_boxSize = kHelpBoxSize;
-        m_textSize = kHelpTextSize;
-        m_table.maxSize = kHelpTextSize;
-        mode = 0x1d;
-        m_columns[0].gap = krHelpTextSize;
+        m_position = kTypingBoxPosition;
+        m_pivot = kTypingBoxPivot;
+        m_boxSize = kTypingBoxSize;
+        m_textSize = kTypingTextSize;
+        m_table.maxSize = kTypingTextSize;
+        panelFlags = FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_START;
+        m_columns[0].gap = krStyle0Margin;
         break;
-    case 1:
-        m_position = kPromptBoxPosition;
-        m_pivot = kPromptBoxPivot;
-        m_boxSize = kPromptBoxSize;
-        m_textSize = kPromptBoxSize;
-        m_table.maxSize = kPromptBoxSize;
-        mode = 0x1e;
-        m_columns[0].gap = krPromptTextSize;
+    case STYLE_ROOM:
+        m_position = kRoomBoxPosition;
+        m_pivot = kRoomBoxPivot;
+        m_boxSize = kRoomBoxSize;
+        m_textSize = kRoomBoxSize;
+        m_table.maxSize = kRoomBoxSize;
+        panelFlags = FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_END;
+        m_columns[0].gap = krRoomChatMargin;
         break;
-    case 2:
+    case STYLE_LOBBY_HOST:
         m_position = kChatBoxPosition;
-        h = krWrapFontScale;
+        margin = krChatTextMargin;
         m_pivot = kChatBoxPivot;
         m_boxSize = kChatBoxSize;
         m_textSize = kChatTextSize;
         m_table.maxSize = kChatTextSize;
-        m_columns[0].gap = h;
+        m_columns[0].gap = margin;
         break;
-    case 3:
+    case STYLE_LOBBY_GUEST:
         m_position = kTallChatBoxPosition;
-        h = krLargeBoxFontScale;
+        margin = krTallChatTextMargin;
         m_pivot = kTallChatBoxPivot;
         m_boxSize = kTallChatBoxSize;
         m_textSize = kTallChatTextSize;
         m_table.maxSize = kTallChatTextSize;
-        m_columns[0].gap = h;
+        m_columns[0].gap = margin;
         break;
     }
     {
         CVec2 anchor(m_position.x, m_position.y - krAnchorLift);
-        m_tableSprite->SetupAnchoredRect(&m_table.maxSize, &anchor, &g_feFade.m_black, &m_pivot, &m_textSize);
+        m_tableSprite->SetupGrid(&m_table.maxSize, &anchor, &g_frontEndShared.m_black, &m_pivot, &m_textSize);
     }
     const CVec2 &size = m_boxSize;
-    p = m_position - m_pivot * size;
-    p.y += 2.0f;
-    m_root->pos = p;
+    corner = m_position - m_pivot * size;
+    corner.y += 2.0f;
+    m_root->pos = corner;
     m_root->size = CVec2(m_boxSize.x, m_boxSize.y);
-    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&m_position, &m_pivot, &m_boxSize, mode, 0);
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&m_position, &m_pivot, &m_boxSize, panelFlags, 0);
     CheckTextLengths(9);
 }
 
@@ -131,12 +130,12 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
 void CB3ChatDisplayComponent::Prepare(int mode)
 {
     for (int i = 0; i < 10; i++) {
-        unsigned short *s = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *s = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_names[i] = s;
         *s = 0;
-        unsigned short *l = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x40;
+        unsigned short *l = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x40;
         m_texts[i] = l;
         *l = 0;
     }
@@ -145,7 +144,7 @@ void CB3ChatDisplayComponent::Prepare(int mode)
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;    // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 
 // CGt2dFrame::AddChild (0x1C1530), inline, in two parts: this one takes the memory for a new node under `parent`.
 static __forceinline CFeBlock *TakeBlockInline(CGt2dFrame *parent)
@@ -201,16 +200,15 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);
-    int tex = g_feFade.m_texDict.m_textureId;  // must be a local
-    m_active = true;
-    m_0B = false;
-    m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);
-    m_tableSprite = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // the parent of the sprites (no texture); must be a local
+    CFeWidget::Prepare();
+    m_panel = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
+    m_tableSprite = g_frontEndShared.m_spritePool.Alloc(tex, m_layer + 1);
     CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);
     float unit = kUnity;                // 1.0f
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
     SetOrientation(mode);
     CB3ChatDisplayComponent *d = this;  // the table must be filled in through a pointer
     // ONLY-MATCHING: equal arms, BLOCK_BORDER, and the order of all statements down to the loop
@@ -245,12 +243,12 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
         d->m_rows[i].flexible = false;
     }
     for (int i = 0; i < ROWS; i++) {
-        m_cellTexts[0][i].colour = g_feFade.colour;
+        m_cellTexts[0][i].colour = g_frontEndShared.colour;
         m_cellTexts[0][i].height = krRowHeight;
         m_cellTexts[0][i].font = g_graphicsManager.m_fontSmall;
         m_cellTexts[0][i].text = m_names[i];
         m_cellTexts[0][i].style = 0;
-        m_cellTexts[1][i].colour = g_feFade.colour;
+        m_cellTexts[1][i].colour = g_frontEndShared.colour;
         m_cellTexts[1][i].height = krRowHeight;
         m_cellTexts[1][i].font = g_graphicsManager.m_fontSmall;
         m_cellTexts[1][i].text = m_texts[i];
@@ -259,11 +257,11 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
             if (k == 0) {
                 // must be written i * COLUMNS + k
                 m_cells[i * COLUMNS + k].draw = (void *)DrawFeCellFitB;
-                m_cells[i * COLUMNS + k].measure = (void *)FeDrawCellText;
+                m_cells[i * COLUMNS + k].measure = (void *)FeGetCellTextSize;
                 m_cells[i * COLUMNS + k].data = &m_cellTexts[0][i];
             } else if (k == 1) {
                 m_cells[i * COLUMNS + k].draw = (void *)DrawFeCellFitB;
-                m_cells[i * COLUMNS + k].measure = (void *)FeDrawCellText;
+                m_cells[i * COLUMNS + k].measure = (void *)FeGetCellTextSize;
                 m_cells[i * COLUMNS + k].data = &m_cellTexts[1][i];
             }
         }
@@ -279,12 +277,12 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 void CB3ChatDisplayComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_tableSprite);
-    g_feFade.m_texDict.Free(m_layer, m_panel);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_tableSprite);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = 0;
     m_tableSprite = 0;
     m_panel = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 

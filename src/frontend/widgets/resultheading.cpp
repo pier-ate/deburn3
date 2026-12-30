@@ -1,5 +1,5 @@
-// The large heading on the first screen after the finish line, with a smaller line below it. The heading comes in a little
-// too large and shrinks to its size, then the line below appears.
+// The large heading on the first screen after the finish line, with a smaller line below it. The heading grows a little
+// too large while it appears and shrinks back to its size, then the line below appears.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,16 +25,17 @@
 #include "frontend/resultheading.h"
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
-#include "frontend/screenmgr.h"         // g_feFade.m_phase
+#include "frontend/screenmgr.h"         // g_frontEndShared.m_phase
 #include "frontend/widgetmgr.h"         // g_widgetMgr (the table of results at +0x6620)
-#include "frontend/loadscreen.h"        // g_frontEndRequest
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
+#include "frontend/raceresults.h"       // g_frontEndRequest
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
 #include "hud/hudwidget.h"              // CHudSprite::SetPromptText
 #include "hud/timerwidget.h"            // FormatTitleText
 #include <float.h>
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// The derived ones from krTextFadeInFinish on are times, in seconds.
 const float krBannerY          = 120.0f;
 const float krSubtitleDrop     = 22.0f;
 const float krTitleTextSize    = 42.0f;
@@ -44,7 +45,7 @@ const float krShrinkTime       = 0.5f;
 const float krSubtitleDelay    = 0.2f;
 const float krSubtitleFadeTime = 0.2f;
 const float krNormalScale      = 1.0f;
-const float krStartScale       = 1.2f;
+const float krLargestScale       = 1.2f;
 
 const float krTitleBannerPivotX = krMenuTotalWidth * 0.5f;              // 0x00570510 320
 const float krFadeRate = 1.0f / krFadeInTime;                           // 0x005704D8 5
@@ -115,9 +116,8 @@ extern CVec4F g_resultHeadingStartColour;              // 0x004A32C0 invisible, 
 // Opens the heading with the texts of g_frontEndRequest: m_heading and, below it, m_caption (either may be missing).
 bool CB3EventFinishedComponent::Prepare()
 {
-    m_active = true;
-    m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CFeWidget::Prepare();
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_time = 0.0f;
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
@@ -129,45 +129,45 @@ bool CB3EventFinishedComponent::Prepare()
         int len = 0;
         while (text[len])
             len++;
-        unsigned short *dst = g_feFade.m_strings.m_next;
+        unsigned short *dst = g_frontEndShared.m_strings.m_next;
         int n = len * 4;
-        g_feFade.m_strings.m_next = dst + n;
+        g_frontEndShared.m_strings.m_next = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteA = g_feFade.m_texDict.Alloc((int)m_root, layer);
+        m_headingText = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        ((CHudSprite *)m_spriteA)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, g_frontEndRequest.m_headingStyle, 1, 0, krTitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_headingText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_frontEndShared.m_white, g_frontEndRequest.m_headingStyle, 1, 0, krTitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     text = g_frontEndRequest.m_caption;
     if (text) {
         int len = 0;
         while (text[len])
             len++;
-        unsigned short *dst = g_feFade.m_strings.m_next;
+        unsigned short *dst = g_frontEndShared.m_strings.m_next;
         int n = len * 4;
-        g_feFade.m_strings.m_next = dst + n;
+        g_frontEndShared.m_strings.m_next = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteB = g_feFade.m_texDict.Alloc((int)m_root, layer);
+        m_captionText = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(0.0f, krSubtitleDrop);
-        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_resultHeadingStartColour, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_captionText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_resultHeadingStartColour, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     return true;
 }
 
 // FUNCTION: 0x000c43c0
-// Slot 0: moves the heading while the screen opens (2) or is open (5), and lets it fade while the screen closes (3, 4).
+// Slot 0: moves the heading while the screen opens or is open, and lets it fade while the screen closes.
 void CB3EventFinishedComponent::UpdateFrame(int arg)
 {
-    switch (g_feFade.m_phase) {
-    case 2:
-    case 5:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_SHOWN:
         Animate(arg);
         break;
-    case 3:
-    case 4: {
-        CVec4 colour = g_feFade.m_white;
-        colour.w = g_feFade.m_progress;
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK: {
+        CVec4 colour = g_frontEndShared.m_white;
+        colour.w = g_frontEndShared.m_progress;
         m_root->colour = colour;
         break;
     }
@@ -177,13 +177,14 @@ void CB3EventFinishedComponent::UpdateFrame(int arg)
 
 // FUNCTION: 0x000c4450 ?Animate@CB3EventFinishedComponent@@QAEXH@Z
 // Moves the heading on by `dt` (it holds a float): it appears within 0.2 s and grows to 1.2 times its size, shrinks to its
-// size within 0.5 s, and 0.2 s later the line below appears. Jumps to the end when the player skips the table of results.
+// size within 0.5 s, and 0.2 s later the line below appears. Jumps to the end once the table of results
+// is complete (m_finished), which the player can bring about with A.
 void CB3EventFinishedComponent::Animate(int dt)
 {
     if (m_time >= krBannerTime)
         return;
     {
-        CVec4 colour = g_feFade.m_white;
+        CVec4 colour = g_frontEndShared.m_white;
         float scale = 1.0f;
         if (g_widgetMgr.m_postEvent.m_active && g_widgetMgr.m_postEvent.m_finished)
             m_time = krBannerTime;
@@ -191,19 +192,19 @@ void CB3EventFinishedComponent::Animate(int dt)
             m_time = *(float *)&dt + m_time;
         if (m_time < krTextFadeInFinish) {
             float k = krFadeRate * m_time;
-            scale = LerpF(scale, krStartScale, k);
+            scale = LerpF(scale, krLargestScale, k);
             colour.w = k;
         } else if (m_time < krMessageShrinkEndInPixels) {
-            scale = LerpF(krStartScale, 1.0f, (m_time - krTextFadeInFinish) * krMessageShrinkSpeed);
+            scale = LerpF(krLargestScale, 1.0f, (m_time - krTextFadeInFinish) * krMessageShrinkSpeed);
         } else if (!(krTitleSecondFadeStart > m_time)) {
             if (m_time < krTextFadeDone) {
-                if (m_spriteB) {
-                    CVec4 v = g_feFade.m_white;
+                if (m_captionText) {
+                    CVec4 v = g_frontEndShared.m_white;
                     v.w = (m_time - krTitleSecondFadeStart) * krTextFadeSpeed;
-                    m_spriteB->colour.v = v.v;
+                    m_captionText->colour.v = v.v;
                 }
-            } else if (m_spriteB) {
-                m_spriteB->colour.v = g_feFade.m_white.v;
+            } else if (m_captionText) {
+                m_captionText->colour.v = g_frontEndShared.m_white.v;
             }
         }
         m_root->size = CVec2(scale, scale);
@@ -217,15 +218,15 @@ void CB3EventFinishedComponent::Release()
 {
     int layer = m_layer;
     m_active = false;
-    if (m_spriteA) {
-        g_feFade.m_texDict.Free(layer, m_spriteA);
-        m_spriteA = 0;
+    if (m_headingText) {
+        g_frontEndShared.m_spritePool.Free(layer, m_headingText);
+        m_headingText = 0;
     }
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
-    if (m_spriteB) {
-        g_feFade.m_texDict.Free(layer, m_spriteB);
-        m_spriteB = 0;
+    if (m_captionText) {
+        g_frontEndShared.m_spritePool.Free(layer, m_captionText);
+        m_captionText = 0;
     }
 }
 

@@ -1,5 +1,5 @@
-// The list of friends in the online menus: nine rows with a picture of the friend's state, a loudspeaker for voice chat, the
-// name and a text on what the friend is doing. It scrolls when there are more.
+// The list of friends in the online menus: nine rows with a picture of the friend's state, a loudspeaker if he has a
+// headset, the name and a text on what the friend is doing. It scrolls when there are more.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -14,13 +14,13 @@ const float krVoiceIconWidth   = 21.0f;
 const float krVoiceIconHeight  = 14.0f;
 const float krBuddyIconWidth   = 24.0f;
 const float krBuddyIconHeight  = 24.0f;
-const float krIconColumnMargin = 24.0f;
-const float krNameColumnMargin = 24.0f;
-const float krHeaderRowMargin  = 24.0f;
-const float krBuddyRowMargin   = 24.0f;
+const float krStateIconColumnWidth = 24.0f;
+const float krVoiceColumnWidth = 24.0f;
+const float krHeaderRowHeight  = 24.0f;
+const float krBuddyRowHeight   = 24.0f;
 const float krNameHeaderSize   = 24.0f;
-const float krNameTextSize     = 24.0f;
-const float krStateTextSize    = 24.0f;
+const float krFriendStateTextSize     = 24.0f;
+const float krFriendNameTextSize    = 24.0f;
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
@@ -41,7 +41,7 @@ const float krStateTextSize    = 24.0f;
 #include <string.h>
 #include "cg1/buddyclient.h"
 #include "frontend/fetextpos.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 
 #include "core/textbank.h"
@@ -49,9 +49,9 @@ const float krStateTextSize    = 24.0f;
 #include "frontend/feheap.h"
 #include "cg1/unicode.h"
 #include "frontend/fedraw.h"            // DrawFeIcon
-#include "cg1/fenode.h"                 // FeDrawIconTextAt
+#include "cg1/fenode.h"                 // FeGetIconSize
 #include "frontend/barsprites.h"        // DrawFePanelEx
-#include "frontend/fecommon.h"          // g_feFade.m_white
+#include "frontend/fecommon.h"          // g_frontEndShared.m_white
 #include "frontend/scrollbar.h"         // g_iconRects
 #include "game/eventrequest.h"          // g_carSlots
 #include "render/graphicsmgr.h"
@@ -59,11 +59,11 @@ const float krStateTextSize    = 24.0f;
 // The file's own constants, in the game's order.
 const float krListAnchorY        = 1.0f;
 const float krStateHeaderSize    = 24.0f;
-const float krIconColumnWidth    = 9.0f;
-const float krHeaderRowShare     = 1.0f;
-const float krBuddyRowShare      = 1.0f;
+const float krIconColumnGap    = 9.0f;
+const float krHeaderRowGap     = 1.0f;
+const float krBuddyRowGap      = 1.0f;
 const float krColumnGap          = 10.0f;
-const float krStateColumnWidth   = 155.0f;
+const float krNameColumnWidth   = 155.0f;
 const float krTwoColumns         = 2.0f;
 const float krSelectedBrightness = 1.2f;
 
@@ -74,8 +74,8 @@ inline float UnplacedConstants285(float r) { return r * krTwoColumns; }
 void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
-extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (the name is a guess)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
+extern "C" int BuddyRosterPresence(BuddyRosterT *entry);     // 0x211460 a number that the friend's game sends: 1 = a headset is plugged in (CNetSession::Update)
 extern "C" {
 extern const float g_k3A7F34;  // 0x003A7F34
 }
@@ -99,13 +99,13 @@ static inline void ResetSprite(CFeSpriteDef *s)
 // The pictures for the state of a friend, in g_feIconTextures.
 enum
 {
-    BUDDY_ICON_PENDING = 124,
-    BUDDY_ICON_INVITED = 125,
-    BUDDY_ICON_JOIN = 126,
-    BUDDY_ICON_MESSAGE = 127,
-    BUDDY_ICON_BLOCKED = 128,
-    BUDDY_ICON_ONLINE = 130,
-    BUDDY_ICON_INVITE = 131,
+    BUDDY_ICON_BLOCKED = 124,           // texture "Blocked": a friend who is blocked
+    BUDDY_ICON_ASKED_US = 125,          // "Gotfriendrequest": his request, still without our answer
+    BUDDY_ICON_INVITE_SENT = 126,       // "Invitation": we have invited him to our game
+    BUDDY_ICON_MESSAGE = 127,           // "Mail"
+    BUDDY_ICON_PENDING = 128,           // "Sentfriendrequest": a request of ours without an answer
+    BUDDY_ICON_ONLINE = 130,            // "Friendonline"
+    BUDDY_ICON_INVITE_RECEIVED = 131,   // "GotInvitation": he has invited us to his
 };
 static inline int BuddyIcon(int icon) { return (int)g_feIconTextures[icon]; }
 // Gives entry i the picture `icon`. Each statement must look the row up again.
@@ -151,13 +151,12 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 
 // FUNCTION: 0x000bab00 ?Prepare@CB3BuddyDisplayComponent@@QAE_NH@Z
 // Opens the list. `arg` is memory from the caller for the texts: per row 100 characters for the state and 16 for the name.
-// Makes the panel and a table of a title row and nine rows with four columns (picture, loudspeaker, name, state; cells are
-// drawn by 0x1C3750 and 0x1C4750, pictures by 0x1C4A00) and fills in the first page. m_stateText holds the states, m_nameText the
-// names. The members of a row must be reached by their full path, without pointers or references.
+// Makes the panel and a table of a title row and nine rows with four columns (picture, loudspeaker, name, state) and fills in
+// the first page. The cells of the pictures have no drawing function until UpdateFrame gives them one. The members of a row
+// must be reached by their full path, without pointers or references.
 bool CB3BuddyDisplayComponent::Prepare(int arg)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     {
         char *buf = (char *)arg;
         for (int i = 0; i < 9; i++) {
@@ -169,7 +168,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_textEnd = (unsigned short *)buf;
     }
     char name[0x10];                        // must be declared here
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_scroll = 0;
     m_inputEnabled = false;
     m_cursorBar = 0;
@@ -201,7 +200,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     ResetSprite(m_root);
     m_root->pos = g_buddyListPosition;
 
-    CFeSpriteDef *panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    CFeSpriteDef *panel = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
     m_panel = panel;
     {
         CVec2 anchor(0.0f, 0.0f);
@@ -209,19 +208,19 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         const CVec2 *size = &g_buddyPanelSize;
         CVec2 *inv = &panel->invSize;       // +0x20 to +0x2C must go through one pointer
         *inv = CVec2(1.0f / size->x, 1.0f / size->y);
-        ((int *)inv)[2] = 0x1F;             // m_28: the panel's corner flags
-        ((int *)inv)[3] = 0;                // style
+        ((int *)inv)[2] = FEPANEL_SMALL_BOX;    // the `flags` and
+        ((int *)inv)[3] = 0;                // `wideFrame` of CFeSpriteSetup::SetupPanelEx, which is written out here
         panel->pos = anchor - pivot * *size;
         panel->size = *size;
-        panel->colour = g_feFade.m_white;
+        panel->colour = g_frontEndShared.m_white;
         panel->draw = DrawFePanelEx;
     }
 
-    m_tableSprite = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 2);
+    m_tableSprite = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 2);
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, krListAnchorY);
-        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_buddyTableSize);
+        m_tableSprite->SetupGrid(&m_table, &listAnchor, &g_frontEndShared.m_black, &listPivot, &g_buddyTableSize);
     }
 
     m_table.rowMetrics = &m_rowDims[0];
@@ -231,44 +230,44 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_table.cells = m_hdrRow.cell;
     m_table.textBuffer = m_textEnd;
     m_table.maxSize = g_buddyTableSize;
-    m_colDims[0].gap = krIconColumnWidth;
-    m_colDims[0].size = krIconColumnMargin;
+    m_colDims[0].gap = krIconColumnGap;
+    m_colDims[0].size = krStateIconColumnWidth;
     m_colDims[0].flexible = true;
     m_colDims[1].gap = krColumnGap;
-    m_colDims[1].size = krNameColumnMargin;
+    m_colDims[1].size = krVoiceColumnWidth;
     m_colDims[1].flexible = true;
     m_colDims[2].gap = krColumnGap;
-    m_colDims[2].size = krStateColumnWidth;
+    m_colDims[2].size = krNameColumnWidth;
     m_colDims[2].flexible = false;
     m_colDims[3].gap = krColumnGap;
     m_colDims[3].size = 0.0f;
     m_colDims[3].flexible = true;
-    m_rowDims[0].gap = krHeaderRowShare;
-    m_rowDims[0].size = krHeaderRowMargin;
+    m_rowDims[0].gap = krHeaderRowGap;
+    m_rowDims[0].size = krHeaderRowHeight;
     m_rowDims[0].flexible = false;
     int i;
     for (i = 1; i < 10; i++) {
-        m_rowDims[i].gap = krBuddyRowShare;
-        m_rowDims[i].size = krBuddyRowMargin;
+        m_rowDims[i].gap = krBuddyRowGap;
+        m_rowDims[i].size = krBuddyRowHeight;
         m_rowDims[i].flexible = false;
     }
 
-    m_titles[0].colour = g_feFade.m_highlight;
+    m_titles[0].colour = g_frontEndShared.m_dimmed;
     m_titles[0].height = krNameHeaderSize;
     m_titles[0].font = g_graphicsManager.m_fontSmall;
     m_titles[0].style = 0;
-    m_titles[0].text = g_textBank->strings[0x26];
+    m_titles[0].text = g_textBank->strings[TEXT_FRIEND_NAME];
     m_titles[0].pivot = CVec2(0.0f, 0.5f);
-    m_titles[1].colour = g_feFade.m_highlight;
+    m_titles[1].colour = g_frontEndShared.m_dimmed;
     m_titles[1].height = krStateHeaderSize;
     m_titles[1].font = g_graphicsManager.m_fontSmall;
     m_titles[1].style = 0;
-    m_titles[1].text = g_textBank->strings[0x27];
+    m_titles[1].text = g_textBank->strings[TEXT_FRIEND_PRESENCE];
     m_titles[1].pivot = CVec2(0.0f, 0.5f);
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
-    m_hdrRow.cell[2].measure = (void *)FeDrawCellText;
+    m_hdrRow.cell[2].measure = (void *)FeGetCellTextSize;
     m_hdrRow.cell[2].data = &m_titles[0];
-    m_hdrRow.cell[3].measure = (void *)FeDrawCellText;
+    m_hdrRow.cell[3].measure = (void *)FeGetCellTextSize;
     m_hdrRow.cell[3].draw = (void *)DrawFeCellFitB;
     m_hdrRow.cell[3].data = &m_titles[1];
     m_hdrRow.cell[0].draw = 0;
@@ -282,43 +281,43 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_icons[i].uv0 = g_iconRects[0].uv0;
         m_icons[i].uv1 = g_iconRects[0].uv1;
         m_icons[i].pivot = CVec2(0.5f, 0.5f);
-        m_icons2[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
-        m_icons2[i].colour = White();
-        m_icons2[i].texture = (int)g_lobbyIconsTexture;
-        m_icons2[i].uv0 = g_iconRects[4].uv0;
-        m_icons2[i].uv1 = g_iconRects[4].uv1;
-        m_icons2[i].pivot = CVec2(0.0f, 0.5f);
-        m_states[i].colour = g_feFade.colour;
-        m_states[i].height = krNameTextSize;
+        m_headsetIcons[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
+        m_headsetIcons[i].colour = White();
+        m_headsetIcons[i].texture = (int)g_lobbyIconsTexture;
+        m_headsetIcons[i].uv0 = g_iconRects[4].uv0;
+        m_headsetIcons[i].uv1 = g_iconRects[4].uv1;
+        m_headsetIcons[i].pivot = CVec2(0.0f, 0.5f);
+        m_states[i].colour = g_frontEndShared.colour;
+        m_states[i].height = krFriendStateTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
         m_states[i].text = m_stateText[i];
         m_states[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].style = 0;
-        m_names[i].colour = g_feFade.colour;
-        unsigned short *state = m_nameText[i];
-        m_names[i].height = krStateTextSize;
+        m_names[i].colour = g_frontEndShared.colour;
+        unsigned short *nameText = m_nameText[i];
+        m_names[i].height = krFriendNameTextSize;
         m_names[i].font = g_graphicsManager.m_fontSmall;
         m_names[i].style = 0;
         m_names[i].pivot = CVec2(0.0f, 0.5f);
-        m_names[i].text = state;
-        *state = 0;
+        m_names[i].text = nameText;
+        *nameText = 0;
         for (int j = 0; j < 4; j++) {
             if (j == 3) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
-                m_rows[i].cell[j].measure = (void *)FeDrawCellText;
+                m_rows[i].cell[j].measure = (void *)FeGetCellTextSize;
                 m_rows[i].cell[j].data = &m_states[i];
             } else if (j == 2) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
-                m_rows[i].cell[j].measure = (void *)FeDrawCellText;
+                m_rows[i].cell[j].measure = (void *)FeGetCellTextSize;
                 m_rows[i].cell[j].data = &m_names[i];
             } else if (j == 0) {
                 m_rows[i].cell[j].draw = 0;
-                m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].measure = (void *)FeGetIconSize;
                 m_rows[i].cell[j].data = &m_icons[i];
             } else if (j == 1) {
                 m_rows[i].cell[j].draw = 0;
-                m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
-                m_rows[i].cell[j].data = &m_icons2[i];
+                m_rows[i].cell[j].measure = (void *)FeGetIconSize;
+                m_rows[i].cell[j].data = &m_headsetIcons[i];
             }
         }
     }
@@ -345,15 +344,16 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
 }
 
 // FUNCTION: 0x000bb320 ?UpdateFrame@CB3BuddyDisplayComponent@@UAEXH@Z
-// Slot 0: refreshes the page when the server has reported a change (m_kicked), and gives each visible friend one picture: an
-// invitation, a message, and so on down to being online. Plays a sound when the first unread message arrives.
+// Slot 0: refreshes the page when the server has reported a change (m_changed), and gives each visible friend one picture: an
+// invitation, a message, and so on down to being online, and the loudspeaker if he has a headset. Plays a sound when one of
+// the visible friends has a message and none had one before.
 void CB3BuddyDisplayComponent::UpdateFrame(int arg)
 {
     if (!g_buddyClient.m_connected)
         return;
-    bool kicked = g_buddyClient.m_kicked;
-    g_buddyClient.m_kicked = false;
-    if (kicked)
+    bool changed = g_buddyClient.m_changed;
+    g_buddyClient.m_changed = false;
+    if (changed)
         RefreshPage(false);
     bool newMsg = false;
     for (int i = m_scroll; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
@@ -363,59 +363,59 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         BuddyRosterT *e = BuddyApiGetRoster(g_buddyClient.m_ref, i);
         if (e)
             strncpy(name, BuddyRosterName(e), 0x10);
-        bool pending;
-        e = BuddyApiFind(g_buddyClient.m_ref, name);
-        if (e == NULL)
-            pending = false;
-        else
-            pending = BuddyRosterIsMuted(e) == 1;
-        bool invited;
-        e = BuddyApiFind(g_buddyClient.m_ref, name);
-        if (e == NULL)
-            invited = false;
-        else
-            invited = BuddyRosterAskedUs(e) == 1;
         bool blocked;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
             blocked = false;
         else
-            blocked = BuddyRosterIsAsked(e) == 1;
-        bool inGame;
+            blocked = BuddyRosterIsMuted(e) == 1;
+        bool askedUs;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
-            inGame = false;
+            askedUs = false;
         else
-            inGame = BuddyRosterIsTemp(e) == 1;
-        bool hasInvite = false;
+            askedUs = BuddyRosterAskedUs(e) == 1;
+        bool asked;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            asked = false;
+        else
+            asked = BuddyRosterIsAsked(e) == 1;
+        bool temporary;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            temporary = false;
+        else
+            temporary = BuddyRosterIsTemp(e) == 1;
+        bool invitedUs = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
             unsigned f = BuddyRosterGetFlags(e);
-            if ((f & 0x400000) && !(f & 8))
-                hasInvite = true;
+            if ((f & 0x400000) && !(f & 8))     // BUDDY_GAME_RECEIVED, not yet BUDDY_GAME_ACCEPTED (eaonline/buddyapi.h)
+                invitedUs = true;
         }
         int state;
         g_buddyClient.GetBuddyState(name, &state);
-        bool hasJoin = false;
+        bool invited = false;               // by us
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
             unsigned f = BuddyRosterGetFlags(e);
-            if ((f & 0x20000) && !(f & 8))
-                hasJoin = true;
+            if ((f & 0x20000) && !(f & 8))      // BUDDY_GAME_SENT, not yet accepted
+                invited = true;
         }
-        int hasMsg;
+        int hasHeadset;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
-            hasMsg = 0;
+            hasHeadset = 0;
         else
-            hasMsg = BuddyRosterHasMessage(e);
+            hasHeadset = BuddyRosterPresence(e);
         m_rows[i - m_scroll].cell[0].draw = (void *)DrawFeIcon;
-        if (hasMsg)
+        if (hasHeadset)
             m_rows[i - m_scroll].cell[1].draw = (void *)DrawFeIcon;
         else
             m_rows[i - m_scroll].cell[1].draw = 0;
-        if (hasInvite) {
-            SetBuddyIconAt(this, i, BUDDY_ICON_INVITE);
+        if (invitedUs) {
+            SetBuddyIconAt(this, i, BUDDY_ICON_INVITE_RECEIVED);
         } else {
             int msgs;
             e = BuddyApiFind(g_buddyClient.m_ref, name);
@@ -426,15 +426,15 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
             if (msgs > 0) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_MESSAGE);
                 newMsg = true;
-            } else if (hasJoin) {
-                SetBuddyIconAt(this, i, BUDDY_ICON_JOIN);
-            } else if (pending) {
-                SetBuddyIconAt(this, i, BUDDY_ICON_PENDING);
             } else if (invited) {
-                SetBuddyIconAt(this, i, BUDDY_ICON_INVITED);
+                SetBuddyIconAt(this, i, BUDDY_ICON_INVITE_SENT);
             } else if (blocked) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_BLOCKED);
-            } else if (state == 1 && !inGame) {
+            } else if (askedUs) {
+                SetBuddyIconAt(this, i, BUDDY_ICON_ASKED_US);
+            } else if (asked) {
+                SetBuddyIconAt(this, i, BUDDY_ICON_PENDING);
+            } else if (state == BUDDYSTATE_ONLINE && !temporary) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_ONLINE);
             } else {
                 m_rows[i - m_scroll].cell[0].draw = 0;
@@ -442,7 +442,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         }
     }
     if (!m_hadMsg && newMsg)
-        SfxPlayInline(g_sfx.m_frontEndBank, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, SOUND_MAILGOT, 0.5f, 1.0f, false, 0.0f);
     m_hadMsg = newMsg;
 }
 
@@ -452,15 +452,15 @@ void CB3BuddyDisplayComponent::Release()
 {
     m_active = false;
     if (m_panel)
-        g_feFade.m_texDict.Free(m_layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     if (m_cursorBar)
-        g_feFade.m_texDict.Free(m_layer + 1, m_cursorBar);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_cursorBar);
     if (m_tableSprite)
-        g_feFade.m_texDict.Free(m_layer + 2, m_tableSprite);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_tableSprite);
     m_tableSprite = 0;
     m_cursorBar = 0;
     m_panel = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 
@@ -487,22 +487,6 @@ static inline int BuddyGetFlag(CBuddyClient *c, const char *name, bool *out)
     }
     *out = BuddyRosterIsMuted(entry) == 1;
     return 0;
-}
-// What a friend is doing, as a text. Returns 0 = text set, 0x11 = empty text, 5 = no such friend, or the error of
-// GetBuddyState, then with the text "Offline".
-static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *text)
-{
-    BuddyRosterT *entry = BuddyApiFind(c->m_ref, name);
-    if (entry == 0)
-        return 5;
-    BuddyRosterStatusText(entry, text);
-    int state;
-    int err = c->GetBuddyState(name, &state);
-    if (err != 0) {
-        strncpy(text, "Offline", 0x64);
-        return err;
-    }
-    return text[0] ? 0 : 0x11;
 }
 
 // FUNCTION: 0x000bbb90 ?RefreshPage@CB3BuddyDisplayComponent@@QAEX_N@Z
@@ -533,22 +517,24 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         if (e)
             strncpy(name, BuddyRosterName(e), 0x10);
         g_buddyClient.GetBuddyState(name, &state);
-        if (state == 0)
+        if (state == BUDDYSTATE_OFFLINE)
             numOffline++;
     }
 
+    // a sound when one has come or gone, unless the last one is still playing
     if (m_numOffline >= 0) {
         if (numOffline < m_numOffline && !g_sfx.m_busy) {
-            SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C20BEF600ui64, 0.3f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BUDDY_POS, 0.3f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
         if (numOffline > m_numOffline && !g_sfx.m_busy) {
-            SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C12F79E00ui64, 0.5f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BUDDY_NEG, 0.5f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
     }
     m_numOffline = numOffline;
 
+    // the visible friends: name, what they are doing, colour
     char text[0x64];
     i = m_scroll;
     if (i < count) {
@@ -559,39 +545,39 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             if (e)
                 strncpy(name, BuddyRosterName(e), 0x10);
             g_buddyClient.GetBuddyState(name, &state);
-            bool known = BuddyGetStatusText(&g_buddyClient, name, text) == 0;
-            bool pending;
-            BuddyGetFlag(&g_buddyClient, name, &pending);
+            bool known = g_buddyClient.GetPresenceText(name, text) == 0;
+            bool blocked;
+            BuddyGetFlag(&g_buddyClient, name, &blocked);
             m_rows[i - m_scroll].cell[1].draw = 0;
-            if (pending) {
-                m_states[i - m_scroll].text = g_textBank->strings[0x64 / 4];
-            } else if (state != 0) {
+            if (blocked) {
+                m_states[i - m_scroll].text = g_textBank->strings[TEXT_BLOCKED];
+            } else if (state != BUDDYSTATE_OFFLINE) {
                 if (state > 0 && state <= 5) {
                 if (known) {
                     Utf8ToUnicode(text, m_stateText[i - m_scroll], 0x64);
                     m_states[i - m_scroll].text = m_stateText[i - m_scroll];
                 } else {
-                    m_states[i - m_scroll].text = g_textBank->strings[0x58 / 4];
+                    m_states[i - m_scroll].text = g_textBank->strings[TEXT_ONLINE];
                 }
                 }
             } else {
-                m_states[i - m_scroll].text = g_textBank->strings[0x54 / 4];
+                m_states[i - m_scroll].text = g_textBank->strings[TEXT_OFFLINE];
             }
             Utf8ToUnicode(name, m_nameText[i - m_scroll], 0x10);
             bool selected = i - m_scroll == m_list.pos;
-            if (pending) {
-                m_names[i - m_scroll].colour = g_feFade.m_highlight;
-                m_states[i - m_scroll].colour = g_feFade.m_highlight;
+            if (blocked) {
+                m_names[i - m_scroll].colour = g_frontEndShared.m_dimmed;
+                m_states[i - m_scroll].colour = g_frontEndShared.m_dimmed;
                 if (selected) {
                     m_names[i - m_scroll].colour *= krSelectedBrightness;
                     m_states[i - m_scroll].colour *= krSelectedBrightness;
                 }
             } else if (selected) {
-                m_states[i - m_scroll].colour = g_feFade.m_selected;
-                m_names[i - m_scroll].colour = g_feFade.m_selected;
+                m_states[i - m_scroll].colour = g_frontEndShared.m_selected;
+                m_names[i - m_scroll].colour = g_frontEndShared.m_selected;
             } else {
-                m_states[i - m_scroll].colour = g_feFade.colour;
-                m_names[i - m_scroll].colour = g_feFade.colour;
+                m_states[i - m_scroll].colour = g_frontEndShared.colour;
+                m_names[i - m_scroll].colour = g_frontEndShared.colour;
             }
             if (!keepCursor) {
                 int row = i - m_scroll;
@@ -602,12 +588,13 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         } while (i < count);
     }
 
+    // the cursor: none without friends, and not below the last one
     if (m_cursorBar == 0 && count > 0) {
         m_list.pos = 0;
         m_list.count = count;
     } else if (m_cursorBar != 0) {
         if (BuddyApiRosterCount(g_buddyClient.m_ref) == 0) {
-            g_feFade.m_texDict.FreeInline(m_cursorBar, m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(m_cursorBar, m_layer + 1);
             m_cursorBar = 0;
         }
     }
@@ -680,14 +667,14 @@ void CB3BuddyDisplayComponent::PlaceCursorBar()
     CVec2 anchor;
     {
         CVec2 t;
-        anchor = *FeTextCharPos(m_tableSprite, &t, m_list.pos + 1);
+        anchor = *FeGridLinePos(m_tableSprite, &t, m_list.pos + 1);
     }
     anchor.x = 7.0f;
     CVec2 tmp;
-    CVec2 size = *FeTextCharSize(m_tableSprite, &tmp, m_list.pos + 1);
+    CVec2 size = *FeGridLineSize(m_tableSprite, &tmp, m_list.pos + 1);
     size.x = g_buddyTableSize.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
-    m_cursorBar->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
+    m_cursorBar->SetupBox(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
 }
 
 // FUNCTION: 0x000bc490

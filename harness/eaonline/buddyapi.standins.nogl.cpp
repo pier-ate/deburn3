@@ -8,7 +8,7 @@ extern "C" {
 
 int LobbyListTotal(void *pList) { g_eaSink += (int)(long)pList + 1; return g_eaSink; }
 const char *BuddyClientNameAt(void *pClient, int iIndex) { g_eaSink += (int)(long)pClient + iIndex + 2; return 0; }
-void BuddyClientLogin(void *pClient, const char *pPass, const char *pLocale) { g_eaSink += (int)(long)pClient + (int)(long)pPass + (int)(long)pLocale + 3; }
+void BuddyClientPresDiff(void *pClient, const char *pPass, const char *pLocale) { g_eaSink += (int)(long)pClient + (int)(long)pPass + (int)(long)pLocale + 3; }
 
 void BuddyClientDisconnect(void *pClient) { g_eaSink += (int)(long)pClient + 4; }
 void BuddyClientSetDebug(void *pClient, int iLevel, void *pCb) { g_eaSink += (int)(long)pClient + iLevel + (int)(long)pCb + 5; }
@@ -19,17 +19,17 @@ int BuddyClientSetProduct(void *pClient, const char *pTitle, int iSku, const cha
 }
 void *LobbyListGet(void *pList, int iIndex) { g_eaSink += (int)(long)pList + iIndex + 7; return &g_eaSink; }
 void LobbyListDestroy(void *pList) { g_eaSink += (int)(long)pList + 8; }
-int BuddyClientAdd(void *pClient, const char *pName, void *pCb, BuddyApiT *pApi, int iId)
+int BuddyClientFindUsers(void *pClient, const char *pName, void *pCb, BuddyApiT *pApi, int iId)
 {
     g_eaSink += (int)(long)pClient + (int)(long)pName + (int)(long)pCb + (int)(long)pApi + iId + 34;
     return g_eaSink;
 }
 void BuddyClientClear(void *pClient) { g_eaSink += (int)(long)pClient + 35; }
-void BuddyClientSetUnk(void *pClient, int iArg) { g_eaSink += (int)(long)pClient + iArg + 36; }
+void BuddyClientPresSame(void *pClient, int iArg) { g_eaSink += (int)(long)pClient + iArg + 36; }
 void *LobbyListCreate(int iInitial, int iGrowA, int iGrowB) { g_eaSink += iInitial + iGrowA + iGrowB + 38; return &g_eaSink; }
-int LobbyListSetMode(void *pList, int bMode) { g_eaSink += (int)(long)pList + bMode + 39; return g_eaSink; }
+int LobbyListDirty(void *pList, int bMode) { g_eaSink += (int)(long)pList + bMode + 39; return g_eaSink; }
 BuddyRecT *BuddyClientFind(void *pClient, const char *pName) { g_eaSink += (int)(long)pClient + (int)(long)pName + 12; return (BuddyRecT *)&g_eaSink; }
-int BuddyClientRequest(void *pClient, void *pRec, int iArg, void *pCb, BuddyApiT *pApi, int iUnk)    // 0x2202C0
+int BuddyClientRespondBuddy(void *pClient, void *pRec, int iArg, void *pCb, BuddyApiT *pApi, int iUnk)    // 0x2202C0
 {
     g_eaSink += (int)(long)pClient + (int)(long)pRec + iArg + (int)(long)pCb + (int)(long)pApi + iUnk + 77;
     return g_eaSink;
@@ -59,7 +59,7 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
     return g_eaSink;
 }
 void LobbyListSetSort(void *pList, void *pSortA, int iSortB, void *pSort) { g_eaSink += (int)(long)pList + (int)(long)pSortA + iSortB + (int)(long)pSort + 24; }
-int LobbyListAdvance(void *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 25; return g_eaSink; }
+int LobbyListChange(void *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 25; return g_eaSink; }
 int LobbyListUpdate(void *pList) { g_eaSink += (int)(long)pList + 26; return g_eaSink; }
 void *LobbyListRemoveAt(void *pList, int iIndex) { g_eaSink += (int)(long)pList + iIndex + 27; return &g_eaSink; }
 void *LobbyListAdd(void *pList, void *pData) { g_eaSink += (int)(long)pList + (int)(long)pData + 28; return pData; }
@@ -70,18 +70,18 @@ char *strncpy(char *pDst, const char *pSrc, size_t uSize) { g_eaSink += (int)(lo
 // ea11e: callees of the rest of the module (buddy client requests, tagfield, CRT)
 int BuddyClientUpdateRec(void *c, BuddyRecT *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 40; return g_eaSink; }
 int BuddyClientDropRec(void *c, BuddyRecT *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 41; return g_eaSink; }
-int BuddyClientBlockRec(void *c, BuddyRecT *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 42; return g_eaSink; }
-int BuddyClientRosterSend(void *c, BuddyRecT *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 43; return g_eaSink; }
-int BuddyClientAction(void *c, const char *n, void *cb, BuddyApiT *a, int s, int x) { g_eaSink += (int)(long)c + (int)(long)n + (int)(long)cb + (int)(long)a + s + x + 44; return g_eaSink; }
-int BuddyClientInviteReply(void *c, BuddyRecT *r, int k, void *cb, BuddyApiT *a, int s, int x) { g_eaSink += (int)(long)c + (int)(long)r + k + (int)(long)cb + (int)(long)a + s + x + 45; return g_eaSink; }
+int BuddyClientBuddyInvite(void *c, BuddyRecT *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 42; return g_eaSink; }
+int BuddyClientJoinGame(void *c, BuddyRecT *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 43; return g_eaSink; }
+int BuddyClientGameInvite(void *c, const char *n, void *cb, BuddyApiT *a, int s, int x) { g_eaSink += (int)(long)c + (int)(long)n + (int)(long)cb + (int)(long)a + s + x + 44; return g_eaSink; }
+int BuddyClientRespondGame(void *c, BuddyRecT *r, int k, void *cb, BuddyApiT *a, int s, int x) { g_eaSink += (int)(long)c + (int)(long)r + k + (int)(long)cb + (int)(long)a + s + x + 45; return g_eaSink; }
 int BuddyClientSend(void *c, const char *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 46; return g_eaSink; }
 int BuddyClientBroadcast(void *c, const char *r, void *cb, BuddyApiT *a, int s) { g_eaSink += (int)(long)c + (int)(long)r + (int)(long)cb + (int)(long)a + s + 47; return g_eaSink; }
-char *BuddyClientGetBuf(void *c) { g_eaSink += (int)(long)c + 48; return (char *)c + 0x128; }
+char *BuddyClientResource(void *c) { g_eaSink += (int)(long)c + 48; return (char *)c + 0x128; }
 unsigned int BuddyClientUpdate(void *c) { g_eaSink += (int)(long)c + 49; return (unsigned int)g_eaSink; }
 void *BuddyClientCreate(void *pa, void *pf, const char *p, const char *v) { g_eaSink += (int)(long)pa + (int)(long)pf + (int)(long)p + (int)(long)v + 50; return &g_eaSink; }
-void BuddyClientSet8D0(void *c, void *cb, BuddyApiT *a) { g_eaSink += (int)(long)c + (int)(long)cb + (int)(long)a + 51; }
-void BuddyClientSet8E8(void *c, void *cb, BuddyApiT *a) { g_eaSink += (int)(long)c + (int)(long)cb + (int)(long)a + 52; }
-void BuddyClientResetLogin(void *c) { g_eaSink += (int)(long)c + 53; }
+void BuddyClientSetMsgCallback(void *c, void *cb, BuddyApiT *a) { g_eaSink += (int)(long)c + (int)(long)cb + (int)(long)a + 51; }
+void BuddyClientSetChangeCallback(void *c, void *cb, BuddyApiT *a) { g_eaSink += (int)(long)c + (int)(long)cb + (int)(long)a + 52; }
+void BuddyClientPresInit(void *c) { g_eaSink += (int)(long)c + 53; }
 void *BuddyClientRosterOpen(void *c, void *cb, BuddyApiT *a) { g_eaSink += (int)(long)c + (int)(long)cb + (int)(long)a + 54; return &g_eaSink; }
 int TagFieldSetString(char *r, int l, const char *n, const char *v) { g_eaSink += (int)(long)r + l + (int)(long)n + (int)(long)v + 55; return g_eaSink; }
 int TagFieldSetNumber(char *r, int l, const char *n, int v) { g_eaSink += (int)(long)r + l + (int)(long)n + v + 56; return g_eaSink; }

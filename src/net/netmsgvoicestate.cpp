@@ -9,6 +9,7 @@
 #include "core/consts/frametime.h"
 #include "net/netmsg.h"
 
+// Tells the others the state of this player's voice chat, which the lobby screen shows with the player.
 struct CNetMsgVoiceState : CNetMsgHeader
 {
     unsigned char state;        // +0x10
@@ -29,7 +30,7 @@ void CNetMsgVoiceState::Post(unsigned char st)
         clock = 0;
     if (f & NETMSG_STALE)
         flags = f & ~NETMSG_STALE;
-    type = 0x11;
+    type = NETMSGTYPE_VOICE_STATE;
     stamp = clock;
     flags |= NETMSG_PENDING;
 }

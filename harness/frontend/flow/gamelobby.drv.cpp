@@ -43,7 +43,7 @@ int   g_fe_463B10_pad[24] = { 1 };
 #pragma data_seg(".hpair$e")
 int   g_fe_463B78_pad[14] = { 1 };
 #pragma data_seg(".hpair$f")
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
+#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 #pragma data_seg()
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
@@ -100,7 +100,7 @@ PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
 bool CB3OnlineLobbyPage::Open(int arg)
 {
     CONV_STACK(arg);
-    ALIGN_NEED();   // esc158: aligned in the game (alignscan); keeps ApplyHostResult's EBX save at entry
+    ALIGN_NEED();   // esc158: aligned in the game (alignscan); keeps ApplyCarResult's EBX save at entry
     g_sink[0] = (int)this;
     g_clob();
     g_sink[1] = arg;
@@ -113,11 +113,11 @@ void CB3OnlineLobbyPage::Release() {}
 
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 extern const int g_listClassOfCategory[8]; extern const int g_listClassOfCategory[];
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 0 };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
-bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_onlineStage; }
 // 0x29B20 CNetSession::GetHostId: this=EAX.
 int CNetSession::GetHostId() { g_sink[5] = (int)this; g_clob(); return g_sink[4]; }
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
@@ -194,7 +194,7 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
     g_sink[3] = p[5];
 }
 // 0x98B70: this=EAX.
-void CB3OnlineGameCreateOptionsPage::ClearResult() { g_sink[4] = (int)this; g_clob(); }
+void CB3OnlineGameCreateOptionsPage::CloseKeyboard() { g_sink[4] = (int)this; g_clob(); }
 // 0x98E80: both on the stack (ret 8); holds an 8-aligned frame.
 bool __stdcall PrepareGameCreatePage(void *screen, void *request)
 {
@@ -217,7 +217,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag)
     return true;
 }
 
-// ---- 0x6DAC0 (CLobbyFlowState::HandleResult) callees ----
+// ---- 0x6DAC0 (CB3OnlineLobbyState::HandleResult) callees ----
 #include "game/eventrequest.h"
 #include "frontend/onlineflowscreens.h"
 #include "frontend/online/reportplayer.h"
@@ -228,7 +228,7 @@ void CNetSession::ClearPendingMessages(bool full) { CONV_STACK(full); g_sink[2] 
 void CEventRequest::Start() { g_sink[4] = (int)this; g_clob(); }
 // 0xA2DC0 / 0xA3000 / 0xA2FC0: this=EAX.
 void CB3OnlineLobbyPage::OnKeyboardDone() { g_sink[5] = (int)this; g_clob(); }
-void CB3OnlineLobbyPage::ShowDetail() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
+void CB3OnlineLobbyPage::OpenChatKeyboard() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
 void CB3OnlineLobbyPage::ClosePopup() { g_sink[0] = (int)this; g_clob(); g_sink[1] = 2; }
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); holds an 8-aligned frame.
 bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
@@ -241,7 +241,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: both on the stack (ret 8).
-bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+bool __stdcall OpenPlayerStats(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
@@ -257,26 +257,26 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 #include "camera/tracktables.h"
 #include "frontend/randomunlock.h"
 #include "gamemodes/modetext.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "w4a_align.h"
 static volatile int g_s6[24];
 static void *volatile g_e6[8];
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 int g_language;
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 #include "../../../src/cg1/string/unicode.cpp"
 #include "common/utf8tables.h"
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
-// 0x27D20 CFeFade::CloseScreen: this=EAX.
-bool CFeFade::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
-// 0xFE410 CNetSession::ResetNetworkTime: this=EAX.
-void CNetSession::ResetNetworkTime() { g_s6[3] = (int)this; g_clob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+// 0x27D20 CFrontEndShared::CloseScreen: this=EAX.
+bool CFrontEndShared::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
+// 0xFE410 CNetSession::ResetForNewEvent: this=EAX.
+void CNetSession::ResetForNewEvent() { g_s6[3] = (int)this; g_clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
@@ -321,12 +321,12 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
     g_e6[3] = (void *)name.text;
     g_clob();
 }
-// 0x1BDA40 CBuddyClient::SetLogin: user=EAX, this=ECX, password and locale on the stack (ret 8).
+// 0x1BDA40 CBuddyClient::SetStatusTexts: user=EAX, this=ECX, password and locale on the stack (ret 8).
 struct CPin6D { void Touch(); };
 void CPin6D::Touch() { g_s6[22] = (int)this; g_clob(); }
 typedef void (CPin6D::*PFN_Touch6D)();
 PFN_Touch6D volatile g_pinTouch6D = &CPin6D::Touch;
-void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+void CBuddyClient::SetStatusTexts(const char *user, const char *password, const char *locale)
 {
     CONV_STACK(password);
     CONV_STACK(locale);
@@ -335,28 +335,28 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
     g_s6[0] = (int)password + (int)locale;
 }
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_e6[4] = ref; g_e6[5] = (void *)password; g_e6[6] = (void *)locale; g_clob(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_e6[4] = ref; g_e6[7] = user; g_s6[1] = state + info + flags; g_clob(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_inLobbyGame, g_buddyClientStorage, &g_feFade.m_screen };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_frontEndShared, &g_frontEndShared, &g_inLobbyGame, g_buddyClientStorage, &g_frontEndShared.m_screen };
 CB3OnlineLobbyState g_state590;
 
 // esc312: re-escaped g_onlineMenus, g_tourTrack, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_leaveLobbyPending, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourCarColours, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_leaveLobbyPending, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
 
-CLobbyFlowState g_state;
+CB3OnlineLobbyState g_state;
 CB3OnlineJoinGameState g_state144;
 CB3OnlineGameCreateState g_state1A8;
 extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
-    g_state.ApplyResult(result);
+    g_state.ApplyOptionsResult(result);
     LobbyFlowBackToLobby(result);
-    g_state.JoinResult(result);
-    g_state.ApplyHostResult(result);
+    g_state.PlayerScreenResult(result);
+    g_state.ApplyCarResult(result);
     g_state.HandleResult(result);
     g_state.ShowLobbyCar();
     g_state144.OnMessage(result, 0, result + 1, result + 2);

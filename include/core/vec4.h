@@ -1,9 +1,14 @@
 // CVec4: the game's 16-byte-aligned SSE vector (x, y, z, w), also used for positions,
-// directions, colours and quaternions.
+// directions, colours and quaternions. For a position or a direction w means nothing: the lengths, the dot product and
+// TransformPoint (core/matrix.h) use x, y and z only, while +, - and * work on all four.
+// How the sums of three are made: _mm_shuffle_ps(a, a, 0x39) turns the lanes by one (x y z w becomes y z w x), so that y and then
+// z come to the front, where the _ss instructions add them up.
 //
-// Every method is a header inline. Callers normally expand them; a few big callers call the game's
-// separate copies, which sit at 0x11540-0x116D5 (see src/core/vec4.cpp).
-// What must stay as it is, because the game's code shows it (ltcg-matching.md "Core maths types"):
+// Most methods are header inlines. Some callers expand them, others call the game's separate copies (Normalise is called from 168
+// places), which sit at 0x11540-0x116D5 (src/core/vec4.cpp) and where the address beside a method says. NormaliseLength,
+// NormaliseFast and operator/= are functions to call; the files in which the game expands NormaliseFast (net/networkplayer,
+// audio/trackaudio, vehicle/crashdirector, world/markerboard) have it written out.
+// What must stay as it is, because the game's code shows it (docs/research/pilot-core.md):
 // - the union of __m128 and four floats: `return *this;` copies four integers, `r.v = ...; return r;`
 //   one SSE register;
 // - a float scale is copied to a local before its address is taken (`float t = s; _mm_load1_ps(&t)`);
@@ -15,23 +20,17 @@
 #include <xmmintrin.h>
 #include "core/maths.h"
 
-// The 1.0f that Normalise divides by. It is a constant with an address, so every file that uses Normalise gets
-// its own copy; the separate copy of Normalise reads 0x003832AC.
-#if defined(CORE_CONSTS_MATHCONSTS_H) && !defined(CORE_CONSTS_UNITSCALE_H)
-// Thirteen files of cg1/ have no krUnitScale in the game; they must not get one from here.
-#define kVec4OneSS      _mm_set_ss(1.0f)
-#define kVec4ZeroLenSq  2.3283064e-10f
-#elif defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
-// It is krUnitScale: 0x3832AC is the lone 1.0 behind the maths constants of its file's header constants.
+// The 1.0f that Normalise divides by the length. In a file with the header constants (core/consts) it is that file's krUnitScale:
+// 0x3832AC, which the separate copy of Normalise reads, is the lone 1.0 behind the maths constants of its file.
+#if defined(CORE_CONSTS_UNITSCALE_H) || (defined(B3_HEADER_CONSTS) && !defined(CORE_CONSTS_MATHCONSTS_H))
 #include "core/consts/unitscale.h"
 #define kVec4One        krUnitScale
-#define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
-#else
-const float kVec4One = 1.0f;
-#endif
-#ifndef kVec4OneSS
 #define kVec4OneSS      _mm_load1_ps(&kVec4One)
+#else
+// The other files have no copy of their own in the game (thirteen files of cg1/, and the files without header constants).
+#define kVec4OneSS      _mm_set_ss(1.0f)
 #endif
+#define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
 
 struct __declspec(align(16)) CVec4
 {
@@ -85,7 +84,8 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 
-    // 0x00011640: scales all four lanes by 1/|xyz|.
+    // 0x00011640: scales all four lanes by 1/|xyz|. A vector of length zero gives NaN, and nothing here tests for
+    // it: where one is possible the caller has to (IsNearZero below).
     void Normalise()
     {
         __m128 sq = _mm_mul_ps(v, v);
@@ -228,12 +228,12 @@ inline CVec4 Vec4Sub(const CVec4 &a, const CVec4 &b)
 // 0x000328F0: a x b with SSE shuffles, a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
 inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
 {
-    __m128 a1 = _mm_shuffle_ps(a.v, a.v, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(b.v, b.v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    __m128 aYzx = _mm_shuffle_ps(a.v, a.v, 0xC9);
+    __m128 bZxy = _mm_shuffle_ps(b.v, b.v, 0xD2);
+    __m128 aZxy = _mm_shuffle_ps(aYzx, aYzx, 0xC9);
+    __m128 bYzx = _mm_shuffle_ps(bZxy, bZxy, 0xD2);
     CVec4 r;
-    r.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    r.v = _mm_sub_ps(_mm_mul_ps(aYzx, bZxy), _mm_mul_ps(aZxy, bYzx));
     return r;
 }
 
@@ -250,12 +250,7 @@ inline float LengthSq(const CVec4 &v)
     return lenSq;
 }
 
-// |v.xyz|^2 below 2^-32.
-#ifndef kVec4ZeroLenSq
-const float kVec4ZeroLenSq = 2.3283064e-10f;    // 0x003B191C (pool)
-#endif
-
-// 0x0003B060: true when |v.xyz|^2 is (nearly) zero (19 callers; the skid marks expand it, 0x3B4C1).
+// 0x0003B060: true when |v.xyz|^2 is (nearly) zero, below 2^-32 (19 callers; the skid marks expand it, 0x3B4C1).
 inline bool IsNearZero(const CVec4 &v)
 {
     __m128 sq = _mm_mul_ps(v.v, v.v);
@@ -272,8 +267,8 @@ inline bool IsNearZero(const CVec4 &v)
 
 // a + (b - a) * t in SSE inline asm, for the places where the game expands it; the places that call the separate
 // copy 0x340E0 use LerpCall below. The pointer locals must stay: naming the parameters in the asm gives other
-// code. Some files need another form of the same asm: LerpDirect (both operands named; math/intersection, hud/stylisedtext2d)
-// and LerpSpillA (only `a` through a pointer local; frontend/widgets/postevent).
+// code. Some files need another form of the same asm and have it themselves: LerpDirect (both operands named; for example
+// math/intersection) and LerpSpillA (only `a` through a pointer local; for example frontend/widgets/postevent).
 __forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)

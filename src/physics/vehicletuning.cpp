@@ -16,6 +16,8 @@
 #include "core/consts/heightrange.h"
 #include "core/consts/twentyfive.h"
 #include "physics/vehicletuning.h"
+CTuningBank g_tuningBank;                                // 0x00478A50
+
 
 // FUNCTION: 0x00132950
 // Called for each of the six records by 0x110280. The assignments must stay in this order.

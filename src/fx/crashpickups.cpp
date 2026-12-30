@@ -23,9 +23,9 @@
 #include "core/consts/screen.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
 #include "audio/sfxplayer.h"
@@ -33,22 +33,22 @@
 #include "score/combo.h"
 #include "cg1/intersection.h"
 #include "core/maths.h"
-#include "render/water.h"
-#include "debug/entitymgr.h"
+#include "render/viewrender.h"
+#include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include <string.h>
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
-const float krEnvSlotRange     = 15.0f;
+const float krPickupTestRange     = 15.0f;
 const float krPickupSeconds   = 30.0f;
-const float krEnvRadiusB       = 2.5f;
-const float krEnvRadiusC       = 2.7f;
-const float krEnvRadiusA       = 1.3f;
+const float krPickupRadius       = 2.5f;
+const float krPickupRadiusTwoPlayers       = 2.7f;
+const float krPickupRadiusHeartbreaker       = 1.3f;
 const float krModelFxHalfWidth = 1.4f;
 const float krModelFxAlpha     = 0.078125f;                             // 10 / 128
 const float krModelFxHeight    = 1.2f;
@@ -57,13 +57,14 @@ const float krModelFxHeight    = 1.2f;
 inline float UnplacedConstants477(float r) { return r * krModelFxHeight + r * krHalfFrame; }
 
 // FUNCTION: 0x0017c0f0
-void NetSendCrashBreakerPickup(CNetSession *s)
+// Our car took the crashbreaker pickup: tells every other console with the next messages.
+void NetSendCrashbreaker(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
         CNetPlayer *p = s->m_players[i];
         if (p) {
             p->m_eventSendsLeft = 5;
-            p->m_eventCrashBreaker = true;
+            p->m_eventCrashbreakerPickup = true;
         }
     }
 }
@@ -90,8 +91,9 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
     virtual void DoCrashBreaker(int a) = 0;         // +0x20 (ret 4)
 };
 
-// The award of a pickup: a score event (`level`) in the racer's combo (racer+0x11F4), unless one with a higher number is there
-// (0x17C3C8 / 0x17C409, repeated in every case of CB3CrashPickup::Update). It is CScoreCombo::Post without a value.
+// The message of a pickup (`level`, AWARD_) in the racer's combo (racer+0x11F4). In a crash event it always takes the place of the
+// one that is there, else only of one with a lower number (0x17C3C8 / 0x17C409, repeated in every case of CB3CrashPickup::Update).
+// It is CScoreCombo::Post without a value.
 #define PICKUP_AWARD(racer, level)                                                                     \
     {                                                                                               \
         CScoreCombo *combo = &(racer)->progress.combo;                                              \
@@ -113,7 +115,8 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
 // FUNCTION: 0x0017c170 ?Update@CB3CrashPickup@@QAEXM@Z
 // One pickup of a crash event, against each racer: when a car's box touches the sphere round it, the pickup is taken (m_taken,
 // the racer in m_takenBy, an entry of type 0x1D in the crash recorder) and gives what its kind (EPickupKind) says.
-// A boost pickup that has been taken also keeps that car boosting (m_autoBoost) for krPickupSeconds.
+// A boost pickup that has been taken also keeps that car boosting (m_autoBoost) for krPickupSeconds. A crashbreaker blows up the
+// taker's own car, in a crash battle the other player's; one that is still driving is made to crash for it.
 void CB3CrashPickup::Update(float time)
 {
     // ONLY-MATCHING: i and cur always hold the same racer index, i in memory and cur in a register; the memset is `i = 0`.
@@ -126,7 +129,7 @@ void CB3CrashPickup::Update(float time)
             CVec4 sphere;
             CVec4 carPos = car->m_matrix->row[3];
             CVec4 delta;
-            delta.v = _mm_sub_ps(carPos.v, m_rec->pos.v);  // m_rec must be read again at every use
+            delta.v = _mm_sub_ps(carPos.v, m_rec->m_pos.v);  // m_rec must be read again at every use
             // CVec4::Length written out
             __m128 sq = _mm_mul_ps(delta.v, delta.v);
             __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -137,118 +140,118 @@ void CB3CrashPickup::Update(float time)
             lenV.v = _mm_sqrt_ss(lenV.v);
             float dist;
             _mm_store_ss(&dist, lenV.v);
-            if (krEnvSlotRange > dist) {
+            if (krPickupTestRange > dist) {
                 CMatrix *cm = car->m_matrix;
                 CAabb box;
-                box.a.v = car->m_boxMax.v;
-                box.b.v = car->m_boxMin.v;
+                box.upper.v = car->m_boxMax.v;
+                box.lower.v = car->m_boxMin.v;
                 CMatrix mat;
                 const CVec4 *src = cm->row;
                 mat.row[0].v = src[0].v;
                 mat.row[1].v = src[1].v;
                 mat.row[2].v = src[2].v;
                 mat.row[3].v = src[3].v;
-                NormaliseLook(&mat);
+                InvertRigid(&mat);
                 // depth 0 must stay for this call alone: the game calls TransformPoint, but expands the copy of its result
 #pragma inline_depth(0)
                 // One full expression: the returned temporary must outlive the three copies.
                 const CVec4 *centre;
-                centre = &TransformPoint(mat, m_rec->pos),
+                centre = &TransformPoint(mat, m_rec->m_pos),
                     sphere.x = centre->x, sphere.y = centre->y, sphere.z = centre->z;
 #pragma inline_depth()
-                if ((int)m_rec->kind == PICKUP_HEARTBREAKER)
-                    sphere.w = krEnvRadiusA;
-                else if (!(g_session && g_session == &g_special) && !g_onlineStage)
-                    sphere.w = krEnvRadiusB;
+                if ((int)m_rec->m_kind == PICKUP_HEARTBREAKER)
+                    sphere.w = krPickupRadiusHeartbreaker;
+                else if (!(g_session && g_session == &g_splitScreenStage) && !g_onlineStage)
+                    sphere.w = krPickupRadius;
                 else
-                    sphere.w = krEnvRadiusC;
+                    sphere.w = krPickupRadiusTwoPlayers;
                 if (SphereBoxClass(&sphere, &box)) {
                     CB3StageLogic *mode = g_session->mode;
                     bool battle = mode->IsCrashBattle();
                     bool cooperative = mode->IsCooperative();
                     m_taken = 1;
-                    m_09 = 1;
+                    m_justTaken = 1;
                     m_takenBy = (char)i;
-                    CFxSlot *recorder = (CFxSlot *)car->m_racer->progress.crashRecorder;
+                    SFxObj *recorder = car->m_racer->progress.crashRecorder;
                     if (recorder) {
                         CFxRecord *rec = recorder->NewRecord();
-                        rec->a = 0;
-                        rec->b = 0x1d;
-                        rec->c = 0;
-                        rec->d = 0.0f;
+                        rec->car = 0;
+                        rec->type = CRASHREC_PICKUP;
+                        rec->count = 0;
+                        rec->amount = 0.0f;
                     }
                     m_takenTime = time;
-                    switch (m_rec->kind) {
+                    switch (m_rec->m_kind) {
                     case PICKUP_BOOST: {
                         CRacer *racer = car->m_racer;
                         CBoostBar *bar = &racer->progress.boostBar;
                         bar->m_full = true;
                         bar->Add(bar->m_size);
-                        PICKUP_AWARD(car->m_racer, 200);
+                        PICKUP_AWARD(car->m_racer, AWARD_INSTANT_BOOST);
                         break;
                     }
                     case PICKUP_CRASHBREAKER:
-                        if (g_raceState.racers[i]->progress.kind == 0) {
+                        if (g_raceState.racers[i]->progress.kind == RACERKIND_PLAYER) {
                             int other;
                             if (battle) {
                                 other = (i == 0);
-                                NetSendCrashBreakerPickup(&g_netSession);
+                                NetSendCrashbreaker(&g_netSession);
                             } else {
                                 other = i;
                             }
-                            if (g_raceState.racers[other]->progress.kind == 0) {
+                            if (g_raceState.racers[other]->progress.kind == RACERKIND_PLAYER) {
                                 SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
-                                CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
+                                CrashStartCall(&g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
                                 oc->StartCrashing(other, 0);
                                 oc->DoCrashBreaker(1);
-                                ((SFxCar *)oc)->m_lastBoost = g_worldTime;
+                                ((SFxCar *)oc)->m_lastExplosionTime = g_worldTime;
                             }
                         }
                         g_sfx.PlayCBreak();
                         break;
                     case PICKUP_CASH_1:
-                        g_breakerState.AddAward(i, 1);
-                        PICKUP_AWARD(car->m_racer, 201);
+                        g_crashScore.AddAward(i, PICKUP_CASH_1);
+                        PICKUP_AWARD(car->m_racer, AWARD_CASH_BONUS);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_2:
-                        g_breakerState.AddAward(i, 2);
-                        PICKUP_AWARD(car->m_racer, 202);
+                        g_crashScore.AddAward(i, PICKUP_CASH_2);
+                        PICKUP_AWARD(car->m_racer, AWARD_CASH_BONUS + 1);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_3:
-                        g_breakerState.AddAward(i, 3);
-                        PICKUP_AWARD(car->m_racer, 203);
+                        g_crashScore.AddAward(i, PICKUP_CASH_3);
+                        PICKUP_AWARD(car->m_racer, AWARD_CASH_BONUS + 2);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_HEARTBREAKER:
-                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_HEARTBREAKER] = 1;
-                        PICKUP_AWARD(car->m_racer, 204);
+                        g_crashScore.m_multiplierPickups[i][MULTIPLIER_HEARTBREAKER] = 1;
+                        PICKUP_AWARD(car->m_racer, AWARD_HEARTBREAKER);
                         if (cooperative) {
                             int other = (i == 0);
                             // ONLY-MATCHING: the test has no effect, the value is the car
                             SFxCar *oc = ((SFxCar *)g_slotCars[other].car) ? ((SFxCar *)g_slotCars[other].car) : 0;
-                            g_breakerState.m_multiplierPickups[other][MULTIPLIER_HEARTBREAKER] = 1;
-                            PICKUP_AWARD(oc->m_racer, 204);
+                            g_crashScore.m_multiplierPickups[other][MULTIPLIER_HEARTBREAKER] = 1;
+                            PICKUP_AWARD(oc->m_racer, AWARD_HEARTBREAKER);
                         }
                         g_sfx.PlayHBreak();
                         break;
                     case PICKUP_MULTIPLIER_1:
-                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_1] = 1;
-                        PICKUP_AWARD(car->m_racer, 205);
+                        g_crashScore.m_multiplierPickups[i][MULTIPLIER_1] = 1;
+                        PICKUP_AWARD(car->m_racer, AWARD_CASH_MULTIPLIER);
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_MULTIPLIER_2:
-                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_2] = 1;
-                        PICKUP_AWARD(car->m_racer, 206);
+                        g_crashScore.m_multiplierPickups[i][MULTIPLIER_2] = 1;
+                        PICKUP_AWARD(car->m_racer, AWARD_CASH_MULTIPLIER + 1);
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_STEAL:
-                        if ((unsigned char)car->m_driverKind == 3)
+                        if ((unsigned char)car->m_driverKind == DRIVERKIND_NETWORK)
                             return;
-                        g_breakerState.m_scoreStealer = 1;
+                        g_crashScore.m_scoreStealer = 1;
                         if (g_onlineStage) {
-                            PICKUP_AWARD(car->m_racer, 208);
+                            PICKUP_AWARD(car->m_racer, AWARD_STEALER);
                             g_sfx.PlaySteal();
                             NetSendScoreStealer(&g_netSession);
                         }
@@ -257,8 +260,8 @@ void CB3CrashPickup::Update(float time)
                 }
             }
         } else {
-            SPickupPlace *pt = m_rec;
-            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->kind == PICKUP_BOOST) {
+            CB3CrashModePickupStruct *pt = m_rec;
+            if (g_raceState.racers[cur]->progress.kind == RACERKIND_PLAYER && cur == m_takenBy && pt->m_kind == PICKUP_BOOST) {
                 if (krPickupSeconds > time - m_takenTime)
                     car->m_autoBoost = true;
                 else
@@ -280,16 +283,17 @@ void CB3CrashPickup::Update(float time)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
-extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (half extents of the box)
+extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (how far the image reaches up and down)
 #define g_fxModelExtent ((CVec4 &)g_fxModelExtentData)
 extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through CRGBA::Set)
 #define g_fxModelColour ((CVec4 &)g_fxModelColourData)
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
 struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };     // must stay: it decides where the objects lie in memory
-extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lo and left/right corners)
-extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0
+extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lowest, the left and the right corner)
+extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0 (.. and of the highest)
 
+// A corner of a face that is drawn at once from memory, without a model.
 struct SModelFxVert                     // 0x20 bytes
 {
     float x, y, z, pad0;
@@ -298,44 +302,40 @@ struct SModelFxVert                     // 0x20 bytes
     int   pad1;
 };
 
-// The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
-struct SModelFxData { const CVec4 *m_pos; int m_pad04; bool m_disabled; char m_pad09[3]; void *m_texture; };
-
-// FUNCTION: 0x0017cbb0 ?Update@CPickupMarker@@QAEXH@Z
-// Draws the image as two triangles: 1.4 up and down from the object's position, and 1.4 to each side along the right vector
-// of the player's camera. The matrix must be assigned, not initialised, and its row taken by reference.
-void CPickupMarker::Update(int player)
+// FUNCTION: 0x0017cbb0 ?Draw@CPickupMarker@@QAEXH@Z
+// Draws the image as two triangles: 1.4 m up and down from the object's position, and 1.4 m to each side along row 0 of the
+// player's camera, which points to its left. The matrix must be assigned, not initialised, and its row taken by reference.
+void CPickupMarker::Draw(int player)
 {
-    SModelFxData *fx = (SModelFxData *)this;
-    if (fx->m_disabled || !fx->m_pos)
+    if (m_taken || !m_rec)
         return;
     CVec4 centre;
-    centre.v = fx->m_pos->v;
+    centre.v = m_rec->m_pos.v;
     CQuatPos *qp = (CQuatPos *)g_playerFlows[player].m_pose.m_orientation;
     CMatrix m;
     m = qp->ToMatrix();
-    const CVec4 &right = m.row[0];
+    const CVec4 &sideDir = m.row[0];
     SModelFxVert v[6];
     for (int i = 0; i < 6; i++)
         v[i].colour.Set(g_fxModelColour);
-    CVec4 hi, lo, left, rgt;
+    CVec4 hi, lo, right, left;
     hi.v = _mm_add_ps(centre.v, g_fxModelExtent.v);
     lo.v = _mm_sub_ps(centre.v, g_fxModelExtent.v);
     CVec4 off;                          // must stay one vector, worked out twice
-    off = right * krModelFxHalfWidth;
-    left = Vec4Sub(centre, off);
-    off = right * krModelFxHalfWidth;
-    rgt = Vec4Add(centre, off);
+    off = sideDir * krModelFxHalfWidth;
+    right = Vec4Sub(centre, off);
+    off = sideDir * krModelFxHalfWidth;
+    left = Vec4Add(centre, off);
     v[0].x = hi.x; v[0].y = hi.y; v[0].z = hi.z; v[0].uv = g_fxModelUV2;
-    v[1].x = left.x; v[1].y = left.y; v[1].z = left.z; v[1].uv = g_fxModelUV[2];
+    v[1].x = right.x; v[1].y = right.y; v[1].z = right.z; v[1].uv = g_fxModelUV[2];
     v[2].x = lo.x; v[2].y = lo.y; v[2].z = lo.z; v[2].uv = g_fxModelUV[0];
     v[3].x = hi.x; v[3].y = hi.y; v[3].z = hi.z; v[3].uv = g_fxModelUV2;
     v[4].x = lo.x; v[4].y = lo.y; v[4].z = lo.z; v[4].uv = g_fxModelUV[0];
-    v[5].x = rgt.x; v[5].y = rgt.y; v[5].z = rgt.z; v[5].uv = g_fxModelUV[1];
-    BeginDebugDraw();
+    v[5].x = left.x; v[5].y = left.y; v[5].z = left.z; v[5].uv = g_fxModelUV[1];
+    BeginSimpleDraw();
     g_debugQuadAlpha = krModelFxAlpha;
-    RwXbSetRenderState(0x3D, 0x13);
-    BindDrawTexture(fx->m_texture);
+    RwXbSetRenderState(D3DRS_ALPHAREF, 0x13);
+    BindDrawTexture(m_texture);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();

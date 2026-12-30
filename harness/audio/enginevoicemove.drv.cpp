@@ -20,9 +20,9 @@ void CVoice::SetParams(const CSoundParams *soundParams)
     g_voiceSink = *(int *)this;
     for (int i = 0; i < g_voiceSink; i++) {
         g_fp();
-        g_voiceSink += params->flags + i;
+        g_voiceSink += params->sound + i;
     }
-    g_voiceSink = params->priority;
+    g_voiceSink = params->startSample;
 }
 
 int      g_sink;

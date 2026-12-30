@@ -13,7 +13,17 @@ static volatile int g_sink;
 
 CGraphicsManager g_graphicsManager;
 CB3World       g_world;
-struct CBoostEffectView { int x[4]; };
+
+// The inline function of src/hud/hudmanager.cpp, with this file's krScreenRight and krScreenBottomY.
+#include "core/consts/screen.h"
+#include "core/rdataconst.h"
+extern inline void CB3HUDManager::SetFullScreenArea()
+{
+    players[0].rectMin.x = kThirty;
+    players[0].rectMin.y = krBottomMargin;
+    players[0].rectMax.x = krScreenRight;
+    players[0].rectMax.y = krScreenBottomY;
+}
 
 // 0x17450: this=ECX (copied to ESI), returns AL.
 bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc681): no pin needed
@@ -37,8 +47,8 @@ void CGraphicsManager::SetView(int view)
     m_trailVS = (DWORD)p;
 }
 
-// 0x3D9E0 CGraphicsManager::RenderWater: this=ESI, pass=EDI (both arrive directly).
-void CGraphicsManager::RenderWater(int pass)
+// 0x3D9E0 CGraphicsManager::StartView: this=ESI, pass=EDI (both arrive directly).
+void CGraphicsManager::StartView(int pass)
 {
     g_op();
     if (pass == 0) {
@@ -63,10 +73,10 @@ void CViewCamera::Update()
 }
 
 // 0x179FD0 UpdateBoostEffects: racers=EAX, camera=EBX, view on the stack.
-void SetupBoostFx(const CBoostView *boostView, CRacer *racers, CBoostFx *fx)
+void SetupBoostFx(const CViewCamera *boostView, CRacer *racers, SBlurView *fx)
 {
     CViewCamera *camera = (CViewCamera *)boostView;
-    CBoostEffectView *view = (CBoostEffectView *)fx;
+    int *view = (int *)fx;
     CONV_STACK(view);
     ALIGN_NEED();
     g_sink = (int)racers;
@@ -75,12 +85,12 @@ void SetupBoostFx(const CBoostView *boostView, CRacer *racers, CBoostFx *fx)
             g_op();
     g_sink = (int)camera->m_target;
     camera->m_fov = 1.0f;
-    view->x[0] = 0;
+    view[0] = 0;
 }
 
-// 0x1AE2A0 CB3World::BeginFrame: this=ESI.
+// 0x1AE2A0 CB3World::RenderOneView: this=ESI.
 static volatile int g_entSink;
-void CB3World::BeginFrame()
+void CB3World::RenderOneView()
 {
     ALIGN_NEED();
     g_op();
@@ -89,8 +99,8 @@ void CB3World::BeginFrame()
     g_entSink = *(int *)this;
 }
 
-void HudBeginBatch() { g_op(); }
-void HudEndBatch() { g_op(); g_sink++; }
+void Begin2D() { g_op(); }
+void End2D() { g_op(); g_sink++; }
 void Flush2D() { g_op(); g_2dBatchCount = 0; }
 // 0x1C82E0 Set2DMode: mode=ESI (esc230: HudFlush is a __forceinline view of it, hud/hudwidget.h).
 void Set2DMode(int mode)
@@ -225,11 +235,11 @@ void CNetMsgPairTable::UnregisterAll() { CONV_STACK_THIS(); g_wtEsc[0] = this; g
 // 0x1B88F0: this=EAX.
 void SNetMsgPair::Unregister() { g_wtEsc[1] = this; g_op(); }
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_wtEsc[2] = ref; g_wtEsc[3] = (void *)password; g_wtEsc[4] = (void *)locale; g_op(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_wtEsc[2] = ref; g_wtEsc[5] = user; g_sink = state + info + flags; g_op(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 
 // ---- p134_app: CB3OnlineStage::Prepare callees ----

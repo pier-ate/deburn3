@@ -10,19 +10,19 @@
 #include <string.h>
 #include "assets/idlist.h"
 #include "frontend/menuflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "track/series.h"
 #include "track/crashtournament.h"
 
 // FUNCTION: 0x0002dd30
-// Two players at once (the stage g_special, 0x4D4798) take half as many turns.
+// Two players at once (the stage g_splitScreenStage, 0x4D4798) take half as many turns.
 bool CCrashTournamentTurn::IsLastTurn()
 {
-    unsigned char laps;
-    if (g_game.current && g_game.current == &g_special)
-        laps = count[1] / 2;
+    unsigned char turns;
+    if (g_game.current && g_game.current == &g_splitScreenStage)
+        turns = count[1] / 2;
     else
-        laps = count[1];
-    return current[1] + 1 >= laps;
+        turns = count[1];
+    return current[1] + 1 >= turns;
 }

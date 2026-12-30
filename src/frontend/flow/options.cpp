@@ -1,7 +1,5 @@
 // Menu-flow state of the option screens (CB3MyBurnoutSettingsDetailState, g_menuFlow+0x400). On entry it keeps a copy of g_options (+0x18);
-// the screens change g_options directly. Results 3 and 0x4A put the copy back and apply it, 0x4B only applies the
-// options as they are, 1 keeps the change. +0x58: opened from the pause menu (state +0x90), not from the driver
-// details; the name m_fromPause is wrong.
+// the screens change g_options directly, so that the player hears and sees a change at once. Going back puts the copy back.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,27 +34,27 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFrontEndShared::RESULT_DONE:
             if (m_fromPause)
                 g_menuFlow.SetState(kMenuStatePause, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
-        case 6:
+        case CFrontEndShared::RESULT_RESUME:
             g_menuFlow.SetState(kMenuStateGame, 0);
             if (g_game.pausedBy >= 0)
                 g_game.resumeRequest = g_game.pausedBy;
             break;
-        case 3:
+        case CFrontEndShared::RESULT_BACK:
             if (m_fromPause)
                 g_menuFlow.SetState(kMenuStatePause, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             // fall through
-        case 0x4A:
+        case CFrontEndShared::RESULT_OPTIONS_UNDONE:
             g_options = *(SGameOptions *)m_oldOptions;
             // fall through
-        case 0x4B:
+        case CFrontEndShared::RESULT_OPTIONS_CHANGED:
             if (m_fromPause)
                 ((CGameOptions *)&g_options)->ApplySound();
             else
@@ -69,16 +67,16 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         bool fromPause = (b == (int)&g_menuFlow.m_pause);
         m_fromPause = fromPause;
         if (fromPause)
-            g_feFade.m_inGameMenu = true;
+            g_frontEndShared.m_inGameMenu = true;
         *(SGameOptions *)m_oldOptions = g_options;
         switch (c) {
-        case 3:
+        case SCREEN_CONTROLLERS:
             g_screenMgr.m_myBurnoutSettingsController.Prepare(m_fromPause);
             break;
-        case 1:
+        case SCREEN_AUDIO:
             g_screenMgr.m_myBurnoutSettingsAudio.Prepare(m_fromPause);
             break;
-        case 0:
+        case SCREEN_GAMEPLAY:
             g_screenMgr.m_myBurnoutSettingsGameplay.Prepare();
             break;
         }

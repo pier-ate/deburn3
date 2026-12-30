@@ -37,6 +37,8 @@
 #define TG_STEER     "Physics/Steering"
 #define TG_DRIFT     "Physics/Drift"
 #define TG_HIT       "Physics/Aggressive Driving Reaction"
+CVehicleStats g_vehicleStats[12];                        // 0x00479560
+
 
 // FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z
 // Sets up one tuning record (the one caller is AcquireTuning 0x11A810): the record's id and .cfg path from the car's
@@ -45,12 +47,12 @@ void RegisterTuning(CVehicleTuning *t, CVehicle *car)
 {
     char name[16];
     char key[0x80];
-    // snapA/snapB (racer+0x1970/0x1974) form the car's id; it must be read from the racer at each use.
-    CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.snapA, name);
+    // carIdLow/carIdHigh (racer+0x1970/0x1974) form the car's id; it must be read from the racer at each use.
+    CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.carIdLow, name);
     for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
         *p = 0;
     sprintf(t->m_stats.m_cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
-    t->m_id = *(CgsID *)&((CRacer *)car->m_racer)->progress.snapA;
+    t->m_id = *(CgsID *)&((CRacer *)car->m_racer)->progress.carIdLow;
 
     TuneFloat(t, name, TG_VEHICLE, "Mass (Kg)", &t->m_springs.mass);
     TuneFloat(t, name, TG_SUSP_F, "Attatch Height", &t->m_springs.frontAttachHeight);
@@ -189,8 +191,11 @@ void CVehicleTuning::Unregister()
 }
 
 // FUNCTION: 0x00134710 CopyTuning
-// Copies the registered tuning record into the car's physics state. Engine speeds go from rpm to radians per second, two
-// angles from degrees to cosines. Fields are addressed by dword index (byte offset / 4).
+// Copies the registered tuning record into the car's physics state. The two engine speeds of the torque curve go from rpm to
+// radians per second, the greatest drift angle becomes its cosine and the least one in the air its sine.
+// Fields are addressed by dword index (byte offset / 4). In `d` (vehicle/carfields.h): 0x7C the mass, 0x328 to 0x32F the
+// suspension, 0x4D8 to 0x4FC the driving values from m_dragCoef to m_hitSteeringDragCoef, 0x512 to 0x526 the gearbox
+// (vehicle/gearbox.h). In `s`: the CVehicleTuning (physics/vehicletuning.h), whose members have the names of the .cfg values.
 void CopyTuning(CVehicleTuning *record, CVehicle *car)
 {
     int *d = (int *)car;

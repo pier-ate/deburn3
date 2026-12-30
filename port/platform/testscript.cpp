@@ -23,7 +23,7 @@
 //   dump <name>                         the game's data 0x3B2360..0x759000 to dump_<name>.bin (finding cursors etc.)
 //   log <text..>   timeout <frames>   stay (do not exit at the end)   exit [<code>]
 // Conditions (all must hold): screen=<+off|0xptr> screen!=<..> screenchanged (since the step began), task=fe|race|
-//   split|online|boot|<0xptr>, phase=<n> (g_feFade.m_phase), flow=<0x..> flowchanged, pause, nopause, hud, hudhidden,
+//   split|online|boot|<0xptr>, phase=<n> (g_frontEndShared.m_phase), flow=<0x..> flowchanged, pause, nopause, hud, hudhidden,
 //   racestep>=<n> (1/60 s steps of the world clock since the last race start), steps>=<n> (g_frameCount),
 //   frame>=<n>, after=<n> (frames since the step began), file:<substring> (a file opened since the step began),
 //   mem:<va>[/size]<op><value> (op == != >= <= > <), memchanged:<va>[/size].
@@ -48,14 +48,14 @@
 namespace {
 
 // game state at its Xbox addresses (the port keeps the game's data there: pc-port.md "Port data")
-const unsigned kCurrentScreen = 0x557A70;   // g_feFade.m_screen (include/frontend/screenmgr.h)
-const unsigned kScreenPhase = 0x557A64;     // g_feFade.m_phase
+const unsigned kCurrentScreen = 0x557A70;   // g_frontEndShared.m_screen (include/frontend/screenmgr.h)
+const unsigned kScreenPhase = 0x557A64;     // g_frontEndShared.m_phase
 const unsigned kScreenMgr = 0x559390;       // g_screenMgr
 const unsigned kMenuFlowState = 0x567174;   // g_menuFlow + 4: the menu flow's current state
 const unsigned kGameCurrent = 0x4D5370;     // g_game.current (CB3Game 0x4A71A0 + 0x2E1D0): the running task
 const unsigned kGameMode = 0x4D53B8;        // g_game.mode (+0x2E218)
 const unsigned kFeLocalPlayer = 0x4D537C;   // g_game.feLocalPlayer (+0x2E1DC): the pausing player, -1 none
-const unsigned kHudHidden = 0x73BACA;       // g_hudHidden (byte)
+const unsigned kHudHidden = 0x73BACA;       // g_player1Crashing (byte)
 const unsigned kWorldTime = 0x60EA20;       // g_worldTime (float)
 const unsigned kFrameCount = 0x4A1EB4;      // g_frameCount
 const struct { const char *name; unsigned addr; } kTasks[] = {

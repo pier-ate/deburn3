@@ -25,30 +25,30 @@ C2DTexture *GetVehicleIcon(int n, int cls)
 }
 
 // FUNCTION: 0x000f91d0
-// The texture of icon `id` of a kind (0-3). For another kind `index` is unset, in the original too.
+// The texture of icon `id` of a kind (EFeIconKind, not the cars). For another kind `index` is unset, in the original too.
 C2DTexture *GetFeIcon(int id, int kind)
 {
     if (id == -1)
         return g_feIconTextures[FEICON_MISSING];
     int index;
     switch (kind) {
-    case 0: index = id + 0x15; break;
-    case 1: index = id + 0x25; break;
-    case 2: index = g_feIconRemap[id]; break;
-    case 3: index = id + 0x20; break;
+    case FEICONKIND_HEADLINE:  index = id + FEICON_FIRST_HEADLINE; break;
+    case FEICONKIND_POSTCARD:  index = id + FEICON_FIRST_POSTCARD; break;
+    case FEICONKIND_SIGNATURE: index = g_feIconRemap[id]; break;
+    case FEICONKIND_SKILL:     index = id + FEICON_FIRST_SKILL; break;
     }
     return g_feIconTextures[index];
 }
 
 // FUNCTION: 0x000f9240
 // Sets the sprite up as an icon; `pivot` is the part of the size that lies before `anchor`. Callers 0xBCE89, 0xD659C.
-void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag)
+void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool secondPalette)
 {
     this->kind = (unsigned char)kind;
     this->id = (unsigned char)id;
-    mode = kind == 1 ? 0xF : 0;
+    mode = kind == FEICONKIND_POSTCARD ? 0xF : 0;       // a postcard hangs 15 degrees askew
     drawData = (int)GetFeIcon(id, kind);
-    palette = flag;
+    palette = secondPalette;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     this->colour = *colour;
@@ -58,14 +58,14 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
 
 // FUNCTION: 0x000f9320
 // The same for the icon of a car (class `cls`, number `id`). The local `off` must stay. Caller 0xBCDC8.
-void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, const CVec2 *size, int id, bool flag)
+void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, const CVec2 *size, int id, bool secondPalette)
 {
     mode = 0;
-    kind = 4;
+    kind = FEICONKIND_CAR;
     this->id = 0xFF;
     drawData = (int)GetVehicleIcon(id, cls);
     vehicleClass = (unsigned char)cls;
-    palette = flag;
+    palette = secondPalette;
     vehicleId = (unsigned char)id;
     CVec2 off = *pivot * *size;
     pos = *anchor - off;
@@ -121,7 +121,7 @@ void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
     CVec2 quad[4];
     CVec2 half;
     half = spr->size * 0.5f;
-    float angle = (c->rotValid >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
+    float angle = (c->id >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
     CMatrix2D m;
     m = IconRotation(angle);
     m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);

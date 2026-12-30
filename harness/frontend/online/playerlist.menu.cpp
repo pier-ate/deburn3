@@ -12,8 +12,8 @@ CVec2 g_fe_405AB0, g_fe_405AB8;  extern CVec2 g_playerMenuPanelPivot;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F1AC, g_fe_56F140, g_fe_56F154
 void *volatile g_menuEsc[] = { &g_fe_405AB0, &g_fe_405AB8, &g_playerMenuPanelPivot };
 
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

@@ -1,5 +1,6 @@
-// A player's camera state (vtable 0x3A9C3C, race/playerflow.h), installed by 0x15900 at owner+0x120.
-// Two sister states, +0x190 (0x3AA0DC) and +0x238 (0x3A9044), have their own files. Names are placeholders.
+// A player's camera state (vtable 0x3A964C, race/playerflow.h).
+// The replay: a camera at the side of the road watches the player's car and is put to a new place every few seconds, the sooner
+// the faster the car goes. Messages lead to other states.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -20,86 +21,85 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
-#include "core/consts/distances.h"
 #include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"
-#include "core/conv.h"
+#include "game/racers.h"
+#include "gamemodes/gamemode.h"         // g_racerSlots
+#include "core/maths.h"
+#include "core/rdataconst.h"
 
-// The file's own constant. Do not rename it: the name decides where the derived one lies in memory.
-const float krReplayTimeScale = 0.5f;
+// CB3Game +0x2E210 (include/game/b3game.h).
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants458(float r) { return r * krReplayTimeScale; }
-
-#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-extern bool g_introClipLoaded;             // 0x0047A132
-extern int  g_cameraBuffer;         // 0x0047A134
-
-static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
-static const CgsID kCameraStateRollingStart      = 0xBA38E8350DC6A797ui64;
-static const CgsID kCameraStateInGame      = 0xBA38E6DCA6D42A7Fui64;
-static const CgsID kCameraStateReplay      = 0xBA38E82B9CC11F7Fui64;
-static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
-
-#include "race/flowstates.h"     // CB3PlayerCameraStateIntro
-
-// FUNCTION: 0x00168a40
-// Begins the view on entry, turns the notify codes into other states, and keeps the replay camera moving.
-void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
+inline float RacerSpeed(const CRacer *r)
 {
-    CONV_STACK_THIS();
+    return r->speed;
+}
+
+#include "race/flowstates.h"     // CB3PlayerCameraStateReplay
+
+// FUNCTION: 0x00168d60
+// Works out from the racer's speed how long the next shot lasts (2 * speed, 15 to 50 m, divided by the speed, and one second
+// more; at most 3 s) and starts a new shot of the player's own racer from the side of the road (m_trackSideMode 0).
+void CB3PlayerCameraStateReplay::SetNextCut(CB3PlayerCameraManager *flow)
+{
+    const CRacer *racer = g_raceState.racers[flow->m_racer];
+    float wait = ClampF(2.0f * RacerSpeed(racer), 15.0f, 50.0f);
+    if (!(Abs(RacerSpeed(racer)) <= kNearZero))
+        wait = MinF(3.0f, wait / RacerSpeed(racer) + 1.0f);
+    else
+        wait = 3.0f;
+    m_wait = wait;
+    flow->m_trackSideMode = 0;
+    {
+        // ONLY-MATCHING: the racer index goes through a one-element array and a pointer.
+        unsigned racerSlot[1];
+        racerSlot[0] = flow->m_racer;
+        unsigned *p = racerSlot;
+        flow->m_trackSideRacer = p[0];
+    }
+    flow->SetActiveBehaviour(CAMVIEW_ROADSIDE);
+}
+
+// FUNCTION: 0x00168e50
+void CB3PlayerCameraStateReplay::OnMessage(int msg, int context, int a, int b)
+{
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg) {
     case STATEMSG_ENTER:
-        Begin(flow);
+        SetNextCut(flow);
+        m_time = 0.0f;
+        m_wait = 3.0f;
+        break;
+    case STATEMSG_UPDATE:
+        m_time += g_raceFrameTime;
+        if (m_time > m_wait) {
+            SetNextCut(flow);
+            m_time = 0.0f;
+        }
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x11:
-            flow->SetState(kCameraStateInGame, 0);
+        case CAMEVENT_INACTIVE:
+            flow->SetState(CAMSTATE_INACTIVE, 0);
             break;
-        case 0x0F:
-            Begin(flow);
+        case CAMEVENT_CRASH_MODE:
+            flow->SetState(CAMSTATE_CRASH_MODE, (int)g_racerSlots[flow->m_racer].m_object);
             break;
-        case 0x10:
-            flow->SetState(kCameraStateRollingStart, 0);
+        case CAMEVENT_IN_GAME:
+            flow->SetState(CAMSTATE_IN_GAME, 0);
             break;
-        case 0x14:
-            flow->SetState(kCameraStateReplay, 0);
+        case CAMEVENT_EDITOR:
+            flow->SetState(CAMSTATE_EDITOR, b);
             break;
-        case 0x16:
-            flow->SetState(kCameraStateEditor, b);
+        case CAMEVENT_INTRO:
+            flow->SetState(CAMSTATE_INTRO, b);
             break;
-        case 0x0E:
-            flow->SetState(kCameraStateInactive, b);
+        case CAMEVENT_OUTRO:
+            flow->SetState(CAMSTATE_OUTRO, b);
             break;
         }
         break;
-    case STATEMSG_UPDATE:
-        if (g_crashSceneActive && g_introClipLoaded)
-            flow->m_camera.Update();
-        break;
-    case STATEMSG_LEAVE:
-        flow->m_introRunning = false;
-        break;
     }
-}
-
-// FUNCTION: 0x00168b80
-// Starts the replay camera when there is one, otherwise sub-state 2 (the normal view).
-void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
-{
-    if (g_crashSceneActive && g_introClipLoaded) {
-        CFlowCamera camera;
-        camera.target = g_cameraBuffer + 0x340;
-        camera.time = 50;
-        camera.mode = 1;
-        camera.active = true;
-        flow->m_camera = camera;
-        flow->m_camera.Start();
-    } else {
-        flow->SetActiveBehaviour(2);
-    }
-    flow->m_introRunning = true;
 }

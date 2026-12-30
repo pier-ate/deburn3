@@ -6,7 +6,7 @@
 
 // ---- 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX (esc427: awards'
 // esc425 form; the shared body took this in EBX and ret 0x1c here).
-// esc691: the real body (an extra case file including src/frontend/render/textsprites.cpp, as awards.settext.cpp)
+// esc691: the real body (an extra case file including src/frontend/render/textsprites.cpp, as takedowns.settext.cpp)
 // was tried and rejected: 0x51230 24 -> 91 (define H6_SETTEXT_REAL and add the case file to re-test).
 #ifndef H6_SETTEXT_REAL
 int g_h6SetTextSink;

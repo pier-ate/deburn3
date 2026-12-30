@@ -36,13 +36,13 @@ void *volatile g_abfacEscape[] = { g_menuFlowStorage };
 void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
-    g_screenA.CloseCursor();
+    g_screenA.CloseKeyboard();
 }
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
     g_widgetMgr.m_onScreenKeyboard.Show(true, n);
-    g_screenB.CloseCursor();
+    g_screenB.CloseKeyboard();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {

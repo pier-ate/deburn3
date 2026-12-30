@@ -14,8 +14,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ProtoAriesDestroy(&g_eaAries);
     ProtoAriesStatus(&g_eaAries, 'stat');
     ProtoAriesDisconnect(&g_eaAries);
-    ProtoAriesControl(&g_eaAries, 1);
-    ProtoAriesSetCert(&g_eaAries, g_eaAriesBuf, 0x54);
+    ProtoAriesSecure(&g_eaAries, 1);
+    ProtoAriesSetKey(&g_eaAries, g_eaAriesBuf, 0x54);
     ProtoAriesSend(&g_eaAries, 'ping', 0, g_eaAriesBuf, -1);
     ProtoAriesPeek(&g_eaAries, &uKind, &uType, &pText);
     ProtoAriesRecv(&g_eaAries, &uKind, &uType, g_eaAriesBuf, 64);

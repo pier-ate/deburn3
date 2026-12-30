@@ -1,4 +1,4 @@
-// The camera with a fixed place on a car (vtable 0x3A975C): the views from the bumper and to the rear, and eight kinds of
+// The camera with a fixed place on a car (vtable 0x3A975C): the views from the bumper and to the rear, and five kinds of
 // shots at the car from outside.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -25,12 +25,12 @@
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 #include "camera/orbitcamera.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/byval.h"                 // Get
 #include "core/conv.h"
@@ -39,7 +39,7 @@
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "cg1/hddfile.h"
@@ -59,64 +59,63 @@ inline float UnplacedConstants438(float r) { return r * krShotFovWidest; }
 // FUNCTION: 0x0015dc60
 bool CB3BehaviourOffset::Prepare(CShotParams *p)
 {
-    if (m_slot >= 5 && m_slot <= 7)
+    if (m_slot >= CARVIEW_START_1 && m_slot <= CARVIEW_START_3)
         p->m_fov = krShotFovNarrow;
     else
         p->m_fov = krShotFovWide;
-    m_carMatrix = ((CShotCar *)g_slotCars[m_racer].car)->m_matrix;
+    m_carMatrix = g_slotCars[m_racer].car->m_matrix;
     return true;
 }
 
 // FUNCTION: 0x0015dcb0
-// Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
-// eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
-// and position.
+// The pose of the view that m_slot names (ECarView), from the car's own; the bumper view also widens by up to 25 degrees with the
+// boost. The result goes to out as a quaternion and position.
 void CB3BehaviourOffset::Update(CCamOut *out, float dt)
 {
-    if (m_slot == 4)
+    if (m_slot == CARVIEW_NONE)
         return;
     CMatrix m;
     m = *m_carMatrix;
-    CVec4 v;
+    CVec4 point;                        // the camera's own place in the car's frame, or what it looks at
     switch (m_slot) {
-    case 1:
-        v = *m_shotPoints;
-        v.y += 0.25f;
+    case CARVIEW_REAR:
+        point = *m_shotPoints;
+        point.y += 0.25f;
         m.row[2] *= -1.0f;
         m.row[0] *= -1.0f;
-        m.row[3] = TransformPoint(*m_carMatrix, v);
+        m.row[3] = TransformPoint(*m_carMatrix, point);
         break;
-    case 0:
+    case CARVIEW_BUMPER:
         m.row[3] = TransformPoint(*m_carMatrix, *m_shotPoints);
         {
-            float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
-            out->m_fov = (1.0f - d * d) * kTwentyFive + krShotFovWide;
+            float missing = g_raceState.racers[m_racer]->progress.boostBar.m_boostRamp - 1.0f;
+            out->m_fov = (1.0f - missing * missing) * kTwentyFive + krShotFovWide;
         }
         break;
-    case 2:
-        v = TransformPoint(*m_carMatrix, m_shotPoints[1]);
+    case CARVIEW_POINTS:
+        point = TransformPoint(*m_carMatrix, m_shotPoints[1]);
         m.row[3] = TransformPoint(*m_carMatrix, m_shotPoints[0]);
-        m = CamLookAt(&m, &v, &g_camUp);
+        m = CamLookAt(&m, &point, &g_camUp);
         break;
-    case 3:
-        v = TransformPoint(*m_carMatrix, m_shotPoints[1]);
+    case CARVIEW_POINT_LEVEL:
+        point = TransformPoint(*m_carMatrix, m_shotPoints[1]);
         m.row[3] += *m_shotPoints;
-        m = CamLookAt(&m, &v, &g_camUp);
+        m = CamLookAt(&m, &point, &g_camUp);
         break;
-    case 5:
-        v = TransformPoint(*m_carMatrix, g_camAimPts[m_point][0]);
+    case CARVIEW_START_1:
+        point = TransformPoint(*m_carMatrix, g_camAimPts[m_point][0]);
         m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_point][0]);
-        m = CamLookAt(&m, &v, &g_camUp);
+        m = CamLookAt(&m, &point, &g_camUp);
         break;
-    case 6:
-        v = TransformPoint(*m_carMatrix, g_camAimPts[m_point][1]);
+    case CARVIEW_START_2:
+        point = TransformPoint(*m_carMatrix, g_camAimPts[m_point][1]);
         m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_point][1]);
-        m = CamLookAt(&m, &v, &g_camUp);
+        m = CamLookAt(&m, &point, &g_camUp);
         break;
-    case 7:
-        v = TransformPoint(*m_carMatrix, g_camAimPts[m_point][2]);
+    case CARVIEW_START_3:
+        point = TransformPoint(*m_carMatrix, g_camAimPts[m_point][2]);
         m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_point][2]);
-        m = CamLookAt(&m, &v, &g_camUp);
+        m = CamLookAt(&m, &point, &g_camUp);
         break;
     }
     CQuatPos *pose = (CQuatPos *)&out->quat;

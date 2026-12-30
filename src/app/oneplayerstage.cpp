@@ -34,12 +34,13 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 #include "core/defs.h"
 #include "core/maths.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
 #include "app/feloader.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/soundmgr.h"
 #include "cg1/netclock.h"
 #include "frontend/online/onlinefe.h"
@@ -48,10 +49,10 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 #include "cg1/unicode.h"
 #include "core/vec4.h"
 #include "frontend/feicons.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
-#include "gamemodes/modec.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -74,7 +75,7 @@ const char *g_praiseTexts[4][4] = {                      // 0x003C8390
     { "GOOD ONCOMING!", "GREAT ONCOMING!", "FANTASTIC ONCOMING!", "AWESOME ONCOMING!" },
     { "GOOD NEAR MISS!", "GREAT NEAR MISS!", "FANTASTIC NEAR MISS!", "AWESOME NEAR MISS!" },
 };
-int g_3C83D0 = 1;                                        // 0x003C83D0 nothing reads it
+int g_showCrashText = 1;                                 // 0x003C83D0 nothing reads it (the PS2 prototype's name)
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
@@ -88,14 +89,16 @@ void CB3OnePlayerStage::Construct()
 }
 
 // FUNCTION: 0x0001a000 ?Prepare@CB3OnePlayerStage@@
-// Starts the race and sets up the HUD for one player; false while it is not ready. The flag `raceStarted` must stay.
+// Sets the race up: the set-up of the cars, the player's pad, one view, the HUD for one player. False for the first two frames, until
+// the memory manager has taken back the memory of the stage before (m_modeHold). The flag `raceStarted` must stay.
+// g_player1LastInputTime is the same field as CViewSlot::m_lastInputTime.
 bool CB3OnePlayerStage::Prepare()
 {
     g_onlineStage = false;
     bool raceStarted = false;
     if (g_memoryManager.m_modeHold <= 0) {
-        if (g_memoryManager.mode != 1)
-            g_memoryManager.mode = 1;
+        if (g_memoryManager.mode != MEMMODE_RACE)
+            g_memoryManager.mode = MEMMODE_RACE;
         if (!CStageBase::Prepare())
             return false;
         raceStarted = true;
@@ -103,28 +106,27 @@ bool CB3OnePlayerStage::Prepare()
     if (!raceStarted)
         return false;
     g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
-    g_raceViewReset = true;
-    g_raceStartTime = g_timeNow;
-    g_raceViewFlag = false;
+    g_player1Active = true;
+    g_player1LastInputTime = g_timeNow;
+    g_player2Active = false;
     g_graphicsManager.SetView(0);
     int layout = mode->GetHUDType();
-    g_hudManager.players[0].rectMin.x = kThirty;
-    g_hudManager.players[0].rectMin.y = 22.0f;
-    g_hudManager.players[0].rectMax.x = g_hudSafeRight;
-    g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
+    g_hudManager.SetFullScreenArea();
     g_hudManager.hudLayout = layout;
-    g_hudManager.layoutMode = 1;
+    g_hudManager.numViews = 1;
     g_audioNumPlayers = 1;
     g_hudManager.players[1].rectMin.x = 0.0f;
     g_hudManager.players[1].rectMin.y = 0.0f;
     g_hudManager.players[1].rectMax.x = 0.0f;
     g_hudManager.players[1].rectMax.y = 0.0f;
-    g_initialMenuState = 0x94413FC035B0F871ui64;
-    g_frameTimerMode = 0;
+    g_initialMenuState = kMenuStateMainMenu;
+    g_frameTimerMode = TIMERMODE_FIXED;
     return true;
 }
 
 // FUNCTION: 0x0001a130
+// One step of the race. While the player crashes the game asks for 30 pictures a second instead of 60 (g_halfRateRequest; the timer
+// mode is TIMERMODE_FIXED then, TIMERMODE_CATCH_UP after the crash). The cameras (g_app.camerasRun: the picture is not held) come last.
 void CB3OnePlayerStage::Update()
 {
     if (g_app.running) {
@@ -133,19 +135,19 @@ void CB3OnePlayerStage::Update()
         if (owner)
             owner->Update();
         if (mode->HasStageFinished())
-            g_game.state = 12;
-        if (g_hudHidden) {
-            if (!g_screenSaverOn) {
-                g_frameTimerMode = 0;
-                g_frameSaverOn = true;
+            g_game.state = GAMESTATE_START_REPLAY;
+        if (g_player1Crashing) {
+            if (!g_halfRateOn) {
+                g_frameTimerMode = TIMERMODE_FIXED;
+                g_halfRateRequest = true;
             }
-        } else if (g_screenSaverOn) {
-            g_frameTimerMode = 1;
-            g_frameSaverOn = false;
+        } else if (g_halfRateOn) {
+            g_frameTimerMode = TIMERMODE_CATCH_UP;
+            g_halfRateRequest = false;
         }
     }
     g_hudManager.Update(g_timeStep);
-    if (g_app.showA)
+    if (g_app.camerasRun)
         mode->UpdateCameras();
 }
 
@@ -207,20 +209,20 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
 static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec2 &pivot, const CVec4 &tint, float height,
                                         const UTF16 *msg, const CVec2 &pos)
 {
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &tint, 1, 2, 0, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &tint, PROMPTSTYLE_GOLD, 2, PROMPTTYPE_STILL, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
 }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages
-// The message in the middle of the screen at the start of a race: the digits of the countdown, or in the modes that can be
-// restarted (all offline races) no countdown but "Get Ready!" (text 0x4A5), which fades in over the last 1.2 s; then "GO"
-// (text 0x4A3) for one second. Laid out for 640x480 at (centre, 180) and drawn at once, scaled to the screen.
+// The message in the middle of the screen at the start of a race: the digits of the countdown, or in the modes with a rolling start
+// (offline races and road rages) no countdown but "Get Ready!", which appears 1.2 s before the start and fades in for 0.95 s; then
+// "GO" for one second. Laid out for 640x480 at (centre, 180) and drawn at once, scaled to the screen.
 void DrawRaceMessages(CRacer *racer)
 {
     UTF16 buf[12] = { 0 };
     CVec4 colour;   // 0 to 255 until the end
     const UTF16 *msg;
     float height = 60.0f;
-    if (!g_game.current->mode->CanRestart() && racer->progress.startTime >= g_worldTime) {
+    if (!g_game.current->mode->HasRollingStart() && racer->progress.startTime >= g_worldTime) {
         int n = (int)ceil((double)(racer->progress.startTime - g_worldTime));
         UTF16 *p = buf;
         if (n < 0) {
@@ -233,10 +235,10 @@ void DrawRaceMessages(CRacer *racer)
         colour.v = RaceMsgColour(255.0f);
     } else {
         float d;
-        if (g_game.current->mode->CanRestart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
+        if (g_game.current->mode->HasRollingStart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
             height = 50.0f;
-            float a = (1.2f - d) * 1.0526316f;
-            msg = (const UTF16 *)g_textBank->strings[0x4A5];
+            float a = (1.2f - d) * 1.0526316f;                  // 1 / 0.95 s
+            msg = (const UTF16 *)g_textBank->strings[TEXT_GET_READY];
             if (a > 1.0f)
                 a = 1.0f;
             colour.v = RaceMsgColour(a * 255.0f);
@@ -245,7 +247,7 @@ void DrawRaceMessages(CRacer *racer)
             d = g_worldTime - racer->progress.startTime;
             if (!(d < 1.0f && d >= 0.0f))
                 return;
-            msg = (const UTF16 *)g_textBank->strings[0x4A3];
+            msg = (const UTF16 *)g_textBank->strings[TEXT_GO];
         }
         if (msg == 0)
             return;
@@ -293,8 +295,9 @@ void DrawWorldTime()
 }
 
 // FUNCTION: 0x0001a6a0
-// Draws one frame of the race: the world, then the HUD or the front end over it. The locals `camera` and `currentMode`
-// must stay.
+// Draws one frame of the race: the world (RenderOneView draws the whole of it), then the HUD and the start messages, unless a screen of the
+// menus is open. No start message while the player crashes or a takedown is shown, no HUD in a replay. The locals `camera` and
+// `currentMode` must stay.
 void CB3OnePlayerStage::Render()
 {
     CONV_ALIGN_NEED();
@@ -302,51 +305,52 @@ void CB3OnePlayerStage::Render()
     camera->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
-    g_world.BeginFrame();
+    g_world.RenderOneView();
     CB3StageLogic *currentMode = mode;
-    bool paused;
+    bool takedownShown;
     if (currentMode && currentMode->IsUsingTakedownCamera(0))
-        paused = true;
+        takedownShown = true;
     else
-        paused = false;
-    g_graphicsManager.RenderWater(0);
-    if (g_hudHidden || paused) {
-        if (!g_feFade.m_screen && !g_noFrontEndReturn) {
-            HudBeginBatch();
+        takedownShown = false;
+    g_graphicsManager.StartView(0);
+    if (g_player1Crashing || takedownShown) {
+        if (!g_frontEndShared.m_screen && !g_replayPlaying) {
+            Begin2D();
             HudFlush(0);
             if (g_app.pauseLatched)
                 DrawWorldTime();
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
             g_hudManager.Render();
         }
-    } else if (!g_feFade.m_screen) {
-        if (g_noFrontEndReturn) {
-            HudBeginBatch();
+    } else if (!g_frontEndShared.m_screen) {
+        if (g_replayPlaying) {
+            Begin2D();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
         } else {
             g_hudManager.Render();
-            HudBeginBatch();
+            Begin2D();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
             if (g_app.pauseLatched)
                 DrawWorldTime();
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
         }
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
 }
 
 // FUNCTION: 0x0001a830
+// The race is left. In the menus both pads count again, and the memory stays reserved for two more frames.
 void CB3OnePlayerStage::Release()
 {
     reset = true;
@@ -355,13 +359,13 @@ void CB3OnePlayerStage::Release()
     if (mode)
         mode->Release();
     float now = g_timeNow;
-    g_raceViewReset = true;
-    g_raceViewFlag = true;
-    g_frameTimerMode = 1;
+    g_player1Active = true;
+    g_player2Active = true;
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     g_replayRunning = false;
-    g_raceStartTime = now;
-    g_raceStartTime2 = now;
-    g_frameSaverOn = false;
+    g_player1LastInputTime = now;
+    g_player2LastInputTime = now;
+    g_halfRateRequest = false;
     g_memoryManager.m_modeHold = 2;
 }
 
@@ -380,6 +384,6 @@ int CRaceStage::GetNumLaps()
 {
     int laps = 0;
     if (g_gameDataLoaded)
-        laps = g_currentEvent->laps;
+        laps = g_currentEvent->m_numLaps;
     return laps;
 }

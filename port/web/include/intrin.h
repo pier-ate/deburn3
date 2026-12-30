@@ -1,5 +1,5 @@
 // deburn3 web build: the MSVC <intrin.h> names the port uses. __rdtsc becomes a nanosecond counter
-// (port/web/platform/crt.cpp; only RenderWare's two timer hooks read it, port/xbeleaves/misc.cpp).
+// (port/web/platform/crt.cpp).
 #pragma once
 #include <xmmintrin.h>
 #include <emmintrin.h>

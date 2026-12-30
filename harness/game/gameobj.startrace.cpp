@@ -1,10 +1,10 @@
 // Stand-ins for CStageBase::Prepare (0x17450): the entity manager entry points, the tables the
 // car-slot loops read and the objects they write.
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/eventdata.h"
@@ -16,7 +16,7 @@ static volatile int g_sinkStart, g_sinkA, g_sinkB, g_sinkC;
 
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 1 };
 
 // 0x1AACB0: mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4.
 void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA)

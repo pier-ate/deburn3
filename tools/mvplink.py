@@ -999,7 +999,8 @@ def stubs_obj(traps, zeros):
     ti = c.section(".text", bytes(code), Coff.CODE if traps else Coff.CODE & ~0x00F00000 | Coff.align_flag(1))
     # writable (mvploop44): xemurun --count-silenced turns the first dword of a silenced trap's name into its hit
     # counter; in .rdata the guest's `inc` faulted (#PF err 3)
-    si = c.section(".data", bytes(strs) or b"\0", Coff.DATA)
+    # (pa1) none without traps: its one byte stood in front of the libraries' .data and moved all of it by 4
+    si = c.section(".data", bytes(strs), Coff.DATA) if traps else None
     for i, name in enumerate(traps):
         c.symbol(f"__mvpstr{i}", si, soffs[i])
     for off, i in rel_s:

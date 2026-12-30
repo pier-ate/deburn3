@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/flow/yesno.cpp.
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 
 static void (*volatile g_clob)();
@@ -45,15 +45,15 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 
 static volatile int g_s7[24];
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 static volatile float s_movieSeconds;
-extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/moviescreen.cpp)
-void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_loading, g_feLoaderStorage, &g_movieState, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
+extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/mainmenuupdate.cpp)
+void *volatile g_escape7[] = { &g_textBank, &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading, g_feLoaderStorage, &g_movieState, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
 
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
-// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_s7[0] = (int)this; g_clob(); }
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovieSound: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI.
 void CB3FrontEnd::CloseMovie()
 {
@@ -65,7 +65,7 @@ void CB3FrontEnd::CloseMovie()
     g_s7[2] = (int)this;
     g_s7[22] = v;
 }
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 LayPattern: this=ESI.
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
 void CB3BackgroundComponent::LayPattern() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
@@ -103,8 +103,8 @@ bool CB3PromptBarComponent::Refresh()
     g_s7[20] = v;
     return true;
 }
-// 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
-bool CMovieScreen::Play(int movie, int a, bool b)
+// 0x782F0 CB3MoviePage::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
+bool CB3MoviePage::Play(int movie, int a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -116,8 +116,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     return true;
 }
 // 0x7B970 PrepareVideosPage: screen=EAX.
-struct SFilmMenu;
-bool PrepareVideosPage(SFilmMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
+bool PrepareVideosPage(CB3MyBurnoutExtrasPage *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
 
 CB3NFSConfirmState g_state2B0;
 CB3MyBurnoutExtrasState g_state290;

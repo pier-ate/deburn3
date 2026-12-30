@@ -1,6 +1,7 @@
 // The streamed world: the track is read in blocks from "<track>streamed.dat" while the player drives. The pool (CStreamPool)
 // hands out the memory for the blocks; each streamer (CWorldStream, one per view) keeps a ring of geometry (A) and lighting (B)
-// blocks around its racer. A lighting block also gives the light at a point of the road (SampleLight).
+// blocks around its racer. A lighting block also holds geometry (all that is drawn of the sections further away), the collision
+// triangles, and the light at a point of the road (SampleLight).
 // This file's copy of the header's 0.8 (0x003A5600) under the name the other files read it by.
 #define krLightLimit g_k3A5600
 extern const float g_k3A5600;
@@ -28,47 +29,43 @@ extern const float g_k3A5600;
 #include <string.h>
 #include "core/maths.h"
 #include "world/worldstream.h"
-#include "game/locks.h"
-#include "game/statustable.h"
-#include "game/raceobj.h"
+#include "game/memoryblock.h"
+#include "game/memorymanager.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krUnitRange = krUnitScale / krFarDistance;                  // 0x0060E82C 0.001
 
 
-// The collision/geometry helpers the blocks hand off to (world_00x, cg1).
-struct SBlockGeometry;
-// The geometry block is a CMeshBatch (Relocate 0x19B440; world/staticworld.h) and collision a
-// CFixupHeader (Fixup 0x1B02B0; cg1/intersection.h).
+// SStreamBlock::geometry is a CMeshBatch (world/staticworld.h) and collision a CCollMesh (cg1/intersection.h).
 #include "world/staticworld.h"
 #include "cg1/intersection.h"
-struct CCollMesh
-{
-    int Query(const void *a, void *b);                          // 0x1AF980
-};
 void __stdcall WalkMesh(int mesh, void *fn, void *a, void *b);  // 0x1AFF70
 
+// The light as floats: a byte of -128..127 stands for -1..1 times the range of its coefficient, 1.6 for the first, 0.6 for the
+// next three, 0.4 for the last five. The products of the header's constants must stay: through them this file's 0.75 and 0.8 are
+// the ones that the rest of the program reads (docs/research/final-link.md, "A named value that is folded away").
 // FUNCTION: 0x0019c640
 void UnpackLight(const SPackedLight *p, SLight *light)
 {
     float *c = light->c;
     const float scale = 1.0f / 128.0f;
     float f;
-    f = p->c[0] * 1.6f;
+    f = p->c[0] * (krLightScale * krLightLimit);
     c[0] = f * scale;
-    f = p->c[1] * 0.6f;
+    f = p->c[1] * (krLightHigh * krLightLimit);
     c[1] = f * scale;
-    f = p->c[2] * 0.6f;
+    f = p->c[2] * (krLightHigh * krLightLimit);
     c[2] = f * scale;
-    f = p->c[3] * 0.6f;
+    f = p->c[3] * (krLightHigh * krLightLimit);
     c[3] = f * scale;
     int i = 4;
     do {
-        f = p->c[i] * 0.4f;
+        f = p->c[i] * (krLightMiddle * krLightLimit);
         c[i] = f * scale;
         i++;
     } while (i < 9);
@@ -82,7 +79,7 @@ void CWorldStream::Reset()
     m_doneA = false;
     m_doneB = false;
     m_locked = false;
-    m_busy = false;
+    m_moved = false;
     m_phase = 0;
     m_stepA = 0;
     m_stepB = 0;
@@ -96,34 +93,35 @@ void CWorldStream::Reset()
     m_curA = -1;
     m_loadedB = -1;
     m_loadedA = -1;
-    m_lightSection = -1;
+    m_lightSlot = -1;
     m_geometrySlot = -1;
     m_numB = -1;
     m_numA = -1;
     m_wantB = -1;
     m_wantA = -1;
     g_streamOwner = -1;
-    m_state = 1;
+    m_state = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x0019c740 ?Start@CWorldStream@@
-// Run the start-up states: claim the slots, queue the first blocks, then stream until the ring
-// is full. Returns true once streaming (or when there is nothing to do).
+// Fills the ring, a step per call: gives back old blocks, gets the memory for new ones, then reads until the ring is full (true).
+// The ring begins 4 (geometry) and 8 (lighting) sections behind the first player's place on the grid, so that this place is
+// in the middle. If the race starts again and no ring has moved since the last start, all of that is left out.
 bool CWorldStream::Start(bool splitScreen, int owner)
 {
     int i;
     switch (m_state) {
-    case 1 :
-    case 24 :
+    case LOADSTEP_BEGIN :
+    case LOADSTEP_RELEASED :
         g_streamOwner = -1;
         m_splitScreen = splitScreen;
         m_owner = owner;
         m_ringsLoaded = m_locked = false;
         m_doneA = false;
         m_doneB = false;
-        m_phase = 0;
-        m_stepA = 0;
-        m_stepB = 0;
+        m_phase = STREAMPHASE_IDLE;
+        m_stepA = BLOCKSTEP_NONE;
+        m_stepB = BLOCKSTEP_NONE;
         m_section = 0;
         m_slotB = -1;
         m_slotA = -1;
@@ -131,21 +129,21 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         m_loadedA = -1;
         m_wantB = -1;
         m_wantA = -1;
-        m_lightSection = -1;
+        m_lightSlot = -1;
         m_geometrySlot = -1;
         m_numA = 10;
         m_numB = 18;
-        m_busy = true;
-        m_state = 2;
-    case 2 :
+        m_moved = true;
+        m_state = STREAMSTEP_CLAIM;
+    case STREAMSTEP_CLAIM :
         memset(m_visible, 0, sizeof (m_visible));
         memset(m_near[0], 0, sizeof (m_near[0]));
         memset(m_near[1], 0, sizeof (m_near[1]));
         memset(m_near[2], 0, sizeof (m_near[2]));
         m_curGeometry = 0;
         m_wantedGeometry = 0;
-        if (!m_busy) {
-            if (!g_streamPool.m_open) {
+        if (!m_moved) {
+            if (!g_streamPool.m_moved) {
                 goto stream;
             }
         }
@@ -163,12 +161,12 @@ bool CWorldStream::Start(bool splitScreen, int owner)
                 m_blocksB[i] = 0;
             }
         }
-        m_state = 4;
+        m_state = STREAMSTEP_FIRST;
         return false;
-    case 4 :
+    case STREAMSTEP_FIRST :
         {
             int count = g_streamIndex->m_numSections;
-            if (1 != g_streamPool.m_file->Poll()) {
+            if (FILESTATE_OPEN != g_streamPool.m_file->Poll()) {
                 return false;
             } else {
                 for (i = 0; i < m_numA - 1; i++) {
@@ -189,32 +187,32 @@ bool CWorldStream::Start(bool splitScreen, int owner)
                 }
                 m_doneA = m_ringsLoaded = false;
                 m_doneB = false;
-                m_phase = 0;
-                m_stepA = 0;
-                m_stepB = 0;
+                m_phase = STREAMPHASE_IDLE;
+                m_stepA = BLOCKSTEP_NONE;
+                m_stepB = BLOCKSTEP_NONE;
                 m_loadedA = 0;
                 m_loadedB = 0;
-                m_lightSection = 0;
+                m_lightSlot = 0;
                 m_geometrySlot = 0;
                 m_nextB = (g_streamPool.m_section + count - 8) % count;
                 m_nextA = (g_streamPool.m_section + count - 4) % count;
                 m_wantB = 17;
                 m_wantA = 9;
-                m_busy = false;
+                m_moved = false;
             }
         }
     stream :
-        m_state = 5;
-    case 5 :
+        m_state = STREAMSTEP_FILL;
+    case STREAMSTEP_FILL :
         Update();
         if (!m_ringsLoaded) {
             return false;
         }
         m_curB = 8;
         m_curA = 4;
-        m_lightSection = 8;
+        m_lightSlot = 8;
         m_geometrySlot = 4;
-        m_state = 2;
+        m_state = STREAMSTEP_CLAIM;
         return true;
     default :
         return true;
@@ -235,10 +233,10 @@ void CWorldStream::Stop()
         if (m_blocksB[i]) {
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
-                    if (g_memoryManager.mode == 2)
-                        g_memoryManager.m_crashStreamBlocksB[j].busy = kStatusDone;
+                    if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
+                        g_memoryManager.m_splitStreamBlocksB[j].busy = kBlockGivenBack;
                     else
-                        g_memoryManager.m_raceStreamBlocksB[j].busy = kStatusDone;
+                        g_memoryManager.m_raceStreamBlocksB[j].busy = kBlockGivenBack;
                     g_streamPool.m_blocksB[j] = 0;
                     break;
                 }
@@ -261,9 +259,9 @@ void CWorldStream::Stop()
     m_numA = -1;
     m_wantB = -1;
     m_wantA = -1;
-    m_lightSection = -1;
+    m_lightSlot = -1;
     m_geometrySlot = -1;
-    m_state = 24;
+    m_state = LOADSTEP_RELEASED;
     g_streamOwner = -1;
 }
 
@@ -281,8 +279,8 @@ bool CWorldStream::QueueNext()
         if (m_blocksA[slotA] && blockB) {
             m_wantB++;
             m_wantA++;
-            m_busy = true;
-            g_streamPool.m_open = true;
+            m_moved = true;
+            g_streamPool.m_moved = true;
             return true;
         }
     }
@@ -294,20 +292,20 @@ bool CWorldStream::QueueNext()
 bool CWorldStream::StepB()
 {
     switch (m_stepB) {
-    case 1:
+    case BLOCKSTEP_SEEK:
         m_section = &g_streamIndex->m_sections[m_nextB];
         g_streamPool.m_file->Seek(m_section->offsetB, 0, 0);
-        m_stepB = 2;
+        m_stepB = BLOCKSTEP_READ;
         break;
-    case 2:
+    case BLOCKSTEP_READ:
         m_slotB = m_loadedB % m_numB;
         g_streamPool.m_file->Read(m_blocksB[m_slotB], m_section->sizeB);
-        m_stepB = 3;
+        m_stepB = BLOCKSTEP_FIXUP;
         break;
-    case 3:
+    case BLOCKSTEP_FIXUP:
         m_blocksB[m_slotB]->Fixup(g_streamIndex->m_tableCount);
         m_blocksB[m_slotB]->state = kBlockReady;
-        m_stepB = 0;
+        m_stepB = BLOCKSTEP_NONE;
         return true;
     }
     return false;
@@ -318,22 +316,22 @@ bool CWorldStream::StepB()
 bool CWorldStream::StepA()
 {
     switch (m_stepA) {
-    case 1:
+    case BLOCKSTEP_SEEK:
         m_section = &g_streamIndex->m_sections[m_nextA];
         g_streamPool.m_file->Seek(m_section->offsetA, 0, 0);
-        m_stepA = 2;
+        m_stepA = BLOCKSTEP_READ;
         break;
-    case 2:
+    case BLOCKSTEP_READ:
         m_slotA = m_loadedA % m_numA;
         g_streamPool.m_file->Read(m_blocksA[m_slotA], m_section->sizeA);
-        m_stepA = 3;
+        m_stepA = BLOCKSTEP_FIXUP;
         break;
-    case 3: {
+    case BLOCKSTEP_FIXUP: {
         SStreamBlock *block = m_blocksA[m_slotA];
         ((CMeshBatch *)block->geometry)->Relocate();
         block->relocated = 0;
         m_blocksA[m_slotA]->state = kBlockReady;
-        m_stepA = 0;
+        m_stepA = BLOCKSTEP_NONE;
         return true;
     }
     }
@@ -353,31 +351,31 @@ void CWorldStream::Update()
     }
     int count = g_streamIndex->m_numSections;
     switch (m_phase) {
-    case 0:
+    case STREAMPHASE_IDLE:
         if (m_loadedA < m_wantA)
-            m_phase = 1;
+            m_phase = STREAMPHASE_GEOMETRY;
         else if (m_loadedB < m_wantB)
-            m_phase = 2;
+            m_phase = STREAMPHASE_LIGHTING;
         if (m_doneA && m_doneB && !m_ringsLoaded)
             m_ringsLoaded = true;
         break;
-    case 1:
-        if (m_stepA == 0)
-            m_stepA = 1;
+    case STREAMPHASE_GEOMETRY:
+        if (m_stepA == BLOCKSTEP_NONE)
+            m_stepA = BLOCKSTEP_SEEK;
         if (StepA()) {
             if (!m_ringsLoaded) {
                 m_loadedA++;
                 m_nextA = (m_nextA + 1) % count;
                 if (m_loadedA >= m_wantA)
                     m_doneA = true;
-                m_phase = 0;
+                m_phase = STREAMPHASE_IDLE;
             } else
-                m_phase = 2;
+                m_phase = STREAMPHASE_LIGHTING;
         }
         break;
-    case 2:
-        if (m_stepB == 0)
-            m_stepB = 1;
+    case STREAMPHASE_LIGHTING:
+        if (m_stepB == BLOCKSTEP_NONE)
+            m_stepB = BLOCKSTEP_SEEK;
         if (StepB()) {
             if (!m_ringsLoaded) {
                 m_loadedB++;
@@ -385,10 +383,10 @@ void CWorldStream::Update()
                 if (m_loadedB >= m_wantB)
                     m_doneB = true;
             }
-            m_phase = 3;
+            m_phase = STREAMPHASE_DONE;
         }
         break;
-    case 3:
+    case STREAMPHASE_DONE:
         if (m_ringsLoaded) {
             m_loadedA++;
             m_loadedB++;
@@ -401,7 +399,7 @@ void CWorldStream::Update()
             m_blocksA[slotA] = 0;
             m_blocksB[slotB] = 0;
         }
-        m_phase = 0;
+        m_phase = STREAMPHASE_IDLE;
         break;
     }
 }
@@ -462,9 +460,11 @@ static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, 
 }
 
 // FUNCTION: 0x0019cf20
-// Keeps the streamer's ring following its racer: queues blocks while the racer is within eight
-// sections ahead, advances the ring once the block is loaded and the racer is past it, and picks
-// the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section.
+// Keeps the streamer's ring following its racer: queues the next blocks while the racer is one to eight
+// sections ahead of the ring's middle, moves the middle on by one once they are loaded, and picks
+// the lighting block (m_lightSlot) and the geometry slot (m_geometrySlot) for the racer's section. The ring never moves back.
+// `section` is the racer's slot in m_blocksB, and so is m_curB; the ends of the ring meet, hence the sums with m_numB.
+// Returns false, so that the game waits, when the racer is more than four sections ahead of the middle and the next block still loads.
 bool CWorldStream::Follow()
 {
     if (*(unsigned __int64 *) & g_raceState.trackIdLo == 0) {
@@ -528,14 +528,14 @@ released :
     }
     if (section >= m_curB) {
         if (!(section > m_curB + 4)) {
-            m_lightSection = section;
+            m_lightSlot = section;
         }
     } else {
         if (m_numB + section <= 4 + m_curB) {
-            m_lightSection = section;
+            m_lightSlot = section;
         }
     }
-    FindGeometrySlot(this, m_lightSection, m_geometrySlot);
+    FindGeometrySlot(this, m_lightSlot, m_geometrySlot);
     return true;
 }
 
@@ -559,9 +559,9 @@ inline int AbsIntCopy(int x)
 }
 
 // FUNCTION: 0x0019d100 ?Link@CWorldStream@@
-// Links the ring around the current block: for each of the current geometry block's 17 neighbour
-// records, finds the matching record of the block at m_geometrySlot, then fills the near-block tables
-// (geometry, lighting, lighting table) with the blocks that neighbour maps to.
+// Collects what is drawn from here. The block of each track section lists the 17 sections that can be seen from it. A section
+// that both the ring's middle and the racer's own section list goes into the tables m_near: up to four sections away with its
+// geometry block, further away with the simple meshes of its lighting block; then its lighting block, and its table of scenery.
 // Must stay: the two blocks are read through `links`, not as m_curGeometry / m_wantedGeometry, and `distant` is set in each arm.
 void CWorldStream::Link()
 {
@@ -627,6 +627,7 @@ void CWorldStream::Link()
     }
 }
 
+// Whether the line from a[0] to a[1] (CVec4) hits the collision triangles of lighting block `slot`; `b` receives the hit (SMeshHit).
 // FUNCTION: 0x0019d360 ?QueryB@CWorldStream@@
 bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
@@ -637,6 +638,7 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
     return hit;
 }
 
+// Hands the collision triangles of lighting block `slot` to WalkMesh (cg1/math/intersection.cpp) with fn, a and b.
 // FUNCTION: 0x0019d3b0 ?WalkB@CWorldStream@@
 bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 {
@@ -649,16 +651,16 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
-// Result of CCollMesh::Query used by SampleLight: barycentric weights, the hit triangle's light
-// indices and whether the triangle is flipped (placeholder layout).
+// The hit as SampleLight reads it, a SMeshHit (cg1/intersection.h): barycentric weights, the hit triangle's light indices and whether
+// it is the second triangle of a quad. Must stay a struct of its own without constructors: with SMeshHit the function differs.
 struct SLightHit
 {
     char                  pad00[0x54];
     float                 u;            // +0x54
     float                 v;            // +0x58
     char                  pad5C[4];
-    const unsigned short *tri;          // +0x60 light indices at +6 +8 +0xA +0xC
-    int                   flip;         // +0x64
+    const unsigned short *indices;      // +0x60 light indices at +6 +8 +0xA +0xC
+    int                   triIndex;     // +0x64
     char                  pad68[8];
 };  // 0x70 bytes
 
@@ -690,37 +692,38 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
         return;
     int lights = block->lightTable;
     const SPackedLight *table = (const SPackedLight *)lights;
-    const unsigned short *tri = hit.tri;
-    SLight a, b, c;
-    int flip = hit.flip;
+    const unsigned short *tri = hit.indices;
+    SLight corner0, corner1, corner2;
+    int flip = hit.triIndex;
     if (flip == 0) {
-        UnpackCorner(table, tri[3], &a);
-        UnpackCorner(table, tri[4], &b);
-        UnpackCorner(table, tri[5], &c);
+        UnpackCorner(table, tri[3], &corner0);
+        UnpackCorner(table, tri[4], &corner1);
+        UnpackCorner(table, tri[5], &corner2);
     } else {
-        UnpackCorner(table, tri[5], &a);
-        UnpackCorner(table, tri[4], &b);
-        UnpackCorner(table, tri[6], &c);
+        UnpackCorner(table, tri[5], &corner0);
+        UnpackCorner(table, tri[4], &corner1);
+        UnpackCorner(table, tri[6], &corner2);
     }
     const float v = hit.v;
     const float u = hit.u;
-    // The light at (u, v) of the triangle: a + (b - a) * u + (c - a) * v.
+    // The light at (u, v) of the triangle: corner0 + (corner1 - corner0) * u + (corner2 - corner0) * v.
     for (int i = 0; i < 9; i++) {
-        b.c[i] -= a.c[i];
-        c.c[i] -= a.c[i];
-        b.c[i] *= u;
-        c.c[i] *= v;
-        a.c[i] += b.c[i];
-        a.c[i] += c.c[i];
+        corner1.c[i] -= corner0.c[i];
+        corner2.c[i] -= corner0.c[i];
+        corner1.c[i] *= u;
+        corner2.c[i] *= v;
+        corner0.c[i] += corner1.c[i];
+        corner0.c[i] += corner2.c[i];
     }
-    *out = a;
+    *out = corner0;
 }
 
 // FUNCTION: 0x0019d710 ?ForEachB@CWorldStream@@
-// Call fn on the nine lighting slots around the current one.
+// Calls fn on the nine lighting slots around the racer's. All nine are loaded: the ring reaches eight sections to both sides of its
+// middle, and the racer's slot is at most four away from that (Follow).
 void CWorldStream::ForEachB(BlockFn fn, void *context)
 {
-    int i = m_lightSection - 4;
+    int i = m_lightSlot - 4;
     if (i < 0)
         i += m_numB;
     int end = i + 9;
@@ -730,6 +733,7 @@ void CWorldStream::ForEachB(BlockFn fn, void *context)
     }
 }
 
+// Turns the offsets of a lighting block's m_table into pointers. `count`: how many kinds of scenery the track has.
 // FUNCTION: 0x0019d760
 void FixupTable(int *table, int count)
 {
@@ -745,7 +749,7 @@ void FixupTable(int *table, int count)
 }
 
 // FUNCTION: 0x0019d7a0 ?Fixup@SStreamBlock@@
-// Turn the block's offsets into pointers once it has been read.
+// Turns the offsets of a lighting block into pointers once it has been read (a geometry block needs only the first line).
 void SStreamBlock::Fixup(int count)
 {
     ((CMeshBatch *)geometry)->Relocate();
@@ -754,11 +758,12 @@ void SStreamBlock::Fixup(int count)
         lightTable += (int)this;
     if (collision) {
         collision += (int)this;
-        ((CFixupHeader *)collision)->Fixup();
+        ((CCollMesh *)collision)->Fixup();
     }
     FixupTable(m_table, count);
 }
 
+// Whether `pos`, seen from above, lies in the section's four-sided outline (each lane of the vector is one side).
 // FUNCTION: 0x0019d7f0
 bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 {
@@ -773,10 +778,11 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 }
 
 // FUNCTION: 0x0019d870
-// Opens "<track>streamed.dat" the first time (state 1 or 0x18), then reports success.
+// Opens "<track>streamed.dat" the first time, then reports success. Split screen has two streams and so nearly twice the blocks.
+// It stays at POOLSTEP_OPEN, with the file open.
 bool CStreamPool::Open(CgsID track)
 {
-    if (g_game.current == &g_special) {
+    if (g_game.current == &g_splitScreenStage) {
         m_numA = 0x13;
         m_numB = 0x23;
     } else {
@@ -784,16 +790,16 @@ bool CStreamPool::Open(CgsID track)
         m_numB = 0x12;
     }
     switch (m_state) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         m_track = track;
-        m_state = 2;
-    case 2:
+        m_state = POOLSTEP_OPEN;
+    case POOLSTEP_OPEN:
         break;
     default:
         return true;
     }
-    if (m_open && m_file == 0) {
+    if (m_moved && m_file == 0) {
         char path[0x100];
         int index = g_game.trackList.Find(m_track);
         g_game.trackList.GetTrackPath(path, g_game.trackList.ids[index]);
@@ -802,7 +808,7 @@ bool CStreamPool::Open(CgsID track)
         if (m_file == 0)
             return false;
     }
-    m_state = 2;
+    m_state = POOLSTEP_OPEN;
     return true;
 }
 
@@ -812,40 +818,41 @@ void CStreamPool::Close()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
-            if (g_memoryManager.mode == 2)
-                g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
+                g_memoryManager.m_splitStreamBlocksA[i].busy = kBlockGivenBack;
             else
-                g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
+                g_memoryManager.m_raceStreamBlocksA[i].busy = kBlockGivenBack;
             m_blocksA[i] = 0;
         }
     }
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
-            if (g_memoryManager.mode == 2)
-                g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
+                g_memoryManager.m_splitStreamBlocksB[i].busy = kBlockGivenBack;
             else
-                g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
+                g_memoryManager.m_raceStreamBlocksB[i].busy = kBlockGivenBack;
             m_blocksB[i] = 0;
         }
     }
     memset(m_blocksA, 0, sizeof(m_blocksA));
     memset(m_blocksB, 0, sizeof(m_blocksB));
-    m_open = true;
+    m_moved = true;
     if (m_file) {
-        while (m_file->Poll() != 1)
+        while (m_file->Poll() != FILESTATE_OPEN)
             ;
         m_file->Release();
     }
     m_file = 0;
-    m_state = 0x18;
+    m_state = LOADSTEP_RELEASED;
 }
 
+// The memory for a geometry block: takes the first free slot of the pool, 0 if none is free or its memory is still in use.
 // FUNCTION: 0x0019da70 ?AcquireA@CStreamPool@@
 SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStreamBlocksA[i]
+            CMemoryBlock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksA[i]
                                                   : &g_memoryManager.m_raceStreamBlocksA[i];
             m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksA[i])
@@ -862,24 +869,25 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
 {
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
-            if (g_memoryManager.mode == 2) {
-                g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
+                g_memoryManager.m_splitStreamBlocksA[i].busy = kBlockGivenBack;
                 m_blocksA[i] = 0;
                 return;
             }
-            g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
+            g_memoryManager.m_raceStreamBlocksA[i].busy = kBlockGivenBack;
             m_blocksA[i] = 0;
             return;
         }
     }
 }
 
+// The same two functions for the lighting blocks.
 // FUNCTION: 0x0019db30 ?AcquireB@CStreamPool@@
 SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStreamBlocksB[i]
+            CMemoryBlock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksB[i]
                                                   : &g_memoryManager.m_raceStreamBlocksB[i];
             m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksB[i])
@@ -896,12 +904,12 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
 {
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
-            if (g_memoryManager.mode == 2) {
-                g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
+                g_memoryManager.m_splitStreamBlocksB[i].busy = kBlockGivenBack;
                 m_blocksB[i] = 0;
                 return;
             }
-            g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
+            g_memoryManager.m_raceStreamBlocksB[i].busy = kBlockGivenBack;
             m_blocksB[i] = 0;
             return;
         }

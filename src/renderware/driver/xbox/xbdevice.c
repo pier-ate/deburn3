@@ -129,7 +129,8 @@ static RwInt32 getRasterFormat(D3DFORMAT format)
     }
 }
 
-/* the first mode of the console's settings, for an application that asks for none */
+/* The first mode of the console's settings, for an application that asks for none. The game asks for it too, and then puts its own values
+   in most of the members */
 // FUNCTION: 0x001DD490
 void _rwXbGetDefaultVideoMode(RwXbVideoMode *mode)
 {
@@ -383,6 +384,7 @@ RwBool _rwXbCameraEndUpdate(void *pOut, void *pInOut, RwInt32 nIn)
     return TRUE;
 }
 
+/* shows the device's back buffer, whichever raster the caller names */
 // FUNCTION: 0x001DDAF0
 RwBool _rwXbRasterShowRaster(void *pOut, void *pInOut, RwInt32 nIn)
 {
@@ -406,7 +408,7 @@ typedef struct ClearVertex {
     RwReal x, y, z, w;
 } ClearVertex;
 
-/* far behind everything: the depth is the far plane's */
+/* the corners' w, probably without effect here; the depth of the rectangle is z = 1, the far plane */
 #define CLEARDEPTH 1000000.0f
 
 /* A part of a camera texture: D3D's clear takes no part of a swizzled texture, so a rectangle is drawn. */
@@ -730,7 +732,7 @@ static RwBool _rwXbDeviceSystem(RwInt32 nOption, void *pOut, void *pInOut, RwInt
         *(RwInt32 *)pOut = 4096;
         return TRUE;
 
-    /* past the known requests: the size of something the driver keeps, 8; nothing in the game asks */
+    /* past the known requests; probably asks for the platform, and 8 is the Xbox. Nothing in the game makes this request */
     case rwDEVICESYSTEMGETMETRICBLOCK + 1:
         *(RwInt16 *)pOut = 8;
         break;

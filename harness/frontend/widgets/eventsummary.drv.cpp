@@ -8,12 +8,12 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
-#include "vehicle/netsnapshot.h"
+#include "game/b3game.h"
+#include "vehicle/snapshotbuffer.h"
 #include "world/eventmarkers.h"
 #include "app/racetask.h"
 
-void *volatile g_escape480[] = { &g_feFade.m_progress, &g_feFade.m_phase };
+void *volatile g_escape480[] = { &g_frontEndShared.m_progress, &g_frontEndShared.m_phase };
 
 CB3EventSummaryComponent g_w480;
 struct CMgrStub { char pad[0x5AD0]; CB3EventSummaryComponent w; };
@@ -24,13 +24,13 @@ CVec2 g_summaryTextScale(1.2f, 1.2f);
 float g_hudGridBottom, g_hudGridTop;
 CFeUVRect g_iconRects[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridBottom, g_hudGridTop
-void *volatile g_escape480c[] = { &g_feFade.m_caption, &g_feFade.m_selected, &g_feFade.m_white, g_feArrowTexture, g_iconRects, &g_textBank };
+void *volatile g_escape480c[] = { &g_frontEndShared.m_caption, &g_frontEndShared.m_selected, &g_frontEndShared.m_white, g_feSharedIconTextures, g_iconRects, &g_textBank };
 
 unsigned short g_txt480[64];
 unsigned char g_byte480;
 unsigned short *g_o480a, *g_o480b;
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape480b[] = { g_txt480, &g_byte480, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape480b[] = { g_txt480, &g_byte480, &g_frontEndShared.m_strings.m_next };
 
 // Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
 CB3Game g_game;

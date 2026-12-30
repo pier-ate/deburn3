@@ -41,7 +41,7 @@ B3_LTCGFULL_NATIVE_CALLED=0 turns that off (the pre-esc695 default; a different 
 t5: config/data_native.csv (name,address,note) lists globals defined in a NATIVE (non-/GL) object instead of a /GL
 data stand-in (data_standins: datadefs.standin writes native_*.cpp, compiled without /GL, linked last; never exported).
 LTCG then cannot see the definition, as in the game for a global only loaded by compiled code and written by native /
-undecompiled code: g_vehicleDb 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
+undecompiled code: g_progressionData 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
 f41d: B3_LTCGFULL_LIB_MEMBERS (default 1 since 2026-11-27, baseline build/ltcgfull_f42 3542; =0 is the old recipe,
 another baseline) links the CIL-library members of
 config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
@@ -57,7 +57,7 @@ Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else ro
     rows  (default since q23x) the order of config/xcu/link_order.csv, i.e. of the game's start-up functions, which the
           linker lays out object by object; a file that is part of several rows stands at its own one, files without
           a row (data only) last. It differs from addr where a file holds a function of an earlier row: entitymgr
-          with 0x1A98C0 of row 518 stood in front of debug/b3world and cost CMusicStream::Stop 0x155C00 and four callers
+          with 0x1A98C0 of row 518 stood in front of world/b3world and cost CMusicStream::Stop 0x155C00 and four callers
           their convention (i39on: 4,248 -> 4,254 with rows and one source fix, 0 lost).
     addr  (default from esc697 to i39on) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
           LTCG's decisions follow the order: stack-alignment pads and providers (esc696:
@@ -88,6 +88,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import constalias  # noqa: E402
+import fontart  # noqa: E402
 import harness  # noqa: E402
 import hdrlink  # noqa: E402  (q1x: $B3_HEADER_CONSTS)
 import libmembers  # noqa: E402
@@ -206,8 +207,12 @@ def compile_one(src, gl=True):
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     renames = [f"/D{k}={k}{OPAQUE_SUFFIX}" for k in opaque_consts(src)]
     flags = shlex.split(FLAGS) if gl else [f for f in shlex.split(FLAGS) if f != "/GL"]
+    generated = []
+    with open(src, "rb") as f:
+        if b'"render/fontart.h"' in f.read():       # (pa1) the game's fonts, from the original file: never in the repository
+            generated = [f"/I{fontart.write()}", "/DB3_FONT_ART"]
     r = xdk.run("cl", ["/nologo", "/c", *flags, "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames, *hdrlink.cl_flags(src),
-                       f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
+                       f"/I{os.path.join(ROOT, 'include')}", *generated, src, f"/Fo{obj}"], capture_output=True, text=True)
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 
 
@@ -287,6 +292,9 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--reuse", action="store_true", help="skip compile and link; re-compare the last build")
     ap.add_argument("--relink", action="store_true", help="skip compile; relink the last objects and compare")
+    ap.add_argument("--prepare", action="store_true",
+                    help="everything tools/finallink.py --snapshot needs and no more: the last link's response file is written but that "
+                         "link is not made, and nothing is compared (tools/fullbuild.py; --relink does the rest later)")
     ap.add_argument("--no-export", dest="export", action="store_false",
                     help="don't /EXPORT the decompiled functions the original takes the address of (see export_names)")
     ap.add_argument("--no-export-data", dest="export_data", action="store_false",
@@ -348,7 +356,10 @@ def main():
                 src_of = {o: s for s, o in pairs}
                 pairs = [(src_of.get(o), o) for o in linkpad.apply_pads(
                     [o for _s, o in pairs], linkpad.build_all(OUT, pads, shlex.split(FLAGS), xdk.run))]
-            link(pairs, exports)
+            link(pairs, exports, a.prepare)
+    if a.prepare:
+        print(f"prepared: {len(objs)} source objects, {len(failed)} files failed to compile; {os.path.join(OUT, 'link.rsp')}")
+        sys.exit(1 if failed else 0)
     compare_all(a, objs, failed)
 
 
@@ -418,7 +429,7 @@ def export_names(objs):
     # entry. esc694 measured +8 (0x156400, 0x165F0, 0x17060, 0x171A0, 0x2EB50, 0x32CA0, 0x63590, 0x188CF0) and two
     # functions exposed. esc695: DEFAULT ON. CRenderTarget::Create 0x1C8C10 is fixed (its three calls go through an
     # inline helper: one call site on the pre-inlining call graph, so it realigns itself as in the game).
-    # EntityMgr_Release 0x1AA990 (debug/entitymgr.cpp, low priority) still gains a `push ecx` pad: it pads for
+    # EntityMgr_Release 0x1AA990 (world/entitymgr.cpp, low priority) still gains a `push ecx` pad: it pads for
     # CEnvironment::ResetLighting's CONV_ALIGN_NEED (docs/research/batches/esc695.md).
     # $B3_LTCGFULL_NATIVE_CALLED=0 gives the pre-esc695 link (main unreferenced); a json from that link and one
     # from the default are different baselines.
@@ -456,7 +467,7 @@ def data_standins(jobs, cpp=True):
           f" {', '.join(os.path.basename(b) for b in bad)}")
     # (t5) config/data_native.csv: the listed globals are defined in NATIVE (non-/GL) objects, not in a /GL stand-in
     # (datadefs.standin wrote native_*.cpp instead of their stand-ins): LTCG cannot see the definition, as in the game
-    # where nothing in the compiled code stores the pointer (g_vehicleDb 0x4D1FE8: 0x1E5C0).
+    # where nothing in the compiled code stores the pointer (g_progressionData 0x4D1FE8: 0x1E5C0).
     nat = sorted(glob.glob(os.path.join(d, "native_*.cpp")))
     nout = []
     with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
@@ -596,7 +607,8 @@ def _pick(syms, objof, name, src):
     return cand
 
 
-def link(objs, exports):
+def link(objs, exports, rsp_only=False):
+    """rsp_only: write link.rsp and the objects it names, without linking (--prepare)"""
     # Minimal CRT stubs (as in tools/harness.py), in a .lib so real definitions win.
     support = os.path.join(OUT, "support.lib")
     stub_c = os.path.join(OUT, "stubs.c")
@@ -672,6 +684,8 @@ def link(objs, exports):
     open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n' + extra_libs
                          # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
+    if rsp_only:
+        return
     # (esc692) B3_LTCGFULL_ICF=1: identical-COMDAT folding, as the game's link did (twins written twice in the source
     # share one address there: FlowState130_PromptResult/2 0x6F0C0, FlowState164_6EBA0/Mode4 0x6EBA0, CMatrix::GetQuat /
     # GetQuatOf 0x11B10). (i8t) Default on: no two of the game's functions are identical (build/reports/i8t.txt);

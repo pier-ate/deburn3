@@ -1,5 +1,5 @@
-// The HUD's race standings: a title and one row for each racer who has not finished, in race order, with the name and the
-// distance to the finish.
+// The list of the online Road Rage: the name of the player's team as the title, and one row for each car of the blue team, in
+// race order, with the name and the distance to the finish. (The red team are the pursuers.)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "hud/scorelist.h"
 #include "core/textbank.h"
 #include <float.h>
@@ -49,13 +49,12 @@ float MeasureFeText(const unsigned short *text, unsigned char flags);   // 0xF67
 struct CFeSprite;
 struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
-extern int g_strikePipLayers[17];                                      // 0x004608F0 the HUD's icon textures
-#define g_strikePipTexture ((void *)g_strikePipLayers[1])                     // 0x004608F4 icon texture
+#define g_skullTexture ((void *)CB3HUDComponent::IconTextures()[1])                     // 0x004608F4 "hud_sign_skull"
 
-// A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
+// A copy of CFeSpritePool::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
 {
-    CFeTexDict *dict = (CFeTexDict *)view;
+    CFeSpritePool *dict = (CFeSpritePool *)view;
     CFeBlockList *list = &dict->m_layers[pool].blocks;
     CFeBlock *block = list->heap->freeList;
     if (block) {
@@ -86,20 +85,20 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
     uv[1] = k * (size.y / size.x);
     spr->pos = anchor - size * pivot;
     spr->size = size;
-    spr->colour = g_hudManager.barColour;
+    spr->colour = g_hudManager.white;
     spr->draw = DrawSplitBar;
 }
 
 // FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ
-// Creates the sprites: a bar, a name and a distance for each racer still on the road, and the title with its bar. The title
-// depends on whether the first racer (the player) has finished.
+// Creates the sprites: a bar, a name and a distance for each racer who is no pursuer, and the title with its bar. The title
+// is RED TEAM if the first racer (the player) is a pursuer, else BLUE TEAM.
 void CB3HUDScoreList::Init()
 {
     CHudView *view = &m_owner->players[m_player].view;
     m_ready = true;
     int n = 1;
     for (int r = 0; r < g_raceState.numRacers; r++) {
-        bool done = g_raceState.racers[r]->progress.finished;
+        bool done = g_raceState.racers[r]->progress.isPursuer;
         if (!done)
             n += 2;
     }
@@ -118,7 +117,7 @@ void CB3HUDScoreList::Init()
     int j = 0;
     int k;
     for (k = 0; k < g_raceState.numRacers; k++) {
-        if (g_raceState.racers[k]->progress.finished)
+        if (g_raceState.racers[k]->progress.isPursuer)
             continue;
         m_bars[j] = InitAllocSprite(view, m_poolBase, m_root);
         float y = (float)j * krScoreListRowPitch + krScoreListTop;
@@ -129,10 +128,10 @@ void CB3HUDScoreList::Init()
     SetSplitBar(m_bars[k], CVec2(-30.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(210.0f, 27.0f));
     CVec4 colA, colB;
     int id;
-    if (g_raceState.racerPool[0].progress.finished) {
-        colA = g_hudManager.colourHi;
-        colB = g_hudManager.colourMid;
-        id = 0x89c;
+    if (g_raceState.racerPool[0].progress.isPursuer) {
+        colA = g_hudManager.orange;
+        colB = g_hudManager.red;
+        id = 0x89c;         // RED TEAM
     } else {
         colA = g_hudManager.lightBlue;
         CVec4 t;
@@ -141,11 +140,11 @@ void CB3HUDScoreList::Init()
         t.z = 0.6f;
         t.w = 1.0f;
         colB = t;
-        id = 0x89b;
+        id = 0x89b;         // BLUE TEAM
     }
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, krScoreListTitleHeight, 1.0f, g_textBank->strings[id], 0x21, FLT_MAX);
+    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, krScoreListTitleHeight, 1.0f, g_textBank->strings[id], FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
     RefreshScoreList(this);
 }
 
@@ -238,7 +237,7 @@ static __forceinline float RacerLapDistance(CRaceProgress *p)
     return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 
-// The distance driven since the lap's start mark (0 before it is set).
+// The distance driven since the first lap began, all laps together (0 before that).
 static __forceinline float RacerDriven(CRaceProgress *p)
 {
     if (p->lapStart == -1.0f)
@@ -262,18 +261,18 @@ static __forceinline float DistanceToGo(CRaceProgress *p)
 
 // A new sprite in the widget's text and icon pool, for a row of the list.
 // Must stay as it is: the parent is a parameter, the pool is read in here.
-static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeTexDict *dict, CHudSprite *parent)
+static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeSpritePool *dict, CHudSprite *parent)
 {
     return (CHudSprite *)dict->Alloc((int)parent, w->m_poolNext);
 }
 
 // FUNCTION: 0x00058f80 ?RefreshScoreList@@YGXPAVCB3HUDScoreList@@@Z
-// Fills the rows, one per unfinished racer in position order: name left, right the distance to the finish (once the player
-// has finished, the gap to the player) or a retired icon. Must stay: w->m_distances[slot] written out at each use, not
-// through a local.
+// Fills the rows, one per car of the blue team in position order: name left, right the distance to the finish (for a player of
+// the red team how far the car is ahead of the player, in red if it is behind) or, for a car that is out, a skull. Must stay:
+// w->m_distances[slot] written out at each use, not through a local.
 void __stdcall RefreshScoreList(CB3HUDScoreList *w)
 {
-    CFeTexDict *dict = (CFeTexDict *)&w->m_owner->players[w->m_player].view;
+    CFeSpritePool *dict = (CFeSpritePool *)&w->m_owner->players[w->m_player].view;
     int slot = 0;
     for (int pos = 0; pos < g_raceState.numRacers; pos++) {
         // The racer holding this race position (the last racer if none does).
@@ -284,25 +283,25 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             if (r->progress.rank == pos + 1)
                 break;
         }
-        if (r->progress.finished)
+        if (r->progress.isPursuer)
             continue;
 
         CVec4 colA, colB;
         unsigned char flags;
         if (r == &g_raceState.racerPool[0]) {
-            colA = g_hudManager.barColour;
+            colA = g_hudManager.white;
             colB = g_hudManager.lightBlue;
-            flags = 1;
+            flags = FETEXT_OUTLINE;
         } else {
             colA = g_hudManager.lightBlue;
             colB = g_hudManager.lightBlue;
-            flags = 9;
+            flags = FETEXT_OUTLINE | FETEXT_ONE_COLOUR;
         }
         float y = (float)slot * krScoreListRowPitch + krScoreListTop;
 
-        bool showIcon = r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled);
+        bool showIcon = r->progress.retired || (r->progress.kind == RACERKIND_NETWORK && r->progress.netPlayer->disabled);
         if (showIcon) {
-            // Icon.
+            // The skull in the distance's place.
             if (w->m_sprites[slot * 2 + 1]) {
                 dict->FreeInline(w->m_sprites[slot * 2 + 1], w->m_poolNext);
                 w->m_sprites[slot * 2 + 1] = 0;
@@ -310,7 +309,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             }
             CHudSprite *icon = w->m_icons[slot];
             SHudImageCtx *ctx = (SHudImageCtx *)&icon->u;
-            ctx->texture = g_strikePipTexture;
+            ctx->texture = g_skullTexture;
             ctx->uv0 = CVec2(0.0f, 0.0f);
             ctx->uv1 = CVec2(1.0f, 1.0f);
             ctx->palette = 0;
@@ -318,7 +317,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
                 CVec2 anchor(krValueColumnRight, y);
                 CVec2 pivot(1.0f, 0.0f);
                 CVec2 size(krScoreListTextHeight, krScoreListTextHeight);
-                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
+                icon->Place(anchor, pivot, size, g_hudManager.white, (HudDrawFn)Draw2DImage);
             }
         } else {
             // Distance text.
@@ -331,7 +330,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             UTF16 space[2] = { 0x20, 0 };
             float distance;
             CRaceProgress *p = &r->progress;
-            if (g_raceState.racerPool[0].progress.finished) {
+            if (g_raceState.racerPool[0].progress.isPursuer) {
                 distance = g_raceState.racerPool[0].progress.gaps[idx];     // stored by UpdateRacerGaps 0x18E0E0
                 if (distance < 0.0f)
                     behind = true;
@@ -339,7 +338,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
                 distance = DistanceToGo(p);
 
             const UTF16 *unitText;
-            if (g_language == 0 || g_language == 1) {
+            if (g_language == 0 || g_language == 1) {               // the two kinds of English
                 distance *= krMetresToMiles;
                 unitText = g_textBank->strings[TEXT_UNIT_MILES];
             } else {
@@ -352,19 +351,20 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             HudNCat(w->m_distances[slot], unitText, 0x20);
 
             if (behind) {
-                colA = g_hudManager.colourHi;
-                colB = g_hudManager.colourMid;
+                colA = g_hudManager.orange;
+                colB = g_hudManager.red;
             } else if (r == &g_raceState.racerPool[0]) {
-                colA = g_hudManager.barColour;
-                colB = g_hudManager.colourLo;
+                colA = g_hudManager.white;
+                colB = g_hudManager.yellow;
             } else {
-                colA = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-                colB = g_hudManager.colourHi;
+                colA = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
+                colB = g_hudManager.orange;
             }
-            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(krValueColumnRight, y), &CVec2(1.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, w->m_distances[slot], 0x41, FLT_MAX);
+            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(krValueColumnRight, y), &CVec2(1.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, w->m_distances[slot], FETEXT_OUTLINE | FETEXT_KEEP_OFFSET, FLT_MAX);
         }
 
-        // The racer's name, shortened with an ellipsis to fit left of the distance.
+        // The racer's name, shortened with an ellipsis to fit left of the distance. The game forgets to multiply the width of the
+        // ellipsis by the letter height, so a shortened name can still reach into the distance (0x59716).
         float avail;
         if (w->m_sprites[slot * 2 + 1])
             avail = w->m_sprites[slot * 2 + 1]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
@@ -372,14 +372,14 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             avail = w->m_icons[slot]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
         UTF16 *name = w->m_names[slot];
         HudNCpy((const UTF16 *)r->progress.name, name, 16);
-        float width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
+        float width = MeasureFeText(name, flags | FETEXT_KEEP_OFFSET) * krScoreListTextHeight;
         if (width > avail) {
-            float ellipsis = MeasureFeText(kEllipsisText, flags | 0x40);
+            float ellipsis = MeasureFeText(kEllipsisText, flags | FETEXT_KEEP_OFFSET);
             int len = WStrLen(name);
             while (len > 1 && width + ellipsis > avail) {
                 len--;
                 name[len] = 0;
-                width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
+                width = MeasureFeText(name, flags | FETEXT_KEEP_OFFSET) * krScoreListTextHeight;
             }
             HudCat(name, kEllipsisText);
         }

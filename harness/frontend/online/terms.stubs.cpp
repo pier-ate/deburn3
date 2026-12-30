@@ -19,10 +19,21 @@ PFN_TcTouch volatile g_tcPinTouch = &CTcPinned::Touch;
 
 extern "C" {
 ProtoHttpRefT *ProtoHttpCreate(int size) { g_tcLib(size); return (ProtoHttpRefT *)g_tcEsc[0]; }
-int ProtoHttpGet(ProtoHttpRefT *h, const char *url, int mode) { g_tcEsc[1] = (void *)url; g_tcEsc[2] = h; g_tcLib(mode); return 0; }
+int ProtoHttpRequest(ProtoHttpRefT *h, const char *url, int mode) { g_tcEsc[1] = (void *)url; g_tcEsc[2] = h; g_tcLib(mode); return 0; }
 }
 PIN_FUNC(ProtoHttpCreate);
-PIN_FUNC(ProtoHttpGet);
+PIN_FUNC(ProtoHttpRequest);
+
+// The body of src/cg1/online/lobbyclient.cpp, which the game expands into 0xA5AA0.
+extern __forceinline void CLobbyClient::AcceptTerms()
+{
+    int id = LobbySessionGetState(m_session);
+    g_lobbyRecord[0] = 0;
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "TOS", 1);
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);
+    m_busy = true;
+    m_requestDone = false;
+}
 
 // 0x1BA6A0 CLobbyClient::GetTosUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
 void CLobbyClient::GetTosUrl(char *buf, int size)
@@ -159,9 +170,9 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
 // CRT ceil (0x243373, not LTCG): in terms.crt.nogl.cpp (esc45: a /GL stand-in holding a
 // double is a W function to LTCG and put ShowTermsText 0xA59A0 into a padded, stack-this frame).
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register (p378: the old tiny leaf kept EDX alive across the call).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -185,7 +196,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_tcF = height;

@@ -3,8 +3,8 @@
 #include "cg1/netclock.h"
 
 // FUNCTION: 0x001b8960
-// Folds a pending reply into the round-trip and offset averages (moving the local clock to the
-// remote one plus half the round trip), and sends a new request every six clock ticks.
+// Takes a pending reply: moves the local clock to the remote one plus half the average of the last four round trips
+// (the last four offsets are kept too). Then sends a new request every six clock ticks.
 void CNetClockSync::Update(float *localClock, unsigned short nowTick)
 {
     float roundTripSum = 0.0f;
@@ -38,7 +38,7 @@ void CNetClockSync::Update(float *localClock, unsigned short nowTick)
         unsigned short elapsed;
         if ((nowTick >= 0x5555) || (0xAAAA >= m_lastStamp)) {
             elapsed = nowTick - m_lastStamp;
-        } else {
+        } else {                        // the 16-bit clock has started again at 0; it leaves out 0xFFFF
             elapsed = nowTick - m_lastStamp - 1;
         }
         if (elapsed < 6) {
@@ -54,7 +54,7 @@ void CNetClockSync::Update(float *localClock, unsigned short nowTick)
     if (m_request.m_hdr.flags & NETMSG_STALE) {
         m_request.m_hdr.flags &= ~NETMSG_STALE;
     }
-    m_request.m_hdr.type = 1;
+    m_request.m_hdr.type = NETMSGTYPE_CLOCK;
     m_request.m_hdr.stamp = nowTick;
     m_request.m_hdr.flags |= NETMSG_PENDING;
 }
@@ -70,7 +70,7 @@ void CNetMsgPairTable::Init(SNetMsgPair *pairs, CNetSession *session, int count)
 }
 
 // FUNCTION: 0x001b8ce0
-// Registers a pair with every player that doesn't have message slot 1 yet.
+// Registers a pair with every player that doesn't have message type 1 (the clock message) yet.
 void CNetMsgPairTable::RegisterAll()
 {
     int k = 0;
@@ -79,10 +79,10 @@ void CNetMsgPairTable::RegisterAll()
         if (player) {
             SNetMsgPair *pair = &m_pairs[k];
             for (int j = 0; j < player->m_numMsgSlots; j++) {
-                if (player->m_inSlots[j].type == 1)
-                    goto registered;
+                if (player->m_sendSlots[j].type == NETMSGTYPE_CLOCK)
+                    goto registered;            // out of the inner loop; the pair counts as used all the same
             }
-            RegisterMessageType(player, 1, &pair->m_out.m_hdr, &pair->m_in.m_hdr, sizeof(SNetTimeMsg), 0, 0, 0);
+            RegisterMessageType(player, NETMSGTYPE_CLOCK, &pair->m_out.m_hdr, &pair->m_in.m_hdr, sizeof(SNetTimeMsg), 0, 0, 0);
         registered:
             k++;
         }
@@ -96,8 +96,8 @@ void CNetMsgPairTable::UnregisterAll()
         CNetPlayer *player = m_session->m_players[i];
         if (player) {
             for (int j = 0; j < player->m_numMsgSlots; j++) {
-                if (player->m_inSlots[j].type == 1) {
-                    UnRegisterMessageType(player, 1);
+                if (player->m_sendSlots[j].type == NETMSGTYPE_CLOCK) {
+                    UnRegisterMessageType(player, NETMSGTYPE_CLOCK);
                     break;
                 }
             }

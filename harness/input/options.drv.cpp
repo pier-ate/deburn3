@@ -1,7 +1,7 @@
 // Harness driver for src/input/options.cpp (game options).
 extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "input/options.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 
 CB3Game g_game;                        // 0x004A71A0 (the options are at +0x7000)
@@ -26,6 +26,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 
 // Address-taken in the game (members of g_game and of the 0x411560 sound block; rule 7).
 void *volatile g_optEscapes[] = {
-    &g_viewModeA, &g_viewModeB, &g_musicPlayerVolume, &g_sfxVolume2, &g_djLineVolume, &g_identVolume,
+    &g_viewModePlayer1, &g_viewModePlayer2, &g_musicPlayerVolume, &g_musicStreamVolume, &g_djLineVolume, &g_identVolume,
     &g_djOff, &g_musicStreamFlags, &g_musicSongFlags, &g_graphicsManager.m_screenOffset.x, &g_graphicsManager.m_screenOffset.y,
 };

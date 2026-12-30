@@ -1,4 +1,4 @@
-// Menu-flow state of the list of games to join (CB3OnlineJoinGameState; screen CB3OnlineJoinGamePageStorage).
+// Menu-flow state of the list of games to join (CB3OnlineJoinGameState; screen CB3OnlineJoinGamePage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,10 +35,10 @@
 #include "frontend/online/creategame.h"
 #include "cg1/xnetlink.h"               // SetTitleKey
 #include "game/eventrequest.h"
-#include "frontend/onlineflowscreens.h"    // OnlineListOpenOn
+#include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
-#include "gamemodes/modec.h"                // g_feFade
+#include "gamemodes/onlinemodeglobals.h"    // g_frontEndShared
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "core/textbank.h"
@@ -48,45 +48,45 @@
 #include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
 // FUNCTION: 0x0006d360 ?OnMessage@CB3OnlineJoinGameState@@
-// The state's message handler: msg 3 opens the list, msg 5 maps a result of the screen (a) to the next state (1: into
-// the lobby of the chosen game) or to the keyboard for the game's password (0x1B typed, 0x1A left).
+// Entering opens the list. A result of the screen (a) leads into the lobby of the chosen game or to another state, or it comes
+// from the keyboard for the game's password.
 void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CB3OnlineJoinGamePage *scr = (CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame;
     switch (msg) {
-    case 3:
-        m_mode = 0;
+    case STATEMSG_ENTER:
+        m_mode = MODE_LIST;
         g_onlineCarId = 0;
         g_onlineCarIdHi = 0;
         ((CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame)->Prepare(0, 0, 0, -1);
         break;
-    case 5:
+    case STATEMSG_NOTIFY:
         switch (a) {
-        case 1:
-            if (m_mode == 0) {
+        case CFrontEndShared::RESULT_DONE:
+            if (m_mode == MODE_LIST) {
                 g_tourTrack = scr->m_trackId;
                 g_onlineRaceType = scr->m_joinMode;
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
             }
             break;
-        case 3:
-            if (m_mode != 0)
+        case CFrontEndShared::RESULT_BACK:
+            if (m_mode != MODE_LIST)
                 break;
             // fall through
-        case 0x18:
+        case CFrontEndShared::RESULT_LEAVE_LIST:
             g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
             break;
-        case 0x1B:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             scr->JoinWithPassword();
             break;
-        case 0x1A:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             scr->HideDialog();
             break;
-        case 0x24:
+        case CFrontEndShared::RESULT_FRIENDS_LIST:
             g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             break;
-        case 0x19:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
         }
         break;

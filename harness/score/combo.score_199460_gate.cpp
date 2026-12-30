@@ -5,7 +5,7 @@
 // costs HandlePropHit its match (q5x: 0x1935F0; the tunables' definitions come with it).
 #include "score/boostbar.h"
 #include "gamemodes/gamemode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 void CBoostBar::Add(float amount)
 {
     if (g_game.IsCrashMode())

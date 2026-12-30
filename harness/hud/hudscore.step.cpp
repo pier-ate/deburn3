@@ -1,10 +1,10 @@
 // Globals and stand-in callees for UpdateSmallMessage 0x57040 (src/hud/hudscore.cpp).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"
 #include "gamemodes/gamemode.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 
 static void (*volatile g_stepFp)();

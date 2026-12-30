@@ -68,7 +68,7 @@ void CSfxPlayer::PlayPointsCount()
     }
 }
 
-// 0x5DFD0 MeasurePromptText and PromptDrawA: the real bodies (postevent.prompt.cpp, h8w).
+// 0x5DFD0 MeasurePromptText and PromptDrawPlain: the real bodies (postevent.prompt.cpp, h8w).
 
 #ifdef FE_TITLETEXT_GAMEBODY
 // esc282: the game's body is shared in widget_standins.h; the copy below is disabled.
@@ -148,8 +148,8 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_stubSink[11] = (int)dst + (int)fmt;
 }
 
-// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -195,8 +195,8 @@ void CSfxPlayer::PlayVertical()
 }
 
 // 0xE84E0 UpdateStandings is now defined in src (p486_fe).
-// 0x141FF0 CSfxPlayer::PlayCountLoop: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
-void CSfxPlayer::PlayCountLoop()
+// 0x141FF0 CSfxPlayer::PlayTallyCount: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
+void CSfxPlayer::PlayTallyCount()
 {
     char *flag = (char *)this + 0x69;
     if (*flag == 0) {

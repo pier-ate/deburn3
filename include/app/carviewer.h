@@ -1,8 +1,8 @@
 // The developers' car viewer (CCarViewer, vtable 0x3A9154, g_game+0x2D0F0; src/app/carviewer.cpp): one car on an empty stage, with a camera
 // that the pad turns round it (what each button does: CCarViewer::Update). The menus of the retail game never start
-// it; SetupTracker (game/eventrequest.h) would.
-// Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer: they read the active player's pad, an
-// entry of g_onlinePlayers, which is the array of all CPads (0x188 bytes each).
+// it; SetupCarViewer (game/eventrequest.h) would.
+// Also the viewer's reads of the pad, ViewerPad.. (0x11FB0-0x126A0): the pad is the first player's (g_padOfPlayer1). The retail
+// game never calls them, as it never starts the viewer.
 #ifndef APP_CARVIEWER_H
 #define APP_CARVIEWER_H
 
@@ -11,7 +11,20 @@
 struct SCarDefinition;                  // physics/cardamage.h
 struct SCarDamage;
 
-#include "cg1/childgroup.h"
+#include "cg1/gtcamera.h"
+#include "core/loadsteps.h"
+
+enum { VIEWERSTEP_STAGE = 2 };          // CCarViewer::m_step after LOADSTEP_BEGIN: the memory is free, prepare the stage
+enum { VIEWERMODE_BODY = 2 };           // the only mode Prepare sets: the overlay is the debug drawing of the car's body
+
+// The doors, bonnet and boot (UpdateMovingParts).
+enum EMovingParts
+{
+    PARTS_SHUT     = 0,
+    PARTS_OPENING  = 1,
+    PARTS_OPEN     = 2,
+    PARTS_SHUTTING = 3
+};
 
 class CCarViewer : public CStageBase
 {
@@ -30,25 +43,25 @@ public:
     int      m_step;                    // +0x244 start-up step (1 after Construct, 0x18 after Release)
 };
 
-extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the camera preset)
+extern int g_viewerKeepView;              // 0x004A1C70 (non-zero keeps the angles of the last visit; always 0)
 
 // The viewer's pad reads. Each notes that the pad was used, as CPad::Value does.
-float OnlinePadRightStickX();               // 0x00012580 (the caller ignores the value)
-bool  OnlinePadUpHeld();           // 0x00012200 (|value| >= 0.3)
-bool  OnlinePadWhiteHeld();          // 0x00012280
-bool  OnlinePadBlackHeld();          // 0x00012300
-bool  OnlinePadYHeld();          // 0x00012380
-bool  OnlinePadAHeld();          // 0x00012400
-bool  OnlinePadXHeld();          // 0x00012480
-bool  OnlinePadBHeld();          // 0x00012500
-bool  OnlinePadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)
+float ViewerPadRightStickX();               // 0x00012580 (no dead zone)
+bool  ViewerPadUpHeld();           // 0x00012200 (|value| >= 0.3)
+bool  ViewerPadWhiteHeld();          // 0x00012280
+bool  ViewerPadBlackHeld();          // 0x00012300
+bool  ViewerPadYHeld();          // 0x00012380
+bool  ViewerPadAHeld();          // 0x00012400
+bool  ViewerPadXHeld();          // 0x00012480
+bool  ViewerPadBHeld();          // 0x00012500
+bool  ViewerPadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)
 
 // Edge latches on the caller's bytes (this = the caller's object; ECX).
-bool OnlinePadDownPressed(char *obj);    // 0x00012040 (Value(1), latch obj+0x230)
-bool OnlinePadRightThumbPressed(char *obj);   // 0x000120D0 (Value(15), latch obj+0x231)
-bool OnlinePadStartPressed(char *obj);   // 0x00012170 (Value(12), latch obj+0x232)
-// Value(24)/Value(25) with a 0.3 dead zone, clamped to [-1, 1].
-float OnlinePadLeftStickX();             // 0x000125E0
-float OnlinePadLeftStickY();             // 0x000126A0
+bool ViewerPadDownPressed(char *obj);    // 0x00012040 (latch obj+0x230)
+bool ViewerPadRightThumbPressed(char *obj);   // 0x000120D0 (latch obj+0x231)
+bool ViewerPadStartPressed(char *obj);   // 0x00012170 (latch obj+0x232)
+// With a 0.3 dead zone, clamped to [-1, 1].
+float ViewerPadLeftStickX();             // 0x000125E0
+float ViewerPadLeftStickY();             // 0x000126A0
 
 #endif

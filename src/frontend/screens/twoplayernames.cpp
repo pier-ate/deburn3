@@ -40,24 +40,13 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 #include "game/gameobj.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/menuoption.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
-
-// The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (CB3MultiplayerNamesPage): the menu's three
-// rows, the two name buffers, and the menu header.
-struct CNameEntryView
-{
-    char            m_pad00[4];
-    COption         body[3];            // +0x04, +0x18, +0x2C
-    UTF16          *name[2];            // +0x40, +0x44
-    SMenuHeader     header;             // +0x48
-    char            m_keyboard;               // +0x4C keyboard shown
-};
 
 // The copy WStrNCpy (0x1B2E20) does. Must stay this helper.
 static __forceinline void CopyName(UTF16 *dst, const UTF16 *src, int size)
@@ -99,40 +88,40 @@ static inline void SetMenuBody(COption *body, const unsigned short *label, const
 
 // FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z
 // Makes the name entry screen (g_screenMgr+0x3194) the current one: allocates the two name
-// buffers, fills them with the first two player names and sets up the three-body menu.
+// buffers, fills them with the first two player names and sets up the menu: the two names and CONTINUE.
 bool __stdcall NameEntryActivate(void *screen)
 {
-    CNameEntryView *view = (CNameEntryView *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    CB3MultiplayerNamesPage *view = (CB3MultiplayerNamesPage *)screen;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
-    UTF16 *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 9;
-    view->name[0] = text;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    UTF16 *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 9;
+    view->m_names[0] = text;
     *text = 0;
-    text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 9;
-    view->name[1] = text;
+    text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 9;
+    view->m_names[1] = text;
     *text = 0;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[419]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ENTER_NAMES]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    CopyName(view->name[0], g_playerNames[0], 9);
-    CopyName(view->name[1], g_playerNames[1], 9);
-    SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header; ONLY-MATCHING: through `screen`
-    header->row = 0;
-    header->numRows = 3;
-    SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, OPTION_TEXT);
-    SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, OPTION_TEXT);
-    SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, OPTION_ACTION);
-    g_widgetMgr.m_vOptionsSelect.OpenList(&view->header, 240.0f, &view->body[0]);
-    view->m_keyboard = 0;
+    CopyName(view->m_names[0], g_playerNames[0], 9);
+    CopyName(view->m_names[1], g_playerNames[1], 9);
+    CFeListPos *header = (CFeListPos *)&((CB3MultiplayerNamesPage *)screen)->m_list;  // ONLY-MATCHING: through `screen`, not `view`
+    header->pos = 0;
+    header->count = CB3MultiplayerNamesPage::NUM_ROWS;
+    SetMenuBody(&view->m_rows[CB3MultiplayerNamesPage::ROW_NAME_1], g_textBank->strings[TEXT_P1], view->m_names[0], 1, OPTION_TEXT);
+    SetMenuBody(&view->m_rows[CB3MultiplayerNamesPage::ROW_NAME_2], g_textBank->strings[TEXT_P2], view->m_names[1], 1, OPTION_TEXT);
+    SetMenuBody(&view->m_rows[CB3MultiplayerNamesPage::ROW_CONTINUE], g_textBank->strings[TEXT_CONTINUE], 0, 0, OPTION_ACTION);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&view->m_list, 240.0f, &view->m_rows[0]);
+    view->m_keyboard = CB3MultiplayerNamesPage::KEYBOARD_HIDDEN;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
@@ -149,83 +138,87 @@ enum { NAME_CAPACITY = 9 };
 void CB3MultiplayerNamesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_keyboard) {
-    case 1: {
+    case KEYBOARD_SHOWN: {
+        // The keyboard: the direction pad moves over the keys, A presses one.
         if (g_game.input.MenuLeft(0)) {
-            w.SelectNextLeft();
+            keyboard.SelectNextLeft();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
-            w.SelectNextRight();
+            keyboard.SelectNextRight();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
-            w.SelectNextUp();
+            keyboard.SelectNextUp();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            w.SelectNextDown();
+            keyboard.SelectNextDown();
             g_sfx.PlayKbMove();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.PressKey(w.m_page);
+            keyboard.PressKey(keyboard.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }
+        // The triggers: shift and caps lock. Black: symbols, White: accents.
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            w.SelectShift();
+            keyboard.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectCapsLock();
+            keyboard.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool pressed = false;
-            if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+            if (pad)
+                pressed = pad->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectSymbols();
+                keyboard.PressSymbols();
                 return;
             }
         }
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool pressed = false;
-            if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+            if (pad)
+                pressed = pad->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                keyboard.PressAccents();
                 return;
             }
         }
+        // Back closes the keyboard; the old name stays.
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
             HideKeyboard();
         }
         return;
     }
-    case 0: {
+    case KEYBOARD_HIDDEN: {
+        // The list: another row.
         bool fieldMoved = false;
-        if (g_game.input.MenuUp(0) && m_field != 0) {
-            m_field--;
+        if (g_game.input.MenuUp(0) && m_list.pos != 0) {
+            m_list.pos--;
             fieldMoved = true;
-        } else if (g_game.input.MenuDown(0) && ((CFeListPos *)&m_field)->Next()) {
+        } else if (g_game.input.MenuDown(0) && m_list.Next()) {
             fieldMoved = true;
         }
         if (fieldMoved) {
@@ -234,50 +227,50 @@ void CB3MultiplayerNamesPage::Update()
         }
         if (g_game.input.MenuAccept(0)) {
             g_sfx.PlaySelect();
-            switch (m_field) {
-            case 2: {
-                g_viewSlots[0].SetName(m_name0);
-                g_viewSlots[1].SetName(m_name1);
+            switch (m_list.pos) {
+            case ROW_CONTINUE: {
+                g_viewSlots[0].SetName(m_names[0]);
+                g_viewSlots[1].SetName(m_names[1]);
                 SProfileRecord *profile = g_profile;
                 if (profile) {
-                    if (m_name0)
-                        WStrNCpy(profile->playerNames[0], m_name0, NAME_CAPACITY);
-                    if (m_name1)
-                        WStrNCpy(profile->playerNames[1], m_name1, NAME_CAPACITY);
+                    if (m_names[0])
+                        WStrNCpy(profile->playerNames[0], m_names[0], NAME_CAPACITY);
+                    if (m_names[1])
+                        WStrNCpy(profile->playerNames[1], m_names[1], NAME_CAPACITY);
                 }
-                g_feFade.m_result = 0;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
-                g_feFade.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
                 break;
             }
-            case 1:
-                m_keyboard = 1;
+            case ROW_NAME_2:
+                m_keyboard = KEYBOARD_SHOWN;
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
-                w.Show(true, 0);
-                w.SetAllowableCharacters(0x280);
-                w.SetText(m_name1, true);
-                w.m_maxLength = 9;
+                keyboard.Show(true, 0);
+                keyboard.SetAllowableCharacters(TEXT_LETTERS_NAME);
+                keyboard.SetText(m_names[1], true);
+                keyboard.m_maxLength = 9;
                 break;
-            case 0:
-                m_keyboard = 1;
+            case ROW_NAME_1:
+                m_keyboard = KEYBOARD_SHOWN;
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
-                w.Show(true, 0);
-                w.SetAllowableCharacters(0x280);
-                w.SetText(m_name0, true);
-                w.m_maxLength = 9;
+                keyboard.Show(true, 0);
+                keyboard.SetAllowableCharacters(TEXT_LETTERS_NAME);
+                keyboard.SetText(m_names[0], true);
+                keyboard.m_maxLength = 9;
                 break;
             }
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -289,31 +282,31 @@ void CB3MultiplayerNamesPage::Update()
 // Copies the typed text (when there is any) into the field being edited and hides the keyboard.
 void CB3MultiplayerNamesPage::StoreName()
 {
-    if (m_keyboard != 1)
+    if (m_keyboard != KEYBOARD_SHOWN)
         return;
 
-    switch (m_field) {
-    case 0: {
+    switch (m_list.pos) {
+    case ROW_NAME_1: {
         int length = 0;
         while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name0, g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
-        m_keyboard = 0;
+        WStrNCpy(m_names[0], g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(0, false);
+        m_keyboard = KEYBOARD_HIDDEN;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         return;
     }
-    case 1: {
+    case ROW_NAME_2: {
         int length = 0;
         while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name1, g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(1, false);
-        m_keyboard = 0;
+        WStrNCpy(m_names[1], g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(1, false);
+        m_keyboard = KEYBOARD_HIDDEN;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         return;
     }
@@ -325,8 +318,8 @@ void CB3MultiplayerNamesPage::StoreName()
 // FUNCTION: 0x0007ac20
 void CB3MultiplayerNamesPage::HideKeyboard()
 {
-    if (m_keyboard == 1) {
-        m_keyboard = 0;
+    if (m_keyboard == KEYBOARD_SHOWN) {
+        m_keyboard = KEYBOARD_HIDDEN;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     }
 }

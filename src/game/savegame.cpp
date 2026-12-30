@@ -1,5 +1,5 @@
 // The save game: filling it from the live game and back, its checksum and signature, and the functions that start saving,
-// loading and deleting. Placeholder names; see include/game/savegame.h.
+// loading and formatting. See include/game/savegame.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,13 +32,13 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
-const float krSaveAlmostOne = 0.999999f;
+extern const float g_k384028 = 0.999999f;                // 0x00384028 read by the jolts of the controller (krSaveAlmostOne), not by this file
 const float krSaveValue2    = 2.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants10(float r) { return r * krSaveAlmostOne + r * krSaveValue2; }
+// A constant the game's file also has; where it reads it is not known. Like the headers' inline functions this one only keeps it in the file.
+inline float UnplacedConstants10(float r) { return r * krSaveValue2; }
 
-extern CMemCardSlaveView g_memCardSlave;        // 0x003F9A30 (vtable 0x3AAE00)
+extern CStateMachine g_memCardSlave;            // 0x003F9A30 (a CB3MemCardSlaveFSM, vtable 0x3AAE00)
 
 // The state tables of the two owners and the shared clock.
 extern const CStateEntry g_memCardMasterStates[];    // 0x003850A8
@@ -49,13 +49,13 @@ extern const CStateEntry g_memCardSlaveStates[];  // 0x00384F68 (profile/profile
 #include "profile/calculateddata.h"
 
 // Options applied on load.
-#define g_steerX IN_OBJECT(g_graphicsManager.m_screenOffset, 0, float *)  // 0x004D6198
+#define g_screenOffsetX IN_OBJECT(g_graphicsManager.m_screenOffset, 0, float *)  // 0x004D6198
 // Applied with CGameOptions::ApplySound (0x20860, input/options.h; the same 0x40-byte block as
 // SGameOptions) and CSoundMgr::ApplyOptions (0x135350, g_soundMgr). The saved records are merged
 // with MergeRecords (0x1F6F0, profile/records.h).
 
 static const CgsID kStateMasterBootCheck     = 0x93CB4D008244256Fui64;
-static const CgsID kStateMasterSaving   = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
+static const CgsID kStateMasterSaving   = 0x93CB4D00E7330B63ui64;   // "MCMASTSAVING"
 static const CgsID kStateMasterPreSaveCheck     = 0x93CB4D00D778FCEFui64;
 static const CgsID kStateMasterLoading   = 0x93CB4D00BE87CA23ui64;
 static const CgsID kStateMasterIdle    = 0x93CB4D00AA95607Fui64;
@@ -63,10 +63,10 @@ static const CgsID kStateSlaveIdle    = 0x93D12267889D607Fui64;
 static const CgsID kStateSlaveCheckForCard  = 0x93D12267661960F7ui64;
 static const CgsID kStateSlaveFormatting   = 0x93D1226778721623ui64;
 
-// Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) read here.
-#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_load.m_18)
-#define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_load.m_retry)
-#define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_delete.m_retry)
+// Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) that are set here when a state starts anew.
+#define g_preSaveCheckPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_checkPending)
+#define g_preSaveSlotsDone IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_preSaveCheck.m_slotsDone)
+#define g_loadSlotsDone IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_loading.m_slotsDone)
 
 // FUNCTION: 0x000182e0 ?CurrentStateId@@
 // The compiler's own copy of the header inline (include/cg1/statemachine.h).
@@ -86,7 +86,8 @@ static inline void CopyName(unsigned short *dst, const unsigned short *src, int 
 }
 
 // FUNCTION: 0x00018300 ?Save@CSaveGame@@
-// Fill a slot from the live game, then checksum and sign it.
+// Fill a slot from the live game, then checksum and sign it. With `resetAll` the profiles of all three slots are emptied first (only
+// `slot` is written to the disk) and the career progress is copied, which it is not without; with `resetProfile` the slot gets a new profile instead of the live one.
 void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int resetProfile)
 {
     CONV_STACK_THIS();
@@ -152,25 +153,26 @@ static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
 struct SStampView { unsigned value; };
 
 // FUNCTION: 0x00018510 ?Validate@CSaveGame@@
-// 2: the slot is damaged; 1: it differs from what was loaded; 0: unchanged.
+// Whether the slot is damaged, differs from what was loaded, or is unchanged (ESlotCheck). The loop runs once, so it compares with
+// the time stamp of slot 0 whichever slot was asked for: for the others the answer "differs" is not to be trusted. Nobody uses it.
 int CSaveGame::Validate(int slot)
 {
     SSaveSlot *s = &m_slots[slot];
     if (!SaveSlotIntact(this, slot))
-        return 2;
+        return SLOTCHECK_DAMAGED;
     if (m_checksum != s->checksum)
-        return 1;
+        return SLOTCHECK_DIFFERS;
     for (unsigned i = 0; i < 1; i++) {
         bool empty = (&s->profile)[i].empty != 0;
         if (m_empty[i] != empty)
-            return 1;
+            return SLOTCHECK_DIFFERS;
         if (!m_empty[i]) {
             SStampView ts = *(const SStampView *)&(&s->profile)[i].timestamp;
             if (m_timestamp[i] != ts.value)
-                return 1;
+                return SLOTCHECK_DIFFERS;
         }
     }
-    return 0;
+    return SLOTCHECK_SAME;
 }
 
 // FUNCTION: 0x000185c0 ?Checksum@CSaveGame@@
@@ -202,8 +204,10 @@ bool CSaveGame::VerifySignature(int slot)
 // FUNCTION: 0x00018650 ?Init@CSaveJob@@
 void CSaveJob::Init()
 {
-    static_cast<CMemCardMasterView &>(g_memCardMaster).InitFlow((int)this, g_memCardMasterStates, &g_stateClock);
-    g_memCardSlave.InitFlow((int)&g_memCardMaster, g_memCardSlaveStates, &g_stateClock);
+    // Not virtual calls: each names the class's own Init.
+    static_cast<CB3MemCardMasterFSM &>(g_memCardMaster).CB3MemCardMasterFSM::Init((int)this, g_memCardMasterStates, &g_stateClock);
+    static_cast<CB3MemCardSlaveFSM &>(g_memCardSlave).CB3MemCardSlaveFSM::Init((int)&g_memCardMaster, g_memCardSlaveStates,
+                                                                               &g_stateClock);
     m_bytes = 0;
     m_blocksEnd = 0;
     m_block = 0;
@@ -227,13 +231,13 @@ static inline void MarkSlotsEmpty()
 }
 
 // FUNCTION: 0x00018700
-// Start loading: hand over to the master flow if a load is already running.
+// Before a save: looks what is in the three slots (CB3MCMasterPreSaveCheckState), or starts anew if that already runs.
 void StartPreSaveCheck()
 {
     MarkSlotsEmpty();
     if (CurrentStateId(&g_memCardMaster) == kStateMasterPreSaveCheck) {
-        g_saveLoadResult = 0;
-        g_saveLoadPending = 1;
+        g_preSaveSlotsDone = 0;
+        g_preSaveCheckPending = 1;
         g_memCardSlave.SetState(kStateSlaveCheckForCard, 0);
         return;
     }
@@ -245,15 +249,16 @@ void StartLoad()
 {
     MarkSlotsEmpty();
     if (CurrentStateId(&g_memCardMaster) == kStateMasterLoading) {
-        g_loadRetry = 0;
+        g_loadSlotsDone = 0;
         g_memCardSlave.SetState(kStateSlaveCheckForCard, 0);
         return;
     }
     g_memCardMaster.SetState(kStateMasterLoading, 0);
 }
 
+// The check that the game makes at its start: is there room for a save (CB3MCMasterBootCheckState)?
 // FUNCTION: 0x00018810
-void StopSaveFlow()
+void StartBootCheck()
 {
     ChangeState(&g_memCardMaster, kStateMasterBootCheck, 0);
 }
@@ -262,21 +267,21 @@ void StopSaveFlow()
 void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
 {
     g_saveGame.Save(slot, name, 1, resetProfile);
-    m_blocksEnd = &m_blocksEnd;
+    m_blocksEnd = &m_current + 1;       // only the one block
     m_block = &m_current;
     m_slot = slot;
     ChangeState(&g_memCardMaster, kStateMasterSaving, 1);
 }
 
 // FUNCTION: 0x00018910
-// Load a slot into the game and apply its options.
+// Load a slot into the game and apply its options. The records set since the game started are first merged into the slot's.
 void __stdcall LoadGame(int slot, int *loaded)
 {
     MergeRecords((SRecords *)&g_saveGame.m_slots[slot].progress, (const SRecords *)&g_progress);
     g_saveGame.Load(slot);
-    g_viewModeA = g_options.chaseView1 ? 2 : 5;
-    g_viewModeB = g_options.chaseView2 ? 2 : 5;
-    g_steerX = g_options.screenX * 0.0075f;
+    g_viewModePlayer1 = g_options.chaseView1 ? 2 : 5;         // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
+    g_viewModePlayer2 = g_options.chaseView2 ? 2 : 5;
+    g_screenOffsetX = g_options.screenX * 0.0075f;
     g_graphicsManager.m_screenOffset.y = g_options.screenY * -0.0075f;
     CGameOptions *options = (CGameOptions *)&g_options;
     options->ApplySound();
@@ -289,12 +294,12 @@ void ResetSaveFlows()
 {
     ChangeState(&g_memCardMaster, kStateMasterIdle, 0);
     ChangeState(&g_memCardSlave, kStateSlaveIdle, 0);
-    if (g_saveDevice.m_state != 0 && g_saveDevice.m_state != 0xD)
-        g_saveDevice.Poll(1, 0);
+    if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
+        g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
 }
 
 // FUNCTION: 0x00018ac0
-void CheckSaveFlow()
+void StartFormat()
 {
     ChangeState(&g_memCardSlave, kStateSlaveFormatting, 0);
 }

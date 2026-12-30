@@ -72,19 +72,14 @@ static __forceinline CVec4 MakeColour(float x, float y, float z, float w)
 // (+0x50, and +0x60 to begin again): 0, -1, -2, -3, so that each is one step behind the one before it.
 void CB3ConnectionAnimationComponent::Init()
 {
-    m_active = false;
-    m_0B = false;
-    m_layer = (short)g_feFade.m_nextLayer;
-    g_feFade.m_nextLayer += 2;
-    m_next = g_feFade.m_widgets;
-    g_feFade.m_widgets = this;
-    m_colours[0] = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
-    m_colours[1] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
-    m_colours[2] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
-    m_colours[3] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
-    m_colours[4] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
-    m_colours[5] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
-    m_colours[6] = MakeColour(0.6f, 0.6f, 0.6f, 0.5f);
+    Register(2);
+    m_colours[BLOCK_DARK] = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
+    m_colours[BLOCK_LIT] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
+    m_colours[BLOCK_DIM_1] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    m_colours[BLOCK_DIM_2] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    m_colours[BLOCK_DIM_3] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    m_colours[BLOCK_FLASH] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
+    m_colours[BLOCK_FLASH_END] = MakeColour(0.6f, 0.6f, 0.6f, 0.5f);
     m_time = 0.0f;
     m_startState[0] = 0;
     m_startState[1] = -1;
@@ -120,97 +115,99 @@ static __forceinline int MaxOutOfLine(int a, const int &b)
     return Max(a, b);
 }
 #pragma inline_depth()
-// Must take a reference: with a plain `st == 1` the compiler works out m_colours[st] below, which the game does not.
-static __forceinline bool IsLerpState(const int &s)
+// Must take a reference: with a plain `state == BLOCK_LIT` the compiler works out m_colours[state] below, which the game does not.
+static __forceinline bool IsLerpState(const int &state)
 {
-    return s == 1;
+    return state == CB3ConnectionAnimationComponent::BLOCK_LIT;
 }
 
 // FUNCTION: 0x000c24e0 ?UpdateFrame@CB3ConnectionAnimationComponent@@UAEXH@Z
-// Slot 0: every 0.2 s each block goes on by one state (0 dark, 1 to 4 lit and fading, 5 and 6 the flash of all blocks at the
-// end); in between the colours blend. A block is a pair of sprites (+0x10 on), with a second pair over it for the flash
+// Slot 0: every 0.2 s each block goes on by one state (BLOCK_; the flash at the end is of all blocks together); in between
+// the colours blend. A block is a pair of sprites (+0x10 on), with a second pair over it for the flash
 // (+0x30 on). The loops must stay as they are.
 #pragma inline_depth(0)
 #pragma inline_depth()
 void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CVec4 zero;
     m_time += g_timeStep;
+    // the next step: every block changes its state and takes the state's colour
     if (m_time > krStepTime) {
-        int *sp = m_blockState;
-        CFeSpriteDef **pp = &m_sprites[2];
-        for (int n = 4; n != 0; n--, sp++, pp += 2) {
-            ++*sp;
-            if (m_blockState[0] == 5) {
-                m_blockState[1] = 5;
-                m_blockState[2] = 5;
-                m_blockState[3] = 5;
+        int *state = m_blockState;
+        CFeSpriteDef **pair = &m_sprites[2];
+        for (int n = 4; n != 0; n--, state++, pair += 2) {
+            ++*state;
+            if (m_blockState[0] == BLOCK_FLASH) {
+                m_blockState[1] = BLOCK_FLASH;
+                m_blockState[2] = BLOCK_FLASH;
+                m_blockState[3] = BLOCK_FLASH;
             }
-            if (*sp == 7)
-                *sp = sp[4];
-            switch (MaxOutOfLine(0, *sp)) {
-            case 0:
-                pp[-1]->colour = m_colours[0];
-                pp[0]->colour = m_colours[0];
+            if (*state == BLOCK_STATES)
+                *state = state[4];              // from the start: m_startState
+            switch (MaxOutOfLine(BLOCK_DARK, *state)) {
+            case BLOCK_DARK:
+                pair[-1]->colour = m_colours[BLOCK_DARK];
+                pair[0]->colour = m_colours[BLOCK_DARK];
                 SetZero4(zero);
-                pp[7]->colour = zero;
-                pp[8]->colour = Zero4();
+                pair[7]->colour = zero;
+                pair[8]->colour = Zero4();
                 break;
-            case 1:
-                pp[-1]->colour = m_colours[1];
-                pp[0]->colour = m_colours[1];
+            case BLOCK_LIT:
+                pair[-1]->colour = m_colours[BLOCK_LIT];
+                pair[0]->colour = m_colours[BLOCK_LIT];
                 break;
-            case 2:
-                pp[-1]->colour = m_colours[2];
-                pp[0]->colour = m_colours[2];
+            case BLOCK_DIM_1:
+                pair[-1]->colour = m_colours[BLOCK_DIM_1];
+                pair[0]->colour = m_colours[BLOCK_DIM_1];
                 break;
-            case 3:
-                pp[-1]->colour = m_colours[3];
-                pp[0]->colour = m_colours[3];
+            case BLOCK_DIM_2:
+                pair[-1]->colour = m_colours[BLOCK_DIM_2];
+                pair[0]->colour = m_colours[BLOCK_DIM_2];
                 break;
-            case 4:
-                pp[-1]->colour = m_colours[4];
-                pp[0]->colour = m_colours[4];
+            case BLOCK_DIM_3:
+                pair[-1]->colour = m_colours[BLOCK_DIM_3];
+                pair[0]->colour = m_colours[BLOCK_DIM_3];
                 break;
-            case 5:
-                pp[-1]->colour = m_colours[0];
-                pp[0]->colour = m_colours[0];
-                pp[7]->colour = m_colours[5];
-                pp[8]->colour = m_colours[5];
+            case BLOCK_FLASH:
+                pair[-1]->colour = m_colours[BLOCK_DARK];
+                pair[0]->colour = m_colours[BLOCK_DARK];
+                pair[7]->colour = m_colours[BLOCK_FLASH];
+                pair[8]->colour = m_colours[BLOCK_FLASH];
                 break;
-            case 6:
-                pp[7]->colour = m_colours[6];
-                pp[8]->colour = m_colours[6];
+            case BLOCK_FLASH_END:
+                pair[7]->colour = m_colours[BLOCK_FLASH_END];
+                pair[8]->colour = m_colours[BLOCK_FLASH_END];
                 break;
             }
         }
         m_time = 0.0f;
     } else {
-        CFeSpriteDef **pp = &m_sprites[2];
-        for (int i = 0; i < 4; i++, pp += 2) {
-            int st = m_blockState[i];
+        // between two steps: a lit block and the flash blend into their next colour
+        CFeSpriteDef **pair = &m_sprites[2];
+        for (int i = 0; i < 4; i++, pair += 2) {
+            int state = m_blockState[i];
             if (IsLerpState(m_blockState[i])) {
-                CVec4 c = Lerp(m_colours[st], m_colours[st + 1], m_time * 5.0f);
-                pp[-1]->colour = c;
-                pp[0]->colour = c;
+                CVec4 colour = Lerp(m_colours[state], m_colours[state + 1], m_time * 5.0f);
+                pair[-1]->colour = colour;
+                pair[0]->colour = colour;
             }
         }
-        if (m_blockState[0] == 5) {
-            pp = &m_sprites[10];
-            for (int i = 0; i < 4; i++, pp += 2) {
-                CVec4 c = Lerp(m_colours[m_blockState[i]], m_colours[m_blockState[i] + 1], m_time * 5.0f);
-                pp[-1]->colour = c;
-                pp[0]->colour = c;
+        if (m_blockState[0] == BLOCK_FLASH) {
+            pair = &m_sprites[10];
+            for (int i = 0; i < 4; i++, pair += 2) {
+                CVec4 colour = Lerp(m_colours[m_blockState[i]], m_colours[m_blockState[i] + 1], m_time * 5.0f);
+                pair[-1]->colour = colour;
+                pair[0]->colour = colour;
             }
-        } else if (m_blockState[0] == 6) {
+        } else if (m_blockState[0] == BLOCK_FLASH_END) {
             for (int i = 0; i < 4; i++) {
-                CFeSpriteDef **pp = &m_sprites[10] + i * 2;
+                CFeSpriteDef **pair = &m_sprites[10] + i * 2;
                 SetZero4(zero);
-                CVec4 c = Lerp(m_colours[m_blockState[i]], zero, m_time * 5.0f);
-                pp[-1]->colour = c;
-                pp[0]->colour = c;
+                CVec4 colour = Lerp(m_colours[m_blockState[i]], zero, m_time * 5.0f);
+                pair[-1]->colour = colour;
+                pair[0]->colour = colour;
             }
         }
     }
@@ -225,21 +222,21 @@ void CB3ConnectionAnimationComponent::Release()
     CFeSpriteDef **spr = m_sprites;
     void *first = spr[0];
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer, first);
-    g_feFade.m_texDict.FreeInline(spr[1], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[2], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[3], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[4], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[5], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[6], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[7], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[8], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[9], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[10], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[11], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[12], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[13], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[14], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[15], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[16], 1 + m_layer);
+    g_frontEndShared.m_spritePool.Free(m_layer, first);
+    g_frontEndShared.m_spritePool.FreeInline(spr[1], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[2], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[3], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[4], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[5], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[6], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[7], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[8], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[9], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[10], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[11], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[12], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[13], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[14], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[15], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[16], 1 + m_layer);
 }

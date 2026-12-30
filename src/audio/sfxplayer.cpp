@@ -25,15 +25,15 @@
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
 #include "core/rdataconst.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "core/assign.h"
 #include "core/valuedb.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"            // g_worldTime
+#include "world/entitymgr.h"            // g_worldTime
 #include "vehicle/carentity.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/audiogame.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/listener.h"
@@ -48,14 +48,14 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/audioengine.h"
-#include "vehicle/netsnapshot.h"          // g_session
-#include "game/eventrequest.h"           // g_tracker
+#include "vehicle/snapshotbuffer.h"       // g_session
+#include "game/eventrequest.h"           // g_carViewer
 #include "app/feloader.h"                // g_frontEnd
-#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
+#include "gamemodes/onlinemodeglobals.h" // g_firstPlayerCar, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
-#include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
+#include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 #include "audio/soundparams.h"
 
 // The file's own constants, in the game's order.
@@ -83,8 +83,7 @@ const char *GetGameBankName();
 extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DSP; -10001 = none)
 extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
-// Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
-// Really a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h) that is not declared there yet.
+// Engine-sound ducking: the vehicle sounds stay quieter until this world time (0x0040E12C): CVehicleAudioMgr::m_engineDuckTime.
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // FUNCTION: 0x0013fe10
@@ -110,7 +109,7 @@ void CSfxPlayer::Init()
     m_takenOut = 1.0f;
     m_crashEscape = 1.0f;
     m_crashBonus = 0.8f;
-    m_voice = 0;
+    m_noiseVoice = 0;
     m_testVoiceA = 0;
     m_testVoiceB = 0;
     m_01 = 0;
@@ -132,11 +131,12 @@ void CSfxPlayer::Init()
 }
 
 // FUNCTION: 0x00140110
+// Resets the player and loads the sounds of the event or those of the menus.
 // The in-game bank (m_gameBank) and the front-end bank (m_frontEndBank) are never loaded together:
 // switching first releases the other one and fails, so the caller retries next frame.
 bool CSfxPlayer::LoadBanks(bool inGame)
 {
-    m_enabled = inGame;
+    m_inGame = inGame;
     m_busy = 0;
     m_satNavDelay = 0;
     m_countBusy = 0;
@@ -147,7 +147,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_timeMark = 2;
     m_01 = 0;
     m_testLevel = 0.0f;
-    m_voice = 0;
+    m_noiseVoice = 0;
     m_testVoiceA = 0;
     m_testVoiceB = 0;
     m_swooshAlt = true;
@@ -177,22 +177,23 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_cooldown = 0;
     m_shuntCooldown = 0;
     m_verticalStarted = false;
-    m_started = false;
+    m_selectStarted = false;
     m_backStarted = false;
     m_lastPlayers = -1;
     return true;
 }
 
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CStageBase::mode)
+#define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28 the rules of the offline Road Rage
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
-// the delayed cue when m_paint2Delay runs out, ages the sound-test voices (stopping them at zero) and announces
-// players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
+// the second half of the paint sound (PAINT2) when m_paint2Delay runs out, ages the sound-test voices (stopping them at
+// zero) and announces players joining or leaving the lobby while its menu is open. In Road Rage it also ticks the last ten
+// seconds of the time limit.
 void CSfxPlayer::Update()
 {
     g_soundRandom.Int();
-    if (g_session && (char *)g_session->mode == g_onlineCrashRulesMode)
+    if (g_session && g_session->mode == &g_roadRageLogic)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = m_shuntCooldown;
@@ -205,7 +206,7 @@ void CSfxPlayer::Update()
     if (m_paint2Delay) {
         m_paint2Delay--;
         if (!m_paint2Delay)
-            SfxPlayInline(m_frontEndBank, 0xA4F3B88DDAB40000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_frontEndBank, SOUND_PAINT2, 1.0f, 1.0f, false, 0.0f);
     }
     if (m_satNavDelay)
         m_satNavDelay--;
@@ -238,7 +239,7 @@ void CSfxPlayer::Update()
         }
     }
     m_verticalStarted = false;
-    m_started = false;
+    m_selectStarted = false;
     m_backStarted = false;
     if (g_session == &g_frontEnd && g_menuFlow.m_current) {
         struct Id { unsigned lo, hi; };
@@ -266,7 +267,7 @@ void CSfxPlayer::Update()
 
 // FUNCTION: 0x00140480
 // The shunt sound of two cars, at the place of the contact: skipped while the cooldown runs or when neither car is a
-// human player (racer kind 0); a human car's cue also ducks the engine sounds for a moment.
+// local player; when `other` is a player's the engine sounds are ducked for a moment.
 void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
@@ -274,9 +275,9 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     bool human = false;
     if (m_shuntCooldown > 0)
         return;
-    if (other->m_racer->progress.kind != 0 && car->m_racer->progress.kind != 0)
+    if (other->m_racer->progress.kind != RACERKIND_PLAYER && car->m_racer->progress.kind != RACERKIND_PLAYER)
         return;
-    if (other->m_racer->progress.kind == 0)
+    if (other->m_racer->progress.kind == RACERKIND_PLAYER)
         human = true;
     CSoundParams params;
     params.m_sound = FindBankSound(m_gameBank, &kShuntSound, 1);
@@ -284,7 +285,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
-    params.m_priority = 2;
+    params.m_group = 2;
     params.m_pos.z = pos.z;
     if (human)
         g_engineDuckTime = g_worldTime + kPoint06;
@@ -298,7 +299,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 
 // FUNCTION: 0x00140610
 // The slam sound of two cars, like the shunt sound above: skipped while the cooldown (+0x50) runs or when neither
-// car is a human player; the cue ducks the engine sounds and a human car's is played at half volume.
+// car is a player's at this console; the cue ducks the engine sounds, and is played at half volume when `other` is such a car.
 void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
@@ -306,9 +307,9 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     bool human = false;
     if (m_cooldown > 0)
         return;
-    if (other->m_racer->progress.kind != 0 && car->m_racer->progress.kind != 0)
+    if (other->m_racer->progress.kind != RACERKIND_PLAYER && car->m_racer->progress.kind != RACERKIND_PLAYER)
         return;
-    if (other->m_racer->progress.kind == 0)
+    if (other->m_racer->progress.kind == RACERKIND_PLAYER)
         human = true;
     CSoundParams params;
     params.m_sound = FindBankSound(m_gameBank, &kSlamSound, 1);
@@ -317,7 +318,7 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     g_engineDuckTime = g_worldTime + kPoint06;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
-    params.m_priority = 2;
+    params.m_group = 2;
     params.m_pos.z = pos.z;
     if (human)
         params.m_volume = params.m_volume * krQuietCueVolume;
@@ -330,38 +331,39 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 }
 
 // FUNCTION: 0x001407b0
-// The sound of an award message (kind and award: a row of g_awardRowTab, hud/primarymessage.cpp). By kind: 9 (bad news) BAD, 14 (a
-// target reached) TROPHY, 4 the sounds of a takedown, higher for a double, triple.. or a row of them (a signature takedown has
-// its own), 10 to 12 (medals) a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades
-// of rubbing, tailgating, slams.. and for the lead; MEDAL1/2; for boost skills one STAR for each level (`extra`).
+// The sound of an award message (kind: EAwardKind, award: EAward). Bad news, a target reached and a takedown have their own;
+// a medal a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades of rubbing,
+// tailgating, slams.. and for the lead; the medal's sound; for boost skills one STAR for each level (`extra`).
 // The one PlayTakedownHit call behind the `hit:` label must stay.
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     switch (kind) {
-    case 9:
-        SfxPlayInline(m_gameBank, 0x5370D087C0000000ui64, 1.0f, 1.0f, false, 0.0f);
+    case AWARDKIND_BAD_NEWS:
+        SfxPlayInline(m_gameBank, SOUND_BAD, 1.0f, 1.0f, false, 0.0f);
         return;
-    case 14:
-        SfxPlayInline(m_gameBank, 0xBEBB1CDB8DB40000ui64, 0.9f, 1.0f, false, 0.75f);
+    case AWARDKIND_TARGET:
+        SfxPlayInline(m_gameBank, SOUND_TROPHY, 0.9f, 1.0f, false, 0.75f);
         return;
-    case 4:
-        if (award >= 0xAA && award <= 0xAE) {
-            PlayTakedown(award - 0xAA);
+    case AWARDKIND_TAKEDOWN:
+        if (award >= AWARD_AFTERTOUCH_TAKEDOWN && award <= 0xAE) {
+            PlayTakedown(award - AWARD_AFTERTOUCH_TAKEDOWN);
             return;
         }
-        if (award >= 0xAF && award <= 0xC2) {
-            SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-            SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-            SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+        if (award >= AWARD_SIGNATURE_FIRST && award <= AWARD_SIGNATURE_LAST) {
+            SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
             g_engineDuckTime = g_worldTime + 0.5f;
             return;
         }
+        // The more takedowns at once or in a row, the higher. In a World Tour Road Rage those beyond the third target
+        // raise the pitch too, and from the fifth on TDOWNSP sounds.
         {
             int level = 0;
-            int d;
-            if (award == 0x93)
+            int step;                   // first the takedowns beyond the third target, then the level that sounds
+            if (award == AWARD_TAKEDOWN)
                 level = 0;
-            else if (award == 0xA3 || award == 0x9F)
+            else if (award == AWARD_DOUBLE_TAKEDOWN || award == AWARD_TAKEDOWNS_IN_A_ROW)
                 level = 1;
             else if (award == 0xA4 || award == 0xA0)
                 level = 2;
@@ -369,129 +371,140 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.IsInSeries() && (char *)g_session->mode == g_onlineCrashRulesMode) {
+            if (g_session && g_game.IsInSeries() && g_session->mode == &g_roadRageLogic) {
                 const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
-                d = g_raceState.racerPool[0].progress.takedowns - targets[2];
-                if (d > 0) {
-                    if (d < 5) {
-                        if (d > level)
+                step = g_raceState.racerPool[0].progress.takedowns - targets[2];
+                if (step > 0) {
+                    if (step < 5) {
+                        if (step > level)
                             goto hit;
                     } else {
-                        if (d > 4) {
-                            int l = d - 5;
-                            PlayTakedown(l > 4 ? 4 : l);
+                        if (step > 4) {
+                            int specialLevel = step - 5;
+                            PlayTakedown(specialLevel > 4 ? 4 : specialLevel);
                             return;
                         }
                         break;
                     }
                 }
             }
-            d = level;
+            step = level;
         hit:
-            PlayTakedownHit(d);
+            PlayTakedownHit(step);
             return;
         }
-    case 10:
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
+    case AWARDKIND_BRONZE_MEDAL:
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);   // DING
         break;
-    case 11:
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);
+    case AWARDKIND_SILVER_MEDAL:
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 12:
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);
+    case AWARDKIND_GOLD_MEDAL:
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 5:
+    case AWARDKIND_ESCAPE:
         break;
-    case 6:
+    case AWARDKIND_CRASH_STUNT:
         break;
-    case 7:
+    case AWARDKIND_HIT:
         break;
-    case 8:
+    case AWARDKIND_CONTACT:
         break;
-    case 13:
+    case AWARDKIND_BOOST_SKILL:
         break;
     }
+    // By the award: the better the grade, the higher the DING.
     switch (award) {
-    case 0x38: case 0x3B: case 0x3E: case 0x41: case 0x46: case 0x4E: case 0x56: case 0x5E: case 0x77: case 0x7C:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.6f, 1.1224600076675415f, true, 0.25f);
+    case AWARD_GREAT_RUBBING: case AWARD_GREAT_GRINDING: case AWARD_GREAT_TAILGATING: case AWARD_BOOST_NUDGE:
+    case AWARD_EXTREME_SLAM: case AWARD_EXTREME_T_BONE: case AWARD_EXTREME_SHUNT: case AWARD_EXTREME_SIDESWIPE:
+    case AWARD_PERFECT_LAP: case AWARD_TOOK_3RD:
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.6f, 1.1224600076675415f, true, 0.25f);
         break;
-    case 0x39: case 0x3C: case 0x3F: case 0x47: case 0x4F: case 0x57: case 0x5F: case 0x78: case 0x7D:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.7f, 1.189210057258606f, true, 0.25f);
+    case AWARD_SUPER_RUBBING: case AWARD_SUPER_GRINDING: case AWARD_SUPER_TAILGATING:
+    case AWARD_BOOST_SLAM: case AWARD_BOOST_T_BONE: case AWARD_BOOST_SHUNT: case AWARD_BOOST_SIDESWIPE:
+    case AWARD_BURNING_LAP: case AWARD_TOOK_2ND:
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.7f, 1.189210057258606f, true, 0.25f);
         break;
-    case 0x48: case 0x50: case 0x58: case 0x60: case 0x7E:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.8f, 1.2599200010299683f, true, 0.25f);
+    case AWARD_EXTREME_BOOST_SLAM: case AWARD_EXTREME_BOOST_T_BONE: case AWARD_EXTREME_BOOST_SHUNT:
+    case AWARD_EXTREME_BOOST_SIDESWIPE: case AWARD_TOOK_1ST:
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.8f, 1.2599200010299683f, true, 0.25f);
         break;
-    case 0x83:
+    case AWARD_SPEED_UP:                // never reached: this message is of the kind BAD_NEWS (g_awardRowTab), which returns above
         PlaySpeedUp();
         return;
-    case 0x88:
-        SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+    case AWARD_RACER_ELIMINATED:        // has no message in g_awardRowTab
+        SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
         g_engineDuckTime = g_worldTime + 0.5f;
         return;
-    case 0xC5:
+    case AWARD_BRONZE_MEDAL:
         g_engineDuckTime = g_worldTime + 0.25f;
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 0.9438700079917908f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 0.9438700079917908f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
-    case 0xC6:
+    case AWARD_SILVER_MEDAL:
         g_engineDuckTime = g_worldTime + 0.25f;
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
-    case 0xC7:
+    case AWARD_GOLD_MEDAL:
         g_engineDuckTime = g_worldTime + 0.25f;
-        SfxPlayInline(m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
-    case 0x71: case 0x72: case 0x73: case 0x74: case 0x75:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.3f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9267F8F66000000ui64, 0.4f, 1.0f, true, 0.25f);
+    case AWARD_DRIFT: case AWARD_AIR: case AWARD_ONCOMING: case AWARD_NEAR_MISS: case AWARD_GREAT_BOOSTING:
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.3f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_STAR, 0.4f, 1.0f, true, 0.25f);
         if (extra >= 2)
-            SfxPlayInline(m_gameBank, 0xB9267F8F66000000ui64, 0.5f, 1.0f, true, 0.5f);
+            SfxPlayInline(m_gameBank, SOUND_STAR, 0.5f, 1.0f, true, 0.5f);
         if (extra == 3) {
-            SfxPlayInline(m_gameBank, 0xB9267F8F66000000ui64, 1.0f, 1.0f, true, 0.75f);
+            SfxPlayInline(m_gameBank, SOUND_STAR, 1.0f, 1.0f, true, 0.75f);
             return;
         }
         break;
     default:
-        if (kind != 1 && kind != 2 && kind != 5 && kind != 6 && kind != 7 && kind != 8)
+        // Any other good news; no message is of kind 2.
+        if (kind != AWARDKIND_GOOD_NEWS && kind != 2 && kind != AWARDKIND_ESCAPE && kind != AWARDKIND_CRASH_STUNT &&
+            kind != AWARDKIND_HIT && kind != AWARDKIND_CONTACT)
             break;
-    case 0x37: case 0x3A: case 0x3D: case 0x40: case 0x45: case 0x4D: case 0x55: case 0x5D: case 0x76: case 0x7A: case 0x7B:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.5f, 1.0f, true, 0.25f);
+    case AWARD_RUBBING: case AWARD_GRINDING: case AWARD_TAILGATING: case AWARD_NUDGE:
+    case AWARD_SLAM: case AWARD_T_BONE: case AWARD_SHUNT: case AWARD_SIDESWIPE:
+    case AWARD_LAP_LEADER: case AWARD_TOOK_5TH: case AWARD_TOOK_4TH:
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.5f, 1.0f, true, 0.25f);
         break;
     }
 }
 
 // FUNCTION: 0x00140d30
-// The takedown hit, pitched up a semitone per level like PlayTakedown; the second hit is quieter.
-// A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot).
+// The takedown hit, pitched up by 2, 3, 4 and 6 semitones like PlayTakedown; the second hit is quieter.
+// A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot), but neither caller passes one
+// (PlayAward, and 0x57ECC in the small message bar).
 void CSfxPlayer::PlayTakedownHit(int level)
 {
     float pitch;
     switch (level) {
-    case 0:
+    case TAKEDOWNLEVEL_SINGLE:
         pitch = 1.0f;
         break;
-    case 1:
+    case TAKEDOWNLEVEL_DOUBLE:
         pitch = 1.12246f;
         break;
-    case 2:
+    case TAKEDOWNLEVEL_TRIPLE:
         pitch = 1.18921f;
         break;
-    case 3:
+    case TAKEDOWNLEVEL_FOUR_WAY:
         pitch = 1.25992f;
         break;
-    case 4:
+    case TAKEDOWNLEVEL_TOTAL:
         pitch = 1.41421f;
         break;
     }
-    SfxPlayInline(m_gameBank, 0xBCB1BCEECD400000ui64, m_takenDown, pitch, false, 0.0f);          // TDOWN
-    SfxPlayInline(m_gameBank, 0xBCB1BCEECD400000ui64, m_takenDown * 0.5f, pitch, false, 0.0f);
+    SfxPlayInline(m_gameBank, SOUND_TDOWN, m_takenDown, pitch, false, 0.0f);          // TDOWN
+    SfxPlayInline(m_gameBank, SOUND_TDOWN, m_takenDown * 0.5f, pitch, false, 0.0f);
     g_engineDuckTime = g_worldTime + 0.5f;
 }
 
@@ -504,13 +517,13 @@ void CSfxPlayer::PlayBoostGain()
     if (params.m_sound) {
         params.m_volume = g_boostGainVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_priority = 1;
+        params.m_group = 1;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
             voice = g_soundMgr.m_player.Play(&params);
             if (voice)
-                voice->flags37 |= 0x10;
+                voice->flags37 |= VOICEF_NO_SLOWDOWN;
         }
     }
 }
@@ -524,10 +537,10 @@ void CSfxPlayer::PlayBoostLoss()
     if (params.m_sound) {
         params.m_volume = g_boostLossVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_priority = 1;
+        params.m_group = 1;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice)
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
     }
 }
 
@@ -535,16 +548,16 @@ void CSfxPlayer::PlayBoostLoss()
 void CSfxPlayer::PlayCount()
 {
     if (!m_countBusy) {
-        SfxPlayInline(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);   // COUNT
+        SfxPlayInline(0, SOUND_COUNT, 0.25f, 1.0f, false, 0.0f);   // COUNT
         m_countBusy = 2;
     }
 }
 
 // FUNCTION: 0x00141010
 // Plays a sound by id from a bank, or from any loaded bank when `bank` is 0.
-// `loop` picks the engine's player (0x1CD8D0) over the streamed one (0x1CD9F0); both mark the voice
-// as a cue's (bit 4 of +0x37 / +0x31).
-void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
+// `onVoice` takes one of the voices (0x1CD8D0) instead of one of the 16 channels (0x1CD9F0). Either way slow motion
+// doesn't lower the sound's pitch. `delay` is in seconds (CSoundParams::m_startDelay).
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool onVoice, float delay)
 {
     CSoundParams params;
     if (bank)
@@ -554,86 +567,87 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     if (params.m_sound) {
         params.m_volume = volume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitch;
-        params.m_fadeTime = fade;
-        params.m_priority = 1;
-        if (loop) {
+        params.m_startDelay = delay;
+        params.m_group = 1;
+        if (onVoice) {
             CVoice *voice = g_soundMgr.m_player.Play(&params);
             if (voice)
-                voice->flags37 |= 0x10;
+                voice->flags37 |= VOICEF_NO_SLOWDOWN;
         } else {
-            CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+            CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
             if (voice)
-                voice->flags31 |= 0x10;
+                voice->flags31 |= VOICEF_NO_SLOWDOWN;
         }
     }
 }
 
 // FUNCTION: 0x00141150
-// The takedown sting, pitched up a semitone per takedown level (2^(n/12)); 99 adds a third hit.
+// The takedown sting, pitched up by the takedown level: 2, 3, 4 and 6 semitones (2^(n/12)); 99 adds a third hit.
 void CSfxPlayer::PlayTakedown(int level)
 {
     float pitch = 1.0f;
     switch (level) {
-    case 0:
+    case TAKEDOWNLEVEL_SINGLE:
         pitch = 1.0f;
         break;
-    case 1:
+    case TAKEDOWNLEVEL_DOUBLE:
         pitch = 1.12246f;
         break;
-    case 2:
+    case TAKEDOWNLEVEL_TRIPLE:
         pitch = 1.18921f;
         break;
-    case 3:
+    case TAKEDOWNLEVEL_FOUR_WAY:
         pitch = 1.25992f;
         break;
-    case 4:
+    case TAKEDOWNLEVEL_TOTAL:
         pitch = 1.41421f;
         break;
     case 99:
         pitch = 1.0f;
-        SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);   // TDOWNSP
+        SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);   // TDOWNSP
         break;
     }
-    SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, pitch, false, 0.0f);
-    SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, pitch, false, 0.0f);
+    SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, pitch, false, 0.0f);
+    SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, pitch, false, 0.0f);
     g_engineDuckTime = g_worldTime + 0.5f;
 }
 
 // FUNCTION: 0x001412b0
+// `medal`: 0 gold, 1 silver, 2 bronze (the other way round than EMedal).
 void CSfxPlayer::PlayMedal(int medal, bool ding)
 {
     if (ding) {
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);   // DING
         return;
     }
     g_engineDuckTime = g_worldTime + 0.25f;
     if (medal == 2)
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
     else if (medal == 1)
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 1.0f, false, 0.0f);
     else if (medal == 0)
-        SfxPlayInline(m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);     // MEDAL2
+        SfxPlayInline(m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);     // MEDAL2
     else
         return;
-    SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);         // SWOOSH
+    SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);         // SWOOSH
 }
 
 // FUNCTION: 0x00141370
 void CSfxPlayer::PlayKbDelete()
 {
-    SfxPlayInline(m_frontEndBank, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);   // KBDEL
+    SfxPlayInline(m_frontEndBank, SOUND_KBDEL, 0.3f, 1.0f, false, 0.0f);   // KBDEL
 }
 
 // FUNCTION: 0x001413a0
 void CSfxPlayer::PlayKbMove()
 {
-    SfxPlayInline(m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);   // KBMOVE
+    SfxPlayInline(m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);   // KBMOVE
 }
 
 // FUNCTION: 0x001413d0
 void CSfxPlayer::PlayKbSelect()
 {
-    SfxPlayInline(m_frontEndBank, 0x88077E0F66D38000ui64, 0.3f, 1.0f, false, 0.0f);   // KBSELECT
+    SfxPlayInline(m_frontEndBank, SOUND_KBSELECT, 0.3f, 1.0f, false, 0.0f);   // KBSELECT
 }
 
 // FUNCTION: 0x00141400
@@ -641,22 +655,22 @@ void CSfxPlayer::PlayVertical()
 {
     if (!m_verticalStarted) {
         m_verticalStarted = true;
-        if (m_enabled)
-            SfxPlayInline(m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);    // VERTICAL
+        if (m_inGame)
+            SfxPlayInline(m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);    // VERTICAL
         else
-            SfxPlayInline(m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
 }
 
 // FUNCTION: 0x00141440
 void CSfxPlayer::PlaySelect()
 {
-    if (!m_started) {
-        m_started = true;
-        if (m_enabled)
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);    // SELECT
+    if (!m_selectStarted) {
+        m_selectStarted = true;
+        if (m_inGame)
+            SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);    // SELECT
         else
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
@@ -665,35 +679,35 @@ void CSfxPlayer::PlayBack()
 {
     if (!m_backStarted) {
         m_backStarted = true;
-        if (m_enabled)
-            SfxPlayInline(m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);    // BACK
+        if (m_inGame)
+            SfxPlayInline(m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);    // BACK
         else
-            SfxPlayInline(m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
 // FUNCTION: 0x001414c0
 void CSfxPlayer::PlayGTurn()
 {
-    SfxPlayInline(m_frontEndBank, 0x735FBF1658400000ui64, kPoint06, 1.0f, false, 0.0f);    // GTURN
+    SfxPlayInline(m_frontEndBank, SOUND_GTURN, kPoint06, 1.0f, false, 0.0f);    // GTURN
 }
 
 // FUNCTION: 0x001414f0
 void CSfxPlayer::PlayRoadshow()
 {
-    SfxPlayInline(m_frontEndBank, 0xB299CF5E2352B000ui64, 0.6f, 1.0f, false, 0.0f);   // ROADSHOW
+    SfxPlayInline(m_frontEndBank, SOUND_ROADSHOW, 0.6f, 1.0f, false, 0.0f);   // ROADSHOW
 }
 
 // FUNCTION: 0x00141520
 void CSfxPlayer::PlayGlobeHigh()
 {
-    SfxPlayInline(m_frontEndBank, 0x722FC1FF9B963800ui64, 0.02f, 1.0f, false, 0.0f);   // GLOBEHIGH
+    SfxPlayInline(m_frontEndBank, SOUND_GLOBEHIGH, 0.02f, 1.0f, false, 0.0f);   // GLOBEHIGH
 }
 
 // FUNCTION: 0x00141550
 void CSfxPlayer::PlayResolve()
 {
-    SfxPlayInline(m_frontEndBank, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);   // RESOLVE
+    SfxPlayInline(m_frontEndBank, SOUND_RESOLVE, 0.4f, 1.0f, false, 0.0f);   // RESOLVE
 }
 
 // FUNCTION: 0x00141580
@@ -701,50 +715,50 @@ void CSfxPlayer::PlayIconHilite()
 {
     if (!m_busy) {
         m_busy = 5;
-        SfxPlayInline(m_frontEndBank, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);   // ICONHILITE
+        SfxPlayInline(m_frontEndBank, SOUND_ICONHILITE, 0.4f, 1.0f, false, 0.0f);   // ICONHILITE
     }
 }
 
 // FUNCTION: 0x001415b0
 void CSfxPlayer::PlayGSweep()
 {
-    SfxPlayInline(m_frontEndBank, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);   // GSWEEP
+    SfxPlayInline(m_frontEndBank, SOUND_GSWEEP, 0.24f, 1.0f, false, 0.0f);   // GSWEEP
 }
 
 // FUNCTION: 0x001415e0
 void CSfxPlayer::PlayGameMade()
 {
-    SfxPlayInline(m_frontEndBank, 0x709430088FB41000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMEMADE
+    SfxPlayInline(m_frontEndBank, SOUND_GAMEMADE, 0.5f, 1.0f, false, 0.0f);   // GAMEMADE
 }
 
 // FUNCTION: 0x00141610
 void CSfxPlayer::PlayGameShut()
 {
-    SfxPlayInline(m_frontEndBank, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
+    SfxPlayInline(m_frontEndBank, SOUND_GAMESHUT, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
 }
 
 // FUNCTION: 0x00141640
 void CSfxPlayer::PlayJoinedGame()
 {
-    SfxPlayInline(m_frontEndBank, 0x84108E6819EC2440ui64, 0.5f, 1.0f, false, 0.0f);   // JOINEDGAME
+    SfxPlayInline(m_frontEndBank, SOUND_JOINEDGAME, 0.5f, 1.0f, false, 0.0f);   // JOINEDGAME
 }
 
 // FUNCTION: 0x00141670
 void CSfxPlayer::PlayPlayerJoin()
 {
-    SfxPlayInline(m_frontEndBank, 0xA6864CCE3352D480ui64, 0.5f, 1.0f, false, 0.0f);   // PLAYERJOIN
+    SfxPlayInline(m_frontEndBank, SOUND_PLAYERJOIN, 0.5f, 1.0f, false, 0.0f);   // PLAYERJOIN
 }
 
 // FUNCTION: 0x001416a0
 void CSfxPlayer::PlayPlayerLeft()
 {
-    SfxPlayInline(m_frontEndBank, 0xA6864CCE3DFE6C00ui64, 0.5f, 1.0f, false, 0.0f);   // PLAYERLEFT
+    SfxPlayInline(m_frontEndBank, SOUND_PLAYERLEFT, 0.5f, 1.0f, false, 0.0f);   // PLAYERLEFT
 }
 
 // FUNCTION: 0x001416d0
 void CSfxPlayer::PlayGameStart()
 {
-    SfxPlayInline(m_frontEndBank, 0x709430FF7FEBA000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
+    SfxPlayInline(m_frontEndBank, SOUND_GAMESTART, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
 }
 
 
@@ -757,26 +771,26 @@ void CSfxPlayer::PlayShuntAtCar(CCarEntity *other, CCarEntity *car)
 // FUNCTION: 0x00141750
 void CSfxPlayer::PlayMulti()
 {
-    SfxPlayInline(m_gameBank, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);   // MULTI
+    SfxPlayInline(m_gameBank, SOUND_MULTI, 1.0f, 1.0f, false, 0.0f);   // MULTI
 }
 
 // FUNCTION: 0x00141780
 void CSfxPlayer::PlayNMulti()
 {
-    SfxPlayInline(m_gameBank, 0x9B19A72E3AF40000ui64, 1.0f, 1.0f, false, 0.0f);   // NMULTI
+    SfxPlayInline(m_gameBank, SOUND_NMULTI, 1.0f, 1.0f, false, 0.0f);   // NMULTI
 }
 
 // FUNCTION: 0x001417b0
 void CSfxPlayer::PlaySteal()
 {
-    SfxPlayInline(m_gameBank, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);   // STEAL
+    SfxPlayInline(m_gameBank, SOUND_STEAL, 1.0f, 1.0f, false, 0.0f);   // STEAL
 }
 
 // FUNCTION: 0x001417e0
 void CSfxPlayer::PlayCashBonus()
 {
     if (!m_busy) {
-        SfxPlayInline(m_gameBank, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
+        SfxPlayInline(m_gameBank, SOUND_CASH, 1.0f, 1.0f, false, 0.0f);   // CASH
         m_busy = 1;
     }
 }
@@ -785,7 +799,7 @@ void CSfxPlayer::PlayCashBonus()
 void CSfxPlayer::PlayHBreak()
 {
     if (!m_busy) {
-        SfxPlayInline(m_gameBank, 0x769034D7F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // HBREAK
+        SfxPlayInline(m_gameBank, SOUND_HBREAK, 1.0f, 1.0f, false, 0.0f);   // HBREAK
         m_busy = 1;
     }
 }
@@ -793,30 +807,30 @@ void CSfxPlayer::PlayHBreak()
 // FUNCTION: 0x00141840
 void CSfxPlayer::PlayCBreak()
 {
-    SfxPlayInline(m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // CBREAK
+    SfxPlayInline(m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);   // CBREAK
 }
 
 // FUNCTION: 0x00141870
 void CSfxPlayer::PlaySpeedUp()
 {
-    SfxPlayInline(m_gameBank, 0xB894EB49168A0000ui64, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
+    SfxPlayInline(m_gameBank, SOUND_SPEEDUP, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
 }
 
 // FUNCTION: 0x001419f0
 // Plays the "FLASH" sound. The id must be declared in front of the parameters.
 void PlayFlash()
 {
-    CgsID id = 0x6C51001C37800000ui64;
+    CgsID id = SOUND_FLASH;
     CSoundParams params;
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
     if (params.m_sound) {
         params.m_volume = 1.0f;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_fadeTime = 0.0f;
-        params.m_priority = 1;
-        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+        params.m_startDelay = 0.0f;
+        params.m_group = 1;
+        CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
         if (voice)
-            voice->flags31 |= 0x10;
+            voice->flags31 |= VOICEF_NO_SLOWDOWN;
     }
 }
 
@@ -832,7 +846,7 @@ void CSfxPlayer::StartSpeakerTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             params.m_pan = -1.0f;
             m_testVoiceA = g_soundMgr.m_player.Play(&params);
@@ -844,7 +858,7 @@ void CSfxPlayer::StartSpeakerTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             params.m_pan = 1.0f;
             m_testVoiceB = g_soundMgr.m_player.Play(&params);
@@ -855,7 +869,7 @@ void CSfxPlayer::StartSpeakerTest()
 
 
 // FUNCTION: 0x00141d20
-// Starts the boost loop and the fire sound at the player car for the sound options.
+// Starts the boost loop and the fire sound at the player's car, so that he hears the effects' volume in the sound options.
 void CSfxPlayer::StartEffectsTest()
 {
     if (!m_testVoiceA) {
@@ -864,7 +878,7 @@ void CSfxPlayer::StartEffectsTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             const CVec4 &pos = g_playerCar->m_matrix->row[3];
             params.m_x = pos.x;
@@ -872,7 +886,7 @@ void CSfxPlayer::StartEffectsTest()
             params.m_z = pos.z;
             m_testVoiceA = g_soundMgr.m_player.Play(&params);
             if (m_testVoiceA)
-                m_testVoiceA->flags37 |= 0x10;
+                m_testVoiceA->flags37 |= VOICEF_NO_SLOWDOWN;
         }
         m_testLevel = 0.0f;
     }
@@ -882,7 +896,7 @@ void CSfxPlayer::StartEffectsTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             const CVec4 &pos = g_playerCar->m_matrix->row[3];
             params.m_x = pos.x;
@@ -890,7 +904,7 @@ void CSfxPlayer::StartEffectsTest()
             params.m_z = pos.z;
             m_testVoiceB = g_soundMgr.m_player.Play(&params);
             if (m_testVoiceB)
-                m_testVoiceB->flags37 |= 0x10;
+                m_testVoiceB->flags37 |= VOICEF_NO_SLOWDOWN;
         }
         m_testTimer = 3600;
     }
@@ -901,38 +915,38 @@ void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 {
     if (m_cooldown == 0) {
         if (pitch < 2.0f)
-            Play(m_gameBank, 0xB9A33E7654300000ui64, volume, pitch, true, 0.15f);
+            Play(m_gameBank, SOUND_SWOOSH, volume, pitch, true, 0.15f);
         else
-            Play(m_gameBank, 0xB9A33E7654300000ui64, volume, pitch, true, 0.0f);
+            Play(m_gameBank, SOUND_SWOOSH, volume, pitch, true, 0.0f);
         m_cooldown = 5;
     }
 }
 
 // FUNCTION: 0x00141ff0
-void CSfxPlayer::PlayCountLoop()
+void CSfxPlayer::PlayTallyCount()
 {
     if (!m_busy) {
-        Play(0, 0x5B5CED8476000000ui64, 0.6f, 1.0f, true, 0.0f);
+        Play(0, SOUND_COUNT, 0.6f, 1.0f, true, 0.0f);
         m_busy = 2;
     }
 }
 
 // FUNCTION: 0x00142020
-// Starts the static noise at a random offset into its first 80000 samples.
-void CSfxVoiceOwner::PlayStart()
+// Starts the static noise of the car viewer (while the next car loads) at a random offset into its first 80000 samples.
+void CSfxPlayer::PlayStaticNoise()
 {
-    if (voice)
+    if (m_noiseVoice)
         return;
     CSoundParams params;
-    params.m_sound = FindBankSound(bank, &kStaticLoopSound, 0);
+    params.m_sound = FindBankSound(m_frontEndBank, &kStaticLoopSound, 0);
     if (params.m_sound) {
         params.m_volume = 0.25f;        // 0x3B1730
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_voice = g_audioRandom.Int() % 80000;
-        params.m_priority = 1;
-        voice = g_soundMgr.m_player.Play(&params);
-        if (voice)
-            voice->flags37 |= 0x10;
+        params.m_startSample = g_audioRandom.Int() % 80000;
+        params.m_group = 1;
+        m_noiseVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        if (m_noiseVoice)
+            ((CVoice *)m_noiseVoice)->flags37 |= VOICEF_NO_SLOWDOWN;
     }
 }
 
@@ -947,7 +961,7 @@ void CSfxPlayer::PlayIntro()
         if (params.m_sound) {
             params.m_volume = 0.5f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_pan = -1.0f;
             g_soundMgr.m_player.Play(&params);
         }
@@ -964,41 +978,41 @@ void CSfxPlayer::PlayIntro()
 void CSfxPlayer::PlaySwoosh()
 {
     if (m_swooshAlt)
-        Play(m_frontEndBank, 0xA8C5D19D149A0000ui64, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH1"
+        Play(m_frontEndBank, SOUND_P_SWSH1, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH1"
     else
-        Play(m_frontEndBank, 0xA8C5D19D1AB48000ui64, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH2"
+        Play(m_frontEndBank, SOUND_P_SWSH2, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH2"
     m_swooshAlt = !m_swooshAlt;
 }
 
 // FUNCTION: 0x00142390
 void CSfxPlayer::PlayCash()
 {
-    Play(m_frontEndBank, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, 0.2f);         // "P_CASH"
+    Play(m_frontEndBank, SOUND_P_CASH, 1.0f, 1.0f, false, 0.2f);         // "P_CASH"
 }
 
 // FUNCTION: 0x001423c0
 void CSfxPlayer::PlayPointsMulti()
 {
-    Play(m_frontEndBank, 0xA8C02E2F34AC8000ui64, 1.0f, 1.0f, false, 0.2f);          // "P_MULTI"
+    Play(m_frontEndBank, SOUND_P_MULTI, 1.0f, 1.0f, false, 0.2f);          // "P_MULTI"
 }
 
 // FUNCTION: 0x001423f0
 void CSfxPlayer::PlayTrophy()
 {
-    Play(m_frontEndBank, 0xBEBB1CDB8DB40000ui64, 0.45f, 1.0f, false, 0.0f);         // "TROPHY"
+    Play(m_frontEndBank, SOUND_TROPHY, 0.45f, 1.0f, false, 0.0f);         // "TROPHY"
 }
 
 // FUNCTION: 0x00142420
 void CSfxPlayer::PlayDing()
 {
-    Play(m_frontEndBank, 0x6048D35D03000000ui64, 0.7f, 1.0f, false, 0.0f);          // "DING"
+    Play(m_frontEndBank, SOUND_DING, 0.7f, 1.0f, false, 0.0f);          // "DING"
 }
 
 // FUNCTION: 0x00142450
 void CSfxPlayer::PlayPaint()
 {
     if (!m_busy) {
-        Play(m_frontEndBank, 0xA4F3B88CE6900000ui64, 1.0f, 1.0f, false, 0.0f);      // "PAINT1"
+        Play(m_frontEndBank, SOUND_PAINT1, 1.0f, 1.0f, false, 0.0f);      // "PAINT1"
         m_busy = 8;
         m_paint2Delay = 0x10;
     }
@@ -1007,5 +1021,5 @@ void CSfxPlayer::PlayPaint()
 // FUNCTION: 0x00142480
 void CSfxPlayer::PlayTickBox()
 {
-    Play(m_frontEndBank, 0xBD608E178EA1C000ui64, 1.0f, 1.0f, false, 0.0f);          // "TICK_BOX"
+    Play(m_frontEndBank, SOUND_TICK_BOX, 1.0f, 1.0f, false, 0.0f);          // "TICK_BOX"
 }

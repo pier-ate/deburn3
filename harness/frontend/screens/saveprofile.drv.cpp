@@ -16,7 +16,7 @@
 #include "frontend/online/boardinput.h"
 #include "frontend/online/lobbypage.h"
 #include "gamemodes/savestate.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 
 void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int key);
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
@@ -33,13 +33,13 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssClob();
     g_ssSink[7] = (int)dst + (int)fmt;
 }
-void ShowPrompt6On();
-void ShowPrompt6Off();
+void ShowLoadSlotChoice();
+void ShowSaveSlotChoice();
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);
-void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s);
 void ShowHintForKind(int kind);
 void HideHintWidget();
-bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s);
 void StartPreSaveCheck();
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
@@ -85,8 +85,8 @@ void CB3PromptsComponent::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g
 void CB3PromptsComponent::UpdateFrame(int arg) { g_ssClob(); }
 // 0x18700 StartPreSaveCheck is the real one from src/game/savegame.cpp; stood in here: no arguments.
 void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob2(); }
-// 0x18B30 SwitchSaveFlow: no arguments, calls out.
-void SwitchSaveFlow() { g_ssSink[17]++; g_ssClob(); }
+// 0x18B30 RestartSave: no arguments, calls out.
+void RestartSave() { g_ssSink[17]++; g_ssClob(); }
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).
 static void *volatile g_ssCrtEsc[8];
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
@@ -152,7 +152,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
 SProfileRecord *g_profile;
 CSaveJob g_saveJob;
-void *volatile g_drvEscape[] = { &g_feFade.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4) };
+void *volatile g_drvEscape[] = { &g_frontEndShared.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4) };
 void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
 static void __fastcall SsSinkEdx(int dummy, int b) { g_ssSink[16] = b + dummy; g_ssClob2(); }
@@ -185,14 +185,14 @@ __declspec(noinline) void CallP9C()
 __declspec(noinline) void CallConfirm()
 {
     ConfirmNameEntry((CB3MyBurnoutProfileSavePage *)g_ssSink[5]);       // 0x68f37: mov esi,0x55AB74
-    OpenNameEntry((CB3MyBurnoutProfileSavePage *)g_ssSink[5]);          // 0x68fa2
+    PrepareProfileSavePage((CB3MyBurnoutProfileSavePage *)g_ssSink[5]);          // 0x68fa2
 }
 __declspec(noinline) void CallP118()
 {
-    ShowPrompt6On();
-    ShowPrompt6Off();
+    ShowLoadSlotChoice();
+    ShowSaveSlotChoice();
     FormatUnsigned((const unsigned *)g_ssSink[0], (UTF16 *)g_ssSink[1], (const UTF16 *)g_ssSink[2]);
-    ScreenFinishLoadStep((CB3MyBurnoutProfileSavePage *)g_ssSink[3]);
+    CancelNameEntry((CB3MyBurnoutProfileSavePage *)g_ssSink[3]);
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }

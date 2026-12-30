@@ -19,11 +19,11 @@ static void *volatile g_a4Esc[8];
 SFeGrid g_feBoardGrid;
 CFeTextRecord g_feBoardRecordTemplate;
 CFeTextRecord g_feBoardRecords[9][5];
-SFeStep g_feBoardCells[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
+SFeBoardCell g_feBoardCells[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
 extern UTF16 g_feBoardTexts[][5][35];
 UTF16 g_minusSign = '-';
-void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_feFade.m_caption, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardCells,
-                                g_feBoardTexts, &g_feFade.m_selected };
+void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_frontEndShared.m_caption, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardCells,
+                                g_feBoardTexts, &g_frontEndShared.m_selected };
 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -32,12 +32,12 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 // --- 0x89330 (LayoutRaceBoard, p493_fe) callees and tables ---
 // 0x1C3750 / 0x1C4750 / 0x1C4850 (callbacks; only their addresses are stored).
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_a4Sink[11] = 4; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] = 5; }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13] = 6; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] = 5; }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13] = 6; }
 // 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
 void InitBoardLayout() { ASM_OPAQUE(); ALIGN_NEED(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
 // 0xECB60 CB3TableComponent::PrepareRowBackgrounds: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -51,8 +51,8 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
     g_a4Sink[10] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-SFeCell g_feBoardTracks[14];
-char g_feBoardBars[16];
+SFeBoardTrack g_feBoardTracks[14];
+CFeSpriteDef *g_feBoardBars[10];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
@@ -64,7 +64,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0: `this` unused, the argument on the stack (ret 4).
-void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_a4Sink[3] = (int)arg; g_a4Clob(); }
 
 // 0xED140 CB3TableComponent::DoRelease: this=ECX.
 void CB3TableComponent::DoRelease() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }

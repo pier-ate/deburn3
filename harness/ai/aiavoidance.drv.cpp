@@ -8,13 +8,13 @@ extern const float g_k384208 = 1.5258789e-05f;  // 0x00384208 (rdataconst.h)
 extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "ai/aituning.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "vehicle/vehiclemodel.h"
 #include "race/flowrecord.h"
 #include "ai/airoad.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "common/align.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -35,7 +35,7 @@ void *volatile g_escAi690[] = { &g_aiTuning };
 extern int g_aiDriverMonitorId;  extern int g_raceCarMonitorId;  extern int g_aiCarMonitorId;  extern int g_aiMonitorId;  extern int g_aiTotalMonitorId;
 
 // 0x59840 (hud/scorelist, matching): leaf, this=EAX, result XMM0.
-extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return speed; }
+extern inline __declspec(noinline) float CVehicle::GetSpeed() const { return m_speed; }
 
 // 0x16E5E0: this=ESI, six stack args, ret 0x18. (p552: the real body promoted out of B3_MVP costs
 // CheckTraffic 0x16EA40 its match: the loop counter lands in ESI instead of EDI.)
@@ -45,7 +45,7 @@ extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return s
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 
-// c1x: the road callees (RoadStepFind 0x175190, StepSeg 0x175250, AILaneLength 0x1742F0, AILanePoint 0x175390, AILaneRight 0x174880,
+// c1x: the road callees (RoadStepFind 0x175190, StepSeg 0x175250, AILaneTotalWidth 0x1742F0, AILanePoint 0x175390, AILaneRight 0x174880,
 // OutsideFlags 0x174050, Point 0x174740, ..) are the real src/ai/aiplanner.cpp now: aiavoidance.sweep.cpp.
 
 // 0x16A9F0: ECX is the only register convprobe saw read.
@@ -75,7 +75,7 @@ bool CB3AICar::PrepareSound() { return true; }
 void CPlannedCar::OnSetActive(bool) {}
 
 static volatile float g_sinkF;
-extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CAISegHolder *lane,
+extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CRoadSeg *lane,
                                                     unsigned short seg, const CVec4 *pos, float *a, float *b, float *c, int k)
 {
     // (p5x) GetFreeSpace 0x16C370 / GetCoverValue 0x16C390 are reached through GenerateTarget, as in the game.
@@ -91,5 +91,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar 
         return;
     av->Update();                                   // 0x16AADD: eax = avoidance
     g_sink = av->CalcRiskOfPosition(lane, seg, pos, a, b, c);   // 0x16ABC4
-    av->AddSpan((CRoadSeg *)lane, seg, (signed char)k, *a, *b);    // 0x16F795 (this=EBX, seg=EAX, node=EDX)
+    av->AddSpan(lane, seg, (signed char)k, *a, *b);    // 0x16F795 (this=EBX, seg=EAX, node=EDX)
 }

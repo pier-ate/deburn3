@@ -1,10 +1,10 @@
 // The sound manager's shutdown. (0x1354E0 is five bytes of padding, not a function.)
 #include "audio/soundmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // FUNCTION: 0x00135500
-// Fades the effects out over 30 frames, stops everything, unloads the generic bank and flushes
-// for another 30 frames. True once the engine reports idle.
+// Sets the volume of the effects and engines to 0 at once and runs the sound engine 30 times with it, stops everything, unloads the
+// generic bank and runs the engine 30 times more. ReleaseSlots does not ask: it frees the engine's banks and voices, and always says true.
 bool CSoundMgr::Shutdown()
 {
     g_sfxVolumeScale = 0.0f;
@@ -22,7 +22,7 @@ bool CSoundMgr::Shutdown()
     }
     for (i = 30; i != 0; i--)
         Service();
-    if (!IsIdle())
+    if (!ReleaseSlots())
         return false;
     g_memoryManager.m_soundBanks.busy = 2;
     m_bankMemory = 0;

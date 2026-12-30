@@ -1,7 +1,7 @@
 // Widget CB3HSelectComponent (g_widgetMgr+0x6EF0 = 0x556E20, size 0x690): a "< name >" selector that
-// cycles through the tracks of a region (mode 0) or the vehicles of a region (modes 1 and 2),
+// cycles through the tracks of a region (mode 0) or its crash junctions (modes 1 and 2),
 // drawn as two "CarArrow" sprites around a text sprite. Code in
-// src/frontend/widgets/trackselector.cpp (0xCAE70-0xCB37F). Driven by the screen at 0x80790.
+// src/frontend/widgets/trackselector.cpp (0xCAE70-0xCB37F). Used by CB3MyBurnoutRecordsPage (screens/records.cpp).
 #ifndef FRONTEND_TRACKSELECTOR_H
 #define FRONTEND_TRACKSELECTOR_H
 
@@ -15,8 +15,7 @@ public:
     void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xCAEF0
 
-    enum { kMaxTracks = 36, kMaxVehicles = 100 };
-
+    enum { kMaxTracks = 36, kMaxCrashEvents = 100 };
     // 0xCAE70: this=EDX, mode=EAX, region=ECX, index on the stack (ret 4).
     bool  Init(int mode, int region, int index);
     // 0xCB010 (this EAX): the next entry, wrapping round.
@@ -27,15 +26,15 @@ public:
     // the number of entries.
     int   BuildList();
 
-    int    m_mode;                      // +0x0C 0 = tracks, 1/2 = vehicles
+    int    m_mode;                      // +0x0C CB3RecordsSelectPage::KIND_ (screenmgr.h): tracks, or crash junctions for the other two
     int    m_region;                    // +0x10
     int    m_count;                     // +0x14
     int    m_index;                     // +0x18
     int    m_pad1C;
     CgsID  m_tracks[kMaxTracks];        // +0x020
     int    m_trackText[kMaxTracks];     // +0x140 text ids of the names
-    CgsID  m_vehicles[kMaxVehicles];    // +0x1D0
-    int    m_vehicleText[kMaxVehicles]; // +0x4F0
+    CgsID  m_crashEvents[kMaxCrashEvents];    // +0x1D0
+    int    m_crashEventText[kMaxCrashEvents]; // +0x4F0
     CFeSprite *m_left;                  // +0x680 left arrow (layer + 1)
     CFeSprite *m_right;                 // +0x684 right arrow
     CFeSprite *m_name;                  // +0x688 text

@@ -61,12 +61,13 @@ static __forceinline void CrashTimerDigits(wchar_t *p, int n)
 // The countdown tick. Must stay a wrapper: a direct call from Refresh changes how FindSound 0x1C9E50 takes its arguments.
 static __forceinline void CrashTimerTick()
 {
-    g_sfx.Play(g_sfx.m_gameBank, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, SOUND_TIMER, 1.0f, 1.0f, false, 0.0f);
 }
 
 // FUNCTION: 0x0004fa10
-// Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
-// every frame, and a tick plays when the second changes.
+// Shows the last five seconds as a big red digit that grows as it fades, with a tick at each new second. They are those of
+// the player's crash, or, while his car is not wrecked, those of the event's time limit (without a limit timeLimit is -1, and no
+// digit appears). With m_allRacers it is the crash that ends first, and the limit only while nobody is wrecked.
 void CB3HUDCrashTimer::Refresh()
 {
     bool any = false;
@@ -76,10 +77,10 @@ void CB3HUDCrashTimer::Refresh()
         rowY = krSharedCountdownY;
         int n = g_raceState.numRacers;
         if (n > 0) {
-            CPlayerSlot *slot = g_playerSlots;
+            CRacerSlotRec *slot = g_playerSlots;
             CRacerTimer *timer = g_racerTimers;
             do {
-                if (((CCountdownCar *)slot->car)->m_crashed) {
+                if (((CCarEntity *)slot->car)->m_crashed) {
                     float v = timer->timeLeft;
                     if (v < timeLeft)
                         timeLeft = v;
@@ -92,7 +93,7 @@ void CB3HUDCrashTimer::Refresh()
         }
     } else {
         rowY = krOwnCountdownY;
-        if (((CCountdownCar *)g_playerSlots[m_slot].car)->m_crashed) {
+        if (((CCarEntity *)g_playerSlots[m_slot].car)->m_crashed) {
             timeLeft = g_racerTimers[m_slot].timeLeft;
             any = true;
         }

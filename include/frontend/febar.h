@@ -1,6 +1,6 @@
 // A front-end "fading bar" sprite record: a 0x40-byte CFeSpriteDef-like record built by
-// 0xB52A0 (widgets/gradientbar) and drawn by 0xB53F0: a quad whose left and right quarters fade between
-// two byte colours (+0x20 and +0x24).
+// 0xB52A0 (widgets/gradientbar) and drawn by 0xB53F0: a quad with a middle of one colour (+0x20) that
+// fades to another (+0x24) at the left and right ends. The caller chooses how wide the middle is.
 #ifndef FRONTEND_FEBAR_H
 #define FRONTEND_FEBAR_H
 
@@ -12,7 +12,7 @@ struct CFeBarData
 {
     unsigned char  centre[4];           // RGBA bytes of the middle and inner edges
     unsigned char  outer[4];            // RGBA bytes of the outer edges
-    float          fadeFrac;            // fraction of the width kept at full colour
+    float          solidShare;            // share of the width that the solid middle takes
 };
 
 struct CFeBarSprite
@@ -26,7 +26,7 @@ struct CFeBarSprite
 
     // 0xB52A0: this=ESI, outer colour=EDI, the rest on the stack (ret 0x14).
     void Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *centre,
-               float fadeFrac, const CVec4 *outer);
+               float solidShare, const CVec4 *outer);
 };
 
 void DrawFeBar(CFeBarSprite *bar, CFeBarData *data);   // 0xB53F0

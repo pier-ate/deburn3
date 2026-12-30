@@ -38,20 +38,7 @@
 #include "cg1/twod.h"
 float MeasureFeText(const unsigned short *text, unsigned char flags);
 
-// The text-sprite fields SetText fills after the common ones (+0x20 .. +0x37).
-struct SFeTextTail
-{
-    const unsigned short *text;         // +0x20
-    float                 invWidth;     // +0x24 1 / the string's width (0 when it has none)
-    float                 invX;         // +0x28
-    float                 invY;         // +0x2C
-    unsigned char         colour[3];    // +0x30 colour clamped to 1, as bytes
-    unsigned char         flags;        // +0x33
-    unsigned char         colour2[3];   // +0x34
-    unsigned char         zero;         // +0x37
-};
-
-void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (flags & 0x10)
+void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (with FETEXT_ITALIC)
 void FeTextDrawB(CFeSprite *spr, void *ctx);            // 0xF6DC0
 void NullFunction();                                    // 0x20CD0
 
@@ -96,13 +83,13 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     if (w > 0.0f) {
         sx = MinF(w * height * scale, maxWidth);
         invW = 1.0f / w;
-        fn = (flags & 0x10) ? FeTextDrawA : FeTextDrawB;
+        fn = (flags & FETEXT_ITALIC) ? FeTextDrawA : FeTextDrawB;
     } else {
         sx = height;
         fn = (PFN_FeSpriteFn)NullFunction;
     }
     CVec4 c;
-    if (flags & 8) {
+    if (flags & FETEXT_ONE_COLOUR) {
         c = *colour;
     } else {
         c.x = 1.0f;
@@ -126,29 +113,28 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     t->colour2[1] = (unsigned char)b.y;
     t->colour2[2] = (unsigned char)b.z;
     t->flags = flags;
-    t->zero = 0;
+    t->glow = 0;
 }
 
 // CFont::Find with the character as an int. BuildFeTextRects must use this one.
 static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
 {
-    const CFontGlyph *g = font->buckets[c & 0x7F];
-    while (g->code != (unsigned short)c && g != font->last)
-        g++;
-    return g;
+    const CFontGlyph *glyph = font->buckets[c & 0x7F];
+    while (glyph->code != (unsigned short)c && glyph != font->last)
+        glyph++;
+    return glyph;
 }
 
 // FUNCTION: 0x000f6b40 BuildFeTextRects
 // The upright text's layout: one axis-aligned rectangle per visible glyph, g_2dCorners[2i] / [2i+1] = min / max corner
-// and g_2dUVs the same for the uvs. Returns the glyph count. Flag 0x20 sets the letters closer, 0x40 keeps the first
-// glyph's own left margin. The order of the declarations must stay.
+// and g_2dUVs the same for the uvs. Returns the glyph count. The order of the declarations must stay.
 int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
 {
     CONV_STACK(spr);
     CONV_EXPOSE(tail);
     const unsigned short *text = tail->text;
     int ch = *text;
-    const CFontGlyph *g = FeFindGlyphInt(g_graphicsManager.m_font, ch);
+    const CFontGlyph *glyph = FeFindGlyphInt(g_graphicsManager.m_font, ch);
     CVec2 *corner = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     int n = 0;
@@ -157,29 +143,29 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     CVec2 scale = spr->size * ts;
     scale.x *= tail->invWidth;
     pos = spr->pos;
-    if (!(tail->flags & 0x40))
-        pos.x -= g->offset.x * scale.x;
+    if (!(tail->flags & FETEXT_KEEP_OFFSET))
+        pos.x -= glyph->offset.x * scale.x;
     float kern = 0.0f;
-    if (tail->flags & 0x20)
+    if (tail->flags & FETEXT_NARROW)
         kern = g_graphicsManager.m_font->Find(' ')->advance * scale.x * -0.2f;
     for (;;) {
-        if (g->uv.x >= 0.0f) {
-            CVec2 off = g->offset * scale;
+        if (glyph->uv.x >= 0.0f) {
+            CVec2 off = glyph->offset * scale;
             CVec2 tl = pos + off;
             *corner++ = tl;
-            *uv++ = g->uv;
-            CVec2 ext = g->uvSize * scale;
+            *uv++ = glyph->uv;
+            CVec2 ext = glyph->uvSize * scale;
             *corner++ = tl + ext;
-            *uv++ = g->uv + g->uvSize;
+            *uv++ = glyph->uv + glyph->uvSize;
             n++;
         }
         text++;
         ch = *text;
         if (!(unsigned short)ch)
             return n;
-        pos.x = g->advance * scale.x + pos.x;
+        pos.x = glyph->advance * scale.x + pos.x;
         pos.x += kern;
-        g = FeFindGlyphInt(g_graphicsManager.m_font, ch);
+        glyph = FeFindGlyphInt(g_graphicsManager.m_font, ch);
     }
 }
 extern CVec2 g_feGlowOffsets[];          // 0x00408FE0 (unit offsets of the glow passes)
@@ -194,13 +180,13 @@ static __forceinline CVec2 MulLeftFirst(const CVec2 &a, const CVec2 &b)
 }
 
 // FUNCTION: 0x000f6dc0 FeTextDrawB
-// Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
-// passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,
-// glow +0x17), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of a slanted strip; the gradient
-// draws each glyph as a 4-point coloured strip (0x1C7960), last glyph first.
+// Draw callback of the upright text sprites (SetText without FETEXT_ITALIC: the HUD's text). The same
+// passes as FeTextDrawA (shadow, outline, letters, glow), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of
+// a slanted strip; the gradient draws each glyph as a 4-point coloured strip (0x1C7960), last glyph first.
 void FeTextDrawB(CFeSprite *spr, void *ctx)
 {
-    // c0 / c1 must be declared at function level, pts / uv / cols shared by the two gradient arms.
+    // c0 / c1 (the two colours of the gradient) must keep these names here and in the two functions below: longer ones change
+    // the code. They must be declared at function level, pts / uv / cols shared by the two gradient arms.
     CVec2 zero(0.0f, 0.0f);
     const CFont *font = g_graphicsManager.m_font;
     SFeTextTail *tail = (SFeTextTail *)ctx;
@@ -211,14 +197,14 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
     int count;
     count = BuildFeTextRects(spr, tail);
     Set2DTexture((C2DTexture *)font->texture);
-    if (tail->flags & 2) {
+    if (tail->flags & FETEXT_SHADOW) {
         // Must be a CVec4, not a C2DColour: Draw2DRects needs the colour 16-byte aligned (it crashes otherwise).
         CVec4 shadow;
         shadow.y = shadow.x = 0.0f; shadow.z = 0.0f;
         shadow.w = alpha2 * 0.75f;
         DrawRectsRef(&shadow, scale * 2.5f, count);
     }
-    if (tail->flags & 1) {
+    if (tail->flags & FETEXT_OUTLINE) {     // four black copies, one per diagonal
         CVec4 outline;
         outline.w = alpha2;
         outline.x = 0.0f; outline.y = 0.0f; outline.z = 0.0f;
@@ -231,11 +217,12 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
             off.x = nx;
         }
     }
-    if (tail->flags & 8) {
+    // the letters: in one colour, or glyph by glyph with the two colours
+    if (tail->flags & FETEXT_ONE_COLOUR) {
         Draw2DRects((const C2DColour *)&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
     } else {
         CVec4 cols[4];
-        CVec4 k = spr->colour * (1.0f / 255.0f);
+        CVec4 tint = spr->colour * (1.0f / 255.0f);
         c0.x = (float)tail->colour[0];
         c0.y = (float)tail->colour[1];
         c0.z = (float)tail->colour[2];
@@ -244,21 +231,21 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         c1.y = (float)tail->colour2[1];
         c1.z = (float)tail->colour2[2];
         c1.w = 255.0f;
-        c0 = c0 * k;
-        c1 = c1 * k;
-        const CVec2 *r = &g_2dCorners[count * 2];
-        const CVec2 *t = &g_2dUVs[count * 2];
+        c0 = c0 * tint;
+        c1 = c1 * tint;
+        const CVec2 *corner = &g_2dCorners[count * 2];
+        const CVec2 *cornerUV = &g_2dUVs[count * 2];
         CVec2 pts[4], uv[4];                    // the glyph's corners: 0 and 3 read back, 1 and 2 mixed from them
-        if (tail->flags & 4) {
+        if (tail->flags & FETEXT_ACROSS) {
             float x0 = g_2dCorners[0].x;
             float span = g_2dCorners[2 * count - 1].x - x0;
             x0 -= span * 0.005f;
             float inv = 0.990099f / span;
             do {
-                pts[3] = *--r;
-                uv[3] = *--t;
-                pts[0] = *--r;
-                uv[0] = *--t;
+                pts[3] = *--corner;
+                uv[3] = *--cornerUV;
+                pts[0] = *--corner;
+                uv[0] = *--cornerUV;
                 pts[2].x = pts[3].x;
                 pts[2].y = pts[0].y;
                 pts[1].x = pts[0].x;
@@ -267,23 +254,24 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 uv[2].y = uv[0].y;
                 uv[1].x = uv[0].x;
                 uv[1].y = uv[3].y;
-                // The game's colours run left, right, left, right here (a quirk of the horizontal arm: the
-                // second vertex gets the right-hand colour); the vertical arm below is bottom, bottom, top, top.
+                // The points are top left, bottom left, top right, bottom right, but the colours run left, right, left, right
+                // (a quirk of the game: the bottom left point gets the right-hand colour, the top right one the left-hand);
+                // the points and colours of the vertical arm below are bottom, bottom, top, top.
                 cols[0] = Lerp(c0, c1, (pts[0].x - x0) * inv);
                 cols[3] = Lerp(c0, c1, (pts[3].x - x0) * inv);
                 cols[2].v = cols[0].v;
                 cols[1].v = cols[3].v;
                 Draw2DColouredVerts(&zero, pts, 4, uv, cols);
-            } while (r > g_2dCorners);
+            } while (corner > g_2dCorners);
         } else {
             float h = spr->size.y;
             float y0 = spr->pos.y - h * 0.005f;
             float inv = 0.990099f / h;
             do {
-                pts[0] = *--r;
-                uv[0] = *--t;
-                pts[3] = *--r;
-                uv[3] = *--t;
+                pts[0] = *--corner;
+                uv[0] = *--cornerUV;
+                pts[3] = *--corner;
+                uv[3] = *--cornerUV;
                 pts[1].x = pts[3].x;
                 pts[1].y = pts[0].y;
                 pts[2].x = pts[0].x;
@@ -297,13 +285,14 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 cols[1].v = cols[0].v;
                 cols[2].v = cols[3].v;
                 Draw2DColouredVerts(&zero, pts, 4, uv, cols);
-            } while (r > g_2dCorners);
+            } while (corner > g_2dCorners);
         }
     }
-    if (tail->zero) {
+    // the glow: eight faint copies around the letters, added to the picture
+    if (tail->glow) {
         CVec4 glow;
         glow.v = spr->colour.v;
-        glow.w = (float)tail->zero * (0.2f / 255.0f);
+        glow.w = (float)tail->glow * (0.2f / 255.0f);
         glow.w *= spr->colour.w;
         // The statements and the order of the factors must stay.
         scale = scale * spr->size;
@@ -329,8 +318,8 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     CONV_EXPOSE(text);
     const CFont *font = g_graphicsManager.m_font;
     int ch = *text;
-    const CFontGlyph *g;
-    g = font->Find(ch);
+    const CFontGlyph *glyph;
+    glyph = font->Find(ch);
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int count = 0;
@@ -345,31 +334,32 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     CVec2 pos;
     pos = spr->pos;
     unsigned char flags = tail->flags;
-    if (!(flags & 0x40))
-        pos.x -= g->offset.x * scale.x;
+    if (!(flags & FETEXT_KEEP_OFFSET))
+        pos.x -= glyph->offset.x * scale.x;
     float kern = 0.0f;
-    if (flags & 0x20) {
+    if (flags & FETEXT_NARROW) {
         kern = font->Find(' ')->advance;
         kern *= scale.x;
         kern *= -0.2f;
     }
     for (;;) {
-        if (g->uv.x >= 0.0f) {
+        if (glyph->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)   // must be unsigned here, signed in the test below
                 return count;
-            CVec2 off = g->offset * scale;
+            CVec2 off = glyph->offset * scale;
             CVec2 tl = pos + off;
-            CVec2 br = scale * g->uvSize + tl;
+            CVec2 br = scale * glyph->uvSize + tl;
             float sTop = (baseline - tl.y) * shear;
             float sBot = (baseline - br.y) * shear;
-            CVec2 c1 = CVec2(br.x + sTop, tl.y);
-            CVec2 c2 = CVec2(tl.x + sBot, br.y);
+            CVec2 tr = CVec2(br.x + sTop, tl.y);
+            CVec2 bl = CVec2(tl.x + sBot, br.y);
             tl.x += sTop;
             br.x += sBot;
-            CVec2 uv0 = g->uv;
-            CVec2 uv1 = g->uvSize + uv0;
-            CVec2 u1 = CVec2(uv1.x, uv0.y);
-            CVec2 u2 = CVec2(uv0.x, uv1.y);
+            CVec2 uv0 = glyph->uv;
+            CVec2 uv1 = glyph->uvSize + uv0;
+            CVec2 uvRight = CVec2(uv1.x, uv0.y);
+            CVec2 uvBelow = CVec2(uv0.x, uv1.y);
+            // the two repeated points that join this glyph to the one before
             if (count > 0) {
                 pts[0] = pts[-1];
                 uvs[0] = uvs[-1];
@@ -381,10 +371,10 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
             }
             pts[0] = tl;
             uvs[0] = uv0;
-            pts[1] = c1;
-            uvs[1] = u1;
-            pts[2] = c2;
-            uvs[2] = u2;
+            pts[1] = tr;
+            uvs[1] = uvRight;
+            pts[2] = bl;
+            uvs[2] = uvBelow;
             pts[3] = br;
             uvs[3] = uv1;
             pts += 4;
@@ -395,9 +385,9 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
         ch = *text;
         if (!(unsigned short)ch)
             return count;
-        pos.x = g->advance * scale.x + pos.x;
+        pos.x = glyph->advance * scale.x + pos.x;
         pos.x += kern;
-        g = font->Find(ch);
+        glyph = font->Find(ch);
     }
 }
 
@@ -407,9 +397,8 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
 static const int kFeStripPoints = 508;
 
 // FUNCTION: 0x000f7c20 FeTextDrawA
-// Draw callback of the italic text sprites (SetText with flags & 0x10; ctx = the text tail at +0x20). Flag bits (+0x13):
-// 2 = drop shadow, 1 = outline (four diagonal copies), 8 = flat colour, else a two-colour gradient
-// (bytes +0x10 / +0x14), vertical or, with 4, horizontal; +0x17 = additive glow (8 copies).
+// Draw callback of the italic text sprites (SetText with FETEXT_ITALIC; ctx = the text tail at +0x20): the shadow, the
+// outline, the letters and the glow.
 void FeTextDrawA(CFeSprite *spr, void *ctx)
 {
     // c0 / c1 must be declared at function level, one `off` for both shadow passes.
@@ -426,12 +415,12 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     count = BuildFeTextStrip(spr, (SFeTextTail *)tail);
     CVec2 off;
     Set2DTexture((C2DTexture *)font->texture);
-    if (tail->flags & 2) {
+    if (tail->flags & FETEXT_SHADOW) {
         shadow.w = alpha2 * 0.75f;
         off = scale * 2.5f;
         DrawStripRef(&shadow, off, count);
     }
-    if (tail->flags & 1) {
+    if (tail->flags & FETEXT_OUTLINE) {     // four black copies, one per diagonal
         shadow.w = alpha2;
         off = scale * 1.2f;
         float ny = 0.0f - off.y;
@@ -442,10 +431,11 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
             off.x = nx;
         }
     }
-    if (tail->flags & 8) {
+    // the letters: in one colour, or glyph by glyph with the two colours
+    if (tail->flags & FETEXT_ONE_COLOUR) {
         Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
     } else {
-        CVec4 k = spr->colour * (1.0f / 255.0f);
+        CVec4 tint = spr->colour * (1.0f / 255.0f);
         c0.x = (float)tail->colour[0];
         c0.y = (float)tail->colour[1];
         c0.z = (float)tail->colour[2];
@@ -454,41 +444,42 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
         c1.y = (float)tail->colour2[1];
         c1.z = (float)tail->colour2[2];
         c1.w = 255.0f;
-        c0 = c0 * k;
-        c1 = c1 * k;
-        CVec2 *q = g_2dCorners + count + 2;
-        if (tail->flags & 4) {
+        c0 = c0 * tint;
+        c1 = c1 * tint;
+        CVec2 *corners = g_2dCorners + count + 2;
+        if (tail->flags & FETEXT_ACROSS) {
             float x0 = g_2dCorners[2].x;
             float span = g_2dCorners[count - 3].x - x0;
             x0 -= span * 0.005f;
             float inv = 0.990099f / span;
             do {
-                q -= 6;
+                corners -= 6;
                 CVec4 cols[4];
-                cols[0] = Lerp(c0, c1, (q[0].x - x0) * inv);
-                cols[1] = Lerp(c0, c1, (q[1].x - x0) * inv);
-                cols[2] = Lerp(c0, c1, (q[2].x - x0) * inv);
-                cols[3] = Lerp(c0, c1, (q[3].x - x0) * inv);
-                Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);
-            } while (q > g_2dCorners);
+                cols[0] = Lerp(c0, c1, (corners[0].x - x0) * inv);
+                cols[1] = Lerp(c0, c1, (corners[1].x - x0) * inv);
+                cols[2] = Lerp(c0, c1, (corners[2].x - x0) * inv);
+                cols[3] = Lerp(c0, c1, (corners[3].x - x0) * inv);
+                Draw2DColouredVerts(&zero, corners, 4, corners + kFeStripPoints, cols);
+            } while (corners > g_2dCorners);
         } else {
             float h = spr->size.y;
             float y0 = spr->pos.y - h * 0.005f;
             do {
-                q -= 6;
+                corners -= 6;
                 CVec4 cols[4];
-                cols[0] = Lerp(c0, c1, (q[0].y - y0) * (0.990099f / h));    // the quotient must be written at each use
-                cols[2] = Lerp(c0, c1, (q[2].y - y0) * (0.990099f / h));
+                cols[0] = Lerp(c0, c1, (corners[0].y - y0) * (0.990099f / h));    // the quotient must be written at each use
+                cols[2] = Lerp(c0, c1, (corners[2].y - y0) * (0.990099f / h));
                 cols[1].v = cols[0].v;
                 cols[3].v = cols[2].v;
-                Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);
-            } while (q > g_2dCorners);
+                Draw2DColouredVerts(&zero, corners, 4, corners + kFeStripPoints, cols);
+            } while (corners > g_2dCorners);
         }
     }
-    if (tail->zero) {
+    // the glow: eight faint copies around the letters, added to the picture
+    if (tail->glow) {
         CVec4 glow;
         glow.v = spr->colour.v;
-        glow.w = (float)tail->zero * (0.2f / 255.0f);
+        glow.w = (float)tail->glow * (0.2f / 255.0f);
         glow.w *= spr->colour.w;
         // The statements and the order of the factors must stay.
         scale = scale * spr->size;
@@ -501,17 +492,17 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 // (none: g_feGlowOffsets (0x408FE0) belongs to textwidth.cpp)
 // ==== end of data ====
 
 // ---- The title text ----
 const float krTitleShear            = 0.2f;                             // the letters lean by a fifth of their height
 const float krTitleShadowWidth      = 0.07f;                            // the shadow's size, a share of the letters' height
-const float krTitleFaceLeft         = -0.005f;                          // the red face's shift at the top and at the bottom
-const float krTitleFaceBottomLeft   = -0.05f;
+const float krTitleFaceShiftFirst         = -0.005f;                          // the red face's shift at the first letter and at the last
+const float krTitleFaceShiftLast   = -0.05f;
 const float krTitleFullScale        = 1.0f;                             // no reader is known
-const float krTitleKerning          = -0.2f;                            // the italic text's letters stand closer
+const float krTitleKerning          = -0.2f;                            // the title's letters stand closer
 const float krTitleTopRed           = 0.85f;                            // the face's colours
 const float krTitleTopGreen         = 0.14f;
 const float krTitleTopBlue          = 0.12f;
@@ -533,7 +524,7 @@ const CVec4F kTitleTop(krTitleTopRed, krTitleTopGreen, krTitleTopBlue, 1.0f); //
 const CVec4F kTitleBottom(krTitleBottomRed, krTitleBottomGreen, krTitleBottomBlue, 1.0f); // 0x004090D0
 const CVec4F kTitleLightTop(krTitleLightTopRed, krTitleLightTopGreen, krTitleLightTopBlue, 1.0f); // 0x004090E0
 const CVec4F kTitleLightBottom(krTitleLightBottomRed, krTitleLightBottomGreen, krTitleLightBottomBlue, 1.0f); // 0x004090F0
-const CVec4F kTitleGlowTop(krTitleLightTopRed - krTitleTopRed, krTitleLightTopGreen - krTitleTopGreen, krTitleLightTopBlue - krTitleTopBlue, 1.0f); // 0x00409100 added on top: what the face lacks to the lighter colours
+const CVec4F kTitleGlowTop(krTitleLightTopRed - krTitleTopRed, krTitleLightTopGreen - krTitleTopGreen, krTitleLightTopBlue - krTitleTopBlue, 1.0f); // 0x00409100 taken away in the last pass: the lighter colours less the face's
 const CVec4F kTitleGlowBottom(krTitleLightBottomRed - krTitleBottomRed, krTitleLightBottomGreen - krTitleBottomGreen, krTitleLightBottomBlue - krTitleBottomBlue, 1.0f); // 0x00409110
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -541,26 +532,28 @@ inline float UnplacedConstants333(float r) { return r * krTitleFullScale; }
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx);     // 0xF8B90
 
 // FUNCTION: 0x000f8480
-// The width of a title string at height 1 (0 when no glyph is visible).
+// The width of a title string at height 1 (0 when no glyph is visible). It measures with the ordinary font m_font (0xF848B),
+// although DrawTextSpriteCb draws the title with m_fontTitle (0xF8BA1): the width comes out up to a tenth
+// too large, in the game too. Only the name of the menu at the left of the heading is measured here.
 float MeasureFontText(const wchar_t *text)
 {
     CFont *font = g_graphicsManager.m_font;
-    const CFontGlyph *g = font->Find(' ');
-    float kern = krTitleKerning * g->advance;
-    g = font->Find(*text);
-    bool first = g->uv.x >= 0.0f;
-    float sum = 0.0f - g->offset.x;
+    const CFontGlyph *glyph = font->Find(' ');
+    float kern = krTitleKerning * glyph->advance;
+    glyph = font->Find(*text);
+    bool first = glyph->uv.x >= 0.0f;
+    float sum = 0.0f - glyph->offset.x;
     bool visible = first;
     text++;
     for (; *text; ++text) {
-        sum = sum + kern + g->advance;
-        g = font->Find(*text);
-        visible = visible || (0.0f <= g->uv.x);
+        sum = sum + kern + glyph->advance;
+        glyph = font->Find(*text);
+        visible = visible || (0.0f <= glyph->uv.x);
     }
     // `result` must be declared here, and the texture size copied into a temporary, not a named local.
     float result = 0.0f;
     if (visible) {
-        result = CVec2(font->texSize).x * (g->offset.x + g->uvSize.x + sum);
+        result = CVec2(font->texSize).x * (glyph->offset.x + glyph->uvSize.x + sum);
     }
     return result;
 }
@@ -620,10 +613,10 @@ struct STextSpriteTail
 // As FeFindGlyphInt above.
 static __forceinline const CFontGlyph *FindGlyphInt(const CFont *font, int c)
 {
-    const CFontGlyph *g = font->buckets[c & 0x7F];
-    while (g->code != (unsigned short)c && g != font->last)
-        g++;
-    return g;
+    const CFontGlyph *glyph = font->buckets[c & 0x7F];
+    while (glyph->code != (unsigned short)c && glyph != font->last)
+        glyph++;
+    return glyph;
 }
 
 // FUNCTION: 0x000f86a0 BuildTextSpriteStrip
@@ -635,7 +628,7 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     const wchar_t *text = tail->text;
     CONV_EXPOSE(text);
     int ch = *text;
-    const CFontGlyph *g = FindGlyphInt(font, ch);
+    const CFontGlyph *glyph = FindGlyphInt(font, ch);
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     float shear = tail->uScale / spr->size.y * spr->size.x * krTitleShear;
@@ -648,27 +641,28 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     float squeeze = tail->uScale * tail->shrink;
     scale.x *= squeeze;
     CVec2 pos = spr->pos;
-    pos.x = pos.x - g->offset.x * scale.x;
+    pos.x = pos.x - glyph->offset.x * scale.x;
     float kern = font->Find(' ')->advance;
     kern *= scale.x;
     kern *= krTitleKerning;
     for (;;) {
-        if (g->uv.x >= 0.0f) {
+        if (glyph->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)    // must be unsigned here, signed in the test below
                 return count;
-            CVec2 off = g->offset * scale;
+            CVec2 off = glyph->offset * scale;
             CVec2 tl = pos + off;
-            CVec2 br = scale * g->uvSize + tl;
+            CVec2 br = scale * glyph->uvSize + tl;
             float sTop = (baseline - tl.y) * shear;
             float sBot = (baseline - br.y) * shear;
-            CVec2 c1 = CVec2(br.x + sTop, tl.y);
-            CVec2 c2(tl.x + sBot, br.y);
+            CVec2 tr = CVec2(br.x + sTop, tl.y);
+            CVec2 bl(tl.x + sBot, br.y);
             tl.x += sTop;
             br.x += sBot;
-            CVec2 uv0 = g->uv;
-            CVec2 uv1 = g->uvSize + uv0;
-            CVec2 u1(uv1.x, uv0.y);
-            CVec2 u2(uv0.x, uv1.y);
+            CVec2 uv0 = glyph->uv;
+            CVec2 uv1 = glyph->uvSize + uv0;
+            CVec2 uvRight(uv1.x, uv0.y);
+            CVec2 uvBelow(uv0.x, uv1.y);
+            // the two repeated points that join this glyph to the one before
             if (count > 0) {
                 pts[0] = pts[-1];
                 uvs[0] = uvs[-1];
@@ -680,10 +674,10 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
             }
             pts[0] = tl;
             uvs[0] = uv0;
-            pts[1] = c1;
-            uvs[1] = u1;
-            pts[2] = c2;
-            uvs[2] = u2;
+            pts[1] = tr;
+            uvs[1] = uvRight;
+            pts[2] = bl;
+            uvs[2] = uvBelow;
             pts[3] = br;
             uvs[3] = uv1;
             pts += 4;
@@ -694,16 +688,17 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
         ch = *text;
         if (!(unsigned short)ch)
             return count;
-        pos.x = g->advance * scale.x + pos.x;
+        pos.x = glyph->advance * scale.x + pos.x;
         pos.x += kern;
-        g = FindGlyphInt(font, ch);
+        glyph = FindGlyphInt(font, ch);
     }
 }
 
 // FUNCTION: 0x000f8b90 DrawTextSpriteCb
 // Draw callback of the title text: four black copies at small offsets (scaled by krTextEdgeSize) as an outline, then
-// three gradient passes per glyph, last glyph first: a vertical gradient (kTitleTop ..), shifted by a + (b - a) * t
-// with t = 0..1 along the string; the third pass is additive (Set2DMode(2)).
+// three passes with a vertical gradient, each from the last glyph to the first: the red face (kTitleTop ..), its shift
+// growing from `shiftFirst` at the first letter to `shiftLast` at the last; the lighter letters over it; and the difference of the two,
+// shifted a little right and down and taken away from the picture (Set2DMode(2) subtracts), which leaves a light edge.
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
 {
     STextSpriteTail *tail = (STextSpriteTail *)ctx;
@@ -713,11 +708,11 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     black.v = _mm_setzero_ps();
     CVec2 offs[4];
     int count = BuildTextSpriteStrip(spr, tail, font);
-    float k = krTextEdgeSize;
-    float slant = k * krTitleKerning;           // must be two steps
+    float edgeSize = krTextEdgeSize;
+    float slant = edgeSize * krTitleKerning;           // must be two steps
     slant *= dims.x;
     C2DTexture *tex = (C2DTexture *)font->texture;
-    offs[0] = dims * CVec2(k, k);
+    offs[0] = dims * CVec2(edgeSize, edgeSize);
     offs[1].y = offs[0].y;
     offs[1].x = slant - offs[0].x;
     offs[0].x += slant;
@@ -738,43 +733,43 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     float x0 = g_2dCorners[0].x - span * 0.005f;
     float invW = 0.990099f / span;
     for (int pass = 0; pass < 3; pass++) {
-        CVec2 b, a;
-        CVec4 c0, c1;
+        CVec2 shiftLast, shiftFirst;
+        CVec4 topColour, bottomColour;
         if (pass == 0) {
-            c0.v = kTitleTop.v;
-            c1.v = kTitleBottom.v;
-            a.Set(krTitleFaceLeft, 0.0f);
-            b.Set(krTitleFaceBottomLeft, 0.0f);
+            topColour.v = kTitleTop.v;
+            bottomColour.v = kTitleBottom.v;
+            shiftFirst.Set(krTitleFaceShiftFirst, 0.0f);
+            shiftLast.Set(krTitleFaceShiftLast, 0.0f);
         } else if (pass == 1) {
-            c0.v = kTitleLightTop.v;
-            c1.v = kTitleLightBottom.v;
-            a.Set(0.0f, 0.0f);
-            b.Set(0.0f, 0.0f);
+            topColour.v = kTitleLightTop.v;
+            bottomColour.v = kTitleLightBottom.v;
+            shiftFirst.Set(0.0f, 0.0f);
+            shiftLast.Set(0.0f, 0.0f);
         } else if (pass == 2) {
-            c0.v = kTitleGlowTop.v;
-            c1.v = kTitleGlowBottom.v;
+            topColour.v = kTitleGlowTop.v;
+            bottomColour.v = kTitleGlowBottom.v;
             Set2DMode(2);
-            a.Set(krTextGlowLeft, krTitleGlowDown);
-            b = a;
+            shiftFirst.Set(krTextGlowLeft, krTitleGlowDown);
+            shiftLast = shiftFirst;
         }
-        a.x *= dims.x; a.y *= dims.y;
-        b.x *= dims.x; b.y *= dims.y;
-        CVec2 *q = g_2dCorners + count + 2;
-        c0.v = _mm_mul_ps(c0.v, spr->colour.v);
-        c1.v = _mm_mul_ps(c1.v, spr->colour.v);
-        CVec2 d;
-        d = b - a;
+        shiftFirst.x *= dims.x; shiftFirst.y *= dims.y;
+        shiftLast.x *= dims.x; shiftLast.y *= dims.y;
+        CVec2 *corners = g_2dCorners + count + 2;
+        topColour.v = _mm_mul_ps(topColour.v, spr->colour.v);
+        bottomColour.v = _mm_mul_ps(bottomColour.v, spr->colour.v);
+        CVec2 shiftGrowth;
+        shiftGrowth = shiftLast - shiftFirst;
         do {
-            q -= 6;
-            float t = (q[0].x - x0) * invW;
-            CVec2 origin = a + d * t;
+            corners -= 6;
+            float t = (corners[0].x - x0) * invW;
+            CVec2 origin = shiftFirst + shiftGrowth * t;
             CVec4 cols[4];
-            cols[0] = Lerp(c0, c1, (q[0].y - y0) * invH);
-            cols[2] = Lerp(c0, c1, (q[2].y - y0) * invH);
+            cols[0] = Lerp(topColour, bottomColour, (corners[0].y - y0) * invH);
+            cols[2] = Lerp(topColour, bottomColour, (corners[2].y - y0) * invH);
             cols[1].v = cols[0].v;
             cols[3].v = cols[2].v;
-            Draw2DColouredVerts(&origin, q, 4, q + kTextStripPoints, cols);
-        } while (q > g_2dCorners);
+            Draw2DColouredVerts(&origin, corners, 4, corners + kTextStripPoints, cols);
+        } while (corners > g_2dCorners);
     }
     Set2DMode(0);
 }

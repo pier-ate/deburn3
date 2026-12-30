@@ -6,11 +6,12 @@
 #include <string.h>
 #include "frontend/fecommon.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"         // g_netSession (its lobby client at +0x937C, 0x57BCFC)
+#include "net/netsession.h"             // g_netSession (its lobby client at +0x937C, 0x57BCFC)
 
 // CB3MessageBoxComponent::SetPrompt (0xCBDE0, widgets/messagebox.cpp) as the game inlines it into the online
-// screens (0x99130, 0xA6490, ...): shows a button prompt.
-__forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style, bool flag)
+// screens (0x99130, 0xA6490, ...): shows a message box. `prompt` = its kind, MSGBOX_; `answer` = the answer under the cursor, ANSWER_;
+// with `keepHints` the button hints at the bottom of the screen stay.
+__forceinline void FeSetPrompt(int prompt, const unsigned short *text, int answer, bool keepHints)
 {
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
@@ -18,12 +19,12 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
         button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].first]];
     if (g_promptButtons[prompt].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, style, flag);
+    g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, answer, keepHints);
 }
 
 // The same, written out at the call site. Must be used where the game's function calls SetPromptTexts itself and pads
-// its stack for it (OnlineShowBackPrompt 0xB4520); through FeSetPrompt the compiler does not add that padding.
-#define FE_SET_PROMPT_DIRECT(prompt, text, style, flag)                                                    \
+// its stack for it (OnlineAskLeaveForDashboard 0xB4520); through FeSetPrompt the compiler does not add that padding.
+#define FE_SET_PROMPT_DIRECT(prompt, text, answer, keepHints)                                              \
     do {                                                                                                  \
         const unsigned short *fe_text_ = (text);                                                          \
         const unsigned short *fe_button1_ = 0;                                                            \
@@ -32,10 +33,10 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
             fe_button1_ = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].first]];            \
         if (g_promptButtons[prompt].second <= 9)                                                          \
             fe_button2_ = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];           \
-        g_widgetMgr.m_messageBox.SetPromptTexts(prompt, fe_text_, fe_button1_, fe_button2_, style, flag);     \
+        g_widgetMgr.m_messageBox.SetPromptTexts(prompt, fe_text_, fe_button1_, fe_button2_, answer, keepHints); \
     } while (0)
 
-#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A cleared when leaving the online lobby
+#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A in the online menus; false during an online event and offline
 // 0x00567820 / 0x00567822 are g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied / m_returnToLobby (frontend/menuflow.h).
 #include "frontend/menuflow.h"
 
@@ -44,22 +45,31 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
 #include "cg1/buddyclient.h"
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 
-// CBuddyClient::SetLogin (0x1BDA40) as the game inlines it into 0xA6140 (0x99360 calls it).
-__forceinline void FeBuddySetLogin(CBuddyClient *buddy, const char *user, const char *password,
-                                   const char *locale)
+// The answers of BuddyApiAnswerFriend to a request to be a friend.
+enum
 {
-    strncpy(buddy->m_user, user, sizeof(buddy->m_user));
-    strncpy(buddy->m_password, password, sizeof(buddy->m_password));
-    strncpy(buddy->m_locale, locale, sizeof(buddy->m_locale));
+    FRIENDANSWER_ACCEPT = 0,
+    FRIENDANSWER_REJECT = 1,
+    FRIENDANSWER_REVOKE = 2,            // takes the player's own request back
+    FRIENDANSWER_BLOCK  = 3             // rejects it, and all later ones of that player
+};
+
+// CBuddyClient::SetStatusTexts (0x1BDA40) as the game inlines it into 0xA6140 (0x99360 calls it).
+__forceinline void FeBuddySetStatusTexts(CBuddyClient *buddy, const char *sameGame, const char *otherGame,
+                                         const char *locale)
+{
+    strncpy(buddy->m_statusSameGame, sameGame, sizeof(buddy->m_statusSameGame));
+    strncpy(buddy->m_statusOtherGame, otherGame, sizeof(buddy->m_statusOtherGame));
+    strncpy(buddy->m_statusLanguage, locale, sizeof(buddy->m_statusLanguage));
 }
 
-// Logs the buddy client in and sets its presence (inlined at 0xA6333 and 0x99336).
-__forceinline void FeBuddyLogin(CBuddyClient *buddy)
+// Tells the buddy server that the player is online, with the status texts (inlined at 0xA6333 and 0x99336).
+__forceinline void FeBuddySendPresence(CBuddyClient *buddy)
 {
-    if (buddy->m_state != BUDDYSTATE_6) {
+    if (buddy->m_state != BUDDYSTATE_HIDDEN) {
         buddy->m_state = BUDDYSTATE_ONLINE;
-        BuddyApiLogin(buddy->m_ref, buddy->m_password, buddy->m_locale);
-        BuddyApiPresence(buddy->m_ref, 1, buddy->m_presence, buddy->m_user, 0);
+        BuddyApiPresenceDiff(buddy->m_ref, buddy->m_statusOtherGame, buddy->m_statusLanguage);
+        BuddyApiPresence(buddy->m_ref, BUDDYSTATE_ONLINE, buddy->m_hasHeadset, buddy->m_statusSameGame, 0);
     }
 }
 
@@ -67,31 +77,30 @@ __forceinline void FeBuddyLogin(CBuddyClient *buddy)
 extern const char *const g_onlineLocales[];     // 0x003A69E8
 extern int g_language;                          // 0x0045B9BC
 
-// Session fields without names in net/netsession_min.h.
+// Session fields without names in net/netsession.h.
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
-#define g_numFriends IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 g_netSession+0x9A10 (a count)
+#define g_numRecentPlayers IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 CRecentPlayers::count: the players met last
 
 
 
 
-// The request the password screen hands the lobby client (0x1BAD70; `this` in ECX, the
-// request on the stack).
+// The request to join a game, for CLobbyClient::Join (0x1BAD70; `this` in ECX, the request on the stack).
 struct SLobbyRequest                    // 0x28 bytes
 {
-    int         slot;                   // +0x00 -1: a new game (otherwise an existing slot)
-    const char *name;                   // +0x04 (the slot >= 0 form only)
-    const char *password;               // +0x08 the game's password
-    int         a;                      // +0x0C
-    int         b;                      // +0x10
-    int         c;                      // +0x14
-    void      (*callbackA)(void *user); // +0x18
+    int         gameId;                 // +0x00 the game; -1: the one this player has made and is in, only the car is sent
+    const char *name;                   // +0x04 the game's name and
+    const char *password;               // +0x08 its password; neither is read with gameId -1
+    int         carIdLow;                      // +0x0C the first two of the player's three numbers in the game: the id of his car,
+    int         carIdHigh;                      // +0x10 low and high half
+    int         flagsAndColour;                      // +0x14 the third number (PARAM_ flags, the car's colour in the top byte); always 0 here
+    void      (*playersCallback)(void *user); // +0x18
     void       *userA;                  // +0x1C
-    void      (*callbackB)(void *user); // +0x20
+    void      (*eventCallback)(void *user); // +0x20
     void       *userB;                  // +0x24
 };
-#define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 (a pair of ints in .data)
+#define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 the id of the player's car, low half
 #define g_onlineCarIdHi IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
-// The session's callbacks for that request: second names of PlayerListChangedCallback and NotifyLobbyEvent (0xFD710, 0xFD720; netsession.cpp, which
+// The session's callbacks for that request: second names of PlayerListChangedCallback and LeftGameCallback (0xFD710, 0xFD720; netsession.cpp, which
 // ties them together with a linker alias). These second names must stay: with the real ones the compiler sees a circle of calls and passes the
 // parameters of many session functions differently.
 void NetSessionLobbyCallbackA(void *session);

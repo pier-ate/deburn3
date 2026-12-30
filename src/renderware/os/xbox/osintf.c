@@ -6,6 +6,7 @@
 // GLOBAL: 0x0036D0DC
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/os/xbox/osintf.c#1 $";
 
+/* a path that starts with a backslash or with one letter and a colon; the game's own "dvd:" does not count */
 // FUNCTION: 0x001E8260
 RwBool _rwpathisabsolute(const RwChar *path)
 {

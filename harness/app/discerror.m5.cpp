@@ -1,4 +1,4 @@
-// Stand-ins for WaitDiscReady (0x21790, src/app/discerror.cpp): the file devices, RW file hooks and the
+// Stand-ins for InitPadsFilesAndSound (0x21790, src/app/discerror.cpp): the file devices, RW file hooks and the
 // sound manager it brings up. Polymorphic globals are raw storage (alternatename) so no vtable is needed.
 #include "core/inobject.h"
 #include <string.h>
@@ -13,7 +13,7 @@ static const void *volatile g_m5sink2;
 static volatile int g_m5int;
 
 // Real /GL definition of the DVD device (the game's is defined in filedevice.cpp's module). Raw
-// storage + alternatename gave the same WaitDiscReady code (&g_dvdDevice kept in ESI either way).
+// storage + alternatename gave the same InitPadsFilesAndSound code (&g_dvdDevice kept in ESI either way).
 int CFileDevice::Exists(int) { return 1; }
 int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int index) { g_m5int = index; return 0; }

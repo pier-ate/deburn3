@@ -1,6 +1,6 @@
-// CB3PlayerCar: a local player as a racer: loads the car model and drives the car from the pad (table 0x3B11A0;
-// src/vehicle/vehiclemodel.cpp, 0x18C2C0-0x18E820). CB3AICar (ai/aidriver.h) is its AI sibling, with the same
-// member offsets. The front end's show cars use the same objects.
+// CB3PlayerCar: a local player as a racer: loads the car model and follows the car round the track; CVehicle reads the pad and
+// drives it (vehicle/localplayercar.cpp). Table 0x3B11A0; src/vehicle/vehiclemodel.cpp, 0x18C470-0x18E820. CB3AICar
+// (ai/b3aicar.h) is its AI sibling, with the same member offsets. The front end's show cars use the same objects.
 #ifndef VEHICLE_VEHICLEMODEL_H
 #define VEHICLE_VEHICLEMODEL_H
 
@@ -55,7 +55,7 @@ public:
 typedef char CheckSize_CB3PlayerCar[sizeof(CB3PlayerCar) == 0x27E0 ? 1 : -1];
 
 // The third kind of racer (table 0x3B11C8): a car that a player on another console drives. The world owns five
-// (SEntNetworkRacer, debug/entitylayout.h).
+// (SEntNetworkRacer, world/entitylayout.h).
 class CVehicleAudioAI;
 class CB3NetworkCar : public CB3RaceCar         // slots 3, 5 and 6: vehicle/modelbase.h
 {
@@ -65,7 +65,7 @@ public:
     virtual void Release();
     virtual void StopCrashing();
     virtual bool PrepareSound();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
-    virtual void OnSetActive(bool restart);           // 0x18E6B0 (ret 4)
+    virtual void OnSetActive(bool active);           // 0x18E6B0 (ret 4)
 
     // 0x18D0E0 (the .bgv loader) is CB3RaceCar::Prepare (vehicle/modelbase.h): call it qualified through a cast.
 
@@ -86,14 +86,13 @@ void SetAIControlled(CB3AICar *self, bool on);
 // 0x18D020 (self=EAX): the state of any racer before its first car is loaded (callers 0x1705F0 and 0x1A9F29).
 void ResetModelState(CB3AICar *self);
 
-// 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer is at node `stamp` of road
-// segment `id`.
+// 0x18E2A0 (self=EDX, segment=EBX, node on the stack, ret 4): true if no other racer is at this node of this road segment.
 struct CRacer;
-bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp);
+bool __stdcall IsRoadPlaceFree(CRacer *self, int segment, short node);
 
 // 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): goes across the lanes
-// from `node` of `seg` (to link 1's side when `flag` is false, link 0's when set) to the first node where a car may be put
-// back and no other racer is; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
+// from `node` of `seg` (to link 1's side when `flag`, that is g_raceState.roadDirection, is false, link 0's when set) to the
+// first node where a car may be put back and no other racer is; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
 // Declared as the member CRoadSeg::FindFreeRoadNode(node, self, flag, outSeg, outNode) in ai/airoad.h; must be a member.
 
 #endif

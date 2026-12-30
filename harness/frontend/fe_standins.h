@@ -26,8 +26,8 @@ bool CInput::MenuAccept(char player)
 #endif
 
 #ifdef FE_STANDIN_FADE
-// 0x63670 CFeFade::Reset (this=EAX); calls out, so it clobbers the scratch registers.
-void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_feClob1(); }
+// 0x63670 CFrontEndShared::Reset (this=EAX); calls out, so it clobbers the scratch registers.
+void CFrontEndShared::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_feClob1(); }
 #endif
 
 #ifdef FE_STANDIN_PLAY
@@ -61,17 +61,17 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 #define FE_HAS_FEFADE                   // p8x: for online/online_standins.h
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3Game   g_game;
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_splitScreenStage@@3VCStageBase@@A=_g_specialStorage")
 float      g_feFadeDuration;
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
 // accesses to them (docs/RULES.md "Aliasing and escape").
-void *volatile g_feEscape[] = { &g_sfx, &g_feFade.m_pad, &g_feFade.m_result };
+void *volatile g_feEscape[] = { &g_sfx, &g_frontEndShared.m_pad, &g_frontEndShared.m_result };
 #endif
 #endif
 

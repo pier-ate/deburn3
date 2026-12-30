@@ -1,7 +1,7 @@
 // Harness driver for src/audio/caralarms.cpp.
 #include "soundcore.standins.h"
 #include "audio/trackaudio.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 CB3Game g_game;
 extern const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;     // q18x: audio/trackaudio.cpp has it

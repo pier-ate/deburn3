@@ -744,10 +744,11 @@ def auto(a):
             linkpad.write(say(had, tr["objects"]) if had else "")
         return 0
     learn(sorted(tr["tables"]), a.jobs)
+    failed = set()                                                # a start-up tie learns nothing from a relink: do not try the same setting again (i89)
     for n in range(a.tries):
         ts = load_ties(tr, quiet=n > 0)
         for need in (1.0, 0.75, 0.5):
-            cand = solve(ts, a.max_pads, need)
+            cand = [c for c in solve(ts, a.max_pads, need) if say(c, tr["objects"]) not in failed]
             if cand:
                 break
         if not cand:
@@ -763,6 +764,7 @@ def auto(a):
                 linkpad.write("" if s == "none" else s)
             return 0
         print("not it: %s" % " ".join(v for v, x in st.items() if x))
+        failed.add(s)
     return 1
 
 

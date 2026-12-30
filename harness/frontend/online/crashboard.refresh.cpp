@@ -8,7 +8,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"
 #include "frontend/fetextrecord.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/modetext.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -21,13 +21,13 @@ static void (*volatile g_rfClob)();
 static volatile int g_rfSink[32];
 static void *volatile g_rfEsc[8];
 
-void *volatile g_rfEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+void *volatile g_rfEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;
@@ -53,13 +53,13 @@ extern CFeTextRecord g_feBoardRecords[9][5];
 extern UTF16 g_feBoardTexts[9][5][35];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_boardCaptionDraw;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boardCaptionDraw
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_rfEscape2[] = { &g_feBoardRecordTemplate, &g_feBoardRecords[6][2], g_feBoardTexts[6][2],&g_localPlayerKey, &g_feFade.m_caption,
-                                 &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_rfEscape2[] = { &g_feBoardRecordTemplate, &g_feBoardRecords[6][2], g_feBoardTexts[6][2],&g_localPlayerKey, &g_frontEndShared.m_caption,
+                                 &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_frontEndShared.m_strings.m_next };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_rfSink[1] = 2; }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_rfSink[1] = 2; }
 
 // 0xED140 CB3TableComponent::DoRelease: this=ECX.
 void CB3TableComponent::DoRelease() { g_rfSink[2] = 1 << (int)this; g_rfClob(); }
@@ -83,7 +83,7 @@ void InitBoardLayout()
     g_rfClob();
 }
 // 0xECB60 PrepareRowBackgrounds: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)
@@ -100,16 +100,16 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
-// SFeCell, SFeStyle, SFeStep: frontend/online/boardinput.h (esc491)
-SFeStep g_feBoardCells[9][5];
+// SFeBoardTrack, SFeStyle, SFeBoardCell: frontend/online/boardinput.h (esc491)
+SFeBoardCell g_feBoardCells[9][5];
 CFeTextRecord g_feBoardRecords[9][5];
 SFeGrid g_feBoardGrid;
-char g_feBoardBars[16];
+CFeSpriteDef *g_feBoardBars[10];
 static volatile float g_rfSeed = 3.0f;
 
 
 
-void *volatile g_rfEscape3[] = { g_feBoardTracks, g_feBoardCells, g_feBoardRecords, g_feBoardGridBytes, &g_feFade.m_selected };
+void *volatile g_rfEscape3[] = { g_feBoardTracks, g_feBoardCells, g_feBoardRecords, g_feBoardGridBytes, &g_frontEndShared.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 SBoardStyle g_feBoardStyles[5];
 SFeStyle g_feBoardStyleTemplate;
@@ -130,7 +130,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 // COMDAT (i6o: 0x96FE0 saves the EAX pointer over the call, so its caller treats EAX as clobbered).
 extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
-    m_outlineColour = o.m_outlineColour;
+    m_shadowColour = o.m_shadowColour;
     m_shadowOffset = o.m_shadowOffset;
     m_outlineSize = o.m_outlineSize;
     m_colour = o.m_colour;

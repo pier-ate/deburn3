@@ -35,7 +35,7 @@ usage:
   python tools/retslot.py                    # tree-wide (~1 min cold, game side cached afterwards)
   python tools/retslot.py --va 0x1834E0      # one function: both sides' sites with the instructions after the call
   python tools/retslot.py --callee 0x17E600  # only sites of this callee
-  python tools/retslot.py --tu physics/corona
+  python tools/retslot.py --tu fx/effectsmanager
   python tools/retslot.py --game-only --callee 0x17E600   # the game's per-site classes for a callee (all callers)
   python tools/retslot.py --top 30 --rebuild
 """

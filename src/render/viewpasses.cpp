@@ -1,5 +1,5 @@
 // Only the constants of the headers below, with their start-up functions (0x2627E0 on). In the game this is probably one file
-// with 0x3D9E0 and 0x3DA90, which stand in water.cpp.
+// with 0x3D9E0 and 0x3DA90, which stand in viewrender.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

@@ -1,9 +1,12 @@
 // The 2D library of menus and HUD: text measuring and line breaks, the tree of frames (CGt2dFrame), and the sprites
 // (rectangle, image, text, text box, grid) with their set-up functions and draw callbacks.
+// Text is drawn in one of two ways, which the names tell apart: set A draws one strip of triangles, slanted by g_2dTextSlant; set B
+// draws an upright rectangle for each letter.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "cg1/fenode.h"
 #include "frontend/fesprite.h"
+#include "frontend/fegrid.h"            // CFeStyledCell, CFeTextCell
 #include "frontend/scrollbar.h"
 #include "core/conv.h"
 #include "render/eatrax.h"      // CFont
@@ -14,7 +17,7 @@
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "cg1/wstring.h"
 struct CHudSprite;
-void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);   // include/hud/takedownswidget.h (clashes with CFont there)
 
 #include "frontend/fetextpos.h"
 
@@ -22,6 +25,7 @@ void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.
 #include "core/vec2.h"
 
 // FUNCTION: 0x001c0f50
+// Width of a text from the first character's left edge to the last one's right edge, for text of height 1.
 float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
     const CFontGlyph *g = font->Find(*text);
@@ -34,6 +38,7 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
 }
 
 // FUNCTION: 0x001c0fe0
+// The sum of the characters' advances, for text of height 1.
 float MeasureFontAdvance(const CFont *font, const unsigned short *text)
 {
     float w = font->Find(*text)->advance;
@@ -43,19 +48,20 @@ float MeasureFontAdvance(const CFont *font, const unsigned short *text)
 }
 
 // ---- 0x001C2790 text box set-up ---------------------------------------------------------------
-// 0x001C1060 (cursor=ECX, text=EDX, font=EDI, scale=XMM3, then next and flag on the stack, ret 8): finds
+// 0x001C1060 (cursor=ECX, text=EDX, font=EDI, maxWidth=XMM3, then next and flag on the stack, ret 8): finds
 // where the line that starts at `text` ends.
-float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float maxWidth, const unsigned short **next, bool flag);
 
 // FUNCTION: 0x001c1060 FeWrapLine
-// The return at a break must stay written out at its three places. `best` is left without a value as in the game: when
-// `flag` is set and no space was seen, the game returns whatever stands there.
+// The return at a break must stay written out at its three places. `best` is left without a value as in the game: with `flag`, no
+// space and a first letter that is already too wide, the game returns whatever stands there.
 // Skips leading spaces/newlines (stores the line start in *cursor), then walks the line measuring in font
-// units: a newline ends it; past the width limit the line breaks at the last space (or, with `flag` and no
-// space yet, at the current character). *next gets where the next line starts; returns the line width.
-float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag)
+// units: a newline ends it; past `maxWidth` (in heights of the text, as the result) the line breaks at the last space (or, with
+// `flag` and no space yet, in front of the letter that reaches over it; the width returned then still counts that letter).
+// *next gets where the next line starts; returns the line width.
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float maxWidth, const unsigned short **next, bool flag)
 {
-    float limit = scale / font->texSize.x;
+    float limit = maxWidth / font->texSize.x;
     bool sawSpace = false;
     unsigned short c = *text;
     while (c == ' ' || c == 0x0A) {
@@ -278,8 +284,8 @@ CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *pos, const CVec2 *size, const CV
 }
 
 // FUNCTION: 0x001c1610
-// Frees a root node: its children first, then the node itself from its parent's list into the pool.
-void FeFreeRootSprite(CFeSpriteDef *def)
+// Frees a node (not a root: it must have a parent): its children first, then the node itself from its parent's list into the pool.
+void FeFreeNode(CFeSpriteDef *def)
 {
     CGt2dFrame *node = (CGt2dFrame *)def;
     node->FreeChildren();
@@ -300,17 +306,17 @@ void FeFreeRootSprite(CFeSpriteDef *def)
 }
 
 // FUNCTION: 0x001c1670
-// Clips a node into its parent's saved rectangle: the saved position, size and colour become this
-// node's values scaled into `clip` (a parent's savedPos/savedSize/savedColour block), then the
+// Places a node in its parent's saved rectangle: the saved position, size and colour become this
+// node's values scaled into `clip` (a parent's worldPos/worldSize/worldColour block), then the
 // children follow with this node's saved block.
 void CGt2dFrame::Sync(const CVec2 *clip)
 {
-    // clip is a parent's {pos, size, colour} block (the savedPos/savedSize/savedColour of CGt2dFrame)
-    savedPos = clip[0] + clip[1] * pos;
-    savedSize = clip[1] * size;
-    savedColour = colour * *(const CVec4 *)&clip[2];
+    // clip is a parent's {pos, size, colour} block (the worldPos/worldSize/worldColour of CGt2dFrame)
+    worldPos = clip[0] + clip[1] * pos;
+    worldSize = clip[1] * size;
+    worldColour = colour * *(const CVec4 *)&clip[2];
     for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->Sync(&savedPos);
+        ((CGt2dFrame *)(k + 1))->Sync(&worldPos);
 }
 
 // FUNCTION: 0x001c1740
@@ -336,17 +342,18 @@ void CGt2dScene::SaveRect()
 {
     CGt2dFrame *n = m_root;
     // pos and size are copied as four plain dwords, the colour with one movaps
-    int *dst = (int *)&n->savedPos;
+    int *dst = (int *)&n->worldPos;
     const int *src = (const int *)&n->pos;
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
     dst[3] = src[3];
-    n->savedColour = n->colour;
+    n->worldColour = n->colour;
     for (CFeBlock *k = m_root->kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->Sync(&m_root->savedPos);
+        ((CGt2dFrame *)(k + 1))->Sync(&m_root->worldPos);
 }
 
+// Place, size and colour of a sprite. The root of a view starts as a white square of size 1.
 struct SRect2D
 {
     CVec2 pos;
@@ -369,44 +376,46 @@ struct SRect2D
             (&colour.x)[i] = 1.0f;
     }
 };
+// The head of the list of a sprite's children.
 struct SView2DLink
 {
     void *m_owner;
     int   m_next;
     void Init(void *owner) { m_owner = owner; m_next = 0; }
 };
-// The root of a 2D view: two unit rectangles, then the list links of the node pool.
+// The root of a 2D view, a CGt2dFrame (cg1/fenode.h) with the view behind it. Its rectangles stay SRect2D for SetUnit's loops.
 struct SView2DRoot
 {
     SRect2D     a;                      // +0x00
-    SRect2D     b;                      // +0x20
+    SRect2D     b;                      // +0x20 the saved rectangle
     SView2DLink m_link;                 // +0x40
-    int         m_48;
-    void       *view;
+    struct CGt2dFrame *parent;          // +0x48 none
+    void       *view;                   // +0x4C no reader found
 };
+// A view (CSpriteView) as its set-up sees it: the pool of its sprites, and the root they hang from.
 struct SPoolView2D : CPool
 {
     SView2DRoot *m_root;                // +0x14
 };
 
 // FUNCTION: 0x001c17f0 ?InitPoolView2D@@YAHHHPAUCSpriteView@@H@Z
-// Gives the view its root node, initialises the node pool behind it and returns the end of the
-// pool memory (size is the address of the root; layers the node count).
+// Gives the view its root node (at `rootAddress`), initialises the pool of `frameCount` nodes behind it and returns the end of the
+// pool memory.
 // bytesLeft (the caller's remaining buffer size) is never read, but InitSpriteView 0x1C6660 must pass it; the byte
 // count passed to CPool::Init is the same kind of parameter (probably for a check in the debug build).
-int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
+int InitPoolView2D(int rootAddress, int frameCount, CSpriteView *view, int bytesLeft)
 {
     SPoolView2D *v = (SPoolView2D *)view;
-    SView2DRoot *root = (SView2DRoot *)size;
+    SView2DRoot *root = (SView2DRoot *)rootAddress;
     v->m_root = root;
     root->a.SetUnit();
     char *poolMem = (char *)&root[1];
     v->m_root->b.SetUnit();
     v->m_root->m_link.Init(v);
-    v->m_root->m_48 = 0;
+    v->m_root->parent = 0;
     v->m_root->view = v;
-    int bytes = layers * 0x60 + 0x10;
-    v->Init(0x50, 0x10, layers, v->m_root, poolMem, bytes);
+    int bytes = frameCount * 0x60 + 0x10;
+    v->Init(0x50, 0x10, frameCount, v->m_root, poolMem, bytes);
     return (int)poolMem + bytes;
 }
 void Draw2DSprite(CFeSprite *spr, void *ctx);
@@ -434,7 +443,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx)
 
 // FUNCTION: 0x001c19a0
 void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                         const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0,
                          const CVec2 *uv1, int flags)
 {
     CONV_STACK_THIS();
@@ -463,7 +472,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
     CVec2 rect[2];
     rect[0] = spr->pos;
     rect[1] = CVec2(spr->pos.x + spr->size.x, spr->pos.y + spr->size.y);
-    CTexture *tex = ctx->texture;
+    CGtTexture *tex = ctx->texture;
     int pal = ctx->palette;
     if (pal == 0) {
         Set2DTexture(tex);
@@ -519,13 +528,15 @@ void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsi
     *(int *)&drawParam = extra;
 }
 
-// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
+// The shadow and the outline that are drawn behind the letters of a caption, so that it can be read on any picture. Both consist
+// of four copies of the text, `outline` away from the text's place (the shadow's: moved by `shadow`). The outline is black.
 struct CFeCaptionStyle
 {
-    CVec4 colour;           // outline colour (alpha scaled by the sprite alpha squared)
-    CVec2 shadow;           // +0x10 offset of the outline ring, in sprite sizes
-    CVec2 outline;          // +0x18 outline radius
+    CVec4 colour;           // of the shadow (its alpha is scaled by the sprite's alpha squared)
+    CVec2 shadow;           // +0x10 the shadow's offset, in the units in which the text's height was given
+    CVec2 outline;          // +0x18 how far the four copies stand off, in the same units
 };
+// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
 struct CFeCaptionCtx
 {
     CFont                 *font;
@@ -558,8 +569,8 @@ static __forceinline void SetXY(CVec2 &p, float x, float y)
 
 // FUNCTION: 0x001c1cb0
 // Lays the string out glyph by glyph as a triangle strip: each visible glyph writes four corners and
-// four UVs (slots n+1..n+4, slot n = copy of the previous strip end), skewed by the slant factor;
-// returns the vertex count.
+// four UVs in the slots n+1..n+4 and its first corner once more in slot n; between two glyphs one more slot repeats the end of the
+// strip so far, so that nothing shows between them. The corners are skewed by the slant factor. Returns the vertex count.
 int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     CONV_STACK(ctx);
@@ -624,7 +635,7 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     if (n > 0) {
         Set2DTexture(ctx->font->texture);
         CVec2 origin(0.0f, 0.0f);
-        // FeTextRectsA lays out a triangle strip (5 points per glyph), so this is the strip 0x1C7710, not the
+        // FeTextRectsA lays out a triangle strip (5 points per glyph and 1 between two), so this is the strip 0x1C7710, not the
         // rectangle list 0x1C7430 of set B (call 0x1C20F5).
         Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
     }
@@ -677,8 +688,8 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 
 // FUNCTION: 0x001c23e0
-// Caption text with an outline: the rectangles drawn eight times around the text in the style colour,
-// then four times black at the centre ring, then once in the sprite colour.
+// Caption text with a shadow and an outline: the rectangles drawn four times in the style colour (around its
+// offset), four times in black around the text, then once in the sprite colour.
 void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
 {
     CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
@@ -711,54 +722,44 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
     }
 }
 
-struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)
-{
-    CVec2  offset;                      // +0x00
-    float  size;                        // +0x08
-    float  scale;                       // +0x0C
-    CFont *font;                        // +0x10
-    short  firstLine;                   // +0x14 first line drawn
-    short  lastLine;                    // +0x16 last line (-1: no limit; else relative to firstLine)
-};
-
 // What DrawTextBox reads from the sprite's own data (+0x20 .. +0x37).
 struct SFeTextBoxData
 {
     CVec2                 invSize;      // +0x20 (1 / size)
     const unsigned short *text;         // +0x28
-    const void           *params;       // +0x2C (CFeTextBoxLayout)
+    const void           *params;       // +0x2C (CFeTextBoxParams)
     int                   flags;        // +0x30
-    float                 scale;        // +0x34
+    float                 maxWidth;     // +0x34 the width of the lines, in heights of the text (FeWrapLine)
 };
 
 // FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@
-// Lays `text` out in the box: counts the wrapped lines to get the box height, then fills in the sprite. The data
+// Lays `text` out in the box, `width` wide: counts the wrapped lines to get the box height, then fills in the sprite. The data
 // from +0x20 to +0x37 must be written through one pointer and in this order.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
+void CFeSpriteDef::SetupTextBox(float width, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
+                                const unsigned short *text, const void *params, int flags, int drawKind)
 {
-    const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
-    float scale = height / p->size;
-    float boxH = 0.0f - p->scale;
+    const CFeTextBoxParams *p = (const CFeTextBoxParams *)params;
+    float maxWidth = width / p->size;
+    float boxH = 0.0f - p->lineGap;
     const unsigned short *cursor = text;
     const unsigned short *next;
     do {
-        bool full = (a & 0x64) == 0x64;
-        FeWrapLine(p->font, cursor, &cursor, scale, &next, full);
+        bool breakWords = (flags & 0x64) == 0x64;
+        FeWrapLine(p->font, cursor, &cursor, maxWidth, &next, breakWords);
         if (cursor == next)
             break;
-        boxH = (p->size + p->scale) + boxH;
+        boxH = (p->size + p->lineGap) + boxH;
         cursor = next;
     } while (*next != 0);
-    CVec2 sz(height, boxH);
+    CVec2 sz(width, boxH);
     SFeTextBoxData *data = (SFeTextBoxData *)&invSize;
     data->invSize = CVec2(1.0f, 1.0f) / sz;
     data->text = text;
     data->params = params;
-    data->scale = scale;
-    data->flags = a;
+    data->maxWidth = maxWidth;
+    data->flags = flags;
     CVec2 org = *pos - *pivot * sz;
-    PFN_FeSpriteDraw fn = g_2dTextBoxDraw[b];
+    PFN_FeSpriteDraw fn = g_2dTextBoxDraw[drawKind];
     this->pos = org;
     this->size = sz;
     colour = *(const CVec4 *)fade;
@@ -770,17 +771,17 @@ struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox fi
 {
     CVec2                 invSize;      // +0x00
     const unsigned short *text;         // +0x08
-    const CFeTextBoxLayout *params;     // +0x0C
+    const CFeTextBoxParams *params;     // +0x0C
     int                   flags;        // +0x10
-    float                 scale;        // +0x14
+    float                 maxWidth;     // +0x14 of a line, in heights of the text
 };
 // The draw callbacks of the set-up functions. The table takes their addresses, so they keep the plain calling
 // convention.
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);         // 0x1C2BC0
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);   // 0x1C2D90
 void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);  // 0x1C3020
-// g_2dTextDraw 0x3A7ADC, g_2dEllipsis 0x3A7B60 and g_2dTextDrawB 0x3A7B80 stand in basicsprites.cpp, _r562.cpp and _r563.cpp, the files whose constants they lie among
-extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08
+// g_2dTextDraw 0x3A7ADC, g_2dEllipsis 0x3A7B60 and g_2dTextDrawB 0x3A7B80 stand in basicsprites.cpp, celldraw.cpp and celltext.cpp, the files whose constants they lie among
+extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08 by the lowest two bits of the box's flags: left, left, right, centred
 extern PFN_FeSpriteDraw const g_2dTextBoxDraw[] = {     // 0x003A7B18: text boxes by style (SetupTextBox)
     (PFN_FeSpriteDraw)Draw2DTextBoxA,
     (PFN_FeSpriteDraw)Draw2DTextBoxShadowA,
@@ -788,12 +789,13 @@ extern PFN_FeSpriteDraw const g_2dTextBoxDraw[] = {     // 0x003A7B18: text boxe
 };
 extern const unsigned short g_2dEllipsis[];             // 0x003A7B60 (celldraw.cpp)
 // 0x001C28E0, below: builds the rectangles of one line, returns their count.
-int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
+int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float maxWidth, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags);
 
 // FUNCTION: 0x001c28e0
-// Builds the rectangles of one wrapped line of a text box (cursor advances to the next line); returns the rect count, -1 if none were visible.
-int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
+// Builds the rectangles of one wrapped line of a text box (cursor advances to the next line). Returns their count; without a visible
+// glyph -1 for a line that ends in a line break (the text goes on), else 0 (the callers stop).
+int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float maxWidth, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags)
 {
     CVec2 sc;
@@ -807,7 +809,7 @@ int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, C
     float x = spr->pos.x;               // must be read before the FeWrapLine call
     CVec2 ts = font->texSize;           // must be copied first and then multiplied
     sc = CVec2(ts.x, ts.y) * base;      // must not be `ts * base`
-    float lineW = FeWrapLine(font, *cursor, &p, scale, &next, (flags & 0x64) == 0x64);
+    float lineW = FeWrapLine(font, *cursor, &p, maxWidth, &next, (flags & 0x64) == 0x64);
     x = (spr->size.x - base.x * lineW) * align + x;     // must stand before the return for an empty line
     *cursor = next;
     if (*p == 0)
@@ -847,8 +849,8 @@ int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, C
 }
 
 // FUNCTION: 0x001c2bc0 ?Draw2DTextBoxA@@YAXPAUCFeSpriteDef@@PAUCFeTextBoxCtx@@@Z
-// Draw callback of SetupTextBox (set A): draws the wrapped lines one after the other, only those
-// between firstLine and lastLine. The order of the locals must stay, and ctx->params must be read again at every use.
+// Draw callback of SetupTextBox (set A): draws the wrapped lines one after the other, only those from firstLine to firstLine +
+// lastLine (lastLine -1: all, also those before firstLine). The order of the locals must stay, and ctx->params must be read again at every use.
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     bool over;                          // must stay a flag of its own
@@ -859,7 +861,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     CVec2 scale2 = spr->size * ctx->invSize;
     C2DTexture *tex = font->texture;
     float align = g_2dTextAlign[ctx->flags & 3];
-    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
+    float lineH = (ctx->params->lineGap + ctx->params->size) * scale2.y;
     float y = 0.0f;
     int line = 0;
     int first = ctx->params->firstLine;
@@ -870,7 +872,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
         last = ctx->params->lastLine + first;
     Set2DTexture(tex);
     while (*text != 0) {
-        n = FeTextBoxRectsA(font, &scale2, size, ctx->scale, spr, &text, align, ctx->flags);
+        n = FeTextBoxRectsA(font, &scale2, size, ctx->maxWidth, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (last == -1 || (line >= first && line <= last)) {
@@ -889,14 +891,15 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 
 // FUNCTION: 0x001c2d90
 // Draw callback of SetupTextBox (set A) with a drop shadow: each wrapped line is drawn twice, first in
-// black (own alpha) at the box offset, then in the sprite colour; lines outside firstLine..lastLine are skipped.
+// black (own alpha) at the box offset, then in the sprite colour. Only the lines from firstLine to firstLine + lastLine; all lines
+// when firstLine is -1, none when lastLine is -1 (probably a mistake: Draw2DTextBoxA draws all then).
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
-    const CFeTextBoxLayout *p = ctx->params;
+    const CFeTextBoxParams *p = ctx->params;
     CFont *font = ctx->params->font;                  // must stand before size, and tex after scale2
     float size = p->size;
-    float lineH = p->scale + p->size;       // the sum must stand before the scale2 product
+    float lineH = p->lineGap + p->size;       // the sum must stand before the scale2 product
     CVec2 scale2 = spr->size * ctx->invSize;
     C2DTexture *tex = font->texture;
     lineH = lineH * scale2.y;
@@ -917,7 +920,7 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     int last = toEnd ? -1 : ctx->params->lastLine + first;
     Set2DTexture(tex);
     while (*text != 0) {
-        int n = FeTextBoxRectsA(font, &scale2, size, ctx->scale, spr, &text, align, ctx->flags);
+        int n = FeTextBoxRectsA(font, &scale2, size, ctx->maxWidth, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (first == -1 || (line >= first && line <= last)) {
@@ -944,7 +947,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     CVec2 scale2;
     scale2 = spr->size * ctx->invSize;
     C2DTexture *tex = font->texture;
-    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
+    float lineH = (ctx->params->lineGap + ctx->params->size) * scale2.y;
     float align = g_2dTextAlign[ctx->flags & 3];
     CVec2 off;
     off = CVec2(scale2.x * ctx->params->offset.x, scale2.y * ctx->params->offset.y);    // must be written per component
@@ -956,7 +959,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     float y = 0.0f;
     Set2DTexture(tex);
     while (*text != 0) {
-        int n = FeTextBoxRectsA(font, &scale2, size, ctx->scale, spr, &text, align, ctx->flags);
+        int n = FeTextBoxRectsA(font, &scale2, size, ctx->maxWidth, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (n != -1) {
@@ -974,12 +977,12 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
+void DrawGrid(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
 void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x001c32c0
-// Sets the sprite up as the grid `data` (SFeGridLayout) at anchor - pivot * size.
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+// Sets the sprite up as the grid `data` (CFeGrid) at anchor - pivot * size.
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     source = data;
     sourceArg = *(int *)&nodeBytes[0];
@@ -989,33 +992,22 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     pos = *anchor - off;
     this->size = *size;
     this->colour = *colour;
-    draw = FeDrawAnchoredRect;
+    draw = DrawGrid;
     MeasureSpriteGrid(this);
 }
 
-// Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.
-struct CFeTextMetric { float a, b, c; };
-struct CFeTextLayout
-{
-    char           pad0[8];
-    int            lines;               // +0x08
-    int            cols;                // +0x0C
-    CFeTextMetric *rows;                // +0x10
-    CFeTextMetric *colv;                // +0x14
-};
-
 // FUNCTION: 0x001c3380
-// The top-left of line `index` inside a laid-out sprite.
-CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
+// The top left corner of row `index` of a grid sprite, whose CFeGrid is kept at CFeSpriteDef +0x30.
+CVec2 * __stdcall FeGridLinePos(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);       // must stay: 0xED6C0, which calls this, depends on it
     CFeSpriteDef *text_0 = text;
-    CFeTextLayout *lay = *(CFeTextLayout * *)& text_0->textScale;
+    CFeGrid *lay = *(CFeGrid * *)& text_0->textScale;
     if (!lay) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
-    } else if (!lay || index < 0 || index > lay->lines) {
+    } else if (!lay || index < 0 || index > lay->rows) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
@@ -1025,117 +1017,87 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
     {
         int i = 0;
         while (i < index) {
-            y = ((CFeTextLayout *)* (CFeTextLayout * *)& text_0->textScale)->rows[i].b + y + ((CFeTextLayout *)* (CFeTextLayout * *)& text_0->textScale)->rows[i].a;
+            y = ((CFeGrid *)* (CFeGrid * *)& text_0->textScale)->rowMetrics[i].size + y + ((CFeGrid *)* (CFeGrid * *)& text_0->textScale)->rowMetrics[i].gap;
             i++;
         }
     }
-    r.x = lay->colv[0].a + r.x;
-    r.y = lay->rows[index].a + y;
+    r.x = lay->colMetrics[0].gap + r.x;
+    r.y = lay->rowMetrics[index].gap + y;
     *out = r;
     return out;
 }
 
 // FUNCTION: 0x001c34a0
-// The size of line `index` of a laid-out sprite: the height of its row, the width of all columns.
-CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+// The size of row `index` of a grid sprite: its height and the width of all columns.
+CVec2 * __stdcall FeGridLineSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    CONV_STACK(text);       // as in FeTextCharPos
-    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
-    if (!lay || index < 0 || index > lay->lines) {
+    CONV_STACK(text);       // as in FeGridLinePos
+    CFeGrid *lay = *(CFeGrid **)&text->textScale;
+    if (!lay || index < 0 || index > lay->rows) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
     }
-    CFeTextMetric *rows = lay->rows;
-    CFeTextMetric *cv = lay->colv;
+    CFeGridMetric *rows = lay->rowMetrics;
+    CFeGridMetric *cv = lay->colMetrics;
     CVec2 r;
-    r.y = rows[index].b;
-    r.x = cv[0].b;
+    r.y = rows[index].size;
+    r.x = cv[0].size;
     int n = lay->cols;
     for (int i = 1; i < n; i++) {
-        r.x += cv[i].a;
-        r.x += cv[i].b;
+        r.x += cv[i].gap;
+        r.x += cv[i].size;
     }
     *out = r;
     return out;
 }
 
-
-// A laid-out grid of cells (the data of an anchored-rect sprite, CFeSpriteDef +0x30; draw callback 0x1C35B0).
-struct SFeGridCell
-{
-    void (*draw)(CVec2 *pos, CVec2 *size, int arg, void *view, int cellArg);   // +0x00 (0 = empty cell)
-    int   m04;
-    int   cellArg;                      // +0x08
-};
-struct SFeGridMetric { float offset, extent, c; };
-struct SFeGridLayout
-{
-    char           pad0[8];
-    int            rows;                // +0x08
-    int            cols;                // +0x0C
-    SFeGridMetric *rowv;                // +0x10
-    SFeGridMetric *colv;                // +0x14
-    SFeGridCell   *cells;               // +0x18 (rows * cols)
-    int            arg;                 // +0x1C
-};
-struct SFeGridView { char pad0[0x20]; CVec2 origin; CVec2 scale; };
+// CFeGridCell::draw: a cell draws itself, a text, a number or a picture.
+typedef void (*PFN_DrawFeCell)(CVec2 *pos, CVec2 *size, void *textBuffer, void *view, void *data);
+// What the draw callback is given: which table to draw, and where.
 struct SFeGrid
 {
     char           pad0[0x10];
-    SFeGridLayout *layout;              // +0x10
-    SFeGridView   *view;                // +0x14
+    CFeGrid       *layout;              // +0x10
+    CFeIconXform  *view;                // +0x14 how places on the screen are turned into places in the table
 };
 
-// FUNCTION: 0x001c35b0 FeDrawAnchoredRect
-// Draw callback of SetupAnchoredRect: walks the grid and calls each cell's draw function with its position
+// FUNCTION: 0x001c35b0 DrawGrid
+// Draw callback of SetupGrid: walks the grid and calls each cell's draw function with its position
 // and size. `spr` is really the CVec2 position, `ctx` the grid.
-void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
+void DrawGrid(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *p = (const CVec2 *)spr;
     SFeGrid *g = (SFeGrid *)ctx;
     CVec2 pos, start;
-    pos = start = (*p - g->view->origin) / g->view->scale;
+    pos = start = (*p - g->view->offset) / g->view->scale;
     int rows = g->layout->rows;
     int cols = g->layout->cols;
     for (int r = 0; r < rows; r++) {
         pos.x = start.x;
-        pos.y = g->layout->rowv[r].offset + pos.y;
+        pos.y = g->layout->rowMetrics[r].gap + pos.y;
         for (int c = 0; c < cols; c++) {
-            const SFeGridLayout *lay = g->layout;
+            const CFeGrid *lay = g->layout;
             int col = c;
-            pos.x = lay->colv[col].offset + pos.x;
+            pos.x = lay->colMetrics[col].gap + pos.x;
             CVec2 size;
-            size.x = lay->colv[col].extent;
-            size.y = lay->rowv[r].extent;
+            size.x = lay->colMetrics[col].size;
+            size.y = lay->rowMetrics[r].size;
             if (lay->cells[r * cols + c].draw)
-                g->layout->cells[r * cols + c].draw(&pos, &size, g->layout->arg, g->view, g->layout->cells[r * cols + c].cellArg);
-            pos.x = g->layout->colv[c].extent + pos.x;
+                ((PFN_DrawFeCell)g->layout->cells[r * cols + c].draw)(&pos, &size, g->layout->textBuffer, g->view, g->layout->cells[r * cols + c].data);
+            pos.x = g->layout->colMetrics[c].size + pos.x;
         }
-        pos.y = g->layout->rowv[r].extent + pos.y;
+        pos.y = g->layout->rowMetrics[r].size + pos.y;
     }
 }
 
-// A styled table cell (online lists): colour, scale, height, font, text and the style that picks the
-// sprite set-up.
-struct CFeStyledCell
-{
-    char                  m_pad[0x20];
-    CVec4                 colour;       // +0x20
-    CVec2                 pivot;        // +0x30 (0x1C3DB0)
-    CVec2                 scale;        // +0x38
-    float                 height;       // +0x40
-    CFont                *font;         // +0x44
-    const unsigned short *text;         // +0x48
-    unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
-};
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);
 
 // FUNCTION: 0x001c3750
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
-// ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
-// string is used unchanged. The origin is pos + limit * cell pivot.
+// ellipsis) until it fits, but one character always stays; a text is HudFontTextWidth times the cell's height wide. buf may be null: then the
+// cell's own string is used unchanged. The origin is pos + limit * cell pivot.
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
 {
     CVec4 white;
@@ -1170,14 +1132,14 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     const CVec2 *pivot = &cell->pivot;
     CFeSpriteDef spr;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &at, pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledTextB(0.0f, 0.0f, cell->height, &at, pivot, text, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1196,8 +1158,8 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 
 // FUNCTION: 0x001c3a80
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
-// width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
-// ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
+// width limit->x (set A: draw callbacks 0x1C2080 / 0x1C23E0): the cell's string is copied into buf and cut back (with an
+// ellipsis) until it fits; a text is HudFontTextWidth times the cell's height wide. buf may be null: then the cell's own
 // string is used unchanged. The origin is pos + limit * cell pivot.
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
 {
@@ -1233,14 +1195,14 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     const CVec2 *pivot = &cell->pivot;
     CFeSpriteDef spr;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &at, pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextA);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1259,7 +1221,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 
 // FUNCTION: 0x001c3db0
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
-// the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
+// the sprite is set up in place (as FeGetCellTextSizeA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell)
 {
@@ -1275,14 +1237,14 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     CVec2 off = *offset * *pivot;
     CVec2 at = *pos + off;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &at, pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1298,19 +1260,6 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     out.colour = Vec4Min(tint, white);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
-
-// What the 0x1C4950 callback receives: the cell's text-box parameters (placeholder layout).
-struct CFeTextCell
-{
-    char                  m_pad[0x10];
-    CVec2                 pivot;        // +0x10
-    float                 height;       // +0x18 (-1: use height2)
-    float                 height2;      // +0x1C
-    const unsigned short *text;         // +0x20
-    const void           *params;       // +0x24
-    int                   flags;            // +0x28
-    int                   drawKind;            // +0x2C
-};
 
 // FUNCTION: 0x001c4030
 // Draws a cell's text transformed by xf like DrawFeCellTextXformA, after fitting it to the width limit->x:
@@ -1330,17 +1279,17 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
         // cell->params must be read again after every call and store.
         WStrCopy(buf, cell->text);
         text = buf;
-        CFont *font = ((const CFeTextBoxLayout *)cell->params)->font;
-        float w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+        CFont *font = cell->params->font;
+        float w = HudFontTextWidth(font, buf) * cell->params->size;
         if (w > limit->x) {             // w must stand before the test
             const unsigned short *ellipsis = g_2dEllipsis;  // .rdata 0x3A7B60
-            float dots = HudFontTextWidth(font, ellipsis) * ((const CFeTextBoxLayout *)cell->params)->size;
+            float dots = HudFontTextWidth(font, ellipsis) * cell->params->size;
             int n = WStrLen(buf);
-            w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+            w = HudFontTextWidth(font, buf) * cell->params->size;
             while ((0 < n) && dots + w > limit->x) {
                 buf[--n] = 0;
-                w = HudFontTextWidth(((const CFeTextBoxLayout *)cell->params)->font, buf)
-                  * ((const CFeTextBoxLayout *)cell->params)->size;
+                w = HudFontTextWidth(cell->params->font, buf)
+                  * cell->params->size;
             }
             WStrCat(buf, ellipsis);
         }
@@ -1350,9 +1299,9 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     CVec2 off;                          // must be declared first and assigned after
     off = *limit * cell->pivot;
     CVec2 at = *pos + off;
-    float height = (cell->height == -1.0f) ? cell->height2 - pos->x : cell->height;
+    float boxWidth = (cell->width == -1.0f) ? cell->right - pos->x : cell->width;
     CFeSpriteDef spr;
-    spr.SetupTextBox(height, &at, &cell->pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
+    spr.SetupTextBox(boxWidth, &at, &cell->pivot, (const CFrontEndShared *)cell, text, cell->params, cell->flags, cell->drawKind);
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
@@ -1403,7 +1352,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
 }
 
 // FUNCTION: 0x001c4510
-// Draws an image box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
+// Draws a plain coloured box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
 // DrawFeIcon; the sprite fields are written directly. ONLY-MATCHING forms: `box`, `tmp1` and the repeated sum.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size)
 {
@@ -1444,7 +1393,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);
 
 // FUNCTION: 0x001c4750
 // Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     CVec2 anchor(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
@@ -1456,14 +1405,14 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
     CFeSpriteDef spr;
     const float zero = 0.0f;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &anchor, &pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledTextB(0.0f, 0.0f, cell->height, &anchor, &pivot, text, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionTextB(zero, zero, cell->height, text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1472,7 +1421,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
 
 // FUNCTION: 0x001c4850
 // The same for set A (draw callbacks 0x1C2080 / 0x1C23E0); reached through the cell's callback table.
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     CVec2 anchor(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
@@ -1482,14 +1431,14 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     }
     CFeSpriteDef spr;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &anchor, &pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1507,14 +1456,15 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
         *out = CVec2(0.0f, 0.0f);
         return;
     }
-    float height = (cell->height == -1.0f) ? cell->height2 : cell->height;
+    float boxWidth = (cell->width == -1.0f) ? cell->right : cell->width;
     CFeSpriteDef spr;
-    spr.SetupTextBox(height, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
+    spr.SetupTextBox(boxWidth, &pos, &pivot, (const CFrontEndShared *)cell, text, cell->params, cell->flags, cell->drawKind);
     *out = spr.size;
 }
 
+// Draws nothing: gives the size of a cell with a picture (the measure callback).
 // FUNCTION: 0x001c4a00
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data)
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data)
 {
     CFeSprite spr;
     CVec2 pos(0.0f, 0.0f);
@@ -1523,18 +1473,20 @@ void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data)
     *out = spr.size;
 }
 
-// The grid of an anchored-rect sprite as the measure pass sees it (CFeSpriteDef +0x30; SFeGridLayout with its
-// first cell dword a draw callback (+0x00) and the measure callback (+0x04)).
+// The same table as the measure pass sees it, which works out the sizes before anything is drawn. A row or column: `flexible`
+// ones get the size of their largest cell.
 struct SFeMeasureMetric { float offset, extent; bool flexible; };
+// A cell, which says itself how large it is.
 struct SFeMeasureCell
 {
     void *draw;                                            // +0x00
     void (*measure)(CVec2 *out, int arg, int cellArg);     // +0x04 (cdecl)
     int   cellArg;                                         // +0x08
 };
+// The grid of a grid sprite (CFeSpriteDef +0x30): a CFeGrid whose cells have the measure callback with its type.
 struct SFeMeasureGrid
 {
-    float             maxW, maxH;                          // +0x00 (-1 = unlimited)
+    float             maxW, maxH;                          // +0x00 (maxW -1 = neither is looked at)
     int               rows, cols;                          // +0x08
     SFeMeasureMetric *rowv;                                // +0x10
     SFeMeasureMetric *colv;                                // +0x14
@@ -1689,11 +1641,11 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c5330 ?HudDrawFontText@@YAXPAUCHudSprite@@PAX@Z
+// FUNCTION: 0x001c5330 ?Draw2DTextOutlineB@@YAXPAUCHudSprite@@PAX@Z
 // Text sprite with a four-way outline: the rectangles in black (own alpha) at (+x,+y), (-x,-y),
 // (-x,+y), (+x,-y) of the scaled offset, then in the sprite colour. Reached through 0x3A7B88. The negated offsets
 // must stay written out.
-void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
+void Draw2DTextOutlineB(CHudSprite *hudSpr, void *hudCtx)
 {
     CFeSpriteDef *spr = (CFeSpriteDef *)hudSpr;
     CFeTextCtx   *ctx = (CFeTextCtx *)hudCtx;

@@ -26,11 +26,11 @@
 #include "core/rdataconst.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "core/matrix.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
@@ -38,7 +38,7 @@
 #include "camera/camerarig.h"
 #include "camera/cameratuning.h"        // CShotTree (0x1659A0)
 #include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
-#include "vehicle/netsnapshot.h"        // g_session
+#include "vehicle/snapshotbuffer.h"     // g_session
 #include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "app/appstate.h"               // g_app
 #include "app/racetask.h"               // g_onlineStage
@@ -55,8 +55,8 @@ const float krFlowValueB  = 1.5f;
 inline float UnplacedConstants446(float r) { return r * krFlowValueA + r * krFlowValue30 + r * krFlowValue5 + r * krFlowValueB; }
 
 // FUNCTION: 0x00163df0
-// Moves a sphere-tree leaf to `pos`; once it has drifted out of its parent's slack it is detached
-// and queued for re-insertion.
+// Moves a sphere-tree leaf to `pos`. When its sphere then no longer lies wholly inside its parent's (their centres are further apart
+// than the difference of the radii; m_slackSq is that difference squared), it is detached and queued for re-insertion.
 void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 {
     node->m_sphere.x = pos->x;
@@ -75,9 +75,9 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
     }
 }
 #include "core/startvalue.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/pathcamera.h"
-CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 only camera files read these, but they are this file's data
+CVec4F g_camAxisX(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 only camera files read these, but they are this file's data
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x00414AE0
 CVec4F g_camForward(0.0f, 0.0f, 1.0f, 0.0f);             // 0x00414AF0 nothing reads it
 // The Hermite spline matrix, which HermiteBasis uses to move a camera between two key frames.

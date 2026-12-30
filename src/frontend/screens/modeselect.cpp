@@ -1,4 +1,4 @@
-// A menu screen that its flow state fills in (CB3GenericVSelectPage). Entries can be for one controller only.
+// A menu screen that its flow state fills in (CB3GenericVSelectPage). Entries can need more than one controller.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,19 +56,20 @@ bool CB3GenericVSelectPage::Activate()
     list->pos = cursor;
     list->count = itemCount;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krScreenWidth, false);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[m_titleId]);
-    g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[m_titleId]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00076740 ?Update@CB3GenericVSelectPage@@UAEXXZ
-// The per-frame update (as CB3MultiplayerModeSelectPage::Release 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
-// when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item, unless it is
-// disabled), back and up/down.
+// The per-frame update (as CB3MultiplayerModeSelectPage::Update 0x7A1C0, without its button "Change" for the players' names):
+// switches the items for several players on or off when the number of controllers changes, then handles accept (leave forward
+// with m_cursor = the item, unless it is disabled), back and up/down.
 void CB3GenericVSelectPage::Update()
 {
+    // Entries for several players go off with one controller and come back with two.
     char active = 0;
     CPad *pad = g_game.input.pads;
     for (short n = 4; n != 0; n--, pad++) {
@@ -80,18 +81,18 @@ void CB3GenericVSelectPage::Update()
         m_singlePad = single;
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
-                char en = (m_singlePad || m_alwaysDisabled[i]) ? true : false;
-                g_widgetMgr.m_vSelect.Items()[i].disabled = en != 0;
-                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
+                char disabled = (m_singlePad || m_alwaysDisabled[i]) ? true : false;
+                g_widgetMgr.m_vSelect.Items()[i].disabled = disabled != 0;
+                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.X());
             }
         }
     }
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
-        if (pads[i] && pads[i]->menu.rep[4].pressed) {
+        if (pads[i] && pads[i]->menu.rep[kMenuAccept].pressed) {
             g_game.input.acceptPad = i;
             int pos = m_list.pos;
             if (m_items[pos].disabled)
@@ -99,20 +100,20 @@ void CB3GenericVSelectPage::Update()
             if (m_singlePad && m_multiOnly[pos])
                 return;
             m_cursor = pos;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }

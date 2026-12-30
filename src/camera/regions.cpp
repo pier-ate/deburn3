@@ -24,10 +24,12 @@
 #include "camera/tracktables.h"
 #include "assets/trackregion.h"         // TrackVariantRegion
 
-// The file's own constants, in the game's order: the twenty goals of the front end.
-extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
-extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/moviescreen.cpp)
-extern const int g_modeTextIds3[20] = {                  // 0x0039FB60
+// The file's own constants, in the game's order: the twenty takedown goals, five each of four kinds (the
+// texts of g_goalGroupTextIds: "EASY TAKEDOWNS" ..), for example "2 WALL TAKEDOWNS IN A RACE". g_goalTypes says what is counted
+// (EGoalType, gamemodes/racestats.h) and g_goalTargets how many it takes.
+extern const int g_targetGroup[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
+extern const int g_goalGroupTextIds[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/mainmenuupdate.cpp)
+extern const int g_takedownTargetTextIds[20] = {                  // 0x0039FB60
     2877, 2878, 2879, 2880, 2881, 2882, 2883, 2884, 2885, 2886, 2887, 2888, 2889, 2890, 2891, 2892, 2893, 2894, 2895,
     2896,
 };
@@ -35,9 +37,9 @@ extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 
 extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
 
 // FUNCTION: 0x00158920
-// Whether any unlocked career event, or any unlocked bonus item, belongs to the region (by the
-// first letter of the track name, or the 7th letter of the item name). TrackVariantRegion is the inline form of
-// FindTrackIndex and GetTrackRegion (0x158640 / 0x1586A0).
+// Whether any unlocked event of g_events or any unlocked crash event lies in the region: the World Tour map greys out the others.
+// The first letter of the track's name says the region, or the 7th letter of the crash event's. TrackVariantRegion is the inline
+// form of FindTrackIndex and GetTrackRegion (0x158640 / 0x1586A0).
 bool IsRegionAvailable(int region)
 {
     for (int i = 0; i < kNumEvents; i++) {
@@ -48,7 +50,7 @@ bool IsRegionAvailable(int region)
         if (region == TrackVariantRegion(track) && !IsEventLocked(i))
             return true;
     }
-    for (int i = 0; i < kNumUnlockables; i++) {
+    for (int i = 0; i < kNumCrashEventIds; i++) {
         char buf[16];
         char *name = buf;               // must stay a pointer: it changes what the caller 0x74C60 reads again after the call
         CgsIDToString(g_crashEventIds[i], name);
@@ -68,7 +70,7 @@ bool IsRegionAvailable(int region)
         default:
             continue;
         }
-        if (!IsLocked(i))
+        if (!IsCrashEventLocked(i))
             return true;
     }
     return false;

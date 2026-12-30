@@ -11,13 +11,13 @@
 #include "screen_standins.h"
 #include "core/vec4.h"
 #include "p23_standins.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/posteventpage.h"
 #include "frontend/online/lobbypage.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
-#include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "net/netsession.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
 
@@ -25,9 +25,9 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CFrontEndRequest g_frontEndRequest;
-// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, &g_raceState, &g_localFinishedScore,
-                                  &g_onlineStage, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_netSession, &g_feFade.m_loading };
+                                  &g_onlineStage, &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_phase, &g_frontEndShared.m_timer, &g_netSession, &g_frontEndShared.m_loading };
 
 void CB3EventFinishedPage::Release() {}
 CB3EventFinishedPage g_screen;
@@ -37,7 +37,7 @@ static char g_modeObj[0x20];
 static char g_sessionStorage[0x200];
 
 // 0x2B4C0 (float key, int id on the stack, ret 8) and 0x61FC0 (request on the stack, ret 4).
-int __stdcall PlaceByScoreF(float key, int id)
+int __stdcall PlaceByFinishTime(float key, int id)
 {
     CONV_STACK(key);
     CONV_STACK(id);
@@ -71,7 +71,7 @@ bool CB3EventFinishedComponent::Prepare()
     g_ssClob();
     m_time = 0.0f;
     g_ssClob();
-    g_ssSink[4] = (int)m_spriteA + (int)this;
+    g_ssSink[4] = (int)m_headingText + (int)this;
     return true;
 }
 

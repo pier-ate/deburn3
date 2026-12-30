@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/widgets/heading.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #define FE_WIDGETMGR
-// esc676: no FE_FEFREE / FE_ALLOC: CFeTexDict::Free / Alloc are the real batch2d.cpp bodies (heading.r2d6.cpp)
+// esc676: no FE_FEFREE / FE_ALLOC: CFeSpritePool::Free / Alloc are the real batch2d.cpp bodies (heading.r2d6.cpp)
 #define FE_FREEROOT
 #define FE_TITLETEXT_GAMEBODY   // esc282
 #include "core/inobject.h"
@@ -15,7 +15,7 @@
 #include "render/graphicsmgr.h"
 
 #define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8
-// g_k3A1248 (FeArrowDraw's pi/180), g_k3A7964 (FeTitleApplyStyle's title x) and g_k3A2928: heading.consts.nogl.cpp.
+// g_k3A1248 (FeMedalDraw's pi/180), g_k3A7964 (FeTitleShowWinner's title x) and g_k3A2928: heading.consts.nogl.cpp.
 #define g_screenMyBurnout IN_OBJECT(g_screenMgr, 0x2f0, char (*)[4])  // 0x00559680
 #define g_screenMyBurnoutDevelopment IN_OBJECT(g_screenMgr, 0xf14, char (*)[4])  // 0x0055A2A4
 #define g_screenMyBurnoutRecords IN_OBJECT(g_screenMgr, 0xff8, char (*)[4])  // 0x0055A388
@@ -81,16 +81,16 @@ void *volatile g_escScr[] = {g_screenMyBurnout,g_screenMyBurnoutDevelopment,g_sc
 CB3HeadingComponent g_widget;
 
 
-void *volatile g_esc490[] = { &g_feFade.m_white, &g_feFade.m_text, &g_feFade.m_text2, &g_sfx, g_medalTextures,
+void *volatile g_esc490[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, &g_sfx, g_medalTextures,
                               &g_graphicsManager.m_font };
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 // FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
 CVec4 g_fe_407250;  
 
-void *volatile g_escBackDraw[] = { &g_feFade.m_black, &g_feFade.m_panelA, &g_feFade.m_panelB,
+void *volatile g_escBackDraw[] = { &g_frontEndShared.m_black, &g_frontEndShared.m_panelA, &g_frontEndShared.m_panelB,
                                    /* esc284: g_fe_407250/407240 unescaped (game W0 A0) */ &g_feTitleArcTexture, g_2dCorners };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
@@ -124,25 +124,25 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
     g_feSink[10] = medal;
     g_feSink[11] = ding;
     g_feClob();
-    m_started = true;
-    g_feSink[12] = m_enabled;
+    m_selectStarted = true;
+    g_feSink[12] = m_inGame;
 }
 
 
 
-// FeTitleApplyStyle (0xC8CD0) callees and globals.
+// FeTitleShowWinner (0xC8CD0) callees and globals.
 #include "core/textbank.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/racers.h"
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
-void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);                     // 0xC8CD0
+void __stdcall FeTitleShowWinner(CB3HeadingComponent *w, int style);                     // 0xC8CD0
 // 0xC8F10 FeTitleSetStyle: frontend/widgetmgr.h
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_onlineStage, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_onlineStage, &g_frontEndShared.m_strings.m_next };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -153,6 +153,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.ShowMedal(g_feSink[7], (short)g_feSink[8]);
     ShowWinnerCaption(g_feSink[9], &g_widget);
-    FeTitleApplyStyle(&g_widget, g_feSink[10]);
+    FeTitleShowWinner(&g_widget, g_feSink[10]);
     FeTitleSetStyle(&g_widget, g_feSink[11]);
 }

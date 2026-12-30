@@ -1,5 +1,6 @@
 /*
- * RenderWare Audio, core: memory functions, the application's or the C library's.
+ * RenderWare Audio, core: memory functions, the application's or the C library's. The second are never used: when the application gives
+ * none, as the game does, RwaOpen takes RenderWare Graphics' (ModuleOpened, rwacore.c).
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
@@ -55,7 +56,7 @@ static void *MallocNoHint(size_t size, RwUInt32 hint)
 }
 
 // FUNCTION: 0x001FEDF0
-static void *RwaCallocNoHint(size_t numObj, size_t sizeObj, RwUInt32 hint)
+static void *CallocNoHint(size_t numObj, size_t sizeObj, RwUInt32 hint)
 {
     size_t size = numObj * sizeObj;
     void  *mem = malloc(size);
@@ -85,7 +86,7 @@ RwBool _rwaMemoryOpen(const RwMemoryFunctions *memFuncs)
         _rwaMallocFn = MallocNoHint;
         _rwaFreeFn = free;
         _rwaReallocFn = ReallocNoHint;
-        _rwaCallocFn = RwaCallocNoHint;
+        _rwaCallocFn = CallocNoHint;
     }
     return TRUE;
 }

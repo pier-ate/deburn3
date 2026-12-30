@@ -7,7 +7,7 @@
 
 // The file's own constants, in the game's order (0x3A7AD8). No reader of the numbers is known.
 const float krStyledTextValueA0 = 0.6f;
-extern PFN_FeSpriteDraw const g_2dTextDraw[] = {        // 0x003A7ADC: text by style (plain, shadow, outline); SetupText 0x1C1BF0 picks one
+extern PFN_FeSpriteDraw const g_2dTextDraw[] = {        // 0x003A7ADC: text by style (plain, shadow, outline); SetupStyledText 0x1C1BF0 picks one
     (PFN_FeSpriteDraw)Draw2DTextA,              // 0x1C2080
     (PFN_FeSpriteDraw)Draw2DTextShadowA,        // 0x1C2110
     (PFN_FeSpriteDraw)Draw2DTextOutlineA,       // 0x1C2210

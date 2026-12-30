@@ -1,5 +1,5 @@
-// The end of drawing the boost flame's trail particles (it begins with 0x38200 in lensflare.cpp), and two small vector
-// functions for the vehicle and world code.
+// The end of drawing the flying sparks (CTrailSparkType; it begins with 0x38200 in lensflare.cpp), and two small vector
+// functions, used by the collisions of the cars and by the sound player.
 #include <xtl.h>
 #include "core/defs.h"
 #include "core/vec4.h"
@@ -7,7 +7,8 @@
 #include "rw/rwcore.h"
 
 // FUNCTION: 0x000389e0
-// Puts back the default states after the effect drawn by 0x38200 (both called from 0x17F9C9..):
+// Puts back the default states after the sparks: 0x38200 sets their states, DrawLightTrails 0x367C0 draws them (all three
+// called by CoronaFxDraw, from 0x17F9C9 on):
 // stage 0 disabled and wrapping, no alpha kill, normal alpha blending, LESSEQUAL depth test, point
 // sprites off, textures on stages 0 and 3 unbound.
 void ResetEffectStates()

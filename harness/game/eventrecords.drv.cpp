@@ -5,7 +5,7 @@
 // in g_game, as in the game: no objects of their own here.)
 #include "core/inobject.h"
 #include "game/eventrequest.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/menuflow.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -16,18 +16,18 @@
 
 static void (*volatile g_fp)();
 // n16x, o4x: names that nothing reads, for the numbers above only. How many depends on the globals the headers declare: since p8x joined
-// g_feFade and others, 9 to 21 names gave 11 of 11. q27x: 45 to 63 since the event ids are tables of the TU, not literals (swept 0 to 63 in
+// g_frontEndShared and others, 9 to 21 names gave 11 of 11. q27x: 45 to 63 since the event ids are tables of the TU, not literals (swept 0 to 63 in
 // steps of 2), so 54. If the three functions turn again, sweep again.
 #define NINE_NAMES(k) g_state##k##1, g_state##k##2, g_state##k##3, g_state##k##4, g_state##k##5, g_state##k##6, g_state##k##7, g_state##k##8, g_state##k##9
 int NINE_NAMES(a), NINE_NAMES(b), NINE_NAMES(c), NINE_NAMES(d), NINE_NAMES(e), NINE_NAMES(f);
 volatile int g_sink;
 
 CCarSlots     g_carSlots;
-#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
-#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
+#define g_trafficSet IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
+#define g_rivalSet IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 // The game takes these globals' addresses elsewhere (store order in Start).
-void *volatile g_addrs[] = { &g_gameDataValue, &g_gameDataKind, &g_sharedTraffic };
+void *volatile g_addrs[] = { &g_trafficSet, &g_rivalSet, &g_sharedTraffic };
 struct CFrontEndRequest { int m_data[0x34]; };
 
 // 0x62DE0: this and everything on the stack, ret 0x14.
@@ -51,14 +51,14 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
 
 CB3Game g_game;
 
-// ---- SetupMultiRace (0x5F4A0) / SetupTeamRace (0x5F7B0).
-CStageBase *SetupMultiRace(CEventRequest *request);
-CStageBase *SetupTeamRace(CEventRequest *request);
+// ---- SetupSingleEvent (0x5F4A0) / SetupSplitScreen (0x5F7B0).
+CStageBase *SetupSingleEvent(CEventRequest *request);
+CStageBase *SetupSplitScreen(CEventRequest *request);
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/eventdata.h"
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 1 };
 int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
 {
     for (int i = 0; i < NUM_CARS; i++) {
@@ -69,19 +69,19 @@ int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
 }
 void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
 {
-    m_value = value;
+    m_trafficSet = value;
     m_sharedTraffic = flag;
     switch (kind) {                     // copy of src/world/eventdata.cpp
-    case 0: m_kind = 1; return;
-    case 1: m_kind = 4; return;
-    case 2: m_kind = 3; return;
-    case 3: m_kind = 2; return;
-    case 4: m_kind = 5; return;
-    default: m_kind = 0; return;
+    case 0: m_rivalSet = 1; return;
+    case 1: m_rivalSet = 4; return;
+    case 2: m_rivalSet = 3; return;
+    case 3: m_rivalSet = 2; return;
+    case 4: m_rivalSet = 5; return;
+    default: m_rivalSet = 0; return;
     }
 }
 
-// ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
+// ---- SetupCrashParty (0x5FB20) / SetupOnlineRace (0x5FD30).
 extern const char *g_gameDataFile;
 void *volatile g_trackListAddr = &g_game.trackList;     // the game takes its address (loader)
 // n16x: the request's address is taken all over the game; without it here 0x5FD30 (which reads m_firstEvent past its parameter) is 2 at every pad.
@@ -135,11 +135,11 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_sink = (int)PickEventCar(g_picks, 0, &g_eventRequest, g_slot);       // 0x5F1EE: push 0; push ebx; xor ecx,ecx; mov eax,esi
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
-    g_sink = SetupMultiRace(&g_eventRequest)->m_id;
-    g_sink = SetupTeamRace(&g_eventRequest)->m_id;
-    g_sink = SetupTeamCrash(&g_eventRequest)->m_id;
+    g_sink = SetupSingleEvent(&g_eventRequest)->m_id;
+    g_sink = SetupSplitScreen(&g_eventRequest)->m_id;
+    g_sink = SetupCrashParty(&g_eventRequest)->m_id;
     g_sink = SetupOnlineRace(&g_eventRequest)->m_id;
-    if (IsTeamEvent())                      // 0x66b4d
+    if (IsCrashEventRequested())                      // 0x66b4d
         g_sink = 1;
     g_found = FindEvent(&g_key);            // 0x66de1 (key=ESI)
 }

@@ -1,4 +1,4 @@
-// Streamed audio: WMA music from the DVD through a ring buffer onto a DirectSound stream.
+// Streamed audio: WMA music, DJ and film sound from the DVD through a ring buffer onto a DirectSound stream.
 // See include/cg1/audiostream.h.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
@@ -20,13 +20,13 @@ __forceinline void CAudioStream::ApplyPause(bool pause)
             if (pause) {
                 IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_PAUSE);
                 m_state = STREAM_PAUSED;
-                m_flags &= ~STREAMF_PAUSE;
+                m_flags &= ~STREAMF_RESUME;
                 return;
             }
             IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_RESUME);
             m_state = STREAM_PLAYING;
         }
-        m_flags &= ~STREAMF_PAUSE;
+        m_flags &= ~STREAMF_RESUME;
     }
 }
 
@@ -37,7 +37,7 @@ __forceinline void CAudioStream::ApplyStop()
             IDirectSoundStream_FlushEx(m_stream, 0, DSSTREAMFLUSHEX_ASYNC);
             m_flags |= STREAMF_FLUSHED;
         }
-        m_flags &= ~(STREAMF_PAUSE | STREAMF_HELD);
+        m_flags &= ~(STREAMF_RESUME | STREAMF_HELD);
         if (m_state >= STREAM_OPENING && m_state <= STREAM_DECODER)
             m_flags |= STREAMF_STOPPED;
         else
@@ -123,19 +123,20 @@ void CAudioStreamPool::StopAll()
 
 // FUNCTION: 0x001ce260
 // DirectSound packet completion; the last packet of a song carries a non-zero context.
-void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status)
+void CALLBACK StreamPacketDone(LPVOID context, LPVOID packetContext, DWORD status)
 {
     CAudioStream *stream = (CAudioStream *)context;
     stream->m_packetsQueued--;
-    if (packet && stream->m_state != STREAM_CLOSED && stream->m_state != STREAM_CLOSING)
+    if (packetContext && stream->m_state != STREAM_CLOSED && stream->m_state != STREAM_CLOSING)
         stream->Stop();
     stream->m_packetsDone++;
 }
 
 // FUNCTION: 0x001ce290
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
-// into the scratch area after the ring); 0 if the data isn't buffered. Both ends of the second copy must be read
-// into locals before the counters change.
+// into the scratch area after the ring); 0 if it begins in front of the buffered part or behind its end (whether all of it is
+// buffered, is not tested). Both ends
+// of the second copy must be read into locals before the counters change.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
 {
     CAudioStream *stream = (CAudioStream *)context;
@@ -177,7 +178,8 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
 
 // FUNCTION: 0x001ce3b0
 // Creates the DirectSound stream (stereo 16-bit 44.1 kHz PCM), sets its mix volumes, and carves the
-// caller's buffer into the bank header (0x800), the decoded packets and the ring at its end.
+// caller's buffer into the bank header (0x800), the decoded packets and the ring at its end. m_wrap points behind that end: the
+// scratch area of the first stream is the bank header of the second one, that of the second lies behind the whole buffer.
 void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
 {
     CONV_STACK(fileDevice);
@@ -200,9 +202,9 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
     SetMixVolumes(1.0f, 0.708f, 0.0f, 0.125f);
     m_packets = buffer + STREAM_HEADER_SIZE;
     int dataSize = bufferSize - STREAM_RING_SIZE - STREAM_HEADER_SIZE;
-    m_224 = STREAM_HEADER_SIZE;
+    m_headerSize = STREAM_HEADER_SIZE;
     m_ring = m_packets + dataSize;
-    m_1C = STREAM_HEADER_SIZE;
+    m_wrapSize = STREAM_HEADER_SIZE;
     m_available = 0;
     m_writeOffset = 0;
     m_readOffset = 0;
@@ -210,9 +212,9 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
     m_readPending = false;
     m_flags = 0;
     m_group = 0;
-    m_dataEnd = 0;
+    m_playStart = 0;
     m_dataStart = 0;
-    m_rate = 0;
+    m_packetTime = 0;
     m_state = STREAM_IDLE;
     m_file = NULL;
     m_decoder = NULL;
@@ -225,7 +227,7 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
 }
 
 // FUNCTION: 0x001ce500
-// Opens a music bank and reads its header and song table (one step per call; returns true once ready).
+// Opens a music bank and reads its header and song table. A call goes on until it has to wait for the disc; true once ready.
 bool CAudioStream::LoadBank(const char *path)
 {
     switch (m_state) {
@@ -275,8 +277,11 @@ bool CAudioStream::LoadBank(const char *path)
 }
 
 // FUNCTION: 0x001ce6a0
-// Starts song `song` of the bank at `path`, `offset` bytes in (one step per call; true once the
-// stream is primed). The entry must be read through m_entry, not through a local.
+// Prepares song `song` of the bank at `path`, a part of the work per call; true once the packets are full and the stream waits,
+// paused, for Resume. It probably should start `offset` bytes in, but that only sets m_playStart, which nothing reads: the song
+// starts at its beginning. It does not go on from STREAM_READ_TABLE: a bank whose table is longer than the first read (0x800
+// bytes) has to be opened with LoadBank first, as the music player does with the DJ's.
+// The entry must be read through m_entry, not through a local.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
     switch (m_state) {
@@ -294,7 +299,7 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         if (offset < 0)
             offset = 0;
         m_dataStart = m_header->m_dataOffset + m_entry->m_offset;
-        m_dataEnd = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
+        m_playStart = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
         m_file->Seek(m_dataStart, FILE_BEGIN);
         m_state = STREAM_SEEKING;
     case STREAM_SEEKING:
@@ -320,13 +325,13 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         m_state = STREAM_STARTING;
         memset(m_packetStatus, 0, sizeof(m_packetStatus));
         m_packetsDone = 0;
-        m_playPos = 0;
+        m_bytesRead = 0;
         SetPaused(true);
         WMAXMOFileHeader header;
         m_decoder->GetFileHeader(&header);
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.wBitsPerSample = 16;
-        m_rate = 0x1f4000 / header.dwSampleRate;
+        m_packetTime = 0x1f4000 / header.dwSampleRate;
         m_duration = header.dwDuration;
         format.nSamplesPerSec = header.dwSampleRate;
         format.nChannels = (WORD)header.dwNumChannels;
@@ -355,13 +360,15 @@ bool CAudioStream::Play(const char *path, int song, int offset)
 }
 
 // FUNCTION: 0x001ce920
+// Stops the song and closes the file, or leaves that to the next LoadBank (STREAM_CLOSING) while the decoder has just been made
+// or a read is under way.
 bool CAudioStream::Close()
 {
     if (m_state != STREAM_STOPPED)
         Stop();
     m_format = NULL;
     m_entry = NULL;
-    m_rate = 0;
+    m_packetTime = 0;
     if (m_state == STREAM_DECODER)
         goto closing;
     if (m_file != NULL && m_file->Poll() == FILESTATE_BUSY)
@@ -382,12 +389,14 @@ void CAudioStream::SetPaused(bool pause)
 }
 
 // FUNCTION: 0x001ce9f0
-// ApplyPause written out per arm: both arms' flushed tests share one `clear:` block (the game's
-// `and [mem]`), and a stream not in a pausable state skips straight to the final state store.
+// Lets the stream play and sets STREAM_PLAYING whatever its state was. While the flush of a stop is under way, STREAMF_RESUME asks
+// Update to do it afterwards; but if the state is a playing or paused one by then (a second Resume), the request is taken
+// back at once and Update pauses the stream. ApplyPause is written out in both arms; the gotos must stay: the game's branches
+// meet in these places.
 void CAudioStream::Resume()
 {
     if (m_flags & STREAMF_FLUSHED) {
-        m_flags |= STREAMF_PAUSE;
+        m_flags |= STREAMF_RESUME;
         if (!(m_state == STREAM_PLAYING || m_state == STREAM_PAUSED || m_state == STREAM_STARTING ||
               m_state == STREAM_PRIMING) || (m_flags & STREAMF_HELD))
             goto done;
@@ -395,7 +404,7 @@ void CAudioStream::Resume()
             goto clear;
         IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_PAUSE);
         m_state = STREAM_PAUSED;
-        m_flags &= ~STREAMF_PAUSE;
+        m_flags &= ~STREAMF_RESUME;
         goto done;
     }
     m_flags &= ~STREAMF_HELD;
@@ -407,7 +416,7 @@ void CAudioStream::Resume()
         m_state = STREAM_PLAYING;
     }
 clear:
-    m_flags &= ~STREAMF_PAUSE;
+    m_flags &= ~STREAMF_RESUME;
 done:
     m_state = STREAM_PLAYING;
 }
@@ -418,8 +427,9 @@ void CAudioStream::Stop()
     ApplyStop();
 }
 
+// The number of packets that are not waiting to be played.
 // FUNCTION: 0x001cead0
-int CAudioStream::CountQueuedPackets()
+int CAudioStream::CountFreePackets()
 {
     int count = 0;
     for (int i = 0; i < STREAM_NUM_PACKETS; i++) {
@@ -440,13 +450,14 @@ int CAudioStream::Update()
     if (status & XMO_STATUSF_ACCEPT_OUTPUT_DATA) {
         DWORD streamStatus;
         m_stream->GetStatus(&streamStatus);
+        // Wait until a flush is over, then play on or pause.
         if (STREAMF_FLUSHED & m_flags) {
-            if (streamStatus & 0x10000) {
-                return CountQueuedPackets();
+            if (streamStatus & 0x10000) {       // DSSTREAMSTATUS_PLAYING
+                return CountFreePackets();
             }
             m_flags &= ~STREAMF_FLUSHED;
-            if (m_flags & STREAMF_PAUSE) {
-                m_flags &= ~STREAMF_PAUSE;
+            if (m_flags & STREAMF_RESUME) {
+                m_flags &= ~STREAMF_RESUME;
                 Resume();
             } else {
                 SetPaused(true);
@@ -480,6 +491,7 @@ int CAudioStream::Update()
                 packet.pvBuffer = m_packets + i * STREAM_PACKET_SIZE;
                 packet.dwMaxSize = STREAM_PACKET_SIZE;
                 packet.pdwCompletedSize = &m_decoded;
+                // Decode into it. A packet that is not filled, or a song that has been read to its end, makes it the last one.
                 m_decoder->Process(NULL, &packet);
                 packet.pdwStatus = &m_packetStatus[i];
                 packet.pdwCompletedSize = NULL;
@@ -497,7 +509,7 @@ int CAudioStream::Update()
                     m_stream->Process(&packet, NULL);
                     m_packetsQueued++;
                 }
-                m_playPos = SetFilePointer(m_handle, 0, NULL, FILE_CURRENT) - m_dataStart;
+                m_bytesRead = SetFilePointer(m_handle, 0, NULL, FILE_CURRENT) - m_dataStart;
                 m_stream->GetStatus(&streamStatus);
                 ++count;
             }
@@ -508,7 +520,7 @@ int CAudioStream::Update()
             }
         }
     }
-    return CountQueuedPackets();
+    return CountFreePackets();
 }
 
 // FUNCTION: 0x001cece0

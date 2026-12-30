@@ -4,9 +4,9 @@
 #include "frontend/felist.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/onscreenkeyboard.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -70,11 +70,11 @@ int CNetSession::FindFreeSlot()
             return i;
     return -1;
 }
-// 0x1BB020 CLobbyClient::GetNumGamesFound: this=EAX, leaf getter (request+0x18, 0 without a request).
+// 0x1BB020 CLobbyClient::GetNumRoomGames: this=EAX, leaf getter (request+0x18, 0 without a request).
 extern int LobbyRequestGetId(void *request);
-int CLobbyClient::GetNumGamesFound()
+int CLobbyClient::GetNumRoomGames()
 {
-    void *req = m_searchList;              // first use of this: EAX, dead afterwards
+    void *req = m_roomGames;              // first use of this: EAX, dead afterwards
     g_s0Clob();                         // the game's tail-calls the getter: callers keep values in EDI, not ECX
     if (req)
         return LobbyRequestGetId(req);
@@ -93,10 +93,10 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
     g_s0Sink[17] = flag + (int)this;
 }
 // The dialog's page selectors (this=EAX, call out) and CF2E0 (type and index on the stack, ret 8).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[18] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[19] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[20] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[21] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_s0Sink[18] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_s0Sink[19] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_s0Sink[20] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_s0Sink[21] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[22] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[23] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[24] = (int)this; g_s0Clob(); }
@@ -106,5 +106,5 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_s0Sink[26] = (int)this;
     g_s0Clob();
-    g_s0Sink[27] = page.type + page.index;
+    g_s0Sink[27] = page.row + page.column;
 }

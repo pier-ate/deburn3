@@ -8,11 +8,11 @@ CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CGtTexture      *g_2dTexture, *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 
-CBreakerState *g_breakerStatePtr;
-struct CBreakerState { int pad[4]; };
+CB3CrashScore *g_breakerStatePtr;
+class CB3CrashScore { public: int pad[4]; };
 
 CB3HUDCrashStyle g_crashBreaker;     // 0x003FDF10 (owned by the HUD manager TU)
 CB3HUDComponent *g_widget = &g_crashBreaker;

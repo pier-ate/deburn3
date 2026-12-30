@@ -1,4 +1,4 @@
-// Stand-ins for CB3FrontEnd::StopMovie (0x152E0) and CB3FrontEnd::Release (0x14D80): the music-player methods the
+// Stand-ins for CB3FrontEnd::StopMovieSound (0x152E0) and CB3FrontEnd::Release (0x14D80): the music-player methods the
 // inlined CMusicPlayer::SetMode calls (shaped like harness/frontend/flow/training.music.cpp; g_musicPlayer
 // itself is in the driver), the stream and voice pools, and the RenderWare stream state call.
 #include "audio/musicplayer.h"
@@ -8,7 +8,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-float g_menuMusicFadeScale = 0.455f, g_sfxScaleD = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
+float g_menuMusicFadeScale = 0.455f, g_eventMusicFadeScale = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
 static unsigned __int64 g_fmMusic73A190;
 struct SFmPreset { int v[0x16]; };
 static SFmPreset g_fmPreset;
@@ -19,15 +19,15 @@ static void (*volatile g_fmFp)();
 static volatile int g_fmSink, g_fmSink2, g_fmSink3, g_fmSink4;
 
 // 0x153A20 (this in EAX)
-bool CMusicPlayer::IsIdle()
+bool CMusicPlayer::NeedsNewSong()
 {
     if (!m_isBuiltIn)
         return true;
-    return m_isIdle;
+    return m_needsNewSong;
 }
 
 // 0x153A40 (this in ESI)
-bool CMusicPlayer::IsReady()
+bool CMusicPlayer::IsSongAllowed()
 {
     if (m_song == -1)
         return false;
@@ -70,7 +70,7 @@ void CMusicPlayer::StopAll()
 }
 
 // 0x155420 (this on the stack, ret 4)
-void CMusicPlayer::Restart()
+void CMusicPlayer::ChooseNextSong()
 {
     CONV_STACK_THIS();
     SFmPreset preset;
@@ -102,7 +102,7 @@ void CMusicPlayer::StopDjStream()
         PrepareSong();
         m_songs = 0;
     }
-    m_isIdle = false;
+    m_needsNewSong = false;
 }
 
 // 0x1CE920: this=EAX.
@@ -122,7 +122,7 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 void CVoicePool::Release(CStreamVoice *voice)
 {
     CONV_STACK(voice);
-    g_fmSink = m_pad[0];
+    g_fmSink = *(char *)this;
     g_fmFp();
     g_fmSink = (int)voice;
 }

@@ -3,8 +3,8 @@
 #include "core/conv.h"
 #include "ai/airoad.h"
 #include "camera/cameratuning.h"
-#include "game/raceobj.h"
-#include "vehicle/crashprops.h"
+#include "game/b3game.h"
+#include "vehicle/crashdirector.h"
 #include "gamemodes/offlinemodes.h"
 #include "world/eventdata.h"
 
@@ -13,7 +13,7 @@ static volatile int g_sP;
 static void *volatile g_pP;
 
 CB3Game g_game;                                        // 0x004A71A0
-void *volatile harness_escape217[] = { g_trackDataTables, g_crashActionDirector, &g_game };
+void *volatile harness_escape217[] = { g_trackDataTables, &g_crashActionDirector, &g_game };
 
 // 0x174960 (idxp=EAX, ctx=ESI, four stack args, caller-pop)
 #define VM_KEYACQ_REAL
@@ -41,9 +41,9 @@ void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 }
 #endif
 // 0x10E550 (index=EAX, records=EDX)
-void StopRaceCarCrashing(int index, CCrashRecords *records)
+void StopRaceCarCrashing(int index, CB3CrashActionDirector *records)
 {
-    records->rec[index].f[0] = -1.0f;   // esc77: the game's shape (crashprops.cpp, MATCH): records=EDX via the imul copy
+    records->slots[index].time = -1.0f;   // esc77: the game's shape (crashdirector.cpp, MATCH): records=EDX via the imul copy
     g_sP = index;
     g_fpP();
 }
@@ -52,7 +52,7 @@ void StopRaceCarCrashing(int index, CCrashRecords *records)
 // CanRumble) came out player=EAX, this on the stack, ret 8.
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;
@@ -60,7 +60,7 @@ void CInput::SetLargeHold(char player, float level, unsigned mask)
 
 // 0xBFB50 (dir=EAX, up=ECX, hidden return slot in EBX) and 0x40AE0 (ret 4), for RepositionCarInLane.
 #include "core/matrix.h"
-// h2c: the real body, copied from src/frontend/widgets/carstats.cpp (MATCH): the old stand-in had dir=ECX, up=EAX.
+// h2c: the real body, copied from src/frontend/widgets/carview.cpp (MATCH): the old stand-in had dir=ECX, up=EAX.
 // Including the whole file is no good (esc691: UpdateWobble 19 -> 97, it resolves another callee).
 #pragma inline_depth(0)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
@@ -82,4 +82,4 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 #pragma inline_depth()
-#include "../render/normaliselook_real.h"               // h2c: NormaliseLook 0x40AE0, the real body
+#include "../render/normaliselook_real.h"               // h2c: InvertRigid 0x40AE0, the real body

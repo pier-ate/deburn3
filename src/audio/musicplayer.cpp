@@ -1,5 +1,5 @@
-// The music player (CMusicPlayer at 0x004115E8): the EA Trax songs, the player's own soundtracks, and the DJ and
-// cue streams played around them. The layout is include/audio/musicplayerdata.h.
+// The music player (CMusicPlayer at 0x004115E8): what is played when, and the DJ's talk and the idents (jingles) between the songs. The songs
+// themselves are in songplayer.cpp. The layout is include/audio/musicplayerdata.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +32,7 @@
 #include "audio/soundmgr.h"
 #include "cg1/audioengine.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/widgetmgr.h"
 #include "core/conv.h"
 #include "app/feloadtask.h"
@@ -40,7 +40,7 @@
 #include "cg1/unicode.h"
 #include "audio/musicpreset.h"
 #include "track/series.h"               // CB3ChampionshipChallenge
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "render/eatrax.h"
 #include "core/textbank.h"
 #include "race/playerflow.h"            // g_playerFlows (0x154A70)
@@ -59,555 +59,46 @@ const float krMusicMixSub      = 0.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants410(float r) { return r * krMusicSilence + r * krMusicFadeStep + r * krMusicWaitRandom + r * krPopupWidth; }
 
-extern const float krStreamBlockTime;       // 0x5A8A08 (shuffle.cpp): milliseconds of a block of 2048 samples
+// 0x3EC8D0-0x3EC970 stand in the game's order: the compiler lays them out as defined.
+const char *g_awdDir = "sound\\";                        // 0x003EC8D0
+const char *g_awdName = "ident";                         // 0x003EC8D4
+const char *g_bankDir = "tracks\\";                      // 0x003EC8D8
+const char *g_bankDjWww = "djwww";                       // 0x003EC8DC
+const char *g_bankDjGen = "djgen";                       // 0x003EC8E0
+const char *g_bankDjRace = "djrace";                     // 0x003EC8E4
+const char *g_bankExt = ".xwb";                          // 0x003EC8E8
+const char *g_bankRegion[3] = { "DJUS", "DJEU", "DJAS" }; // 0x003EC8EC
+const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_", "E_", "E_", "E_" }; // 0x003EC8F8 by language
+float g_djVolumeScale = 1.0f;                                // 0x003EC928
+float g_identVolumeScale = 0.85f;                               // 0x003EC92C
+float g_menuMusicFadeScale = 0.455f;                              // 0x003EC930
+float g_eventMusicFadeScale = 0.6f;                                // 0x003EC934
+float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
+float g_djStreamVolume = 0.75f;                          // 0x003EC95C
+float g_djStreamVolumeSurround = 0.75f;                  // 0x003EC960
+const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (nothing reads these three)
+const char *g_musicRadioGroup = "Sound/Radio";           // 0x003EC968
+float g_audio3EC96C = 2.0f;                              // 0x003EC96C
+int g_musicMonitorId = -1;                                  // 0x003EC970 (read only in audiogame.cpp)
 
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (frontend/screens/backgroundopen.h)
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
-// FUNCTION: 0x00152e00
-// Sets the music state up: the built-in "EATrax" soundtrack, shuffled play and nothing playing.
-void CMusicPlayerImpl::ResetState()
-{
-    CONV_STACK_THIS();
-    m_song = 0;
-    m_currentSong = 0;
-    m_songPosition = 0;
-    m_streamObj = 0;
-    m_volume = 1.0f;
-    m_fade = 1.0f;
-    m_streamState = 6;
-    Utf8ToUnicode("EATrax", (UTF16 *)g_musicPreset.name, 0x20);
-    m_playMode = 2;
-    m_soundtrack = g_musicPreset;
-    m_playMode = 2;
-    ((CMusicPlayer *)this)->Stop();
-    m_isIdle = true;
-    m_stream.Init();
-    m_numSoundtracks = m_stream.m_numSoundtracks + 1;
-    m_songTextState = 1;
-    m_songFlags = 0;
-    m_bankHigh = 0;
-    m_noSongForMode[0] = 0;
-    m_hideSongText = 0;
-    m_songOrderPos = 0;
-    m_songOrderCount = 0;
-}
-
-// FUNCTION: 0x00152ed0
-// The stream pointer and the bool local must stay.
-bool CMusicPlayerImpl::ResetSongFlags()
-{
-    if (m_streamState != 6)
-        ((CMusicPlayer *)this)->Stop();
-    for (unsigned i = 0; i < 44; i++)
-        g_musicEntries[i].flags = ((unsigned char *)&g_options)[i];
-    CMusicStream *stream = &m_stream;
-    if (stream->m_state != 6)
-        stream->Stop();
-    bool stopped = stream->m_state == 6;
-    return stopped;
-}
-
-// FUNCTION: 0x00152f30
-// Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
-// song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
-void CMusicPlayerImpl::UpdateStream()
-{
-    switch (m_streamState) {
-    case 0:
-    case 5:
-        // The game loads g_numLocalRacers in an event and does not use it: two arms with the same statement, merged
-        // after code generation. What the arms tested or did differently is not known.
-        if (*(const __int64 *)&g_raceState.trackIdLo && g_numLocalRacers > 1)
-            m_streamObj = g_audioStreamPool.Allocate();
-        else
-            m_streamObj = g_audioStreamPool.Allocate();
-        if (m_streamObj == 0)
-            return;
-        m_songFlags &= ~SONGF_NO_STREAM;
-        m_streamState = 1;
-    case 1:
-        if (!m_streamObj->Play(m_songBankPath, m_song - m_bankHigh * 0x16, m_songPosition))
-            return;
-        m_songFlags &= ~SONGF_NOT_BEGUN;
-        m_streamState = 2;
-    case 2:
-        if (m_564_0) {
-            m_streamObj->SetMixVolumes(1.0f, 0.83f, 0.0f, 0.14f);
-            m_streamObj->Resume();
-            m_streamObj->m_volume = m_fade * m_volume;
-            m_streamObj->m_group = 13;
-            m_streamState = 3;
-            UpdateSongText();
-            m_stream.Update();
-            return;
-        }
-        break;
-    case 3:
-        if (m_streamObj->m_state == STREAM_PLAYING || m_streamObj->m_state == STREAM_PAUSED) {
-            m_streamObj->m_volume = m_fade * m_volume;
-            break;
-        }
-        m_currentSong->flags &= ~8u;
-        ((unsigned char *)&g_options)[m_song] &= 0xF7;
-        ((CMusicPlayer *)this)->Stop();
-        {
-            int next = ((CMusicPlayer *)this)->NextSong();
-            if (next == -1) {
-                ((CMusicPlayer *)this)->Stop();
-                return;
-            }
-            OpenSong(next);
-        }
-        return;
-    }
-    UpdateSongText();
-    m_stream.Update();
-}
-
-// FUNCTION: 0x001530d0 ?UpdateSongText@CMusicPlayerImpl@@QAEXXZ
-// Advances the stream state machine (m_songTextState: 1 waiting for the stream to play, 2 show the song
-// text, 4 waiting for the song to run its time, 3/5 reset).
-void CMusicPlayerImpl::UpdateSongText()
-{
-    switch (m_songTextState) {
-    case 1:
-        if (m_currentSong == 0) {
-            return;
-        } else if (0 != m_hideSongText) {
-            return;
-        } else if (m_streamObj == 0 || m_streamObj->m_state != STREAM_PLAYING) {
-            return;
-        }
-        m_songTextState = 2;
-    case 2:
-        if (!(m_songFlags & SONGF_TEXT_KEPT)) {
-            m_songTextEnd = m_streamObj->m_rate * m_streamObj->m_packetsDone + 5000;
-        }
-        {
-            CMusicEntry *currentTrack = m_currentSong;
-            const wchar_t *albumText = (const wchar_t *)g_textBank->strings[currentTrack->albumNameId];
-            const wchar_t *artistText = (const wchar_t *)g_textBank->strings[currentTrack->artistNameId];
-            const wchar_t *titleText = (const wchar_t *)g_textBank->strings[currentTrack->titleId];
-            g_eaTraxDisplay.m_title = titleText;
-            g_eaTraxDisplay.m_artist = artistText;
-            g_eaTraxDisplay.m_album = albumText;
-            g_eaTraxDisplay.m_timer = 5.0f;
-        }
-        m_songTextState = 4;
-    case 4:
-        if (m_streamObj->m_packetsDone * m_streamObj->m_rate < m_songTextEnd) {
-            return;
-        }
-        m_songTextState = 5;
-    case 3:
-    case 5:
-        g_eaTraxDisplay.m_title = 0;
-        g_eaTraxDisplay.m_artist = 0;
-        g_eaTraxDisplay.m_album = 0;
-        if (m_songTextState == 3) {
-            m_songFlags |= SONGF_TEXT_KEPT;
-            m_hideSongText = 0;
-        } else {
-            m_songFlags &= ~SONGF_TEXT_KEPT;
-            m_hideSongText = 1;
-        }
-        m_songTextState = 1;
-    }
-}
-
-
-// FUNCTION: 0x00153230
-// Gets the current song ready without starting it: sets the next state of the EA Trax stream, or opens the
-// soundtrack's stream and pauses it. The pointer local `s` must stay.
-void CMusicPlayer::PrepareSong()
-{
-#define P ((CMusicPlayerImpl *)this)
-    if (P->m_song == -1)
-        return;
-    if (P->m_useStream) {
-        if (P->m_streamState == 4) {
-            unsigned char bits = P->m_songFlags;
-            if (bits & SONGF_NOT_BEGUN)
-                P->m_streamState = 1;
-            else if (bits & SONGF_NO_STREAM)
-                P->m_streamState = 0;
-            else
-                P->m_streamState = 2;
-        } else if (P->m_streamState == 6)
-            P->m_streamState = 0;
-    } else {
-        CMusicStream *s = &P->m_stream;
-        if (!(s->m_flags & 2))
-            s->CreateDecoder();
-        s->m_flags |= 4;
-        IDirectSoundStream_Pause(s->m_stream, DSSTREAMPAUSE_PAUSE);
-        s->m_flags |= 0x12;
-    }
-#undef P
-}
-
-// FUNCTION: 0x001532d0
-void CMusicPlayerImpl::Play()
-{
-    if (m_song != -1) {
-        m_isIdle = true;
-        m_564_0 = 1;
-        if (m_useStream) {
-            if (m_streamState == 6)
-                ((CMusicPlayer *)this)->PrepareSong();
-        } else
-            m_stream.Resume();
-    }
-}
-
-// FUNCTION: 0x00153310
-void CMusicPlayer::Stop()
-{
-    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    m_564_0 = 0;
-    if (m_isBuiltIn) {
-        if (p->m_streamObj) {
-            p->m_streamObj->Stop();
-            p->m_streamObj->Close();
-            g_audioStreamPool.Free(p->m_streamObj);
-            p->m_streamObj = 0;
-        }
-        if (p->m_songTextState == 4) {
-            p->m_songTextState = 5;
-            p->UpdateSongText();
-        }
-        p->m_streamState = 6;
-    } else
-        p->m_stream.Stop();
-}
-
-// FUNCTION: 0x00153390 ?Pause@CMusicPlayerImpl@@QAEXXZ
-// Pauses the current song and rebuilds its bank file name.
-void CMusicPlayerImpl::Pause()
-{
-    if (m_song == -1)
-        return;
-    m_564_0 = 0;
-    if (m_useStream) {
-        if (m_streamObj) {
-            if (m_streamState == 3) {
-                m_songPosition = m_streamObj->m_playPos;
-            } else {
-                if (m_streamState == 1)
-                    m_songFlags |= SONGF_NOT_BEGUN;
-                m_songPosition = 0;
-            }
-            if (m_songTextState == 4) {
-                m_songTextState = 5;
-                UpdateSongText();
-            }
-            CAudioStream *obj = m_streamObj;
-            if (obj->m_state == STREAM_PLAYING || obj->m_state == STREAM_PAUSED || obj->m_state == STREAM_STARTING || obj->m_state == STREAM_PRIMING) {
-                if (!(obj->m_flags & 0x10)) {
-                    if (!(obj->m_flags & STREAMF_FLUSHED)) {
-                        IDirectSoundStream_Pause(obj->m_stream, DSSTREAMPAUSE_PAUSE);
-                        obj->m_state = STREAM_PAUSED;
-                    }
-                    obj->m_flags &= ~STREAMF_PAUSE;
-                }
-            }
-            obj->m_flags |= 0x10;
-        } else {
-            m_songPosition = 0;
-            m_songFlags |= SONGF_NO_STREAM;
-        }
-        m_streamState = 4;
-        if (strstr(m_songBankPath, g_eaTraxMatch)) {
-            const char *part;
-            if (m_song <= 0x15) {
-                part = g_eaTraxLow;
-                m_bankHigh = 0;
-            } else {
-                part = g_eaTraxHigh;
-                m_bankHigh = 1;
-            }
-            sprintf(m_songBankPath, "%s%s%s%s", g_eaTraxDir, g_eaTraxSuffix, part, g_eaTraxExt);
-        }
-    } else {
-        IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_PAUSE);
-        m_stream.m_flags |= 0x12;
-    }
-}
-
-// FUNCTION: 0x00153500
-// Resumes the song that Pause paused.
-void CMusicPlayerImpl::Resume()
-{
-    if (m_song == -1)
-        return;
-    m_564_0 = 1;
-    if (m_useStream) {
-        if (m_streamState == 4) {
-            unsigned char bits = m_songFlags;
-            if (bits & SONGF_NOT_BEGUN) {
-                m_streamState = 1;
-                m_564_0 = 1;
-            } else {
-                if (bits & SONGF_NO_STREAM)
-                    m_streamState = 0;
-                else
-                    m_streamState = 2;
-                m_564_0 = 1;
-            }
-        } else
-            m_564_0 = 1;
-    } else {
-        m_stream.m_flags &= ~0x16u;
-        IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_RESUME);
-    }
-}
-
-// FUNCTION: 0x00153580
-int CMusicPlayerImpl::GetPlayTime()
-{
-    if (m_useStream) {
-        if (m_streamObj)
-            return m_streamObj->m_rate * m_streamObj->m_packetsDone;
-        return 0;
-    }
-    return (int)((float)m_stream.m_packetsDone * krStreamBlockTime);
-}
-
-// FUNCTION: 0x001535c0
-// Takes over a soundtrack and starts one of its songs in the given play mode; song -1 stops the music.
-bool CMusicPlayerImpl::SetSoundtrack(const CMusicPreset *preset, int song, int mode)
-{
-    CMusicPreset *dest = &m_soundtrack;
-    *dest = *preset;
-    m_playMode = mode;
-    if (song == -1) {
-        ((CMusicPlayer *)this)->Stop();
-        m_isIdle = true;
-        return false;
-    }
-    m_isIdle = false;
-    if (*(unsigned char *)&preset->isBuiltIn) {
-        OpenSong(song);
-        return true;
-    }
-    m_song = song;
-    if (m_songTextState == 4) {
-        m_songTextState = 5;
-        UpdateSongText();
-    }
-    return m_stream.Play((const CMusicSongId *)dest, song, mode);
-}
-
-// FUNCTION: 0x00153660 ?NextSong@CMusicPlayer@@QAEHXZ
-// Next song index to play for the current mode (m_playMode: 1/5 = next entry, 2 = shuffled order, 3/4 =
-// the current one); -1 (and m_noSongForMode set) when no entry of the soundtrack suits the race state.
-int CMusicPlayer::NextSong()
-{
-    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    int song = -1;
-    unsigned char mask;
-    if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
-        mask = 4;
-    else
-        mask = (g_game.IsCrashMode() ? 2 : 1);
-    m_noSongForMode = false;
-    switch (p->m_playMode) {
-    case 1:
-    case 5: {
-        unsigned count = m_numSongs;
-        unsigned tries;
-        for (tries = 0; tries < m_numSongs; tries++) {
-            song = (m_song + 1 + tries) % count;
-            if (!m_isBuiltIn)
-                break;
-            if (*(unsigned char *)&((CMusicEntry *)m_songs)[song].flags & mask)
-                break;
-        }
-        if (tries == count) {
-            m_noSongForMode = true;
-            song = -1;
-        }
-        break;
-    }
-    case 3:
-    case 4:
-        song = m_song;
-        break;
-    case 2: {
-        unsigned tries;
-        for (tries = 0; tries < m_numSongs; tries++) {
-            if (p->m_songOrderCount != (int)m_numSongs)
-                p->BuildOrder(m_numSongs);
-            song = p->m_songOrder[p->m_songOrderPos];
-            p->m_songOrderPos = (p->m_songOrderPos + 1) % p->m_songOrderCount;
-            if (!m_isBuiltIn)
-                break;
-            if (*(unsigned char *)&((CMusicEntry *)m_songs)[song].flags & mask)
-                break;
-        }
-        if (tries == m_numSongs) {
-            m_noSongForMode = true;
-            song = -1;
-        }
-        break;
-    }
-    }
-    return song;
-}
-
-// FUNCTION: 0x001537c0
-// Makes `song` the current one and opens it: an EA Trax song lies in one of two banks (0-0x15, 0x16 and up), a song
-// of a player's soundtrack is opened by the stream.
-void CMusicPlayerImpl::OpenSong(int song)
-{
-    if (song == -1) {
-        ((CMusicPlayer *)this)->Stop();
-        return;
-    }
-    m_isIdle = false;
-    if (m_useStream) {
-        m_song = song;
-        m_currentSong = &m_soundtrack.entries[song];
-        m_songPosition = 0;
-        const char *part;
-        if (song <= 0x15) {
-            part = g_eaTraxLow;
-            m_bankHigh = 0;
-        } else {
-            part = g_eaTraxHigh;
-            m_bankHigh = 1;
-        }
-        sprintf(m_songBankPath, "%s%s%s%s", g_eaTraxDir, g_eaTraxSuffix, part, g_eaTraxExt);
-        if (m_songTextState == 4) {
-            m_songTextState = 5;
-            UpdateSongText();
-        }
-        m_hideSongText = g_optionMusicVolume <= 0;
-    } else {
-        m_stream.OpenSong(song);
-        m_hideSongText = 1;
-    }
-}
-
-// FUNCTION: 0x00153890
-bool CMusicPlayerImpl::IsPlaying()
-{
-    if (m_useStream)
-        return m_564_0;
-    int state = m_stream.m_state;
-    if (state == MUSIC_PLAYING || state == MUSIC_DECODER)
-        return true;
-    if (state == MUSIC_OPENING && (m_stream.m_flags & MUSICF_DECODER))
-        return true;
-    return false;
-}
-
-// FUNCTION: 0x001538d0
-bool CMusicPlayerImpl::IsStreamReady()
-{
-    if (m_useStream)
-        return m_streamState == 2 ? true : false;
-    return true;
-}
-
-// FUNCTION: 0x001538f0
-void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nameChars)
-{
-    if (m_isBuiltIn) {
-        *out = ((CMusicEntry *)m_entries)[index];
-        return;
-    }
-    XGetSoundtrackSongInfo(m_id, index, (PDWORD)&out->songId, (PDWORD)&out->length, name, nameChars);
-    out->titleId = 0xF90;
-    out->albumNameId = 0xF90;
-    out->artistNameId = 0xF90;
-}
-void ShuffleShorts(unsigned count, unsigned short *items);
-
-// FUNCTION: 0x00153950
-void CMusicPlayerImpl::BuildOrder(int count)
-{
-    m_songOrderCount = count;
-    for (int i = 0; i < count; i++)
-        m_songOrder[i] = (unsigned short)i;
-    ShuffleShorts(count, m_songOrder);
-    m_songOrderPos = g_soundRandom.Int() % count;
-}
-
-// FUNCTION: 0x001539b0
-// Sets the play position so that NextSong gives `song`.
-void CMusicPlayerImpl::SetNextSong(int song)
-{
-    if (m_songOrderCount != (int)m_numSongs)
-        BuildOrder(m_numSongs);
-    if (m_playMode == 1) {
-        int prev = song - 1;
-        if (prev < 0)
-            prev = m_numSongs - 1;
-        m_song = prev;
-        return;
-    }
-    for (int i = 0; i < m_songOrderCount; i++) {
-        if (m_songOrder[i] == song)
-            m_songOrderPos = i;
-    }
-}
-
-// FUNCTION: 0x00153a20
-// noinline: the game calls it out of line (SetModeOol and others in other TUs).
-__declspec(noinline) bool CMusicPlayer::IsIdle()
-{
-    if (!m_isBuiltIn)
-        return true;
-    return m_isIdle;
-}
-
-// FUNCTION: 0x00153a40
-// True if the current song is switched on for what is on screen (its flags: 4 menus, 1 race, 2 replay).
-bool CMusicPlayer::IsReady()
-{
-    if (m_song == -1)
-        return false;
-    if (!m_isBuiltIn)
-        return true;
-    if ((unsigned)m_song >= m_numSongs)
-        return false;
-    unsigned char mask;
-    if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
-        mask = 4;
-    else
-        mask = (g_game.IsCrashMode() ? 2 : 1);
-    return (*(unsigned char *)&((CMusicEntry *)m_songs)[m_song].flags & mask) ? true : false;
-}
-
-// FUNCTION: 0x00153aa0
-void ShuffleShorts(unsigned count, unsigned short *items)
-{
-    for (unsigned i = 0; i < count; i++) {
-        unsigned j = g_soundRandom.Int() % (count - i) + i;
-        unsigned short t = items[i];
-        unsigned short u = items[j];
-        items[j] = t;
-        items[i] = u;
-    }
-}
-
 // FUNCTION: 0x00153b00
 void CMusicPlayer::Init()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    p->m_handle = 0;
+    p->m_identVoice = 0;
     p->m_identSound = 0;
     p->m_identBank = 0;
-    p->m_streamObj2 = 0;
-    p->m_flags618 = 0;
+    p->m_djStream = 0;
+    p->m_jobs = 0;
     p->m_djSong = 0;
     p->m_djNumSongs = -1;
-    m_mode = 0;
-    p->m_prepareState = 1;
+    m_mode = MUSICMODE_NONE;
+    p->m_prepareState = LOADSTEP_BEGIN;
     p->m_identIndex = 0;
     p->m_djOff = false;
     p->m_musicEnabled = true;
@@ -615,11 +106,11 @@ void CMusicPlayer::Init()
     p->m_canSkip = true;
     p->ResetState();
     for (int i = 0; i < 0x26; i++)
-        p->m_order[i] = (unsigned char)i;
+        p->m_djOrder[i] = (unsigned char)i;
     g_djVolumeScale = g_sfxScaleDefaults[0];
     g_identVolumeScale = g_sfxScaleDefaults[2];
     g_menuMusicFadeScale = g_sfxScaleDefaults[4];
-    g_sfxScaleD = g_sfxScaleDefaults[6];
+    g_eventMusicFadeScale = g_sfxScaleDefaults[6];
     p->m_djVolume = 0.0f;
     p->m_identVolume = 0.0f;
 }
@@ -634,36 +125,36 @@ void CMusicPlayer::Update()
     int mode = m_mode;
     p->m_skipped = false;
     bool allowStart;
-    if (mode != 3 && p->m_canSkip && (g_raceState.trackIdHi | g_raceState.trackIdLo) && m_state == 2)
+    if (mode != MUSICMODE_SILENT && p->m_canSkip && (g_raceState.trackIdHi | g_raceState.trackIdLo) && m_state == MUSICSTATE_SONG)
         allowStart = true;
     else
         allowStart = false;
-    if (((mode != 4 && mode != 5 && mode != 6) || !p->m_streamObj2) && allowStart &&
+    if (((mode != MUSICMODE_PRE_RACE && mode != MUSICMODE_RACE && mode != MUSICMODE_CRASH) || !p->m_djStream) && allowStart &&
         g_game.input.BlackButtonPressed()) {
-        Restart();
+        ChooseNextSong();
         p->m_skipped = true;
     }
     switch (m_mode) {
-    case 1:
-    case 2:
+    case MUSICMODE_MENU:
+    case MUSICMODE_MENU_2:
         p->UpdateMenuMusic();
         break;
-    case 4:
+    case MUSICMODE_PRE_RACE:
         p->UpdatePreRaceMusic();
         break;
-    case 5:
+    case MUSICMODE_RACE:
         p->UpdateRaceMusic();
         break;
-    case 6:
-        if (p->m_flags618 & 0x10)
+    case MUSICMODE_CRASH:
+        if (p->m_jobs & MUSICJOB_IDENT_LOADING)
             p->LoadIdentBank();
-        if (p->m_flags618 & 0x20)
+        if (p->m_jobs & MUSICJOB_IDENT_UNLOAD)
             p->UnloadIdentBank();
         return;
     }
-    if (p->m_flags618 & 0x10)
+    if (p->m_jobs & MUSICJOB_IDENT_LOADING)
         p->LoadIdentBank();
-    if (p->m_flags618 & 0x20)
+    if (p->m_jobs & MUSICJOB_IDENT_UNLOAD)
         p->UnloadIdentBank();
     if (g_game.IsCrashMode())
         return;
@@ -671,73 +162,73 @@ void CMusicPlayer::Update()
 }
 
 // FUNCTION: 0x00153f80
-// Stops the player when the game's audio is released. Returns false while the cue bank is still busy.
+// Stops the player when the game's audio is released. Returns false while the ident's bank is still loading.
 bool CMusicPlayer::Release()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
     int phase = p->m_prepareState;
-    if (phase >= 2 && (phase <= 7 || phase == 0x17)) {
+    if (phase >= MUSICPREP_IDENT && (phase <= MUSICPREP_WAIT_SONG || phase == LOADSTEP_READY)) {
         StopDjStream();
-        if (p->m_handle) {          // ReleaseHandle 0x154370's body (that one stays out of line)
-            if (p->m_handle->IsActive())
-                p->m_handle->Stop();
+        if (p->m_identVoice) {          // StopIdent 0x154370's body (that one stays out of line)
+            if (p->m_identVoice->IsActive())
+                p->m_identVoice->Stop();
         }
-        p->m_handle = 0;
-        p->m_flags618 &= ~4u;
+        p->m_identVoice = 0;
+        p->m_jobs &= ~MUSICJOB_IDENT_ON;
         if (!p->UnloadIdentBank()) {
             p->LoadIdentBank();
             return false;
         }
         Stop();
         p->m_musicEnabled = true;
-        p->m_prepareState = 0x18;
+        p->m_prepareState = LOADSTEP_RELEASED;
     }
-    // SetMode(0) open-coded: the original reads m_mode twice (the switch value, then the compare).
-    const int mode = 0;
+    // SetMode(MUSICMODE_NONE) written out: the game reads m_mode twice (the switch value, then the compare).
+    const int mode = MUSICMODE_NONE;
     int old = m_mode;
     bool restarted = false;
     bool stopB = true;
     bool stopA = stopB;
-    m_paused = 0;
+    m_inRace = 0;
     m_fade = g_menuMusicFadeScale;
     *(MATCH_VOLATILE bool *)&g_musicOn = false;   // ONLY-MATCHING form: m_mode must be read again after this store
     if (mode == m_mode)
         return true;
     m_mode = mode;
     switch (old) {
-    case 4:     // the general SetMode's `mode == 5` arm, folded away for mode 0 (keeps the 5-entry table)
-        if (mode == 5 && m_state != 13) {
+    case MUSICMODE_PRE_RACE:    // must stay: SetMode's arm for a race, which never runs here, keeps the switch's table of five
+        if (mode == MUSICMODE_RACE && m_state != MUSICSTATE_OFF) {
             stopB = false;
             stopA = false;
         }
         // fall through
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-        if (m_state != 1 || mode == 4) {
+    case MUSICMODE_MENU:
+    case MUSICMODE_MENU_2:
+    case MUSICMODE_SILENT:
+    case MUSICMODE_RACE:
+        if (m_state != MUSICSTATE_START_SONG || mode == MUSICMODE_PRE_RACE) {
             if (stopA)
                 StopAll();
-            if (m_mode != 3 && stopB) {
-                if (IsIdle() || !IsReady()) {
-                    Restart();
+            if (m_mode != MUSICMODE_SILENT && stopB) {
+                if (NeedsNewSong() || !IsSongAllowed()) {
+                    ChooseNextSong();
                     restarted = true;
                 }
                 if (m_noSongForMode)
-                    m_state = 11;
+                    m_state = MUSICSTATE_NO_SONG;
                 else {
                     PrepareSong();
-                    m_state = 0;
+                    m_state = MUSICSTATE_WAIT_SONG;
                 }
             }
         }
         break;
     }
-    if (m_mode == 4) {
+    if (m_mode == MUSICMODE_PRE_RACE) {
         StopDjStream();
-        if (!restarted && (!m_isBuiltIn || m_isIdle || !IsReady()))
-            Restart();
-        m_state = 0;
+        if (!restarted && (!m_isBuiltIn || m_needsNewSong || !IsSongAllowed()))
+            ChooseNextSong();
+        m_state = MUSICSTATE_WAIT_SONG;
     }
     return true;
 }
@@ -745,27 +236,27 @@ bool CMusicPlayer::Release()
 // The old mode's stop sequence of SetModeOol (the game's switch repeats it per case).
 static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA, bool stopB, bool &restarted)
 {
-    if (self->m_state == 1 && mode != 4)
+    if (self->m_state == MUSICSTATE_START_SONG && mode != MUSICMODE_PRE_RACE)
         return;
     if (stopA)
         self->StopAll();
-    if (self->m_mode != 3 && stopB) {
-        if (self->IsIdle() || !self->IsReady()) {
-            self->Restart();
+    if (self->m_mode != MUSICMODE_SILENT && stopB) {
+        if (self->NeedsNewSong() || !self->IsSongAllowed()) {
+            self->ChooseNextSong();
             restarted = true;
         }
         if (self->m_noSongForMode)
-            self->m_state = 11;
+            self->m_state = MUSICSTATE_NO_SONG;
         else {
             self->PrepareSong();
-            self->m_state = 0;
+            self->m_state = MUSICSTATE_WAIT_SONG;
         }
     }
 }
 
 // FUNCTION: 0x00154110
-// The out-of-line SetMode for a run-time mode: the modes 5 (pause) and 6 set
-// the flag at 0x40FBAE, the modes 4 and 6 use the fast fade.
+// The out-of-line SetMode for a run-time mode. Before and in an event the music plays at 0.7 of its volume, in the menus
+// at 0.4 (Init copies both from g_sfxScaleDefaults).
 void CMusicPlayer::SetModeOol(int mode)
 {
     int old = m_mode;
@@ -773,95 +264,95 @@ void CMusicPlayer::SetModeOol(int mode)
     bool stopB = true;
     bool stopA = stopB;
     float fade;
-    if (mode == 5) {
-        m_paused = 1;
-        fade = g_sfxScaleD;         // 0x3EC934 in .data, not a literal
+    if (mode == MUSICMODE_RACE) {
+        m_inRace = 1;
+        fade = g_eventMusicFadeScale;         // 0x3EC934 in .data, not a literal
     } else {
-        m_paused = 0;
-        if (mode == 4 || mode == 6)
-            fade = g_sfxScaleD;
+        m_inRace = 0;
+        if (mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
+            fade = g_eventMusicFadeScale;
         else
             fade = g_menuMusicFadeScale;     // 0x3EC930
     }
     m_fade = fade;
-    g_musicOn = (mode == 5 || mode == 6);
+    g_musicOn = (mode == MUSICMODE_RACE || mode == MUSICMODE_CRASH);
     if (mode == m_mode)
         return;
 
     m_mode = mode;
     switch (old) {
-    case 4:
-        if (mode == 5 && m_state != 13) {
-            stopB = false;
+    case MUSICMODE_PRE_RACE:
+        if (mode == MUSICMODE_RACE && m_state != MUSICSTATE_OFF) {
+            stopB = false;              // the DJ may finish his talk while the race begins
             stopA = false;
         }
-    case 1:
-    case 2:
-    case 3:
-    case 5:
+    case MUSICMODE_MENU:
+    case MUSICMODE_MENU_2:
+    case MUSICMODE_SILENT:
+    case MUSICMODE_RACE:
         StopTrackOol(this, mode, stopA, stopB, restarted);
         break;
     }
-    if (m_mode == 4) {
+    if (m_mode == MUSICMODE_PRE_RACE) {
         StopDjStream();
-        if (!restarted && (!m_isBuiltIn || m_isIdle || !IsReady()))
-            Restart();
-        m_state = 0;
+        if (!restarted && (!m_isBuiltIn || m_needsNewSong || !IsSongAllowed()))
+            ChooseNextSong();
+        m_state = MUSICSTATE_WAIT_SONG;
     }
 }
 
 // FUNCTION: 0x00154270
-// Starts the looped cue voice once the cue's bank is loaded and no handle is held yet.
+// Plays the ident, the radio station's short jingle, once, if its bank is loaded and none is playing yet.
 void CMusicPlayerImpl::PlayIdent()
 {
-    if (m_identBank && !m_handle) {
+    if (m_identBank && !m_identVoice) {
         CSoundParams params;
         params.m_sound = (CSound *)m_identSound;
         params.m_volume = m_identVolume;
         params.m_looped = false;
-        params.m_priority = 0xD;
+        params.m_group = 0xD;
         params.m_ignoreVolumeOption = true;
-        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
-        m_handle = (CSoundHandle *)voice;
+        CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
+        m_identVoice = (CSoundHandle *)voice;
         if (voice) {
-            m_flags618 |= 4;
-            voice->flags31 |= 0x10;
+            m_jobs |= MUSICJOB_IDENT_ON;
+            voice->flags31 |= VOICEF_NO_SLOWDOWN;
         }
     }
 }
 
 // FUNCTION: 0x00154350
-bool CMusicPlayerImpl::HandleActive()
+bool CMusicPlayerImpl::IsIdentPlaying()
 {
-    if (m_handle)
-        return m_handle->IsActive();
+    if (m_identVoice)
+        return m_identVoice->IsActive();
     return false;
 }
 
 // FUNCTION: 0x00154370
-void CMusicPlayerImpl::ReleaseHandle()
+void CMusicPlayerImpl::StopIdent()
 {
-    if (m_handle) {
-        if (m_handle->IsActive())
-            m_handle->Stop();
+    if (m_identVoice) {
+        if (m_identVoice->IsActive())
+            m_identVoice->Stop();
     }
-    m_handle = 0;
-    m_flags618 &= ~4u;
+    m_identVoice = 0;
+    m_jobs &= ~MUSICJOB_IDENT_ON;
 }
 
 // FUNCTION: 0x001543b0
-// Loads the cue sound bank (the .awd file) and picks the next cue sound.
+// Loads the bank of the next ident ("sound\ident0.awd" to "ident9.awd", in turn); true once it is there.
 bool CMusicPlayerImpl::LoadIdentBank()
 {
-    if (!(m_flags618 & 0x10)) {
+    if (!(m_jobs & MUSICJOB_IDENT_LOADING)) {
         sprintf(m_identBankPath, "%s%s%d.awd", g_awdDir, g_awdName, (int)m_identIndex);
-        m_flags618 |= 0x10;
+        m_jobs |= MUSICJOB_IDENT_LOADING;
     }
     m_identBank = g_soundMgr.m_banks.Load(m_identBankPath, 0, 0x800);
     if (!m_identBank)
         return false;
     m_identSound = (int)FindBankSound(m_identBank, &kIdentSound, 0);
-    m_flags618 &= ~0x10u;
+    m_jobs &= ~MUSICJOB_IDENT_LOADING;
     m_identIndex++;
     if (m_identIndex == 10)
         m_identIndex = 0;
@@ -871,84 +362,84 @@ bool CMusicPlayerImpl::LoadIdentBank()
 // FUNCTION: 0x00154460
 bool CMusicPlayerImpl::UnloadIdentBank()
 {
-    if (m_flags618 & 0x10) {
-        m_flags618 |= 0x20;
+    if (m_jobs & MUSICJOB_IDENT_LOADING) {
+        m_jobs |= MUSICJOB_IDENT_UNLOAD;
         return false;
     }
     if (m_identBank) {
         g_soundMgr.m_banks.Unload(m_identBank);
-        unsigned flags = m_flags618 & ~0x20u;
+        unsigned flags = m_jobs & ~MUSICJOB_IDENT_UNLOAD;
         m_identBank = 0;
         m_identSound = 0;
-        m_flags618 = flags;
+        m_jobs = flags;
     }
     return true;
 }
 
 // Must be plain floats, not elements of g_sfxScaleDefaults in front of them.
-extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of the file
-extern float g_musicCueVolumeSurround;      // 0x003EC960
+extern float g_djStreamVolume;              // 0x003EC95C, defined at the end of the file
+extern float g_djStreamVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?UpdateMenuMusic@CMusicPlayerImpl@@QAEXXZ
-// The menus' part of CMusicPlayer::Update (modes 1 and 2). First the DJ: when the world map shows an event (m_djMenuMode 3) or
-// the cars are up (4) one piece about the chosen track plays on m_streamObj2, elsewhere the DJ is silent. Then the song, by
-// m_state: 0 wait until it can play, 1 start it or go on with the one that was held, 2 play the next when it is over.
+// The menus' part of CMusicPlayer::Update. When the world map shows an event or, in the World Tour, the cars are up, one piece
+// of the DJ about the chosen track plays on m_djStream; elsewhere he is silent. The song goes on by itself, by m_state.
 void CMusicPlayerImpl::UpdateMenuMusic()
 {
     CONV_STACK_THIS();
-    if (g_movieNumber < 0x1A)           // not the movie behind the menus
+    if (g_movieNumber < 0x1A)           // FEMOVIE_MENU_BACKGROUND; the numbers below are the logos and the training films
         return;
+    // The DJ: choose the bank about the track, then a piece of it (not the last one again), and let him speak once.
     switch (m_djMenuMode) {
-    case 0:
-    case 1:
-    case 2:
+    case DJMENU_OFF:
+    case DJMENU_GLOBE:
+    case DJMENU_MAP:
         ((CMusicPlayer *)this)->StopDjStream();
-        m_flags618 &= ~2u;
+        m_jobs &= ~MUSICJOB_DJ_ON;
         m_djDone = false;
         break;
-    case 3:
-    case 4:
+    case DJMENU_EVENT:
+    case DJMENU_CARS:
         if (!m_djBankPath[0]) {
             CgsID track = g_widgetMgr.m_satNav.CurrentTrack();
             PickTrackBank(m_djBankPath, &m_djFirst, &m_djEnd);
             m_djTrack = track;
         }
-        if (g_gameMode != 0)
+        if (g_gameMode != GAMEMODE_WORLD_TOUR)
             break;
-        bool idle = m_djOff == 0;
-        if (idle) {
+        bool djOn = m_djOff == 0;
+        if (djOn) {
             if (!m_djDone) {
-                if (!m_streamObj2)
-                    m_streamObj2 = g_audioStreamPool.Allocate();
-                if (m_streamObj2) {
-                    if (!(m_flags618 & 2)) {
-                        if (m_streamObj2->LoadBank(m_djBankPath)) {
-                            m_djNumSongs = m_streamObj2->m_format->m_numEntries;
+                if (!m_djStream)
+                    m_djStream = g_audioStreamPool.Allocate();
+                if (m_djStream) {
+                    if (!(m_jobs & MUSICJOB_DJ_ON)) {
+                        if (m_djStream->LoadBank(m_djBankPath)) {
+                            m_djNumSongs = m_djStream->m_format->m_numEntries;
                             if (m_djEnd == 0)
                                 m_djEnd = m_djNumSongs;
                             int range = m_djEnd - m_djFirst;
                             int idx = ((char)m_djOrderPos + 1) % 0x26;
                             m_djOrderPos = (char)idx;
                             int old = m_djSong;
-                            m_djSong = m_djFirst + m_order[(char)idx] % range;
+                            m_djSong = m_djFirst + m_djOrder[(char)idx] % range;
                             if (old == m_djSong) {
                                 idx = ((char)idx + 1) % 0x26;
                                 m_djOrderPos = (char)idx;
-                                m_djSong = m_djFirst + m_order[(char)idx] % range;
+                                m_djSong = m_djFirst + m_djOrder[(char)idx] % range;
                             }
                         }
                         if (m_djNumSongs > 0 &&
-                            m_streamObj2->Play(m_djBankPath, m_djSong, 0)) {
-                            m_flags618 |= 2;
-                            m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
-                            m_streamObj2->Resume();
-                            m_streamObj2->m_volume = g_musicCueVolume * m_djVolume;
-                            m_streamObj2->m_group = 14;
+                            m_djStream->Play(m_djBankPath, m_djSong, 0)) {
+                            m_jobs |= MUSICJOB_DJ_ON;
+                            m_djStream->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
+                            m_djStream->Resume();
+                            m_djStream->m_volume = g_djStreamVolume * m_djVolume;
+                            m_djStream->m_group = 14;
                             m_djDone = true;
                         }
                     } else {
-                        if (m_streamObj2->IsNotPlaying()) {
-                            m_flags618 &= ~2u;
+                        if (m_djStream->IsNotPlaying()) {
+                            m_jobs &= ~MUSICJOB_DJ_ON;
                             ((CMusicPlayer *)this)->StopDjStream();
                             m_djNumSongs = -1;
                         }
@@ -956,40 +447,41 @@ void CMusicPlayerImpl::UpdateMenuMusic()
                 }
             }
         }
-        if (idle)
-            goto step;
+        if (djOn)
+            goto step;                  // past the end of the DJ's talk below; the switch's `break` leads there
         break;
     }
     if (!m_djDone) {
-        m_flags618 &= ~2u;
+        m_jobs &= ~MUSICJOB_DJ_ON;
         ((CMusicPlayer *)this)->StopDjStream();
         m_djNumSongs = -1;
     }
 step:
+    // The song: start it, or go on with the one that was held; play it (or the next) again when it is over.
     switch (m_state) {
-    case 0:
-        if (m_useStream && m_streamState != 2)
+    case MUSICSTATE_WAIT_SONG:
+        if (m_useStream && m_streamState != TRAXSTREAM_READY)
             return;
-        m_state = 1;
-    case 1:
-        if (m_flags618 & 0x80) {
+        m_state = MUSICSTATE_START_SONG;
+    case MUSICSTATE_START_SONG:
+        if (m_jobs & MUSICJOB_SONG_HELD) {
             Resume();
-            m_flags618 &= ~0x80u;
+            m_jobs &= ~MUSICJOB_SONG_HELD;
         } else {
             Play();
-            m_flags618 &= ~0x40u;
+            m_jobs &= ~0x40u;
         }
-        m_flags618 |= 1;
-        m_state = 2;
-    case 2:
+        m_jobs |= MUSICJOB_SONG_ON;
+        m_state = MUSICSTATE_SONG;
+    case MUSICSTATE_SONG:
         if (m_useStream) {
-            if (m_564_0)
+            if (m_mayPlay)
                 return;
         } else {
-            int s = m_stream.m_state;
-            if (s == MUSIC_PLAYING || s == MUSIC_DECODER)
+            int state = m_stream.m_state;
+            if (state == MUSIC_PLAYING || state == MUSIC_DECODER)
                 return;
-            if (s == MUSIC_OPENING && (m_stream.m_flags & MUSICF_DECODER))
+            if (state == MUSIC_OPENING && (m_stream.m_flags & MUSICF_DECODER))
                 return;
         }
         Play();
@@ -997,86 +489,84 @@ step:
 }
 
 // FUNCTION: 0x00154800 ?UpdatePreRaceMusic@CMusicPlayerImpl@@QAEXXZ
-// The `stream` locals of the cases 5 and 8 must stay as they are.
-// The part of CMusicPlayer::Update for mode 4, before a race: an ident, then the DJ says something about the event. m_state:
-// 0, 0xB stop the music; 4 the ident, a stream and the bank of pieces; 5 load the bank and choose a piece; 6 open it; 7 wait
-// for the ident to end and let the DJ speak; 8 wait for the end; 0xD nothing more. With the DJ switched off, in split screen
-// and online there is nothing at all.
+// The part of CMusicPlayer::Update before a race: an ident, then the DJ says something about the event. With the DJ
+// switched off, in split screen, online and outside the World Tour there is nothing at all.
+// The `stream` locals of MUSICSTATE_DJ_BANK and MUSICSTATE_DJ_TALKS must stay as they are.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
-    if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {
-        m_state = 0xD;
+    if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != GAMEMODE_WORLD_TOUR) {
+        m_state = MUSICSTATE_OFF;
     }
     switch (m_state) {
-    case 0 :
+    case MUSICSTATE_WAIT_SONG :             // the first frame: end the music of the menus
         ((CMusicPlayer *) this)->Stop();
-    case 0xB :
-        m_state = 4;
-    case 4 :
+    case MUSICSTATE_NO_SONG :
+        m_state = MUSICSTATE_DJ_STREAM;
+    case MUSICSTATE_DJ_STREAM :             // the ident, a stream for the DJ, and the bank to take a piece from
         PlayIdent();
-        m_streamObj2 = g_audioStreamPool.Allocate();
-        if (!m_streamObj2) {
+        m_djStream = g_audioStreamPool.Allocate();
+        if (!m_djStream) {
             return;
         }
         PickIntroDjBank(m_djBankPath, &m_djFirst, &m_djEnd);
-        m_state = 5;
-    case 5 :
-        if ((unsigned)((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() > 0) {
-            CAudioStream *stream = m_streamObj2;
-            if (stream->m_state > 9 || stream->m_state == 0) {
+        m_state = MUSICSTATE_DJ_BANK;
+    case MUSICSTATE_DJ_BANK :               // load the bank and choose any piece of it
+        if ((unsigned)((CVoiceList *) & g_soundMgr.m_voicePool)->CountOpening() > 0) {
+            CAudioStream *stream = m_djStream;
+            if (stream->m_state > STREAM_PRIMING || stream->m_state == STREAM_IDLE) {
                 return;
             }
         }
-        if (!m_streamObj2->LoadBank(m_djBankPath)) {
+        if (!m_djStream->LoadBank(m_djBankPath)) {
             return;
         }
-        m_djNumSongs = m_streamObj2->m_format->m_numEntries;
+        m_djNumSongs = m_djStream->m_format->m_numEntries;
         if (m_djEnd == 0) {
             m_djEnd = m_djNumSongs;
         }
         {
             unsigned range = m_djEnd - m_djFirst;
             m_djSong = m_djFirst + (g_soundRandom.Int() % range);
-            m_state = 6;
+            m_state = MUSICSTATE_DJ_OPEN;
         }
-    case 6 :
-        if (!m_streamObj2->Play(m_djBankPath, m_djSong, 0)) {
+    case MUSICSTATE_DJ_OPEN :
+        if (!m_djStream->Play(m_djBankPath, m_djSong, 0)) {
             return;
         }
-        m_state = 7;
-    case 7 :
-        if (m_handle && m_handle->IsActive()) {
+        m_state = MUSICSTATE_DJ_START;
+    case MUSICSTATE_DJ_START :              // the ident is over: load the next one, and let the DJ speak
+        if (m_identVoice && m_identVoice->IsActive()) {
             return;
         }
-        ReleaseHandle();
+        StopIdent();
         UnloadIdentBank();
         LoadIdentBank();
-        m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
-        m_streamObj2->Resume();
-        m_streamObj2->m_group = 14;
-        m_streamObj2->m_volume = m_djVolume * g_musicCueVolumeSurround;
-        m_flags618 |= 2;
-        m_state = 8;
-    case 8 :
+        m_djStream->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
+        m_djStream->Resume();
+        m_djStream->m_group = 14;
+        m_djStream->m_volume = m_djVolume * g_djStreamVolumeSurround;
+        m_jobs |= MUSICJOB_DJ_ON;
+        m_state = MUSICSTATE_DJ_TALKS;
+    case MUSICSTATE_DJ_TALKS :
         {
-            CAudioStream *stream = m_streamObj2;
-            if (stream->m_state == 0xB) {
+            CAudioStream *stream = m_djStream;
+            if (stream->m_state == STREAM_PLAYING) {
                 return;
-            } else if (0xA == stream->m_state) {
+            } else if (STREAM_PAUSED == stream->m_state) {
                 return;
             }
         }
-        m_flags618 &= ~2u;
+        m_jobs &= ~MUSICJOB_DJ_ON;
         ((CMusicPlayer *) this)->StopDjStream();
-        m_state = 0xD;
+        m_state = MUSICSTATE_OFF;
     }
 }
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
 
-// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24) during which the race
-// soundtrack stays quiet, stopped like a replay: "S_PCREPLAY__" and "S_PCOUTRO___" (their ids are the names packed in base 40).
+// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24) during which the DJ stays quiet and
+// the song goes on: "S_PCREPLAY__" and "S_PCOUTRO___" (their ids are the names packed in base 40).
 // The ternary decides nothing and leaves no code, but must stay: other registers otherwise.
 static __forceinline unsigned __int64 CurrentFlowStateId(const CState *s)
 {
@@ -1084,67 +574,67 @@ static __forceinline unsigned __int64 CurrentFlowStateId(const CState *s)
 }
 static __forceinline bool IsQuietFlowState(const CState *s)
 {
-    return CurrentFlowStateId(s) == 0xBA38E82B9CC11F7Fui64 || CurrentFlowStateId(s) == 0xBA38E7C8878337FFui64;
+    return CurrentFlowStateId(s) == CAMSTATE_REPLAY || CurrentFlowStateId(s) == CAMSTATE_OUTRO;
 }
 
 // FUNCTION: 0x00154a70 ?UpdateRaceMusic@CMusicPlayerImpl@@QAEXXZ
-// The part of CMusicPlayer::Update for mode 5, the music of a race: songs, and between them the DJ, whose pieces come from a bank
-// of their own and play on a second stream (m_streamObj2). A short "ident" sound (m_handle) covers each change. Nothing plays
-// in split screen and in crash events. Online, in a replay or with the DJ switched off (m_djOff) the song goes on without a
-// break. m_state steps through the cases below, from 2 round to 1.
+// The part of CMusicPlayer::Update for the music of a race: songs, and between them the DJ, whose pieces come from a bank
+// of their own and play on a second stream (m_djStream). A short "ident" sound (m_identVoice) covers each change. Nothing plays
+// in split screen and in crash events. Online, outside the World Tour, in a replay or with the DJ switched off (m_djOff) the
+// DJ does not interrupt the songs, and at most an ident comes between two. m_state goes from MUSICSTATE_SONG through the cases below round to MUSICSTATE_START_SONG.
 void CMusicPlayerImpl::UpdateRaceMusic()
 {
     CONV_STACK_THIS();
-    bool all = true;
-    bool stopped = false;
+    bool allCrashing = true;            // every local player
+    bool goesOn = false;                // the songs follow each other without the DJ
     if (g_numLocalRacers > 1 || g_game.IsCrashMode()) {
         ((CMusicPlayer *)this)->Stop();
         return;
     }
-    if (g_game.IsCrashMode() || g_onlineStage || m_djOff || g_gameMode != 0) {
+    if (g_game.IsCrashMode() || g_onlineStage || m_djOff || g_gameMode != GAMEMODE_WORLD_TOUR) {
         if (m_useStream)
-            m_songFlags |= SONGF_LOOP;
+            m_songFlags |= SONGF_GO_ON;
         else
-            m_stream.m_flags |= MUSICF_LOOP;
-        stopped = true;
+            m_stream.m_flags |= MUSICF_GO_ON;
+        goesOn = true;
     }
-    CState *t = g_playerFlows[0].m_current;
+    CState *flowState = g_playerFlows[0].m_current;
     bool quiet = false;
-    if (t && IsQuietFlowState(t))
+    if (flowState && IsQuietFlowState(flowState))
         quiet = true;
     if (!quiet) {
         for (int i = 0; i < g_numLocalRacers; i++)
-            all = all && *((const char *)&g_hudHidden + i * 0x27E0);
-        bool shutdown = all;
-        if (shutdown) {                 // no local player sees the HUD: silence, begin again at 9 later
-            ReleaseHandle();
-            if (!(m_flags618 & 0x80)) {
+            allCrashing = allCrashing && *((const char *)&g_player1Crashing + i * 0x27E0);
+        bool shutdown = allCrashing;
+        if (shutdown) {                 // silence, begin again with an ident later
+            StopIdent();
+            if (!(m_jobs & MUSICJOB_SONG_HELD)) {
                 Pause();
-                m_flags618 |= 0x80;
+                m_jobs |= MUSICJOB_SONG_HELD;
             }
             ((CMusicPlayer *)this)->StopDjStream();
-            m_state = 9;
-            m_flags618 &= ~3u;
+            m_state = MUSICSTATE_NEXT_SONG;
+            m_jobs &= ~(MUSICJOB_SONG_ON | MUSICJOB_DJ_ON);
             m_djNumSongs = -1;
             return;
         }
     } else {
         if (m_useStream)
-            m_songFlags |= SONGF_LOOP;
+            m_songFlags |= SONGF_GO_ON;
         else
-            m_stream.m_flags |= MUSICF_LOOP;
-        stopped = true;
+            m_stream.m_flags |= MUSICF_GO_ON;
+        goesOn = true;
     }
     switch (m_state) {
-    case 2:                             // a song plays, until its end or the DJ's next turn (m_djWait)
+    case MUSICSTATE_SONG:               // a song plays, until its end or the DJ's next turn (m_djWait)
         if (IsPlaying() || m_skipped) {
             if (m_skipped && !IsPlaying())
                 Play();
         } else {
             goto tail;
         }
-    case 0xB:
-        if (stopped)
+    case MUSICSTATE_NO_SONG:
+        if (goesOn)
             return;
         {
             float left = m_djWait - g_frameTime;
@@ -1152,39 +642,39 @@ void CMusicPlayerImpl::UpdateRaceMusic()
             if (left > 0.0f)
                 return;
         }
-        if (m_state != 0xB) {
+        if (m_state != MUSICSTATE_NO_SONG) {
             if (GetPlayTime() < 20000) {
                 m_djWait = g_soundRandom.Float() * kTen + krMusicWaitSeconds;
                 return;
             }
             Pause();
-            m_flags618 |= 0x80;
+            m_jobs |= MUSICJOB_SONG_HELD;
         }
-    tail:
-        m_flags618 &= ~1u;
-        if (stopped == true) {
-            m_state = 9;
+    tail:                               // the song is over or paused; `goto` in the case above skips the wait
+        m_jobs &= ~MUSICJOB_SONG_ON;
+        if (goesOn == true) {
+            m_state = MUSICSTATE_NEXT_SONG;
             return;
         }
-        m_state = 3;
-    case 3:
+        m_state = MUSICSTATE_IDENT;
+    case MUSICSTATE_IDENT:
         PlayIdent();
-        m_state = 4;
-    case 4:                             // a stream for the DJ, and the bank to take a piece from
-        m_streamObj2 = g_audioStreamPool.Allocate();
-        if (!m_streamObj2)
+        m_state = MUSICSTATE_DJ_STREAM;
+    case MUSICSTATE_DJ_STREAM:          // a stream for the DJ, and the bank to take a piece from
+        m_djStream = g_audioStreamPool.Allocate();
+        if (!m_djStream)
             return;
         PickRaceDjBank(m_djBankPath, &m_djFirst, &m_djEnd);
-        m_state = 5;
-    case 5:                             // load the bank, then choose the piece: the next in m_order, not the last one again
+        m_state = MUSICSTATE_DJ_BANK;
+    case MUSICSTATE_DJ_BANK:            // load the bank, then choose the piece: the next in m_djOrder, not the last one again
         {
-            CAudioStream *s = m_streamObj2;
-            if (!s->IsLoading() && (unsigned)((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() > 0)
+            CAudioStream *stream = m_djStream;
+            if (!stream->IsLoading() && (unsigned)((CVoiceList *)&g_soundMgr.m_voicePool)->CountOpening() > 0)
                 return;
-            if (!s->LoadBank(m_djBankPath))
+            if (!stream->LoadBank(m_djBankPath))
                 return;
         }
-        m_djNumSongs = m_streamObj2->m_format->m_numEntries;
+        m_djNumSongs = m_djStream->m_format->m_numEntries;
         if (m_djEnd == 0)
             m_djEnd = m_djNumSongs;
         {
@@ -1192,143 +682,144 @@ void CMusicPlayerImpl::UpdateRaceMusic()
             int idx = ((signed char)m_djOrderPos + 1) % 0x26;
             int old = m_djSong;
             m_djOrderPos = (unsigned char)idx;
-            m_djSong = m_djFirst + m_order[(signed char)idx] % range;
+            m_djSong = m_djFirst + m_djOrder[(signed char)idx] % range;
             if (old == m_djSong) {
                 idx = ((signed char)idx + 1) % 0x26;
                 m_djOrderPos = (unsigned char)idx;
-                m_djSong = m_djFirst + m_order[(signed char)idx] % range;
+                m_djSong = m_djFirst + m_djOrder[(signed char)idx] % range;
             }
         }
-        m_state = 6;
-    case 6:
-        if (!m_streamObj2->Play(m_djBankPath, m_djSong, 0))
+        m_state = MUSICSTATE_DJ_OPEN;
+    case MUSICSTATE_DJ_OPEN:
+        if (!m_djStream->Play(m_djBankPath, m_djSong, 0))
             return;
-        m_state = 7;
-    case 7:                             // the ident is over: load the next one, and let the DJ speak
-        if (HandleActive())
+        m_state = MUSICSTATE_DJ_START;
+    case MUSICSTATE_DJ_START:           // the ident is over: load the next one, and let the DJ speak
+        if (IsIdentPlaying())
             return;
-        ReleaseHandle();
+        StopIdent();
         UnloadIdentBank();
         LoadIdentBank();
-        m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
-        m_streamObj2->Resume();
+        m_djStream->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
+        m_djStream->Resume();
         if (g_soundMgr.m_surround)
-            m_streamObj2->m_volume = m_djVolume * g_musicCueVolumeSurround;     // 0x3EC960
+            m_djStream->m_volume = m_djVolume * g_djStreamVolumeSurround;     // 0x3EC960
         else
-            m_streamObj2->m_volume = m_djVolume * g_sfxScaleDefaults[8];
-        m_streamObj2->m_group = 14;
-        m_state = 8;
-    case 8:                             // the DJ speaks
-        if (!m_streamObj2->IsNotPlaying())
+            m_djStream->m_volume = m_djVolume * g_sfxScaleDefaults[8];
+        m_djStream->m_group = 14;
+        m_state = MUSICSTATE_DJ_TALKS;
+    case MUSICSTATE_DJ_TALKS:
+        if (!m_djStream->IsNotPlaying())
             return;
-        m_streamObj2->Close();
+        m_djStream->Close();
         m_djNumSongs = -1;
-        g_audioStreamPool.Free(m_streamObj2);
-        m_streamObj2 = 0;
-        m_state = 9;
-    case 9:                             // another ident, and get the next song ready
+        g_audioStreamPool.Free(m_djStream);
+        m_djStream = 0;
+        m_state = MUSICSTATE_NEXT_SONG;
+    case MUSICSTATE_NEXT_SONG:          // another ident, and get the next song ready
         PlayIdent();
         m_djWait = g_soundRandom.Float() * kTen + krMusicWaitSeconds;
         if (!IsStreamReady()) {
-            if (!(m_flags618 & 0x80) && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
-                ((CMusicPlayer *)this)->Restart();
+            if (!(m_jobs & MUSICJOB_SONG_HELD) && (((CMusicPlayer *)this)->NeedsNewSong() || !((CMusicPlayer *)this)->IsSongAllowed()))
+                ((CMusicPlayer *)this)->ChooseNextSong();
             if (m_noSongForMode[0]) {
-                m_state = 0xC;
+                m_state = MUSICSTATE_NO_SONG_WAIT;
                 return;
             }
             ((CMusicPlayer *)this)->PrepareSong();
         }
-        m_state = 0;
-    case 0:
+        m_state = MUSICSTATE_WAIT_SONG;
+    case MUSICSTATE_WAIT_SONG:
         if (!IsStreamReady())
             return;
-        m_state = 1;
-    case 1:                             // the ident is over: start the song, or go on with the one that was held
-        if (HandleActive())
+        m_state = MUSICSTATE_START_SONG;
+    case MUSICSTATE_START_SONG:         // the ident is over: start the song, or go on with the one that was held
+        if (IsIdentPlaying())
             return;
-        ReleaseHandle();
+        StopIdent();
         UnloadIdentBank();
         LoadIdentBank();
-        if (m_flags618 & 0x80) {
+        if (m_jobs & MUSICJOB_SONG_HELD) {
             Resume();
-            m_flags618 &= ~0x80u;
+            m_jobs &= ~MUSICJOB_SONG_HELD;
         } else {
             Play();
-            m_flags618 &= ~0x40u;
+            m_jobs &= ~0x40u;
         }
-        m_flags618 |= 1;
-        m_state = 2;
+        m_jobs |= MUSICJOB_SONG_ON;
+        m_state = MUSICSTATE_SONG;
         return;
-    case 0xC:                           // no song is chosen for this mode: idents and the DJ only
-        if (HandleActive())
+    case MUSICSTATE_NO_SONG_WAIT:       // no song is chosen for this mode: idents and the DJ only
+        if (IsIdentPlaying())
             return;
-        ReleaseHandle();
+        StopIdent();
         UnloadIdentBank();
         LoadIdentBank();
-        m_state = 0xB;
+        m_state = MUSICSTATE_NO_SONG;
         return;
     }
 }
 
 // FUNCTION: 0x00155060
-void __stdcall BuildTrackBankPath(CgsID track, char *path)
+// The path of the DJ's bank about the region a track is in, "tracks\E_DJUS.xwb" for example.
+void __stdcall BuildRegionDjBankPath(CgsID track, char *path)
 {
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
 }
 
 // FUNCTION: 0x001550b0
-// Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
-// two slot ranges (b, a) its banks occupy: kind 0 / flag 0 = {0, 0x16}, kind 0 / flag 1 = {0x1e, 0x26},
-// kind 1 / flag 1 = {0x16, 0x1e}.
-void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
+// Builds the path of the DJ's bank about a track, "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb", and returns
+// which of its pieces to choose from (from first to end - 1): 0 to 0x15 about the track; for a crash event 0x16 to 0x1D in
+// the menus and 0x1E to 0x25 before the event.
+void __stdcall GetDjTrackBankPath(int *first, int *end, CgsID track, char *path, bool isCrash, bool inMenus)
 {
     char idstr[CGSID_MAX_CHARS + 1];
-    char buf[0x20];
-    strcpy(buf, "tracks\\");
+    char dir[0x20];
+    strcpy(dir, "tracks\\");
     CgsIDToString(track, idstr);
-    strncat(buf, idstr, 2);
-    strcat(buf, "\\");
-    strncat(buf, idstr + 3, 2);
-    strcat(buf, "_");
+    strncat(dir, idstr, 2);
+    strcat(dir, "\\");
+    strncat(dir, idstr + 3, 2);
+    strcat(dir, "_");
     idstr[7] = '1';
-    strncat(buf, idstr + 6, 2);
-    strcat(buf, "\\");
-    sprintf(path, "%s%s%s%s", buf, g_bankLanguage[g_language], g_bankDjRace, g_bankExt);
-    if (kind) {
-        if (flag) {
-            *b = 0x16;
-            *a = 0x1e;
+    strncat(dir, idstr + 6, 2);
+    strcat(dir, "\\");
+    sprintf(path, "%s%s%s%s", dir, g_bankLanguage[g_language], g_bankDjRace, g_bankExt);
+    if (isCrash) {
+        if (inMenus) {
+            *first = 0x16;
+            *end = 0x1e;
         } else {
-            *b = 0x1e;
-            *a = 0x26;
+            *first = 0x1e;
+            *end = 0x26;
         }
     } else {
-        *b = 0;
-        *a = 0x16;
+        *first = 0;
+        *end = 0x16;
     }
 }
 
 // FUNCTION: 0x001551e0
-// Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",
-// "djmrr", "djmbl", "djmcr"; none for the kinds that have no cue).
+// Builds the path of the DJ's bank about the current kind of event: "djmfo" Face Off, "djmgp" Grand Prix, "djmra" race,
+// "djmel" Eliminator, "djmrr" Road Rage, "djmbl" Burning Lap, "djmcr" crash. The other kinds get no name.
 void __stdcall BuildEventDjBankPath(char *path)
 {
     CONV_STACK(path);
     CStageBase *session = g_session;
     CB3StageLogic *mode = session->mode;
     int kind = mode->GetOfflineGameModeType();
-    if (kind == 7) {
+    if (kind == OFFLINETYPE_ONLINE) {
         switch (mode->GetOnlineGameModeType()) {
-        case 0: kind = 0; break;
-        case 1: kind = 2; break;
-        case 2: kind = 3; break;
-        default: kind = 6; break;
+        case ONLINETYPE_RACE: kind = OFFLINETYPE_RACE; break;
+        case 1: kind = 2; break;        // no mode answers 1, and 2 has no bank
+        case ONLINETYPE_ROAD_RAGE: kind = OFFLINETYPE_ROAD_RAGE; break;
+        default: kind = OFFLINETYPE_CRASH; break;
         }
     }
     const char *name = 0;
     switch (kind) {
-    case 0:
+    case OFFLINETYPE_RACE:
         if (g_raceState.numAIDrivers == 1) {
             name = "djmfo";
         } else {
@@ -1342,10 +833,10 @@ void __stdcall BuildEventDjBankPath(char *path)
                 name = "djmra";
         }
         break;
-    case 1: name = "djmel"; break;
-    case 3: name = "djmrr"; break;
-    case 4: name = "djmbl"; break;
-    case 6: name = "djmcr"; break;
+    case OFFLINETYPE_ELIMINATOR: name = "djmel"; break;
+    case OFFLINETYPE_ROAD_RAGE: name = "djmrr"; break;
+    case OFFLINETYPE_BURNING_LAP: name = "djmbl"; break;
+    case OFFLINETYPE_CRASH: name = "djmcr"; break;
     }
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], name, g_bankExt);
 }
@@ -1354,11 +845,11 @@ void __stdcall BuildEventDjBankPath(char *path)
 void CMusicPlayer::StopDjStream()
 {
     CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
-    if (self->m_streamObj2) {
-        self->m_streamObj2->Stop();
-        self->m_streamObj2->Close();
-        g_audioStreamPool.Free(self->m_streamObj2);
-        self->m_streamObj2 = 0;
+    if (self->m_djStream) {
+        self->m_djStream->Stop();
+        self->m_djStream->Close();
+        g_audioStreamPool.Free(self->m_djStream);
+        self->m_djStream = 0;
     }
     self->m_djBankPath[0] = 0;
 }
@@ -1367,21 +858,21 @@ void CMusicPlayer::StopDjStream()
 void CMusicPlayer::StopAll()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    p->m_djMenuMode = 0;
+    p->m_djMenuMode = DJMENU_OFF;
     p->m_djSong = -1;
     p->m_djNumSongs = -1;
     p->m_djFirst = 0;
     p->m_djEnd = 0;
-    p->m_flags618 &= 0x30;
+    p->m_jobs &= MUSICJOB_IDENT_LOADING | MUSICJOB_IDENT_UNLOAD;
     p->m_djDone = false;
-    m_state = 13;
+    m_state = MUSICSTATE_OFF;
     Stop();
-    if (p->m_handle) {
-        if (p->m_handle->IsActive())
-            p->m_handle->Stop();
+    if (p->m_identVoice) {
+        if (p->m_identVoice->IsActive())
+            p->m_identVoice->Stop();
     }
-    p->m_handle = 0;
-    p->m_flags618 &= ~4u;
+    p->m_identVoice = 0;
+    p->m_jobs &= ~MUSICJOB_IDENT_ON;
     StopDjStream();
     ShuffleDjOrder();
 }
@@ -1390,12 +881,14 @@ void CMusicPlayer::StopAll()
 void CMusicPlayer::ShuffleDjOrder()
 {
     CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
-    self->m_djOrderPos = (unsigned char)(g_soundRandom.Int() % sizeof(self->m_order));
-    ShuffleBytes(sizeof(self->m_order), self->m_order);
+    self->m_djOrderPos = (unsigned char)(g_soundRandom.Int() % sizeof(self->m_djOrder));
+    ShuffleBytes(sizeof(self->m_djOrder), self->m_djOrder);
 }
 
 // FUNCTION: 0x00155420
-void CMusicPlayer::Restart()
+// Stops the song and makes the next one current: from the soundtrack chosen (m_soundtrackIndex), in order or at random as the
+// options say (their byte 0x3A, playAtRandom). Its number goes into byte 0x37 of the options; no reader of that was found.
+void CMusicPlayer::ChooseNextSong()
 {
     Stop();
     int soundtrack = ((CMusicPlayerImpl *)this)->m_soundtrackIndex;
@@ -1407,7 +900,7 @@ void CMusicPlayer::Restart()
         preset.index = soundtrack;
     }
     unsigned char shuffle = ((unsigned char *)&g_options)[0x3A];
-    int mode = (shuffle != 0) + 1;
+    int mode = (shuffle != 0) + 1;      // PLAYMODE_IN_ORDER or PLAYMODE_SHUFFLED (the enumerator in the sum gives other code)
     ((CMusicPlayerImpl *)this)->m_playMode = mode;
     int song = NextSong();
     ((CMusicPlayerImpl *)this)->SetSoundtrack(&preset, song, mode);
@@ -1415,195 +908,144 @@ void CMusicPlayer::Restart()
 }
 
 // FUNCTION: 0x001554a0
-// Picks the bank of the next track: one time in 16 each of the "djwww" and "djgen" banks, one in 16
-// the 0x1551E0 path, otherwise the current track's bank.
-void CMusicPlayerImpl::PickRaceDjBank(char *path, int *b, int *a)
+// Picks the bank for the DJ's next talk during a race: one time in 16 each "djwww", "djgen" (general talk) and the bank
+// about the kind of event (0x1551E0), otherwise the bank about the track.
+void CMusicPlayerImpl::PickRaceDjBank(char *path, int *first, int *end)
 {
     CONV_STACK_THIS();
     int pick = g_soundRandom.Int() & 0xF;
     if (pick == 0) {
-        *b = 0;
-        *a = 0;
+        *first = 0;
+        *end = 0;
         sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], g_bankDjWww, g_bankExt);
         return;
     }
     if (pick == 7) {
-        *b = 0;
-        *a = 0;
+        *first = 0;
+        *end = 0;
         sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], g_bankDjGen, g_bankExt);
         return;
     }
     if (pick == 0xF) {
         BuildEventDjBankPath(path);
-        *b = 0;
-        *a = 0;
+        *first = 0;
+        *end = 0;
         return;
     }
-    LoadTrackBank(b, a, *(CgsID *)&g_raceState.trackIdLo, path, 0, 0);
+    GetDjTrackBankPath(first, end, *(CgsID *)&g_raceState.trackIdLo, path, 0, 0);
 }
 
 // FUNCTION: 0x00155590
-void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
+void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *first, int *end)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
 {
     CONV_STACK_THIS();
     CgsID track = *(CgsID *)&g_raceState.trackIdLo;
     if (g_game.IsCrashMode()) {
-        LoadTrackBank(b, a, track, path, 1, 0);
+        GetDjTrackBankPath(first, end, track, path, 1, 0);
         return;
     }
     if (g_soundRandom.Int() & 1) {
         BuildEventDjBankPath(path);
-        *b = 0;
-        *a = 0;
+        *first = 0;
+        *end = 0;
         return;
     }
-    LoadTrackBank(b, a, track, path, 0, 0);
+    GetDjTrackBankPath(first, end, track, path, 0, 0);
 }
 
 // FUNCTION: 0x00155630
-void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
+void CMusicPlayerImpl::PickTrackBank(char *path, int *first, int *end)
 {
     CONV_STACK_THIS();
     CgsID track = g_widgetMgr.m_satNav.CurrentTrack();
     if (!g_widgetMgr.m_satNav.m_isCrashJunction) {
         if ((g_soundRandom.Int() & 7) == 0) {
-            BuildTrackBankPath(track, path);
-            *b = 0;
-            *a = 0;
+            BuildRegionDjBankPath(track, path);
+            *first = 0;
+            *end = 0;
             return;
         }
-        LoadTrackBank(b, a, track, path, 0, 1);
+        GetDjTrackBankPath(first, end, track, path, 0, 1);
         return;
     }
-    LoadTrackBank(b, a, track, path, 1, 1);
+    GetDjTrackBankPath(first, end, track, path, 1, 1);
 }
 void ShuffleBytes(unsigned count, unsigned char *bytes);
 extern float g_breakerRandScale;                // 0x0054F46C
 
-// FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Prepare), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
-// called until it returns true. m_prepareState: 1, 0x18, 0x19 begin; 2 loads the next ident (not in the menus); 4 stops the
-// old song and takes over which songs are switched on; 6, 0x17 wait a random time for the DJ and choose a song; 7 waits until
-// the song can play; at the end sets the mode and the volumes.
-bool CMusicPlayer::PrepareStep(int a)
+// FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, mode on the stack, ret 4)
+// Gets the music ready for a mode: MUSICMODE_MENU when the menus start (CB3FrontEnd::Prepare), MUSICMODE_RACE for an event
+// (CAudioGame::PrepareStep 0x13EA20). Called until it returns true.
+bool CMusicPlayer::PrepareStep(int mode)
 {
     CMusicPlayer *mp = this;
     CStageBase *stage = g_session;
 #define IMPL ((CMusicPlayerImpl *)mp)
     int &state = IMPL->m_prepareState;
     switch (state) {
-    case 1: case 0x18: case 0x19:
-        mp->m_state = 0xD;
-        state = 2;
-    case 2:
+    case LOADSTEP_BEGIN: case LOADSTEP_RELEASED: case LOADSTEP_DESTROYED:
+        mp->m_state = MUSICSTATE_OFF;
+        state = MUSICPREP_IDENT;
+    case MUSICPREP_IDENT:               // the menus have no idents
         if (stage != &g_frontEnd && !((CMusicPlayerImpl *)mp)->LoadIdentBank())
             return false;
-        state = 3;
-    case 3:
-        state = 4;
-    case 4:
-        if (stage != &g_special && !((CMusicPlayerImpl *)mp)->ResetSongFlags())
+        state = MUSICPREP_3;
+    case MUSICPREP_3:
+        state = MUSICPREP_FLAGS;
+    case MUSICPREP_FLAGS:               // stop the old song, and see which songs are switched on (split screen has no music)
+        if (stage != &g_splitScreenStage && !((CMusicPlayerImpl *)mp)->ResetSongFlags())
             return false;
-        state = 5;
-    case 5:
-        state = 6;
-    case 6: case 0x17: {
+        state = MUSICPREP_5;
+    case MUSICPREP_5:
+        state = MUSICPREP_SONG;
+    case MUSICPREP_SONG: case LOADSTEP_READY: {     // a random time until the DJ's first turn, and a song
         mp->StopAll();
-        unsigned r = g_soundRandom.Int();
-        IMPL->m_djWait = (float)r * g_breakerRandScale * kTen + krMusicWaitSeconds;
+        unsigned random = g_soundRandom.Int();
+        IMPL->m_djWait = (float)random * g_breakerRandScale * kTen + krMusicWaitSeconds;
         if (IMPL->m_musicEnabled && mp->m_state) {
-            if (a == 5)
-                IMPL->m_songFlags |= SONGF_PAUSED;
+            if (mode == MUSICMODE_RACE)
+                IMPL->m_songFlags |= SONGF_IN_RACE;
             else
-                IMPL->m_songFlags &= ~SONGF_PAUSED;
-            if (!mp->m_isBuiltIn || mp->m_isIdle || !mp->IsReady())
-                mp->Restart();
+                IMPL->m_songFlags &= ~SONGF_IN_RACE;
+            if (!mp->m_isBuiltIn || mp->m_needsNewSong || !mp->IsSongAllowed())
+                mp->ChooseNextSong();
             if (mp->m_noSongForMode) {
-                mp->m_state = 0xB;
-                state = 0x17;
+                mp->m_state = MUSICSTATE_NO_SONG;
+                state = LOADSTEP_READY;
                 goto apply;
             }
             mp->PrepareSong();
-            mp->m_state = 0;
-            if (mp->m_mode == 2) {
-                state = 0x17;
+            mp->m_state = MUSICSTATE_WAIT_SONG;
+            if (mp->m_mode == MUSICMODE_MENU_2) {
+                state = LOADSTEP_READY;
                 return true;
             }
         }
-        state = 7;
+        state = MUSICPREP_WAIT_SONG;
     }
-    case 7:
+    case MUSICPREP_WAIT_SONG:
         if (IMPL->m_musicEnabled) {
             IMPL->UpdateStream();
-            if (mp->m_isBuiltIn && IMPL->m_streamState != 2)
+            if (mp->m_isBuiltIn && IMPL->m_streamState != TRAXSTREAM_READY)
                 return false;
-            mp->m_state = 1;
+            mp->m_state = MUSICSTATE_START_SONG;
         } else {
-            mp->m_state = 0xD;
+            mp->m_state = MUSICSTATE_OFF;
         }
-        state = 0x17;
+        state = LOADSTEP_READY;
     default:
         break;
     }
 apply:
-    mp->SetModeOol(a);
-    float v = (float)g_optionMusicVolume * kHundredth;
-    IMPL->m_djVolume = g_djVolumeScale * v;
-    float v2 = g_identVolumeScale * v;
-    IMPL->m_volume = v;
-    IMPL->m_stream.m_volume = v;
-    IMPL->m_identVolume = v2;
+    // Set the mode, and the volumes from the music option.
+    mp->SetModeOol(mode);
+    float volume = (float)g_optionMusicVolume * kHundredth;
+    IMPL->m_djVolume = g_djVolumeScale * volume;
+    float identVolume = g_identVolumeScale * volume;
+    IMPL->m_volume = volume;
+    IMPL->m_stream.m_volume = volume;
+    IMPL->m_identVolume = identVolume;
 #undef IMPL
     mp->ShuffleDjOrder();
     return true;
 }
-
-// ==== data this file owns (values and order from the XBE) ====
-const char *g_eaTraxDir = "tracks\\";                    // 0x003EC438
-const char *g_eaTraxSuffix = "_EATrax";                  // 0x003EC43C
-const char *g_eaTraxMatch = "EATraxD";                   // 0x003EC440
-const char *g_eaTraxLow = "0";                           // 0x003EC444
-const char *g_eaTraxHigh = "1";                          // 0x003EC448
-const char *g_eaTraxExt = ".xwb";                        // 0x003EC44C
-CMusicEntry g_musicEntries[44] = {                       // 0x003EC450
-    { 0, 0, 456, 457, 458, 0x0000000F }, { 1, 0, 459, 460, 461, 0x0000000F }, { 2, 0, 462, 463, 464, 0x0000000F },
-    { 3, 0, 465, 466, 467, 0x0000000F }, { 4, 0, 468, 469, 470, 0x0000000F }, { 5, 0, 471, 472, 473, 0x0000000F },
-    { 6, 0, 474, 475, 476, 0x0000000F }, { 7, 0, 477, 478, 479, 0x0000000F }, { 8, 0, 480, 481, 482, 0x0000000F },
-    { 9, 0, 483, 484, 485, 0x0000000F }, { 10, 0, 486, 487, 488, 0x0000000F }, { 11, 0, 489, 490, 491, 0x0000000F },
-    { 12, 0, 492, 493, 494, 0x0000000F }, { 13, 0, 495, 496, 497, 0x0000000F }, { 14, 0, 498, 499, 500, 0x0000000F },
-    { 15, 0, 501, 502, 503, 0x0000000F }, { 16, 0, 504, 505, 506, 0x0000000F }, { 17, 0, 507, 508, 509, 0x0000000F },
-    { 18, 0, 510, 511, 512, 0x0000000F }, { 19, 0, 513, 514, 515, 0x0000000F }, { 20, 0, 516, 517, 518, 0x0000000F },
-    { 21, 0, 519, 520, 521, 0x0000000F }, { 22, 0, 522, 523, 524, 0x0000000F }, { 23, 0, 525, 526, 527, 0x0000000F },
-    { 24, 0, 528, 529, 530, 0x0000000F }, { 25, 0, 531, 532, 533, 0x0000000F }, { 26, 0, 534, 535, 536, 0x0000000F },
-    { 27, 0, 537, 538, 539, 0x0000000F }, { 28, 0, 540, 541, 542, 0x0000000F }, { 29, 0, 543, 544, 545, 0x0000000F },
-    { 30, 0, 546, 547, 548, 0x0000000F }, { 31, 0, 549, 550, 551, 0x0000000F }, { 32, 0, 552, 553, 554, 0x0000000F },
-    { 33, 0, 555, 556, 557, 0x0000000F }, { 34, 0, 558, 559, 560, 0x0000000F }, { 35, 0, 561, 562, 563, 0x0000000F },
-    { 36, 0, 564, 565, 566, 0x0000000F }, { 37, 0, 567, 568, 569, 0x0000000F }, { 38, 0, 570, 571, 572, 0x0000000F },
-    { 39, 0, 573, 574, 575, 0x0000000F }, { 40, 0, 3255, 3256, 3257, 0x0000000F },
-    { 41, 0, 3258, 3259, 3260, 0x0000000F }, { 42, 0, 3261, 3262, 3263, 0x0000000F },
-    { 43, 0, 3264, 3265, 3266, 0x0000000F },
-};
-CMusicPreset g_musicPreset = { 0, 44, { 0 }, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870
-const char *g_soundRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC8C8 (nothing reads these two)
-const char *g_soundRadioGroup = "Sound/Radio";           // 0x003EC8CC
-const char *g_awdDir = "sound\\";                        // 0x003EC8D0
-const char *g_awdName = "ident";                         // 0x003EC8D4
-const char *g_bankDir = "tracks\\";                      // 0x003EC8D8
-const char *g_bankDjWww = "djwww";                       // 0x003EC8DC
-const char *g_bankDjGen = "djgen";                       // 0x003EC8E0
-const char *g_bankDjRace = "djrace";                     // 0x003EC8E4
-const char *g_bankExt = ".xwb";                          // 0x003EC8E8
-const char *g_bankRegion[3] = { "DJUS", "DJEU", "DJAS" }; // 0x003EC8EC
-const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_", "E_", "E_", "E_" }; // 0x003EC8F8 by language
-float g_djVolumeScale = 1.0f;                                // 0x003EC928
-float g_identVolumeScale = 0.85f;                               // 0x003EC92C
-float g_menuMusicFadeScale = 0.455f;                              // 0x003EC930
-float g_sfxScaleD = 0.6f;                                // 0x003EC934
-float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
-float g_musicCueVolume = 0.75f;                          // 0x003EC95C
-float g_musicCueVolumeSurround = 0.75f;                  // 0x003EC960
-const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (nothing reads these three)
-const char *g_musicRadioGroup = "Sound/Radio";           // 0x003EC968
-float g_audio3EC96C = 2.0f;                              // 0x003EC96C
-int g_musicMonitorId = -1;                                  // 0x003EC970 (read only in audiogame.cpp)
-// ==== end of data ====

@@ -63,7 +63,8 @@ typedef struct RwaDeviceParams {
     const RwChar *effectsFile;                  /* +0x04, "d:\data\dsstdfx.bin" */
     DWORD         i3dl2Index;                   /* +0x08, 3: numbers of two effects in that file */
     DWORD         crosstalkIndex;               /* +0x0C, 4 */
-    void         *memory;                       /* +0x10, for the waves; NULL = the device allocates it */
+    void         *memory;                       /* +0x10, for the waves; NULL, as in the game: the device allocates it. Else only that is noted, not the
+                                                   address (RwaDeviceData.memory) */
     RwUInt32      memorySize;                   /* +0x14, 0x7FC000 */
     RwUInt32      speakers;                     /* +0x18, rwaSPEAKERS* */
     RwBool        reverb;                       /* +0x1C, TRUE */
@@ -81,21 +82,19 @@ typedef struct RwaDeviceParams {
     RwaEffectRoute lowFrequency;                /* +0x90 */
 } RwaDeviceParams;                              /* 0x98 */
 
-#define rwaSPEAKERSSTEREO       1
-#define rwaSPEAKERSMONO         2
-#define rwaSPEAKERSSURROUND     4               /* Dolby Surround */
-#define rwaSPEAKERSDIGITAL      5               /* Dolby Digital */
+/* rwaSPEAKERS* stand in rwalistener.h, which needs them too */
 
 typedef struct RwaDeviceData {
-    RwUInt16             maxVoices;             /* +0x00 (0x28) */
-    RwUInt16             numVoices;             /* +0x02 */
+    RwUInt16             maxVoices;             /* +0x00 (0x28), from the parameters; nobody compares the next one with it */
+    RwUInt16             numVoices;             /* +0x02, W VoiceConstruct, VoiceDestruct */
     RwReal               volume;                /* +0x04 (0x2C) */
     RwaObject           *listener;              /* +0x08 (0x30), a RwaPhysListener */
     DSI3DL2LISTENER      i3dl2;                 /* +0x0C (0x34) */
     RwInt32              speakers;              /* +0x3C (0x64), rwaSPEAKERS* */
     volatile RwUInt32    flags;                 /* +0x40 (0x68), rwaDEVICEFLAG*; volatile: the code reads and writes it at every use */
     LPDIRECTSOUND        directSound;           /* +0x44 (0x6C) */
-    void                *memory;                /* +0x48 (0x70), all waves live in it; every buffer has all of it as its data */
+    void                *memory;                /* +0x48 (0x70), all waves live in it; every buffer has all of it as its data. Not set if
+                                                   the caller gives the memory (rwaDEVICEFLAGUSERMEMORY) */
     RwUInt32             memorySize;            /* +0x4C (0x74) */
     RwInt32              headroom3D;            /* +0x50 (0x78), dB * 100 */
     RwInt32              headroom2D;            /* +0x54 (0x7C) */
@@ -126,12 +125,6 @@ typedef struct RwaEffectData {
     DWORD size;                                 /* +0x0C */
 } RwaEffectData;                                /* 0x10 */
 
-/* a device can keep sounds for short use: the attribute sets the list and gives the first sound that does not play (rwaeffectparam.c) */
-typedef struct RwaSoundList {
-    RwUInt32              count;                /* +0x00 */
-    struct RwaObjectRef **sounds;               /* +0x04 */
-} RwaSoundList;                                 /* 0x08 */
-
 // EXTERN: 0x00209FF0
 RwaObject *RwaDeviceCreate(RwaObject *parent, void *params, RwUInt32 flags, RwaObjectAllocFn alloc, void *data);
 // EXTERN: 0x0020A020
@@ -151,9 +144,9 @@ RwaClass  *_rwaDeviceClassRegister(void);
 RwaClass  *_rwaDeviceClassOpen(void);
 
 // EXTERN: 0x0024D5E0
-void      *_rwaSoundListSet(RwaObject *object, RwInt32 index, void *value);
+void      *_rwaDeviceSetVoices(RwaObject *object, RwInt32 index, void *value);
 // EXTERN: 0x0024D650
-void      *_rwaSoundListGet(RwaObject *object, RwInt32 index, void *value);
+void      *_rwaDeviceGetFreeVoice(RwaObject *object, RwInt32 index, void *value);
 
 // EXTERN: 0x0020E450
 RwaInterface *_rwaXboxDeviceInterfaceOpen(void);
@@ -188,8 +181,8 @@ typedef struct RwaVoiceData {
     LONG                 occlusionHF;           /* +0x074 (0x9C) */
     RwReal               occlusionLFRatio;      /* +0x078 (0xA0) */
     RwaWave             *wave;                  /* +0x07C (0xA4) */
-    RwUInt32             playPosition;          /* +0x080 (0xA8), samples */
-    DWORD                playCursor;            /* +0x084 (0xAC), bytes */
+    RwUInt32             playPosition;          /* +0x080 (0xA8), samples; worked out from playCursor, so one frame old */
+    DWORD                playCursor;            /* +0x084 (0xAC), bytes; asked of DirectSound at the end of every frame */
     DWORD                startCursor;           /* +0x088 (0xB0), bytes; where the next play begins */
     RwaMixLevels        *mixLevels;             /* +0x08C (0xB4) */
     RwaDeviceData       *device;                /* +0x090 (0xB8) */
@@ -208,17 +201,18 @@ struct RwaVoice {
     RwaVoiceData voice;                         /* +0x028 */
 };                                              /* 0x1BC */
 
-#define rwaVOICEFLAG3DMASK          0x00000007  /* positional; which bit is what is not known */
+#define rwaVOICEFLAG3DMASK          0x00000007  /* a submix is positional; which bit is what is not known. For a voice with a wave the wave
+                                                   decides (rwaWAVEFLAGPOSITIONAL) */
 #define rwaVOICEFLAGHEADRELATIVE    0x00000008
-#define rwaVOICEFLAG3DDIRTY         0x00000010  /* ds3d has changed */
+#define rwaVOICEFLAG3DDIRTY         0x00000010  /* the voice's DirectSound 3D settings have changed */
 #define rwaVOICEFLAG3D              0x00000020  /* is played as a positional voice */
 #define rwaVOICEFLAGREVERBDIRTY     0x00000040
 #define rwaVOICEFLAGFREQUENCYDIRTY  0x00000080
 #define rwaVOICEFLAGVOLUMEDIRTY     0x00000100
 #define rwaVOICEFLAGPANDIRTY        0x00000200
 #define rwaVOICEFLAGPLAYDIRTY       0x00000400
-#define rwaVOICEFLAGPLAYING         0x00000800
-#define rwaVOICEFLAGPOSITIONDIRTY   0x00001000
+#define rwaVOICEFLAGPLAYING         0x00000800  /* with PLAYDIRTY what is wanted, else what DirectSound said at the end of the last frame */
+#define rwaVOICEFLAGPOSITIONDIRTY   0x00001000  /* set with the play position and cleared every frame; nobody reads it */
 #define rwaVOICEFLAGLOOPED          0x00002000
 #define rwaVOICEFLAGWAVEDIRTY       0x00004000
 #define rwaVOICEFLAGSUBMIX          0x00008000  /* DSBCAPS_MIXIN: other voices play into it */
@@ -226,7 +220,7 @@ struct RwaVoice {
 #define rwaVOICEFLAGSUBMIXMASK      0x00068000  /* the kinds of voices without a wave; the two besides SUBMIX take a mix bin (DSBCAPS_FXIN) */
 #define rwaVOICEFLAGMIXBINS2D       0x00080000  /* ownMixBins are for a voice without a position */
 #define rwaVOICEFLAGMIXBINS3D       0x00100000
-#define rwaVOICEFLAGHASI3DL2        0x00200000  /* mixBins has the reverb */
+#define rwaVOICEFLAGHASI3DL2        0x00200000  /* mixBins had the reverb when the buffer got its wave (VoiceResetBuffer) */
 #define rwaVOICEFLAGHEADROOM        0x00400000
 #define rwaVOICEFLAGMIXBINSDIRTY    0x00800000
 #define rwaVOICEFLAGSOFTWARE3D      0x01000000  /* the library itself computes the levels of the speakers; the buffer has no DSBCAPS_CTRL3D */
@@ -289,7 +283,7 @@ RwBool        _rwaXboxVoiceInterfaceClose(void);
 extern const RwUUID rwaUUIDXboxDeviceClass;
 // GLOBAL: 0x0036EA4C
 extern const RwUUID rwaUUIDXboxVoiceClass;
-/* PCM of the Xbox's ADPCM kind (core/rwawaveformat.c) */
+/* the Xbox's own ADPCM (core/rwawaveformat.c) */
 // GLOBAL: 0x0036DC18
 extern const RwUUID rwaUUIDCodecXboxADPCM;
 
@@ -369,10 +363,10 @@ extern const RwUUID rwaUUIDDeviceSetSpeakers;
 // GLOBAL: 0x0036DF3C
 extern const RwUUID rwaUUIDDeviceGetSpeakers;
 // GLOBAL: 0x0036DF4C
-extern const RwUUID rwaUUIDDeviceSet5;          /* the Xbox device does nothing for it */
+extern const RwUUID rwaUUIDDeviceSet4;          /* the Xbox device does nothing for it */
 // GLOBAL: 0x0036DF5C
-extern const RwUUID rwaUUIDDeviceSetSoundList;
+extern const RwUUID rwaUUIDDeviceSetVoices;
 // GLOBAL: 0x0036DF6C
-extern const RwUUID rwaUUIDDeviceGetSoundList;
+extern const RwUUID rwaUUIDDeviceGetFreeVoice;
 
 #endif /* RENDERWARE_AUDIO_RWAVOICE_H */

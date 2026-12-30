@@ -6,14 +6,14 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "gamemodes/challenge.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "w4a_align.h"
 #include "audio/musicplayer.h"
 #include "frontend/menuflow.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "frontend/online/lobbypage.h"
@@ -32,11 +32,11 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 CB3Game g_game;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CFrontEndRequest g_frontEndRequest;
 extern unsigned short *g_postEventScratch[];
-void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
+void *volatile g_escape[] = { &g_game, &g_frontEndShared, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow/training's: the original has a 16-byte-aligned EBP frame.
@@ -53,21 +53,21 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     r[1] = (float)style;
     r[2] = arg ? 1.0f : 0.0f;
     r[3] = 0.0f;
-    m_data[1] = (char)textId;
-    m_data[5] = (char)(textId >> 8);
-    m_data[6] = (char)(textId >> 16);
+    ((char *)this)[5] = (char)textId;
+    ((char *)this)[9] = (char)(textId >> 8);
+    ((char *)this)[10] = (char)(textId >> 16);
     g_clobShow();
     g_clobShow();
     g_sink[12] = (int)r[0];
     return true;
 }
 // 0x63670: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0x2D510: this=ECX.
 void CB3ChampionshipChallenge::OnEndOfChallenge() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
 // 0x72600: this=EBX, two stack args.
-bool CScreenView0D78::Show(int code, int textId)
+bool CB3ConfirmPage::Show(int code, int textId)
 {
     CONV_STACK(code);
     CONV_STACK(textId);
@@ -84,7 +84,7 @@ bool CScreenView0D78::Show(int code, int textId)
     return true;
 }
 // 0x78DD0: this=EBX, value=EAX.
-bool CScreenView2A08::Prepare(int value)
+bool CB3MultiplayerGameOptionsPage::Prepare(int value)
 {
     g_sink[6] = value;
     W4A_NEEDS_ALIGNED();
@@ -139,7 +139,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     return true;
 }
 // 0x87AD0 / 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
+bool CPostEventView::OpenResults(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[0] = 1;
@@ -150,7 +150,7 @@ bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
     g_sink[2] = a;
     return g_sink[3] != 0;
 }
-bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
+bool CPostEventView::OpenStats(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[1] = 1;
@@ -162,7 +162,7 @@ bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
     return g_sink[6] != 0;
 }
 // 0x87BA0: this=EAX, a and list on the stack (ret 8).
-bool CMaskScreenView::OpenTotals(bool a, const unsigned short *list)
+bool CPostEventView::OpenTotals(bool a, const unsigned short *list)
 {
     CONV_STACK(a);
     CONV_STACK(list);
@@ -180,13 +180,13 @@ CB3TwoPlayerModeSelectState g_state100;
 #define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
 #define g_multiplayerPick IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
 void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_multiplayerPick, &g_tourPairs,
-                                &g_onlineActivePlayer, &g_netComms };
+                                &g_padOfPlayer1, &g_netComms };
 static volatile CgsID g_sinkId;
 CgsID GetPickedCrashEvent(const SCrashEventPick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
 CgsID GetEventTrack(CgsID event) { g_sinkId = event; g_clob(); return g_sinkId; }
 void CNetComms::SetVoicePort(int port) { g_sink[1] = (int)this; g_sink[5] = port; g_clob(); }
 bool __stdcall NameEntryActivate(void *screen) { CONV_STACK(screen); g_clob(); g_sink[2] = (int)screen; return true; }
-void CB3MultiplayerNamesPage::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_field; }
+void CB3MultiplayerNamesPage::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_list.pos; }
 void CB3MultiplayerNamesPage::HideKeyboard() { g_sink[4] = (int)this; g_clob(); }
 // 0x219C0: this=EDI, player=BL.
 void CInput::ReleasePlayer(char player)
@@ -283,8 +283,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, boo
     s->OnMessage(msg, 0, b, c);
     s = &g_state4B8;
     s->OnMessage(msg, 0, b, c);         // 0x6BC40 (p560)
-    FlowStepA(&g_sel1, code);
-    FlowStepB(&g_sel1, a, (signed char)code);
-    FlowStepC(&g_sel2);
-    FlowStepD(&g_sel2);
+    AskToConfirm(&g_sel1, code);
+    OpenPostEventPage(&g_sel1, a, (signed char)code);
+    OpenEventMenu(&g_sel2);
+    OpenKindMenu(&g_sel2);
 }

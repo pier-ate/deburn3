@@ -9,11 +9,11 @@ static const void *volatile g_a8f80Esc;
 extern "C" {
 int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_a8f80Esc = n; g_a8f80Esc = u; g_onlSink[19] = (int)r + (int)cb; g_onlClob(); return g_onlSink[19]; }
-void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_a8f80Esc = e; g_onlSink[21] = m; g_onlClob(); }
+void BuddyRosterFreeMsgs(BuddyRosterT *e, int m) { g_a8f80Esc = e; g_onlSink[21] = m; g_onlClob(); }
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_a8f80Esc = n; g_onlSink[22] = (int)r; g_onlClob(); return (BuddyRosterT *)g_a8f80Esc; }
 }
 PIN_FUNC(BuddyApiMute);
-PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyRosterFreeMsgs);
 PIN_FUNC(BuddyApiFind);
 int BuddyTranslateError(int code)
 {
@@ -33,8 +33,8 @@ void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_
 // ---- 0xA8BA0 ----
 #include "frontend/widgetmgr.h"
 #include "core/conv.h"
-static volatile float s_kPromptBoxPivot[2]; extern const CVec2 kPromptBoxPivot(s_kPromptBoxPivot[0], s_kPromptBoxPivot[1]); static volatile float s_kPromptBoxSize[2]; extern const CVec2 kPromptBoxSize(s_kPromptBoxSize[0], s_kPromptBoxSize[1]); static volatile float s_kPromptBoxPosition[2]; extern const CVec2 kPromptBoxPosition(s_kPromptBoxPosition[0], s_kPromptBoxPosition[1]);
-void *volatile g_a8ba0Escape[] = { (void *)&kPromptBoxPivot };
+static volatile float s_kPromptBoxPivot[2]; extern const CVec2 kRoomBoxPivot(s_kPromptBoxPivot[0], s_kPromptBoxPivot[1]); static volatile float s_kPromptBoxSize[2]; extern const CVec2 kRoomBoxSize(s_kPromptBoxSize[0], s_kPromptBoxSize[1]); static volatile float s_kPromptBoxPosition[2]; extern const CVec2 kRoomBoxPosition(s_kPromptBoxPosition[0], s_kPromptBoxPosition[1]);
+void *volatile g_a8ba0Escape[] = { (void *)&kRoomBoxPivot };
 // 0xC21F0 CB3ChatDisplayComponent::CheckTextLengths: rows=EAX, this on the stack, ret 4; calls out.
 void CB3ChatDisplayComponent::CheckTextLengths(int rows)
 {

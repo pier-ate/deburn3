@@ -1,5 +1,5 @@
-// CVec4::NormaliseFast: a fast, less exact normalise, which returns the inverse length. Not network code; the camera and the
-// audio use it (0x146669, 0x14706E, 0x149EDD, ...).
+// CVec4::NormaliseFast: a fast, less exact normalise, which returns the inverse length. Not network code: only the
+// sounds of the cars use it (audio/trafficaudio.cpp and vehiclesoundset.cpp: 0x146669, 0x14706E, 0x149EDD, ...).
 #include "core/vec4.h"
 
 // ONLY-MATCHING: `extern inline`, on which the code of the callers (0x149DB0) depends, as with ClampedDotR (0xFF0E0).

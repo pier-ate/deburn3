@@ -6,13 +6,13 @@
 #include "hud/hudwidget.h"
 #include "cg1/unicode.h"
 
-struct CScoreMessage;
+struct CCrashMessage;
 
 // The bar sprite's draw context lives in the sprite at +0x20 (CHudSprite::u, v, pad28).
 struct CPopupBarCtx
 {
-    float  timer;               // 0x00 seconds the bar stays highlighted
-    struct CFxSlot *owner;      // 0x04 the recorder of the racer's crash (fx/fxtypes.h)
+    float  timer;               // 0x00 seconds left of the newest message's entry
+    struct SFxObj *owner;       // 0x04 the recorder of the racer's crash (fx/fxtypes.h)
     int    last;                // 0x08 its m_count last seen (-1 = none)
 };
 
@@ -23,14 +23,14 @@ public:
     virtual void Update(float dt);      // 0x0004EEE0 (this=ECX, ret 4)
     virtual void UpdateTransition(float t, bool fadeIn, int state, int prevState);   // 0x0004EF50 (this=ECX, ret 0x10)
 
-    CHudSprite    *m_spriteB;           // 0x20
-    CHudSprite    *m_spriteA;           // 0x24
+    CHudSprite    *m_panel;           // 0x20 the panel behind the line
+    CHudSprite    *m_line;           // 0x24 the line of text, the same as m_bar
     struct CRaceProgress *m_progress;   // 0x28
-    CHudSprite    *m_bar;               // 0x2C
+    CHudSprite    *m_bar;               // 0x2C the line, drawn by HudDrawCrashComboLine
 };
 
 // 0x0004ED40 (index=EAX, buf=ECX, size and msg on the stack, caller-pop): "[+ ]<message> ".
-void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg);
+void FormatScoreLine(UTF16 *buf, int size, int index, const CCrashMessage *msg);
 
 // 0x0004E450: the pop-up bar's draw callback (address taken by SetPopupBar).
 void HudDrawCrashComboLine(CHudSprite *spr, void *ctx);

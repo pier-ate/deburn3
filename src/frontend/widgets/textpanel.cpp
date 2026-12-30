@@ -39,44 +39,43 @@
 // Shows a text (see 0xEDAF0) with a panel behind it.
 bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
-                               float height, bool mode, float unused, int a9, int a10)
+                               float height, bool wrap, float wrapWidth, int boxFlags, int withEffects)
 {
-    int root = g_feFade.m_texDict.m_textureId;
-    bool ok = ShowText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
+    bool ok = ShowText(wrap, textPos, textPivot, (const unsigned short *)text, height, wrapWidth, boxFlags, withEffects);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_panel = panel;
-    panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
+    panel->SetupPanelEx(anchor, pivot, size, flags | FEPANEL_LINES, 0);
     return ok;
 }
 
 // FUNCTION: 0x000edaf0 ?ShowText@CB3TextComponent@@
-// Shows a text alone: with `mode` one of several lines, at most `a8` wide; with `a10` one with effects; else a plain line.
-// The order of the statements must stay.
-bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
-                               float height, float a8, int a9, int a10)
+// Shows a text alone: with `wrap` one of several lines, at most `wrapWidth` wide; with `withEffects` one with effects; else
+// a line with a black shadow, 2 pixels to the right and below. The order of the statements must stay.
+bool CB3TextComponent::ShowText(bool wrap, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
+                               float height, float wrapWidth, int boxFlags, int withEffects)
 {
-    m_active = true;
-    m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
-    if (mode) {
+    CFeWidget::Prepare();
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
+    if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.lineGap = 1.0f;
         g_feTextBoxParams.font = g_graphicsManager.m_font;
         g_feTextBoxParams.size = height;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        g_feTextBoxParams.firstLine = -1;
+        g_feTextBoxParams.lastLine = -1;
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         m_text = spr;
-        spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
-                          &g_feTextBoxParams, a9, 0);
-    } else if ((char)a10) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        spr->SetupTextBox(wrapWidth, textPos, textPivot, &g_frontEndShared, text,
+                          &g_feTextBoxParams, boxFlags, 0);
+    } else if ((char)withEffects) {
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         m_text = spr;
-        ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_feFade.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
+        ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_frontEndShared.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
     } else {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         m_text = spr;
-        spr->SetupFontText(height, g_graphicsManager.m_font, textPos, textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
+        spr->SetupFontText(height, g_graphicsManager.m_font, textPos, textPivot, &g_frontEndShared.colour, text, g_2dTextDrawB[1]);
         CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
         spr->textScale = *(CFeTextScale *)&ts;
     }
@@ -85,17 +84,16 @@ bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *te
 }
 
 // FUNCTION: 0x000edc70 ?ShowCaption@CB3TextComponent@@
-// Shows text `textId` in another way, drawn by DrawFeCaptionText: probably with a black shadow, whose colour (+0x10),
-// distance (+0x20) and scale (+0x28) are kept here. Can be called again to change the text.
+// Shows text `textId` with a black shadow and a black outline (DrawFeCaptionText), whose colour (+0x10), distance (+0x20)
+// and width of the outline (+0x28) are kept here. Can be called again to change the text.
 bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_active) {
-        m_active = true;
-        m_0B = false;
+        CFeWidget::Prepare();
     }
     if (!m_text)
-        m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     CVec4 colour;
     colour.x = 0.0f;
     colour.y = 0.0f;
@@ -104,8 +102,8 @@ bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int 
     m_shadowColour = colour;
     CFeSpriteDef *spr = m_text;
     m_shadowDistance = CVec2(3.0f, 3.0f);
-    m_shadowScale = CVec2(1.0f, 1.0f);
-    spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, &g_feFade.colour, g_textBank->strings[textId], DrawFeCaptionText);
+    m_outlineWidth = CVec2(1.0f, 1.0f);
+    spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, &g_frontEndShared.colour, g_textBank->strings[textId], DrawFeCaptionText);
     CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
     spr->textScale = *(CFeTextScale *)&ts;
     *(int *)&spr->drawParam = (int)&m_shadowColour;
@@ -118,10 +116,10 @@ void CB3TextComponent::Release()
 {
     CFeSpriteDef *text = m_text;
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, text);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, text);
     CFeSpriteDef *panel = m_panel;
     if (panel) {
-        g_feFade.m_texDict.Free(m_layer, panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, panel);
         m_panel = 0;
     }
     m_text = 0;

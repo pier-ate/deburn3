@@ -41,7 +41,7 @@ import datalayout  # noqa: E402
 import repo_paths  # noqa: E402
 
 OUT = os.path.join(repo_paths.ROOT, "build", "reports", "dataplan.tsv")
-BLOCKS = [("K", 0x3830E8, 0x3A8304), ("S", 0x3A8304, 0x3B1684), ("P", 0x3B1684, 0x3B2354), ("A", 0x3C7F70, 0x3F7CA0), ("B", 0x3F7CA0, 0x4182A0),
+BLOCKS = [("K", 0x3830E8, 0x3A8304), ("S", 0x3A8304, 0x3B1684), ("P", 0x3B1684, 0x3B2354), ("A", 0x3C7DC0, 0x3F7CA0), ("B", 0x3F7CA0, 0x4182A0),
           ("C", 0x4182A0, 0x41A4A4), ("L", 0x41A4A4, 0x41A7AC), ("D", 0x420AD8, 0x4A1C70), ("E", 0x4A1C70, 0x4A1F70), ("F", 0x4A1F70, 0x4A4390), ("G", 0x4A4390, 0x754798),
           ("H", 0x754798, 0x754C80)]
 BY_NAME, BY_CODE = "CDG", "PH"

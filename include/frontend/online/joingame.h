@@ -1,5 +1,5 @@
 // CB3OnlineJoinGamePage, the online list of games ("ACTIVE RACES"): the games of the lobby that the player can join
-// (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20). The lobby's callback fills m_listA; m_listB holds the nine rows shown.
+// (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20). The lobby's callback fills m_received; m_shown holds the nine rows shown.
 #ifndef FRONTEND_ONLINE_JOINGAME_H
 #define FRONTEND_ONLINE_JOINGAME_H
 
@@ -7,31 +7,31 @@
 #include "frontend/online/onlinetable.h"
 #include "frontend/felist.h"            // CFeListPos
 #include "cg1/unicode.h"
-#include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
+#include "cg1/fenode.h"                 // FeGetIconSize (0x1C4A00)
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
-#include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
+#include "net/netsession.h"                    // (the list also reads 0x004D617E, g_graphicsManager.m_pal50)
 
-extern const int g_onlineRowTexts2[];   // 0x003938C4 text ids of the table's captions
+extern const int g_joinGameCarClassTexts[];   // 0x003938C4 text ids of the column of the cars allowed, by m_carClass
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
 
 // One game of the lobby list, as the callback 0x9C910 appends it to the screen's first table.
-struct SOnlineListEntry1                // 0x48 bytes
+struct SListedGame                // 0x48 bytes
 {
     CgsID id;                           // +0x00 the track's id
     int   m_crashEventLo;                         // +0x08
     int   m_crashEventHi;                         // +0x0C
     char name[0x20];                    // +0x10
-    int  m_kind;                          // +0x30 the game mode: 0 race, 1 road rage, 2 team crush, 3 double impact, 4 party crash; 5 = an empty row
+    int  m_gameMode;                          // +0x30 the game mode, CB3OnlineGameOptionsPage::EMode; MODE_NONE = an empty row
     int  m_numPlayers;                          // +0x34 (the largest value seen)
     int  m_maxPlayers;                          // +0x38
     int  m_gameId;                          // +0x3C
-    int  m_carClass;                          // +0x40 (-1 when unused)
-    unsigned char m_flags;                 // +0x44 1 and 4: unusable; 2: needs a password; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not
-    unsigned char valid;                // +0x45
+    int  m_carClass;                          // +0x40 the game's series lock (SLobbyGameInfo::m_seriesLock; -1 when unused)
+    unsigned char m_flags;                 // +0x44 GAMEFLAG_: a password; its console runs at 50 or 60 Hz; 1 or 4: cannot be joined
+    unsigned char valid;                // +0x45 the player's rank is within the game's limit
     char m_pad46[2];
 };
-typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
+typedef char CheckSize_SOnlineListEntry1[sizeof(SListedGame) == 0x48 ? 1 : -1];
 
 class CB3OnlineJoinGamePage : public CScreen
 {
@@ -52,16 +52,16 @@ public:
         STATE_PASSWORD                  // 5 the on-screen keyboard is up for the password
     };
 
-    void Update();                       // 0x9DDD0
+    void Update();                       // 0x9D580
     void Release();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
-    void HideDialog();                  // 0x9EA00 (this EAX)
+    void HideDialog();                  // 0x9EA00 (this EAX): closes the keyboard of the password
     int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX); must return int, although Update (0x9D580) uses it as a bool
     void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)
-    void SetRowMode(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
+    void SetRowMode(int row, int gameMode);   // 0x9E600 (this EDI, row EAX, gameMode ECX)
     void SetRowCarClass(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
-    bool Prepare(const char *hostName, int roomId, const char *password, int gameId);    // 0x9C360 (this and four ints on the stack, ret 0x14)
+    bool Prepare(const char *gameName, int roomId, const char *password, int gameId);    // 0x9C360 (all on the stack, ret 0x14)
     void LayoutTable();                  // 0x9E160 (this EAX): lays the five-column table out
     void JoinWithPassword();                  // 0x9E880 (this ESI)
     bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX): joins the lobby game of list entry `index`
@@ -87,29 +87,29 @@ public:
     STableTrack       m_colTracks[COLS];            // +0x1310
     STableCell        m_cells[1 + ROWS][COLS];      // +0x134C row 0 = the captions
     char              m_password[0x20]; // +0x15A4
-    char              m_hostName[0x20]; // +0x15C4 the game chosen on another screen ("" = none)
-    SOnlineListEntry1 m_listA[ROWS];    // +0x15E8 filled by the lobby callback
-    SOnlineListEntry1 m_listB[ROWS];    // +0x1870 the entries shown
+    char              m_wantedGameName[0x20]; // +0x15C4 the name of the game chosen on another screen ("" = none)
+    SListedGame m_received[ROWS];    // +0x15E8 filled by the lobby callback
+    SListedGame m_shown[ROWS];    // +0x1870 the entries shown
     CFeListPos        m_cursor;         // +0x1AF8
     CFeListPos        m_scroll;         // +0x1AFC the cursor's place in the whole result list, for the scroll bar
     int               m_ticks;          // +0x1B00 frames since the lobby was asked
     int               m_first;          // +0x1B04 number of the first game shown
-    int               m_count;          // +0x1B08 number of entries
-    int               m_numShown;       // +0x1B0C
-    int               m_hostGameId;     // +0x1B10 the game chosen on another screen
-    bool              m_listChanged;    // +0x1B14 the callback has filled m_listA
+    int               m_count;          // +0x1B08 number of entries of m_received
+    int               m_numShown;       // +0x1B0C number of games in m_shown
+    int               m_wantedGameId;     // +0x1B10 the game chosen on another screen
+    bool              m_listChanged;    // +0x1B14 the callback has filled m_received
     char              m_state;          // +0x1B15 EState
 };
 typedef char CheckSize_CB3OnlineJoinGamePage[sizeof(CB3OnlineJoinGamePage) == 0x1B20 ? 1 : -1];
 typedef char CheckLayout_CB3OnlineJoinGamePage[offsetof(CB3OnlineJoinGamePage, m_lockIcons) == 0xFE0 &&
                                                offsetof(CB3OnlineJoinGamePage, m_table) == 0x1278 &&
-                                               offsetof(CB3OnlineJoinGamePage, m_listA) == 0x15E8 &&
+                                               offsetof(CB3OnlineJoinGamePage, m_received) == 0x15E8 &&
                                                offsetof(CB3OnlineJoinGamePage, m_state) == 0x1B15 ? 1 : -1];
 
 // 0x9C910: the game-list callback (LobbyGameListCb layout, cdecl, `user` = the screen): adds one lobby
-// game of the "fles" kind to the screen's table. Always returns true (keeps the walk going).
-bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
-                      unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
+// game to the screen's table. Always returns true (keeps the walk going).
+bool OnlineListGameCb(const char *name, int id, int trackLo, int rank, int gameMode, int players, int maxPlayers, int roomId,
+                      unsigned char videoFormat, unsigned int limits, int trackHi, int crashEventLo, int crashEventHi, int flags,
                       CB3OnlineJoinGamePage *screen);
 
 #endif

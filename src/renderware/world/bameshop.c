@@ -1,8 +1,10 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/world/bameshop.c: meshes of triangle strips. The triangles are sorted by material, and each
- * material's are joined into strips: start at a triangle with few free neighbours, go on over free edges, take the longest of the tries.
+ * material's are joined into strips: start at a triangle with few free neighbours, go on over free edges. With `longest` the best of
+ * several tries is taken; the only method in the game, the default one (0x001EF710), does not ask for that.
  *
  * The choice of a method and the triangle lists are not linked into the game.
+ * Nothing in the game refers to MeshopStatic, which holds the method: no strips are built in it.
  */
 #include <stdlib.h>
 #include <string.h>
@@ -673,6 +675,8 @@ static RwBool TriStripJoin(TriStripList *strips, RwBool maintainWinding)
 
 /* ---- the meshes --------------------------------------------------------------------------------------------------- */
 
+/* one mesh for each material: sorts the triangles by material, makes strips of each group and joins them, and copies all meshes
+ * into one block */
 // FUNCTION: 0x001EF2D0
 static RpMeshHeader *TriStripMeshGenerate(RpBuildMesh *mesh, RwBool longest, RwBool maintainWinding)
 {

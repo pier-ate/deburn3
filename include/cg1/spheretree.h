@@ -1,7 +1,7 @@
-// Bounding-sphere hierarchy and fixed-size pools, src/cg1/math/spheretree.cpp.
-// Despite the file's place in the online folder, nothing here is online code: the pool is used by the 2D and audio libraries (callers
-// 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32) and the sphere tree by the traffic code (0x163EC5,
-// 0x1650B0).
+// Bounding-sphere hierarchy (src/cg1/math/spheretree.cpp) and fixed-size pools (src/core/pool.cpp).
+// Nothing here is online code: the pool is used by the 2D and audio libraries (callers
+// 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32). The game's one sphere tree holds the crashed cars for the crash camera
+// (CB3CrashAnalyser, include/race/flowrecord.h); race/movetreeleaf.cpp moves the cars in it.
 #ifndef CG1_SPHERETREE_H
 #define CG1_SPHERETREE_H
 
@@ -50,6 +50,7 @@ struct SPoolNode
     SPoolNode *m_next;
     SPoolNode *m_prev;              // 1 marks a free node while rebuilding
 };
+// The memory belongs to the owner of the pool. An element is taken from the free list and put back there; nothing is ever moved.
 struct CPool
 {
     SPoolNode *m_block;             // +0x00 first node
@@ -97,28 +98,37 @@ public:
     SSphereNode *m_nodes;           // +0x40
 };
 
-// math/intersection 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
+// What the tests of cg1/math/intersection.cpp answer: how a sphere lies to a box, to planes or to another sphere, or a segment to a sphere.
+enum ESphereTest
+{
+    SPHERETEST_OUTSIDE  = 0,
+    SPHERETEST_CROSSING = 1,
+    SPHERETEST_INSIDE   = 2
+};
+
+// math/intersection 0x1B0650 (outer=EAX, inner=ECX): returns SPHERETEST_, how `inner` lies to `outer`.
 // Must keep the order (inner, outer).
 int SphereClassify(const CVec4 &inner, const CVec4 &outer);
 
 // Query callback (cg1/math/spherequery.cpp, 0x1BF640): called (cdecl) for every leaf whose
-// bounds meet the query sphere. result is SphereTest's value (1 overlapping, 2 inside); box is the
-// scratch output of the test.
+// sphere is at least partly between the query's six planes. result is SPHERETEST_CROSSING or SPHERETEST_INSIDE; box
+// is what the test wrote.
 struct SSphereHit { CVec4 a, b, c; };   // SphereTest scratch output (48 bytes, 16-aligned, on the callers' frames)
 typedef void (*SphereQueryFn)(SSphereNode *node, int result, SSphereHit *box, void *ctx);
 
 // 0x001B0820 (node=EAX, query=ESI, out on the stack; caller-pop): classifies a node's sphere
-// against the query sphere and fills `out`; 0 = no overlap.
+// against the query's six planes (two planes, then four transposed) and fills `out`; returns SPHERETEST_.
 int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out);
 
-// The tree as the traffic queries use it: +0x44.. holds the query state.
+// The tree as a query uses it: +0x4C.. holds what Query was asked, while it walks the tree.
 class CSphereQueryTree : public CSphereTree
 {
 public:
     // 0x001BF640 (this=EDI, query=EAX, fn=ECX, ctx=EDX): walks the roots, then the pending leaves.
     void Query(const CVec4 *query, SphereQueryFn fn, void *ctx);
-    // 0x001BF6E0 (this=ECX, ret 8): `mode` 1 tests the node first, otherwise passes it down as the result.
-    void Visit(SSphereNode *node, int mode);
+    // 0x001BF6E0 (this=ECX, ret 8): parentResult is the parent's SPHERETEST_. With CROSSING the node is tested first, otherwise it is
+    // passed down as the result.
+    void Visit(SSphereNode *node, int parentResult);
 
     int             m_pad44, m_pad48;
     const CVec4    *m_query;        // +0x4C

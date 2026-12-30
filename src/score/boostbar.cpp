@@ -22,9 +22,9 @@
 #include "score/boostbar.h"
 #include "core/valuedb.h"
 #include "core/rdataconst.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"           // g_frameTime
+#include "world/entitymgr.h"           // g_frameTime
 #include "core/conv.h"                 // MATCH_VOLATILE
 #include "race/playerflow.h"
 #include "vehicle/carentity.h"
@@ -90,7 +90,8 @@ void UnregisterBoostBarTuning()
 }
 
 // FUNCTION: 0x0017a3c0
-// An empty bar of level 0, for the racer's set-up. Always succeeds.
+// An empty bar of level 0, for the racer's set-up; in crash events the level is then 2, but the size and the other values stay those
+// of level 0. Always succeeds.
 bool CBoostBar::Reset()
 {
     m_2c = 0;
@@ -113,7 +114,7 @@ bool CBoostBar::Reset()
     m_endTime = -1.0f;
     m_self = this;
     m_speedBlur = 0.0f;
-    m_blurStrength = 0.0f;
+    m_bloomTrail = 0.0f;
     m_lateRamp = 0.0f;
     m_boostRamp = 0.0f;
     m_flame = 0.0f;
@@ -124,8 +125,8 @@ bool CBoostBar::Reset()
 }
 
 // FUNCTION: 0x0017a480
-// Drains the bar while boosting and ends the boost when it runs dry (or, for a minimum-length boost, once the minimum time
-// is over); then updates the effects. The stores that end the boost must stay written out in both arms.
+// Drains the bar while boosting and ends the boost when it runs dry or, if it was let go (m_boostRelease), once the minimum
+// time is over; then updates the effects. The stores that end the boost must stay written out in both arms.
 void CBoostBar::Update(CRacer *racer)
 {
     float now = racer->progress.time;
@@ -157,8 +158,8 @@ void CBoostBar::Update(CRacer *racer)
 }
 
 // FUNCTION: 0x0017a530
-// Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not while a
-// replay is showing. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
+// Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not in
+// crash events. The score's handlers, the game modes and the AI call it.
 void CBoostBar::Add(float amount)
 {
     if (g_game.IsCrashMode())
@@ -175,7 +176,7 @@ void CBoostBar::Add(float amount)
 
 // FUNCTION: 0x0017a5b0
 // Starts a boost if the bar holds at least the minimum and the recovery time since the last boost
-// has passed. Part of the boost already earned towards the next bar carries over. Callers: the
+// has passed. The longer the car went without boost and the fuller the bar, the stronger the effects (m_carried). Callers: the
 // player car update (0x117F90) and the AI car update (0x105340).
 bool CBoostBar::TryStart(CCarEntity *car)
 {
@@ -188,8 +189,8 @@ bool CBoostBar::TryStart(CCarEntity *car)
         m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
         m_pending = 0.0f;
         // Through a base reference, so the call stays virtual (the game doesn't devirtualise it).
-        if (car->m_driverKind == 1)
-            static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(0, 0);
+        if (car->m_driverKind == DRIVERKIND_LOCAL)
+            static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(CAMEVENT_BOOST, 0);
         m_startTime = now;
         return true;
     }

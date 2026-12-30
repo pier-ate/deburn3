@@ -18,19 +18,19 @@
 #include "core/assign.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "gamemodes/carparts.h"
 #include "core/maths.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/random.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "fx/fxtypes.h"
 #include "camera/pathcamera.h"
 #include "physics/physicsdebug.h"
 #include "vehicle/collisionhull.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "traffic/carview.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/vec4init.h"
 
 // The file's own constants, in the original's order.
@@ -43,22 +43,21 @@ inline float UnplacedConstants381(float r) { return r * krPartRefitValue03 + r *
 // FUNCTION: 0x00131780
 // Finds the mesh's surface at the eight corners of its box; out[0..3] = the height between the lower and the upper one at
 // each upright edge. (sic) The last loop then sets all four from out[0], so the other three are lost.
-void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
+void PartProbeExtents(const SPartMesh *mesh, SCarPartFx *probe, float *out)
 {
-    CVec4 a, b, c, d, e, f, g, h;
-    const SPartMeshVerts *m = (const SPartMeshVerts *)mesh;
-    probe->FindPointNearestTo(&g_partProbeT[0], mesh, m->verts, 8, &a);
-    probe->FindPointNearestTo(&g_partProbeT[1], mesh, m->verts, 8, &b);
-    probe->FindPointNearestTo(&g_partProbeT[2], mesh, m->verts, 8, &c);
-    probe->FindPointNearestTo(&g_partProbeT[3], mesh, m->verts, 8, &d);
-    probe->FindPointNearestTo(&g_partProbeT[4], mesh, m->verts, 8, &e);
-    probe->FindPointNearestTo(&g_partProbeT[5], mesh, m->verts, 8, &f);
-    probe->FindPointNearestTo(&g_partProbeTZero, mesh, m->verts, 8, &g);
-    probe->FindPointNearestTo(&g_partProbeT[6], mesh, m->verts, 8, &h);
-    out[0] = b.y - a.y;
-    out[1] = f.y - e.y;
-    out[2] = d.y - c.y;
-    out[3] = h.y - g.y;
+    CVec4 frontPlusLow, frontPlusHigh, frontMinusLow, frontMinusHigh, rearPlusLow, rearPlusHigh, rearMinusLow, rearMinusHigh;
+    probe->FindPointNearestTo(&g_partProbeT[0], mesh, mesh->verts, BONE_NONE, &frontPlusLow);
+    probe->FindPointNearestTo(&g_partProbeT[1], mesh, mesh->verts, BONE_NONE, &frontPlusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[2], mesh, mesh->verts, BONE_NONE, &frontMinusLow);
+    probe->FindPointNearestTo(&g_partProbeT[3], mesh, mesh->verts, BONE_NONE, &frontMinusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[4], mesh, mesh->verts, BONE_NONE, &rearPlusLow);
+    probe->FindPointNearestTo(&g_partProbeT[5], mesh, mesh->verts, BONE_NONE, &rearPlusHigh);
+    probe->FindPointNearestTo(&g_partProbeTZero, mesh, mesh->verts, BONE_NONE, &rearMinusLow);
+    probe->FindPointNearestTo(&g_partProbeT[6], mesh, mesh->verts, BONE_NONE, &rearMinusHigh);
+    out[0] = frontPlusHigh.y - frontPlusLow.y;
+    out[1] = rearPlusHigh.y - rearPlusLow.y;
+    out[2] = frontMinusHigh.y - frontMinusLow.y;
+    out[3] = rearMinusHigh.y - rearMinusLow.y;
     for (int i = 0; i < 4; i++)
         out[i] = MaxF(out[0], kTwentieth);
 }
@@ -70,14 +69,14 @@ struct SPartMatrixSlot { float m[4][4]; };
 static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
 
 // FUNCTION: 0x001318f0 ?Prepare@SCarPartFx@@
-// Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
-// two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
+// Prepares the effects object for a car definition: measures the model's mesh (meshExtents), takes the places of its two sides
+// from their matrices, then resets everything else (0x12FEE0). No car is bound to it afterwards; each hit does that anew.
 bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
 {
-    SPartMatrixSlot m2, m3;
+    SPartMatrixSlot sidePlus, sideMinus;
     CONV_STACK(def_); CONV_STACK(damage_);
     model = 0;
-    wreckOnWall = 0;
+    wreckOnWorld = 0;
     damage = 0;
     hits[0].dirTime.w = 0.0f;
     hits[1].dirTime.w = 0.0f;
@@ -87,13 +86,13 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     rngSeed = 0xfd462907;
     def = def_;
     model = def_->model;
-    PartProbeExtents((const SPartMesh *)def_->model->hull, (CPartProbe *)this, meshExtents);
-    CopyAnchorRow(&part2Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
-    CopyAnchorRow(&part3Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
+    PartProbeExtents((const SPartMesh *)def_->model->hull, this, meshExtents);
+    CopyAnchorRow(&sidePlusRest, ModelPartMatrix((CMatrix *)&sidePlus, POINT_SIDE_PLUS_X)->row[3]);
+    CopyAnchorRow(&sideMinusRest, ModelPartMatrix((CMatrix *)&sideMinus, POINT_SIDE_MINUS_X)->row[3]);
     def = 0;
     model = 0;
     roofCrushed = 0;
-    ((CPartEffects *)this)->Reset((CCarDef *)def_, (CCarDamage *)damage_);
+    Reset(def_, damage_);
     return true;
 }
 #include "core/startvalue.h"

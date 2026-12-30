@@ -23,16 +23,17 @@
 #include "frontend/screenmgr.h"
 
 // FUNCTION: 0x0006fc90
-// Restarts the fade for this screen; `instant` starts it in phase 0. Called at 0x85F86 and 0x8790F.
-bool CScreen::MakeCurrent(bool instant)
+// Restarts the fade for this screen; `slideIn`: the bars slide in first (PHASE_START), else it begins with PHASE_FADE_IN.
+// Called at 0x85F86 and 0x8790F.
+bool CScreen::MakeCurrent(bool slideIn)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = instant ? 0 : 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = slideIn ? CFrontEndShared::PHASE_START : CFrontEndShared::PHASE_FADE_IN;
     return true;
 }

@@ -6,7 +6,7 @@
 
 #include "eaonline/buddyclient.h"
 #include "eaonline/dirtynetxbox.h"
-#include "eaonline/eaonline_21c5c0.h"
+#include "eaonline/netthread.h"
 #include "eaonline/lobbytracker.h"
 
 #include <winsock2.h>
@@ -16,7 +16,7 @@
 #include <string.h>
 #include <time.h>
 
-extern "C" unsigned int g_auXnLast[2];  // 0x0041CD38 (dirtynetxbox.cpp: the key the last lookup registered)
+extern "C" unsigned int g_auXnSessionId[2];  // 0x0041CD38 (dirtynetxbox.cpp: the key the last lookup registered)
 // the SDK's default user table (XlUserCreate's argument in CXNetLink::UpInterface 0x1B5EE0): .rdata, entries of 16 bytes
 extern "C" const char XlUserDefaultConfig[];  // 0x0036EEE8
 // the online library's free hook (include/cg1/lobbyclient.h; slot 1 of the table at 0x7593D4)
@@ -71,7 +71,7 @@ void *PortImpRtlInit = (void *)PortRtlInit;
 void *PortImpKeWait = (void *)PortKeWait;
 static_assert(sizeof(EaCritSecT) >= sizeof(CRITICAL_SECTION), "critical section");
 
-// BuddySockControl 0x220DF0, its idle callback 0x220830, BuddyLookupResolve 0x220FC0 and LobbyTrackerOnColumn 0x21BA90
+// SocketInfo 0x220DF0, its idle callback 0x220830, HostLookupResolve 0x220FC0 and LobbyTrackerOnColumn 0x21BA90
 // are the game's own since l4t (src/eaonline/); the socket calls they need are in xonline.cpp
 
 }   // extern "C"
@@ -89,9 +89,9 @@ void *SocketLookupNew(void *entry, int, int, int)
     if (!p)
         return 0;
     memset(p, 0, 0xC4);
-    if (g_auXnLast[0] || g_auXnLast[1]) {
-        XNetUnregisterKey(g_auXnLast);
-        g_auXnLast[0] = g_auXnLast[1] = 0;
+    if (g_auXnSessionId[0] || g_auXnSessionId[1]) {
+        XNetUnregisterKey(g_auXnSessionId);
+        g_auXnSessionId[0] = g_auXnSessionId[1] = 0;
     }
     if (entry)
         BuddyHexParse((__int64 *)(p + 0x80), 8, (const unsigned char *)entry);
@@ -123,15 +123,13 @@ void VoipShutdown(void *) {}
 
 // ---- other names of decompiled functions (src/ names some addresses twice) ----
 #pragma comment(linker, "/alternatename:_NetTick=_PortEaTick")                   // 0x243210
-#pragma comment(linker, "/alternatename:_EaFn1D2238=_PortEaTick")                       // 0x1D2238
-#pragma comment(linker, "/alternatename:_LobbyApiSetPlayInfo=_LobbyApiRoomDecode")      // 0x216810
+#pragma comment(linker, "/alternatename:_CrtGetTickCount=_PortEaTick")                       // 0x1D2238
+#pragma comment(linker, "/alternatename:_LobbyApiSetPlayInfo=_LobbyApiGameDecode")      // 0x216810
 // 0xFD710 / 0xFD720: the session's lobby callbacks (include/frontend/online/onlinefe.h) = netsession.cpp's bodies
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
-#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?LeftGameCallback@@YA_NHPAUCNetSession@@@Z")
 // 0x1BA500: the 'SPAM' request's callback is the login callback
 #pragma comment(linker, "/alternatename:?LobbyStateCallback@@YAXHHHPAVCLobbyClient@@@Z=?LobbyLoginCallback@@YAXHHHPAVCLobbyClient@@@Z")
-// 0x8A2F0: CB3RoadRageResultsPage's slot 3 (`this` unused), called directly by CB3OnlineCrashResultsPage::ReplaceRow 0x96B30
-#pragma comment(linker, "/alternatename:?ApplyIncrease@CB3OnlineCrashResultsPage@@QAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")
 // the kernel imports above
 #pragma comment(linker, "/alternatename:__imp__RtlEnterCriticalSection@4=_PortImpRtlEnter")
 #pragma comment(linker, "/alternatename:__imp__RtlLeaveCriticalSection@4=_PortImpRtlLeave")
