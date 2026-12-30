@@ -198,7 +198,7 @@ enum EParticle
     PARTICLE_BURNT_CAR_1      = 20,     // the trail of a burning wreck, all three at once
     PARTICLE_BURNT_CAR_2      = 21,
     PARTICLE_BURNT_CAR_3      = 22,
-    PARTICLE_SPARK_1          = 23,     // the trail of an explosion's spark (world/firesparks.cpp), all three at once
+    PARTICLE_SPARK_1          = 23,     // the trail of an explosion's spark (world/vehiclefire.cpp), all three at once
     PARTICLE_SPARK_2          = 24,
     PARTICLE_SPARK_3          = 25,
     PARTICLE_NONE             = 26      // of a ground that throws up nothing (SFxSurfaceKind::sel)
@@ -206,7 +206,7 @@ enum EParticle
 // 0x181A80 (kind=EAX, eleven stack dwords, ret 0x2C): lays smoke, dust or fire (g_fxParticleKinds[kind]) along a line; no sparks.
 // from: the place at the start of the frame, to: at its end; more: a factor on their number; force: even when the ring is full;
 // secondRing: a share for the second ring (render/trails.h).
-// (sic) Two callers, FxWreckedCarSmoke and UpdateSparks (world/firesparks.cpp), pass the two places the other way round.
+// (sic) Two callers, FxWreckedCarSmoke and UpdateSparks (world/vehiclefire.cpp), pass the two places the other way round.
 void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
                                     const CVec4 *vel, float length, float more, const CVec2 *uv,
                                     float opacity, char *carry, bool force, bool secondRing);   // bools (callers push the raw dwords: 0x180CBB, 0x185775)

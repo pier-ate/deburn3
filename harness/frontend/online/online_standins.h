@@ -515,6 +515,18 @@ void CLobbyClient::ReportPlayer(const char *persona, int feedback)
     g_onlEsc3[7] = (void *)persona;
     g_onlClob();
 }
+// The body of src/cg1/online/lobbyclient.cpp, which the game expands into 0x97EE0.
+static __forceinline void TagFieldStartString(char *buf, int size, const char *tag, const char *value)
+{
+    buf[0] = 0;
+    TagFieldSetString(buf, size, tag, value);
+}
+extern __forceinline void CLobbyClient::ReportMessage(const char *persona)
+{
+    TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", persona);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
+    LobbyApiRequest(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
+}
 #endif
 
 

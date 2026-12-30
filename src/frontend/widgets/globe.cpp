@@ -116,7 +116,6 @@ struct CTexture;
 // ONLY-MATCHING: never read. It makes the two addresses known outside, as they are in the game, which keeps the order of
 // the loads in 0xC5B20. The linker drops it.
 __declspec(selectany) void *volatile g_linkEscapeGlobe[] = { &g_completionIconsTexture, &g_goldTickTexture };
-extern HudDrawFn g_hudFontTextDraw;             // 0x003A7B88
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850
 
 // Places an image sprite at anchor - pivot * size (an image of `texture`, uv rectangle uv, drawn by Draw2DImage).
@@ -149,7 +148,7 @@ static __forceinline void FeCountText(CFeSpriteDef *&slot, int n, const char *fm
     unsigned short *dst = self->*buffer;        // must come after sprintf
     Utf8ToUnicodeChecked(text, dst, 6);
     CFeSpriteDef *spr = slot;
-    spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+    spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, colour, dst, g_2dTextDrawB[2]);
     CVec2 scale;
     scale.x = 0.8f / spr->size.x;
     scale.y = scaleY / spr->size.y;

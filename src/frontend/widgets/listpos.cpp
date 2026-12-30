@@ -42,7 +42,8 @@ const float krBarEndScale    = 1.2f;
 
 // Probably how a bar grows, in one of three sizes.
 struct SListBarShape { CVec2 origin, offset, scale, endScale; };
-static const CVec2 kBarBase[3] = { CVec2(0.0f, 0.0f), CVec2(0.0f, 0.25f), CVec2(krBarEndScale, krBarEndScale) };    // 0x407680
+// 0x407680. Nothing reads the last one; the game has its eight bytes at 0x407698.
+static const CVec2 kBarBase[4] = { CVec2(0.0f, 0.0f), CVec2(0.0f, 0.25f), CVec2(krBarEndScale, krBarEndScale), CVec2(0.0f, 0.0f) };
 static const SListBarShape kBarShapeSmall = { kBarBase[0], kBarBase[1], CVec2(krBarScaleSmall, krBarScaleSmall), kBarBase[2] };      // 0x4076A0: no reader known, as the next two
 static const SListBarShape kBarShapeMiddle = { kBarBase[0], kBarBase[1], CVec2(krBarScaleMiddle, krBarScaleMiddle), kBarBase[2] };   // 0x4076C0
 static const SListBarShape kBarShapeLarge = { kBarBase[0], kBarBase[1], CVec2(krBarScaleLarge, krBarScaleLarge), kBarBase[2] };      // 0x4076E0

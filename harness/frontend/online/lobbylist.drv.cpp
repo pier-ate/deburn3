@@ -4,10 +4,7 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-// g_minusSign (0x3F7B0C) as raw storage so LTCG cannot see its size (the game reads it with a 16-bit load).
-extern "C" unsigned short g_minusStorage[2];
-unsigned short g_minusStorage[2] = { '-', 0 };
-#pragma comment(linker, "/alternatename:?g_minusSign@@3GA=_g_minusStorage")
+UTF16 g_minusSign = '-';
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (0xA4CB0 302 -> 202; 0xA4BC0 17 -> 44, unpadded either way)
 #define ONL_PROMPTTEXTS

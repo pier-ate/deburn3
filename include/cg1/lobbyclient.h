@@ -326,6 +326,8 @@ public:
     int  LeaveGame();                                                   // 0x1BD550
     int  MoveToLobby();                                                 // 0x1BD5F0
     void ReportPlayer(const char *persona, int feedback);             // 0x1BD630 (feedback=EAX, this on the stack)
+    void ReportMessage(const char *persona);                          // expanded into its only caller, 0x97EE0
+    void AcceptTerms();                                                 // expanded into its only caller, 0xA5AA0
     int  ReceiveWebText();                                              // 0x1BD6F0
     void FreeWebText();                                                 // 0x1BD830
     bool GetPlayerRank(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8)

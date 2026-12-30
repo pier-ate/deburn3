@@ -264,8 +264,13 @@ struct SPropRecord { unsigned short m_id; unsigned char m_type; unsigned char pa
 #define g_propMatrices IN_OBJECT(g_world, 0x128c78, char **)  // 0x00737678 (0x40 bytes per matrix)
 // The net racer slots at 0x0074A7C0 (right after the AI drivers, g_raceState.aiDrivers[5]), counted by g_raceState+0x44.
 #define NetRacerSlots() ((CNetRacerSlot *)&g_raceState.aiDrivers[5])
-extern int g_physicsMonitorIds[28];                 // 0x003EBDCC (image: all -1)
-#define PhysicsMonitorId(i) (g_physicsMonitorIds[(i) - 3])  // i counts from 0x003EBDC0
+// 28 variables of their own (0x3EBDCC-0x3EBE38), not an array: an array of this size would stand on a multiple of 8.
+extern int g_physicsMonitorId3, g_physicsMonitorId4, g_physicsMonitorId5, g_physicsMonitorId6, g_physicsMonitorId7, g_physicsMonitorId8,
+    g_physicsMonitorId9, g_physicsMonitorId10, g_physicsMonitorId11, g_physicsMonitorId12, g_physicsMonitorId13, g_physicsMonitorId14,
+    g_physicsMonitorId15, g_physicsMonitorId16, g_physicsMonitorId17, g_physicsMonitorId18, g_physicsMonitorId19, g_physicsMonitorId20,
+    g_physicsMonitorId21, g_physicsMonitorId22, g_physicsMonitorId23, g_physicsMonitorId24, g_physicsMonitorId25, g_physicsMonitorId26,
+    g_physicsMonitorId27, g_physicsMonitorId28, g_physicsMonitorId29, g_physicsMonitorId30;
+#define PhysicsMonitorId(i) g_physicsMonitorId##i   // i counts from 0x003EBDC0
 bool PrepareVehiclePhysics(CVehicle *car);                // 0x00122710 (src/traffic/carbody.cpp)
 
 static __forceinline void Clear6(int *p)
@@ -2694,13 +2699,34 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
 #undef BANK
 
 // ==== data this file owns, in the original's order ====
-int g_aiPhysicsMonitorId = -1;                                // 0x003EBDC0
-int g_3EBDC4 = 1;                                        // 0x003EBDC4 (nothing reads it)
-extern const char *g_cadCfgPath;
-const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg"; // 0x003EBDC8
-int g_physicsMonitorIds[28] = {                              // 0x003EBDCC
-    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-};
+int g_physicsMonitorId3 = -1;                            // 0x003EBDCC
+int g_physicsMonitorId4 = -1;                            // 0x003EBDD0
+int g_physicsMonitorId5 = -1;                            // 0x003EBDD4
+int g_physicsMonitorId6 = -1;                            // 0x003EBDD8
+int g_physicsMonitorId7 = -1;                            // 0x003EBDDC
+int g_physicsMonitorId8 = -1;                            // 0x003EBDE0
+int g_physicsMonitorId9 = -1;                            // 0x003EBDE4
+int g_physicsMonitorId10 = -1;                           // 0x003EBDE8
+int g_physicsMonitorId11 = -1;                           // 0x003EBDEC
+int g_physicsMonitorId12 = -1;                           // 0x003EBDF0
+int g_physicsMonitorId13 = -1;                           // 0x003EBDF4
+int g_physicsMonitorId14 = -1;                           // 0x003EBDF8
+int g_physicsMonitorId15 = -1;                           // 0x003EBDFC
+int g_physicsMonitorId16 = -1;                           // 0x003EBE00
+int g_physicsMonitorId17 = -1;                           // 0x003EBE04
+int g_physicsMonitorId18 = -1;                           // 0x003EBE08
+int g_physicsMonitorId19 = -1;                           // 0x003EBE0C
+int g_physicsMonitorId20 = -1;                           // 0x003EBE10
+int g_physicsMonitorId21 = -1;                           // 0x003EBE14
+int g_physicsMonitorId22 = -1;                           // 0x003EBE18
+int g_physicsMonitorId23 = -1;                           // 0x003EBE1C
+int g_physicsMonitorId24 = -1;                           // 0x003EBE20
+int g_physicsMonitorId25 = -1;                           // 0x003EBE24
+int g_physicsMonitorId26 = -1;                           // 0x003EBE28
+int g_physicsMonitorId27 = -1;                           // 0x003EBE2C
+int g_physicsMonitorId28 = -1;                           // 0x003EBE30
+int g_physicsMonitorId29 = -1;                           // 0x003EBE34
+int g_physicsMonitorId30 = -1;                           // 0x003EBE38
 float g_carCarRestitution = 0.1f;                        // 0x003EBE3C
 float g_carTrafficLift = 0.1f;                           // 0x003EBE40
 float g_carTrafficCrashMph = 75.0f;                      // 0x003EBE44

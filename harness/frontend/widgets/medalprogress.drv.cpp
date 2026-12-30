@@ -58,7 +58,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4F g_feBarOuterClear;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
+#include "common/textdrawtable.h"
 // 0x1C1B20 CFeSpriteDef::SetupFontText: the real body, in harness/b3_frontend_widgets_C_vt_003AB5C8.fonttext.cpp.
 // 0xB52A0 CFeBarSprite::Setup: the matched body (this=ESI, outer=EDI, the rest on the stack, ret 0x14),
 // in harness/b3_frontend_widgets_C_vt_003AB5C8.febar.cpp.
@@ -71,7 +71,7 @@ extern float g_meterPosX[];
 unsigned short g_minusSign = '-';
 void *volatile harness_escape_tables[] = { &g_frontEndShared.m_strings.m_next, &g_frontEndShared.m_spritePool.m_rootNode,
                                            &g_feSettingsTexture, &g_textBank,       // inside g_carSlots (0x464018)
-                                           &g_hudFontTextDraw, &g_graphicsManager.m_font };           // h6w: 0xD3060 re-reads both, as in the whole-program link
+                                           &g_graphicsManager.m_font };           // h6w: 0xD3060 re-reads it, as in the whole-program link
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
 #include "common/inttowstr_comdat.h"

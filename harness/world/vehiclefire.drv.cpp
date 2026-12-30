@@ -9,10 +9,10 @@
 
 extern const float g_k39BF24 = 3.1415927f;      // 0x0039BF24 (rdataconst.h)
 CMatrix g_carVecs;                              // car+0x204 target
-
-CB3EffectsManager g_effectsManager;                                 // 0x005A9A00
-float g_breakerRandScale = 2.3283064e-10f;      // 0x0054F46C
-void *volatile harness_escape_fire[] = { &g_effectsManager, &g_breakerRandScale };    // both escape in the whole program
+extern CB3EffectsManager g_effectsManager;
+static volatile float g_randScaleSource = 2.3283064e-10f;
+float g_breakerRandScale = g_randScaleSource;   // 0x0054F46C: set at run time so that it is not folded; the game never takes its address
+void *volatile harness_escape_fire[] = { &g_effectsManager, &g_fxFireSys };       // both escape in the whole program
 
 static __declspec(noinline) void SpawnAligned(float intensity, float dt)
 {
@@ -34,12 +34,25 @@ static __declspec(noinline) void CarFireAligned(const CVec4 *src, int mode)
     rows.StartExplosionFire(&g_fxFireSys, &g_carVecs, &v);
 }
 
+// 0x184BE0 CVehicle::DoRamSmoke: three vectors of its own; this=EAX.
+static __declspec(noinline) void FireBurstAligned(const CVec4 *src)
+{
+    ALIGN_PROVIDER();
+    CVec4 place, up, vel;
+    place = src[0];
+    up = src[1];
+    vel = src[2];
+    g_fxFireSys.SpawnFireBurst(&place, &up, &vel);
+}
+
 static CVec4 g_carSrc[3];
 void *volatile harness_escape_car[] = { &g_carVecs, g_carSrc };
 
 extern "C" __declspec(dllexport) void HarnessEntry(float intensity, float dt, int mode)
 {
-    if (mode)
+    if (mode == 2)
+        FireBurstAligned(g_carSrc);
+    else if (mode)
         CarFireAligned(g_carSrc, mode);
     else
         SpawnAligned(intensity, dt);

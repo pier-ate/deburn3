@@ -561,6 +561,25 @@ NATURAL = {"dsound.lib": "dsapi.obj"}
 # (q20x) Files of which every function we have is in the image and one more is: another version too. xnetp.obj has an eleven-byte forwarder at
 # 0x33BDD4 (`mov ecx, g_pXn; jmp 0x33F13A`), called by the newer logon.obj at 0x31F98F, that our XDK's file lacks.
 ADDED = [("xonlines.lib", "xnetp.obj")]
+# (pa1) Places that only a section too short for the search shows: read off the game's .data by hand, file by file from the front. (library, file):
+# (the file it stands behind, symbol, address of its .data). Where the row exists it moves, else it is new.
+BY_HAND = {
+    # its table 0x3C03A8 (0x30 bytes) stands between xapiterm.obj's and contsig.obj's; the function itself is dropped (lcompat.obj asks for it)
+    ("xapilib.lib", "compstr.obj"): ("xapiterm.obj", "_xCompareStringW@20", 0x3C03A8),
+    # 0x3C6620 = 16 (__amblksiz) and 0x3C6624 = 1 (___lc_clike) stand behind mlock.obj's table; then 8 bytes of padding, which _strnicm.obj's empty,
+    # 16-aligned .data makes in front of cmiscdat.obj. In .bss (0x41D498-0x41D4A0) handler.obj, _newmode.obj, nlsdata2.obj
+    ("libcmt.lib", "heapinit.obj"): ("mlock.obj", "__amblksiz", 0x3C6620),
+    ("libcmt.lib", "_newmode.obj"): ("handler.obj", "__newmode", 0x41D49C),
+    ("libcmt.lib", "nlsdata2.obj"): ("_newmode.obj", "___lc_collate_cp", 0x3C6624),
+    # crt0msg.obj stands on 0x3C69F0, not 0x3C69E8: ulldvrm.obj's empty, 16-aligned .data lies between days.obj and it
+    ("libcmt.lib", "days.obj"): ("tzset.obj", "__days", 0x3C6980),
+    # (pa2) "" = the first of its library: its class table 0x3710D4 is the first thing of xvoice.lib in .rdata. Its code (XPP) and .data say nothing
+    # about its place among the voice files, so load_order had it behind vfntcreatefont.obj
+    ("xvoice.lib", "hawk2.obj"): ("", "?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A", 0x3710D4),
+}
+# (pa1) xapilib.lib has two files xmem.obj. Their tables are the same 16 bytes, which stand once in the game (0x3C02D8): only the one with XMemAlloc /
+# XMemFree, which other library files call, was loaded, not the one with XMemAllocDefault / XMemFreeDefault
+OTHER_NAME = {("xapilib.lib", "xmem.obj"): "_XMemAlloc@8"}
 ORDER_HEAD = """\
 # (q4x) The object files of the native XDK libraries in the order in which the game's linker loaded them, written by
 # `python tools/libplace.py --write` from the addresses of their sections in the XBE. tools/finallink.py names one symbol
@@ -762,11 +781,17 @@ def write_order(pl, rows):
         print(f"  {s} ({name}) has {p[1]} in front of {q[1]}, the sections before it say otherwise [{p[0]}]")
     count = collections.Counter((r["lib"], r["member"], r["state"]) for r in rows)
     lines = []
+    def line(lib, member, name, rnd, va):
+        d = count[(lib, member, "differs")]
+        return f"{lib} {member} {name or '-'} {rnd} 0x{va:06X} {count[(lib, member, 'equal')]}/{d}{' differs' if d else ''}"
+
     for lib in LIBS:
         for m in order[lib]:
-            d = count[(lib, m["member"], "differs")]
-            lines.append(f"{lib} {m['member']} {name_of(pl, lib, m['member']) or '-'} {m['round']} 0x{m['va']:06X} "
-                         f"{count[(lib, m['member'], 'equal')]}/{d}{' differs' if d else ''}")
+            if (lib, m["member"]) not in BY_HAND:
+                lines.append(line(lib, m["member"], OTHER_NAME.get((lib, m["member"])) or name_of(pl, lib, m["member"]), m["round"], m["va"]))
+    for (lib, member), (behind, name, va) in BY_HAND.items():
+        at = next(i for i, s in enumerate(lines) if s.split()[:2] == [lib, behind] or not behind and s.split()[0] == lib)
+        lines.insert(at + bool(behind), line(lib, member, name, 1, va))
     with open(ORDER, "w", newline="\n") as f:
         f.write(ORDER_HEAD + "\n".join(lines) + "\n")
     print(f"{ORDER}: {len(lines)} object files")

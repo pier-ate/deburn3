@@ -53,6 +53,8 @@ static const RwReal biasBackRight = 0.325f;
 static const RwReal rolloffCurve = 1.0f;
 /* a constant of this file too (0x36EABC): as a number it would be the one that RenderWare Graphics' balight.c has at 0x36D6B8 */
 static const RwReal angleQuarter = voiceDEGREES(90.0);
+/* likewise (0x36EAC0): the game code's own pi / 4 is another object (0x3B1818) */
+static const RwReal angleEighth = voiceDEGREES(45.0);
 
 /* where the angle stands between two speakers, 0 .. pi / 2: sine and cosine of it are the levels of the two */
 static __inline RwReal PanAngle(RwReal angle, RwReal from, RwReal to)
@@ -510,9 +512,9 @@ static void VoicePan(RwReal angle, RwReal *frontLeft, RwReal *frontRight, RwReal
         return;
     default:
         a = angle * 0.5f;
-        level = (RwReal)sin(voiceDEGREES(45.0) + a);
+        level = (RwReal)sin(angleEighth + a);
         *frontLeft = level >= 0.0f ? level : -level;
-        level = (RwReal)sin(a - voiceDEGREES(45.0));
+        level = (RwReal)sin(a - angleEighth);
         *frontRight = level >= 0.0f ? level : -level;
         /* the same four lines in both cases, not behind the switch: the compiler merges them, but the number of uses decides the
            registers of the parameters */

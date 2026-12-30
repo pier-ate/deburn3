@@ -1846,12 +1846,7 @@ void CNetPlayer::SendCarPose()
 void CB3NetworkPlayer::Reset()
 {
     g_netComms.RemoveVoicePeer(m_id);
-    m_transport = 0;
-    m_id = -1;
-    strncpy(m_addr, "0.0.0.0", sizeof(m_addr));
-    m_address = -1;
-    m_port = -1;
-    ((CNetPlayer *)this)->UnRegisterAllMessages();
+    ((CNetPlayer *)this)->Release();
 }
 
 // A message that carries a piece of the snapshot (NETMSGTYPE_SNAP_BLOCK): the piece's size, its place in the snapshot and the

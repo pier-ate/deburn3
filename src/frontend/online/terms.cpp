@@ -275,13 +275,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         g_widgetMgr.m_scrollBar.Release();
         g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
                                           (int)g_textBank->strings[TEXT_SIGNING_IN_TO_EA], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
-        int id = LobbySessionGetState(g_netSession.m_lobby.m_session);
-        g_lobbyRecord[0] = 0;
-        TagFieldSetNumber(g_lobbyRecord, 0x400, "TOS", 1);
-        LobbySessionSend(g_netSession.m_lobby.m_session, id, g_lobbyRecord, LobbyLoginCallback,
-                         &g_netSession.m_lobby);
-        g_netSession.m_lobby.m_busy = true;
-        g_netSession.m_lobby.m_requestDone = false;
+        g_netSession.m_lobby.AcceptTerms();
         if (g_widgetMgr.m_prompts.m_active)
             ((CFeWidget *)&g_widgetMgr.m_prompts)->Release();
         g_widgetMgr.m_prompts.Prepare(0, 0);

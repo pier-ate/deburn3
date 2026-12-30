@@ -42,8 +42,7 @@
 #include "assets/idlist.h"              // REGION_
 
 // The file's own constants, in the game's order.
-extern const float g_k39922C    = 0.875f;                               // 0x0039922C the globe's points stop short of the poles, as a share of 90 degrees
-#define krGlobePoleLatitude g_k39922C
+const float krGlobePoleLatitude = 0.875f;                               // 0x0039922C the globe's points stop short of the poles, as a share of 90 degrees
 const float krGlobeWidth        = 260.0f;                               // no reader is known for these three
 const float krGlobeHeight       = 260.0f;
 const float krGlobeDistance     = 500.0f;

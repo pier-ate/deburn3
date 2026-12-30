@@ -47,6 +47,11 @@ static RwBool graphicsAlreadyStarted = 0;
 // GLOBAL: 0x00764170
 RwUInt32 _rwaMemoryAlignment;
 
+/* What RwaOpen returned: the program stores it here (0x14A4E0), nothing reads it. That it belongs to this file shows only in its place: behind the
+   last variable of graphics (0x3C1064) and in front of the modules, the first object of this file's data, which is aligned to 8. */
+// GLOBAL: 0x003C1068
+RwBool _rwaOpenResult = TRUE;
+
 // GLOBAL: 0x003C1070
 RwaModule _rwaModules[NUMMODULES] = {
     {GraphicsStart, GraphicsStop},

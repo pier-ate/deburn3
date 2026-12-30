@@ -52,6 +52,21 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
     }
     return 5;
 }
+// The body of src/cg1/online/buddyclient.cpp, which the game expands into 0xBBB90.
+extern inline int CBuddyClient::GetPresenceText(const char *name, char *text)
+{
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
+    if (entry == 0)
+        return 5;
+    BuddyRosterStatusText(entry, text);
+    int state;
+    int err = GetBuddyState(name, &state);
+    if (err != 0) {
+        strncpy(text, "Offline", 0x64);
+        return err;
+    }
+    return text[0] ? 0 : 0x11;
+}
 // 0x141010 (channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18).
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {

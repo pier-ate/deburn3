@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 434 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 432 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 401 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-29; 117 sections, 329 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-30; 118 sections, 330 KB
 
 | # | Section | File |
 |---|---|---|
@@ -678,6 +678,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 659 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
 | 660 | num6: an enum constant in place of a number is not always the same code (2026-12-29) | this file |
 | 661 | tv3: the name of a local can change the code (2026-12-29) | this file |
+| 662 | pa2: a 16-bit global read with a 32-bit load (2026-12-30) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3859,4 +3860,11 @@ so checking the file is enough: leave the number there and name it in the commen
 In DrawBoostGlow the locals `cHi` and `cLo`, renamed to `leftColour` and `rightColour` and nothing else changed, exchanged their two places on the stack (score 4); with
 the old names the function matches again. Hundreds of other locals were renamed that day without a change, so it is rare, and the harness showed it. After renaming locals
 check the file, and count the round as proven only after a full link.
+
+## pa2: a 16-bit global read with a 32-bit load (2026-12-30)
+
+0xA5250 RefreshCounts reads g_minusSign (0x3F7B0C) once with `mov di, word ptr` and keeps it in DI. With `unsigned short minus = g_minusSign;` at the top the compiler
+writes `mov edi, dword ptr` as soon as it sees the global's definition; for that reason g_minusSign had been hidden in a file without /GL. With `*out++ = g_minusSign;`
+at both places the load is a 16-bit one and the function matches with a plain definition (harness/frontend/online/lobbylist.drv.cpp). So a load that is too wide may come from a
+local copy the original does not have: try the direct read before hiding a global's definition.
 

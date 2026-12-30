@@ -44,3 +44,5 @@ first_va,last_va,row_lo,row_hi,why
 0x0FAC70,0x0FAC70,341,341,CB3RadialBlur2dObject by its own
 0x0FAD30,0x0FAE00,342,342,same
 0x0FB810,0x0FB900,343,343,same
+0x1556C0,0x155720,411,411,CMusicStream::Init sets the four levels 1 0.83 0 0.14 that are this row's own constants
+0x1B3620,0x1B3E20,535,535,CDvdFile and CDvdDevice are one file on the PS2 (GtFileSystemPS2DVD.cpp); the text D:\ 0x3B12E4 stands behind filedevice's

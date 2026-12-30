@@ -47,8 +47,7 @@
 #include "vehicle/driverkind.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
-extern const float g_k3A2928;                            // 0x003A2928 100.0f (aituning.cpp: the copy all code reads)
-#define krFarGap g_k3A2928
+const float krFarGap      = 100.0f;                      // 0x003A2928
 const float krFarthestGap = 200.0f;
 const float krFullPace    = 1.0f;
 const float krFastGap     = 75.0f;

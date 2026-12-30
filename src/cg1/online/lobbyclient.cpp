@@ -1,5 +1,5 @@
 // The game's client of EA's lobby server (CLobbyClient, vtable 0x3AC6F8, include/cg1/lobbyclient.h): logging in, rooms,
-// games, chat and news, each a request to the library with a callback for the reply. The buddy client is at the end.
+// games, chat, news and leaderboards, each a request to the library with a callback for the reply.
 #include "core/consts/barrier.h"
 
 const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float
@@ -17,21 +17,15 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 #include "frontend/online/onlinefe.h"    // SLobbyRequest (Join)
 #include "cg1/buddyclient.h"
 #include "eaonline/onlinemessage.h"      // LobbySessionMessages 0x36F228
+#include "core/conv.h"
 
 // The file's own constants, in the game's order.
 extern const char *const g_lobbyLanguages[12] = {        // 0x003A78A4
     "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
 };
-// The buddy client's two tables (read by CBuddyClient::Connect 0x1BDBD0, below).
-extern const char kBuddyResource[] = "/XBL/BURNOUT-CONSOLE-2005";       // 0x003A78D4
-extern const char *const g_buddyLocales[12] = {          // 0x003A78F0
-    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
-};
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants544(float r) { return r * krTickRange; }
-
-static int s_listKind = 4;                   // 0x41A7A4: kind of the list of the games found (m_foundGames), always 4
 
 
 // FUNCTION: 0x001b8de0
@@ -941,6 +935,18 @@ void CLobbyClient::SendSpam(bool agreed, bool accepted)
     m_requestDone = false;
 }
 
+// Tells the lobby that the player accepts the terms, and waits for it again. The linker expands it into its only caller,
+// CB3OnlineLoginToLobbyPage::PollTermsText (0xA5AA0); the place of its text (0x3B1530) says that it belongs here.
+extern __forceinline void CLobbyClient::AcceptTerms()
+{
+    int id = LobbySessionGetState(m_session);
+    g_lobbyRecord[0] = 0;
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "TOS", 1);
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);
+    m_busy = true;
+    m_requestDone = false;
+}
+
 // FUNCTION: 0x001ba6a0
 void CLobbyClient::GetTosUrl(char *buf, int size)
 {
@@ -998,6 +1004,7 @@ void CLobbyClient::LogInToServer(const char *name, const char *pass, int unused)
     strncpy(m_gameName + 0x40, name, 0x20);     // m_loginName
     GetLobbyStatus();
 }
+
 void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 
 // FUNCTION: 0x001ba900
@@ -1293,6 +1300,7 @@ int CLobbyClient::ForAllGames(int first, int count, int unused, LobbyGameListCb 
 // Slot 46: starts the 'gsea' game search; `cb(count, arg)` is called when it finishes.
 int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int arg)
 {
+    static int s_listKind = 4;                   // 0x0041A7A4: kind of the list of the games found (m_foundGames), always 4
     m_searchDoneCb = (LobbyListenerT)cb;
     m_searchCount = -1;
     m_searchDoneArg = arg;
@@ -2181,205 +2189,338 @@ int LobbyTranslateError(int code)
     return result;
 }
 
+// ---- Leaderboards (rank queries) ----
+
+// FUNCTION: 0x001bd0a0
+bool CLobbyClient::OpenRankQuery(const char *product)
+{
+    m_rankQuery = RankQueryCreate(m_lobby, 0);
+    RankQueryOpen(m_rankQuery, product, LobbyCallback, this);
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    m_busy = true;
+    return true;
+}
+
+enum { RANK_START_OWN_PLACE = -0x5d };      // instead of a first row: the rows around the player himself
+
+// FUNCTION: 0x001bd0e0
+bool CLobbyClient::CloseRankQuery()
+{
+    if (m_rankQuery) {
+        if (GetLobbyStatus() != LOBBYREQ_DONE) {
+            if (RankQueryStatus(m_rankQuery, RANKSEL_CATEGORIES) == 0
+                || RankQueryStatus(m_rankQuery, RANKSEL_LIST) == 0)
+                m_requestDone = true;
+        }
+        if (m_rankQuery) {
+            RankQueryDestroy(m_rankQuery);
+            m_rankQuery = 0;
+        }
+    }
+    return true;
+}
+
+// The requests below select a leaderboard by three numbers, one per level of the server's lists: the group (0 around the player,
+// 1 from the top, 2 friends), the board and its entry (track or junction). LOBBYREQ_FAILED when there is none, or not sent.
+
+// The rows from `start` on; count -1: as many as the server likes.
+// FUNCTION: 0x001bd150
+int CLobbyClient::RequestRankRange(int group, int board, int entry, int start, int count)
+{
+    RankQueryReset(m_rankQuery, 1);
+    if (RankQuerySelectBoard(m_rankQuery, group, board, entry) != 0)
+        return LOBBYREQ_FAILED;
+    m_busy = true;
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    if (RankQueryRequest(m_rankQuery, 0, start, count, 0, 0, LobbyCallback, this) != 0)
+        return LOBBYREQ_FAILED;
+    return GetLobbyStatus();
+}
+
+// Asks for the rows around the player's own place ("my leaderboard").
+// FUNCTION: 0x001bd1d0
+int CLobbyClient::RequestRankAroundSelf(int group, int board, int entry, int count)
+{
+    RankQueryReset(m_rankQuery, 1);
+    if (RankQuerySelectBoard(m_rankQuery, group, board, entry) != 0)
+        return LOBBYREQ_FAILED;
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    m_busy = true;
+    if (RankQueryRequest(m_rankQuery, 0, RANK_START_OWN_PLACE, count, 0, 0, LobbyCallback, this) != 0)
+        return LOBBYREQ_FAILED;
+    return GetLobbyStatus();
+}
+
+// The rows of the players named (the friends).
+// FUNCTION: 0x001bd250
+int CLobbyClient::RequestRankUsers(int group, int board, int entry, int start, const void *users,
+                                   int numUsers)
+{
+    RankQueryReset(m_rankQuery, 1);
+    if (RankQuerySelectBoard(m_rankQuery, group, board, entry) != 0)
+        return LOBBYREQ_FAILED;
+    m_busy = true;
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    if (RankQueryRequest(m_rankQuery, 0, start, numUsers, users, numUsers, LobbyCallback, this) != 0)
+        return LOBBYREQ_FAILED;
+    return GetLobbyStatus();
+}
+
+// FUNCTION: 0x001bd2d0
+// The player's own row: an empty name, which the library sends as "$".
+int CLobbyClient::RequestRankSelf(int group, int board, int entry)
+{
+    char self[2];
+    self[0] = 0;
+    self[1] = 0;
+    const char *users = self;
+    RankQueryReset(m_rankQuery, 1);
+    if (RankQuerySelectBoard(m_rankQuery, group, board, entry) != 0)
+        return LOBBYREQ_FAILED;
+    m_busy = true;
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    if (RankQueryRequest(m_rankQuery, 0, 0, 1, &users, 1, LobbyCallback, this) != 0)
+        return LOBBYREQ_FAILED;
+    return GetLobbyStatus();
+}
+
+// FUNCTION: 0x001bd370
+// One column of a row of the leaderboard as text. LOBBYREQ_DONE, or LOBBYREQ_FAILED when there is no such row or column.
+int CLobbyClient::GetRankField(int column, int entry, char *buf, int size)
+{
+    if (entry >= 0 && entry < RankQueryCount(m_rankQuery))
+        return RankQueryGetField(m_rankQuery, column, entry, buf, size) ? LOBBYREQ_DONE : LOBBYREQ_FAILED;
+    return LOBBYREQ_FAILED;
+}
+
+// FUNCTION: 0x001bd3c0
+// The entry flagged as the local user's (flag bit 0), or -1.
+int CLobbyClient::FindOwnRankEntry()
+{
+    for (int i = 0; i < RankQueryCount(m_rankQuery); i++) {
+        unsigned flags;
+        if (RankQueryGetFlags(m_rankQuery, i, &flags) != 0)
+            return -1;
+        if (flags & 1)
+            return i;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x001bd420
+// Builds the ranking record (time, reporter, authority, venue, then name/team/weight per player)
+// followed by the race results, and sends it as a 'rank' command.
+int CLobbyClient::SubmitRanking(char *record, const char *results, int size)
+{
+    *record = 0;
+    TagFieldSetDate(record, size, "WHEN", g_lobbyPlayInfo.uWhen);
+    TagFieldSetString(record, size, "REPT", m_userName);
+    TagFieldSetString(record, size, "AUTH", g_lobbyPlayInfo.aAuth);
+    TagFieldSetNumber(record, size, "VENUE", 0);
+    for (int i = 0; i < g_lobbyPlayInfo.iCount; i++) {
+        char tag[32];
+        sprintf(tag, "NAME%d", i);
+        TagFieldSetString(record, size, tag, g_lobbyPlayInfo.aOpp[i].aName);
+        sprintf(tag, "TEAM%d", i);
+        TagFieldSetNumber(record, size, tag, i);
+        sprintf(tag, "WEIGHT%d", i);
+        TagFieldSetNumber(record, size, tag, 0);
+    }
+    strncat(record, results, size);
+    m_busy = true;
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    LobbyApiRequest(m_lobby, LOBBYCMD_RANK, record, LobbyCallback, this);
+    return GetLobbyStatus();
+}
+
+// FUNCTION: 0x001bd550
+// The game's owner deletes it; anyone else leaves.
+int CLobbyClient::LeaveGame()
+{
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE", "1");
+    if (IsGameOwner())
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMEDELETE, g_lobbyRecord, LobbyGameCallback, this);
+    else
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    m_busy = true;
+    return GetLobbyStatus();
+}
+
+// FUNCTION: 0x001bd5f0
+int CLobbyClient::MoveToLobby()
+{
+    char *record = g_lobbyRecord;
+    *record = 0;
+    LobbyApiRequest(m_lobby, LOBBYCMD_MOVE, record, LobbyCallback, this);
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    m_busy = true;
+    return GetLobbyStatus();
+}
+
+// ---- Player feedback, web texts and locking the game ----
+
+// FUNCTION: 0x001bd630
+// persona is reloaded from its stack slot at every use in the game, as if its address escaped
+// (debug code, presumably); a volatile parameter reproduces that (MATCH_VOLATILE: plain pointer differs).
+void CLobbyClient::ReportPlayer(const char *MATCH_VOLATILE persona, int feedback)
+{
+    const char *type;
+    switch (feedback) {
+    case FEEDBACK_HONEST:       type = "honest"; break;
+    case FEEDBACK_GOOD_SESSION: type = "goodsession"; break;
+    case FEEDBACK_BAD_NAME:     type = "badname"; break;
+    case FEEDBACK_LANGUAGE:
+    case FEEDBACK_LANGUAGE_VOICE:
+                                type = "language"; break;
+    case FEEDBACK_CHEATING:     type = "cheating"; break;
+    case FEEDBACK_SCREAMING:    type = "screaming"; break;
+    case FEEDBACK_HARASSMENT:   type = "harassment"; break;
+    default:                    type = persona; break;
+    }
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "PERS", persona);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", type);
+    LobbyApiRequest(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
+}
+
+// Starts a tag record with its first field. ReportMessage must use this helper.
+static __forceinline void TagFieldStartString(char *buf, int size, const char *tag, const char *value)
+{
+    buf[0] = 0;
+    TagFieldSetString(buf, size, tag, value);
+}
+
+// A complaint about a message instead of a player. The linker expands it into its only caller, CB3OnlineFeedbackPage::PollPrompt
+// (0x97EE0); that its texts stand among this file's (0x3B1390, 0x3B13BC, 0x3B143C) says that it belongs here.
+extern __forceinline void CLobbyClient::ReportMessage(const char *persona)
+{
+    TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", persona);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
+    LobbyApiRequest(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
+}
+
+// FUNCTION: 0x001bd6f0
+// Polls the web text transfer. Returns the text length when complete, 0 while in progress, and a
+// negative value on error, on timeout, or when the server sent an HTML page instead of text.
+int CLobbyClient::ReceiveWebText()
+{
+    if (--m_webPollsLeft <= 0)
+        return -1;
+    ProtoHttpUpdate(m_webHttp);
+    if (m_webSize <= 0) {
+        m_webSize = ProtoHttpStatus(m_webHttp, HTTPSEL_BODY_SIZE);
+        if (m_webSize <= 0)
+            return 0;
+    }
+    if (m_webText == 0) {
+        int tmp0 = m_webSize;
+        m_webText = (char *)g_onlineAlloc(tmp0 + 1, 0);
+    }
+    int received = ProtoHttpRecv(m_webHttp, m_webText + m_webReceived, 1, m_webSize - m_webReceived);
+    if (received < 0)
+        return received;
+    m_webReceived += received;
+    if (m_webReceived + 1 < m_webSize)
+        return 0;
+    const char *doctype = "<!DOCTYPE";
+    const char *html = "<html>";
+    if (_strnicmp(m_webText, doctype, strlen(doctype)) == 0)
+        return -1;
+    if (_strnicmp(m_webText, html, strlen(html)) == 0)
+        return -1;
+    m_webText[m_webReceived] = 0;
+    return m_webReceived;
+}
+
+// FUNCTION: 0x001bd830
+void CLobbyClient::FreeWebText()
+{
+    if (m_webText) {
+        g_onlineFree(m_webText);
+        m_webText = 0;
+    }
+    if (m_webHttp) {
+        ProtoHttpDestroy(m_webHttp);
+        m_webHttp = 0;
+    }
+}
+
+// FUNCTION: 0x001bd870
+int CLobbyClient::UnlockGame()
+{
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags & ~LOBBYGAME_SYSFLAG_LOCKED);
+    LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    m_busy = true;
+    return GetLobbyStatus();
+}
+
+// FUNCTION: 0x001bd8f0
+int CLobbyClient::LockGame()
+{
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags | LOBBYGAME_SYSFLAG_LOCKED);
+    LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    m_busy = true;
+    return GetLobbyStatus();
+}
+
+// FUNCTION: 0x001bd970
+// The machine address of the player `id` in the lobby's list, or 0.
+void *CLobbyClient::GetMachineAddress(int id)
+{
+    LobbyListUpdate(m_playerList);
+    for (int i = 0; i < LobbyListCount(m_playerList); i++) {
+        SLobbyUser *user = (SLobbyUser *)LobbyListGet(m_playerList, i);
+        if (user && user->m_id == id)
+            return user->m_machineAddress;
+    }
+    return 0;
+}
+
 // ==== data this file owns (values and order from the XBE) ====
 char g_lobbyMessages[8][0x80];                           // 0x0049F148
 char *g_lobbyRecord;                                     // 0x0049F548
 LobbyApiGameT g_lobbyPlayInfo;                           // 0x0049F550 (0x4E0 bytes)
 int g_lobbyMsgCount;                                     // 0x0049FA30
-// ==== end of data ====
-
-// ---- The buddy client ----
-// Must not be `static`: the linker places them by name.
-void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user);
-void BuddyAdminMessage(BuddyMsgT *msg);
-void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user);
-void BuddyEventCallback(BuddyApiRefT *ref, int a, int b, void *user);
-
-
-// FUNCTION: 0x001bd9d0
-bool CBuddyClient::Reset()
-{
-    m_statusSameGame[0]  = 0;
-    m_statusOtherGame[0] = 0;
-    m_statusLanguage[0]  = 0;
-    m_changed = false;
-    m_busy   = false;
-    m_findToMutePairs[0] = 0;
-    m_findToMutePairs[1] = 0;
-    m_findToMutePairs[2] = 0;
-    m_findToMutePairs[3] = 0;
-    m_findToMutePairs[4] = 0;
-    m_findToMutePairs[5] = 0;
-    m_unusedPair[0] = 0;
-    m_unusedPair[1] = 0;
-    m_sendPair[0] = 0;
-    m_sendPair[1] = 0;
-    m_state = BUDDYSTATE_OFFLINE;
-    m_error = 0;
-    return true;
-}
-
-// FUNCTION: 0x001bda40
-void CBuddyClient::SetStatusTexts(const char *sameGame, const char *otherGame, const char *locale)
-{
-    strncpy(m_statusSameGame, sameGame, sizeof(m_statusSameGame));
-    strncpy(m_statusOtherGame, otherGame, sizeof(m_statusOtherGame));
-    strncpy(m_statusLanguage, locale, sizeof(m_statusLanguage));
-}
-
-// FUNCTION: 0x001bda80
-bool CBuddyClient::Create(const char *sameGame, const char *otherGame, const char *locale, int language)
-{
-    if (m_created == true)
-        return true;
-
-    Reset();
-    m_connected = false;
-    m_created   = true;
-    m_language  = language;
-    strncpy(m_statusSameGame, sameGame, sizeof(m_statusSameGame));
-    strncpy(m_statusOtherGame, otherGame, sizeof(m_statusOtherGame));
-    strncpy(m_statusLanguage, locale, sizeof(m_statusLanguage));
-
-    m_ref = BuddyApiCreate("Burnout3", "1.0");
-    BuddyApiSetDebug(m_ref, 0, NullFunction);
-    BuddyApiSetStateCallback(m_ref, BuddyStateCallback, this);
-    BuddyApiSetMsgCallback(m_ref, BuddyMsgCallback, this);
-    BuddyApiSetEventCallback(m_ref, BuddyEventCallback, this);
-    BuddyApiSetRosterCallback(m_ref, NullFunction, this);
-    BuddyApiSetSort(m_ref, BuddyCompareEntries);
-    return true;
-}
-
-// FUNCTION: 0x001bdb70
-void CBuddyClient::Destroy()
-{
-    if (m_created) {
-        if (m_connected) {
-            BuddyApiDisconnect(m_ref);
-            BuddyApiFlush(m_ref);
-        }
-        BuddyApiRefT *ref = m_ref;
-        m_created   = false;
-        m_busy      = false;
-        m_connected = false;
-        BuddyApiDestroy(ref);
-        m_ref = 0;
-    }
-}
-
-extern const char kBuddyResource[];         // 0x003A78D4 (lobbyclient.cpp)
-
-// FUNCTION: 0x001bdbd0
-int CBuddyClient::Connect(const char *account, const char *persona, int addr, int port)
-{
-    char name[0x80];
-
-    if (m_connected)
-        return 0;
-    if (persona[0] == 0)
-        _snprintf(name, sizeof(name), "%s", account);
-    else
-        _snprintf(name, sizeof(name), "%s:%s", account, persona);
-
-    m_busy = true;
-    BuddyApiSetProduct(m_ref, "BURNOUT3", 'brn5', g_buddyLocales[m_language]);
-    return BuddyTranslateError(BuddyApiConnect(m_ref, addr, port, name, kBuddyResource));
-}
-
-// FUNCTION: 0x001bdc90
-int CBuddyClient::GetBuddyName(int index, char *out)
-{
-    BuddyRosterT *entry = BuddyApiGetRoster(m_ref, index);
-    if (entry == 0)
-        return ONLINEERROR_NOT_FOUND;
-    strncpy(out, BuddyRosterName(entry), 0x10);
-    return 0;
-}
-
-// FUNCTION: 0x001bdcd0
-int CBuddyClient::GetBuddyState(const char *name, int *out)
-{
-    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
-    if (entry != 0) {
-        switch (BuddyRosterState(entry)) {
-        case BUDDYSTATE_OFFLINE:        *out = BUDDYSTATE_OFFLINE;        return ONLINEERROR_NONE;
-        case BUDDYSTATE_ONLINE:         *out = BUDDYSTATE_ONLINE;         return ONLINEERROR_NONE;
-        case BUDDYSTATE_AWAY:           *out = BUDDYSTATE_AWAY;           return ONLINEERROR_NONE;
-        case BUDDYSTATE_EXTENDED_AWAY:  *out = BUDDYSTATE_EXTENDED_AWAY;  return ONLINEERROR_NONE;
-        case BUDDYSTATE_DO_NOT_DISTURB: *out = BUDDYSTATE_DO_NOT_DISTURB; return ONLINEERROR_NONE;
-        case BUDDYSTATE_IN_RACE:        *out = BUDDYSTATE_IN_RACE;        return ONLINEERROR_NONE;
-        }
-    }
-    return ONLINEERROR_NOT_FOUND;
-}
-
-// FUNCTION: 0x001bdd50
-int CBuddyClient::IsMuted(const char *name, bool *out)
-{
-    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
-    if (entry == 0) {
-        *out = false;
-        return ONLINEERROR_NOT_FOUND;
-    }
-    *out = BuddyRosterIsMuted(entry) == 1;
-    return 0;
-}
-
-// FUNCTION: 0x001bdd90
-void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user)
-{
-    if (msg->m_type == 'admn')
-        BuddyAdminMessage(msg);
-}
-
-// FUNCTION: 0x001bddb0
-// Administrator messages: the fields are read, but nothing is done with them in the retail build.
-void BuddyAdminMessage(BuddyMsgT *msg)
-{
-    char type[0x80];
-    TagFieldGetNumber(TagFieldFind(msg->m_text, "SECS"), -1);
-    TagFieldGetString(TagFieldFind(msg->m_text, "TYPE"), type, sizeof(type), "");
-}
-
-// FUNCTION: 0x001bde00
-void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
-{
-    CBuddyClient *client = (CBuddyClient *)user;
-    int error;
-
-    switch (event) {
-    case BUDDYCONN_OFFLINE:        error = 0x10; break;
-    // These two have codes of their own: the table leads past the default's two tests (0x1BDE2D, 0x1BDE60).
-    case BUDDYCONN_CONNECTING:     error = ONLINEERROR_NONE; break;
-    case BUDDYCONN_ONLINE:         error = ONLINEERROR_NONE; break;
-    case BUDDYCONN_NOT_AUTHORISED: error = ONLINEERROR_NOT_AUTHORISED; break;
-    case BUDDYCONN_USER_NAME:      error = ONLINEERROR_USER_NAME; break;
-    case BUDDYCONN_NETWORK:        error = 0x0B; break;
-    case BUDDYCONN_ERROR:          error = 0x09; break;
-    case BUDDYCONN_TIMEOUT:        error = ONLINEERROR_TIMEOUT; break;
-    default:                       error = ONLINEERROR_UNKNOWN; break;
-    }
-    if (event == BUDDYCONN_CONNECTING)
-        return;
-    if (event == BUDDYCONN_ONLINE) {
-        if (client->m_state != BUDDYSTATE_HIDDEN) {
-            client->m_state = BUDDYSTATE_ONLINE;
-            BuddyApiPresenceDiff(client->m_ref, client->m_statusOtherGame, client->m_statusLanguage);
-            BuddyApiPresence(client->m_ref, BUDDYSTATE_ONLINE, client->m_hasHeadset, client, 0);
-        }
-        client->m_connected = true;
-        client->m_busy      = false;
-        client->m_error     = ONLINEERROR_NONE;
-        return;
-    }
-    client->m_connected = false;
-    client->m_busy      = false;
-    client->m_error     = error;
-}
-
-// FUNCTION: 0x001bdef0
-void BuddyEventCallback(BuddyApiRefT *ref, int a, int b, void *user)
-{
-    ((CBuddyClient *)user)->m_changed = true;
-}

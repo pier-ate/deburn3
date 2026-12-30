@@ -153,10 +153,7 @@ bool CB3OnlineStage::Prepare()
         g_player2Active = false;
         g_graphicsManager.SetView(0);
         int hudLayout = mode->GetHUDType();
-        g_hudManager.players[0].rectMin.x = kThirty;
-        g_hudManager.players[0].rectMin.y = 22.0f;
-        g_hudManager.players[0].rectMax.x = g_hudSafeRight;
-        g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
+        g_hudManager.SetFullScreenArea();
         g_hudManager.numViews = 1;
         g_audioNumPlayers = 1;
         g_hudManager.hudLayout = hudLayout;

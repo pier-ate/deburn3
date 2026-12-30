@@ -258,6 +258,7 @@ struct CNetPlayer
     void SendMessages();                         // 0x1B6E10 (this=ESI)
     void UpdateSendMessageLength(int type, int size);     // 0x1B73F0 (this=ESI, type=EDI, size on the stack, ret 4): the size of the messages of that type
     void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX: the session): clears the record, strncpy "0.0.0.0" into +0x14
+    void Release();                             // expanded into CB3NetworkPlayer::Reset 0x102470: forgets the connection and the messages
     void ResetForGame();                         // 0x100440 (this=ESI): clears the record
     void Construct(int owner, int value);      // 0x0FFF00 (this=ECX, owner=EAX: the session, for Reset; value on the stack, ret 4): constructs a record in place
     bool IsOurTurnToSend(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp

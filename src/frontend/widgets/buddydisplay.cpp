@@ -488,22 +488,6 @@ static inline int BuddyGetFlag(CBuddyClient *c, const char *name, bool *out)
     *out = BuddyRosterIsMuted(entry) == 1;
     return 0;
 }
-// What a friend is doing, as a text. Returns 0 = text set, 0x11 = empty text, 5 = no such friend, or the error of
-// GetBuddyState, then with the text "Offline".
-static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *text)
-{
-    BuddyRosterT *entry = BuddyApiFind(c->m_ref, name);
-    if (entry == 0)
-        return 5;
-    BuddyRosterStatusText(entry, text);
-    int state;
-    int err = c->GetBuddyState(name, &state);
-    if (err != 0) {
-        strncpy(text, "Offline", 0x64);
-        return err;
-    }
-    return text[0] ? 0 : 0x11;
-}
 
 // FUNCTION: 0x000bbb90 ?RefreshPage@CB3BuddyDisplayComponent@@QAEX_N@Z
 // Fills the page anew: name, text and colour of the nine visible friends, one sound when a friend has come online and another
@@ -561,7 +545,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             if (e)
                 strncpy(name, BuddyRosterName(e), 0x10);
             g_buddyClient.GetBuddyState(name, &state);
-            bool known = BuddyGetStatusText(&g_buddyClient, name, text) == 0;
+            bool known = g_buddyClient.GetPresenceText(name, text) == 0;
             bool blocked;
             BuddyGetFlag(&g_buddyClient, name, &blocked);
             m_rows[i - m_scroll].cell[1].draw = 0;

@@ -152,6 +152,10 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             strcpy(s->m_country, "uk");
             strcpy(s->m_language, "en");
             break;
+        default:
+            strcpy(s->m_country, "us");
+            strcpy(s->m_language, "en");
+            break;
         case LANGUAGE_JAPANESE:
             strcpy(s->m_country, "ja");
             strcpy(s->m_language, "ja");
@@ -187,10 +191,6 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         case LANGUAGE_SWEDISH:
             strcpy(s->m_country, "sv");
             strcpy(s->m_language, "sv");
-            break;
-        default:
-            strcpy(s->m_country, "us");
-            strcpy(s->m_language, "en");
             break;
         }
         // The date of birth to start from, 1 January 1992; no mails, a man, the terms not accepted.

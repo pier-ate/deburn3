@@ -197,8 +197,8 @@ void CGraphicsManager::FreeViewTargets()
     FreeViewSlot(&m_fullView);
 }
 
-extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
-extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
+const char *g_globalFontName = "GlobalFont";                                    // 0x003C84C8
+const char *g_headFontName = "HeadFont";                                        // 0x003C84CC
 extern DWORD g_debugVertexShader;                                               // 0x00460764
 extern const DWORD g_debugVSDecl[];                                              // 0x00387CD4
 extern DWORD g_debugVSProgram[];                                                 // 0x003EAD60 (graphicsmgr.cpp)
@@ -689,8 +689,25 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     End2D();
 }
 extern const DWORD g_debugVSDecl[7];
-extern const char *g_globalFontName;
-extern const char *g_headFontName;
 extern DWORD g_debugVertexShader;
 extern bool g_blurEffectsOn;
 extern CGraphicsManager g_graphicsManager;
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// The three built-in bitmap fonts (render/bitmapfonts.h). They are artwork and not in the repository: the build of the Xbox file compiles
+// them from the user's own copy of the game (tools/fontart.py writes the header, tools/ltcgfull.py defines B3_FONT_ART), everybody
+// else reads them from the disc image.
+#ifdef B3_FONT_ART
+#include "render/fontart.h"
+#else
+extern unsigned char g_globalFontData[];                 // 0x003C84D8
+extern unsigned char g_fontTexDictGlobal[];              // 0x003C9BB8
+extern unsigned char g_headFontData[];                   // 0x003D9CB8
+extern unsigned char g_fontTexDict2[];                   // 0x003DA2B8
+extern unsigned char g_smallFontData[];                  // 0x003E23B8
+extern unsigned char g_fontTexDict1[];                   // 0x003E3A98
+#endif
+SBitmapFont g_fontGlobal = { (CFont *)g_globalFontData, (CTexDict *)g_fontTexDictGlobal, 0x10100 };      // 0x003E7B98
+SBitmapFont g_fontSmall  = { (CFont *)g_smallFontData,  (CTexDict *)g_fontTexDict1,      0x4100 };       // 0x003E7BA4
+SBitmapFont g_fontHead   = { (CFont *)g_headFontData,   (CTexDict *)g_fontTexDict2,      0x8100 };       // 0x003E7BB0
+// ==== end of data ====

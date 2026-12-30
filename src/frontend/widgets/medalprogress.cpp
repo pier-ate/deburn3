@@ -35,7 +35,7 @@
 #include "core/conv.h"
 #include "frontend/feicons.h"           // g_graphicsManager.m_font, CFeSpriteDef::SetupFontText
 #include "frontend/febar.h"             // CFeBarSprite::Setup
-#include "hud/takedownswidget.h"        // g_hudFontTextDraw
+#include "hud/takedownswidget.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
@@ -259,7 +259,7 @@ void CB3ProgressComponent::Layout()
         {
             CFeSpriteDef *s = label;
             CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + pileHeight + 14.0f);
-            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_frontEndShared.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_frontEndShared.m_selected, m_medalsStrings[row * 3 + m_current], g_2dTextDrawB[2]);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;      // must go through a pointer
             *scale = inv;
@@ -274,7 +274,7 @@ void CB3ProgressComponent::Layout()
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
-            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_frontEndShared.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_frontEndShared.colour, m_eventsStrings[row * 3 + m_current], g_2dTextDrawB[2]);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -284,7 +284,7 @@ void CB3ProgressComponent::Layout()
             CFeSpriteDef *s = label;
             left = krValueMidX + krBarStartX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
             CVec2 pos(left,bar->size.y + bar->pos.y - 4.0f);
-            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_frontEndShared.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_frontEndShared.m_selected, m_medalsStrings[row * 3 + m_current], g_2dTextDrawB[2]);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -292,7 +292,7 @@ void CB3ProgressComponent::Layout()
         {
             CVec2 pos(label->size.x + left + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_frontEndShared.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_frontEndShared.colour, m_eventsStrings[row * 3 + m_current], g_2dTextDrawB[2]);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;

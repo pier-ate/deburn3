@@ -14,6 +14,17 @@ static volatile int g_sink;
 CGraphicsManager g_graphicsManager;
 CB3World       g_world;
 
+// The inline function of src/hud/hudmanager.cpp, with this file's krScreenRight and krScreenBottomY.
+#include "core/consts/screen.h"
+#include "core/rdataconst.h"
+extern inline void CB3HUDManager::SetFullScreenArea()
+{
+    players[0].rectMin.x = kThirty;
+    players[0].rectMin.y = krBottomMargin;
+    players[0].rectMax.x = krScreenRight;
+    players[0].rectMax.y = krScreenBottomY;
+}
+
 // 0x17450: this=ECX (copied to ESI), returns AL.
 bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc681): no pin needed
 {

@@ -43,8 +43,32 @@ PIN_FUNC(FindCarIndex);
 PIN_FUNC(FindTrackIndex);
 PIN_FUNC(FindCrashEventIndex);
 #include "../frontend/online/messagereply.unicode.cpp"
-// 0x1BD420 CLobbyClient::SubmitRanking: the real body (this=EBX, record=EDI).
-#include "../../src/cg1/online/rankresults.cpp"
+// 0x1BD420 CLobbyClient::SubmitRanking: the body of src/cg1/online/lobbyclient.cpp (this=EBX, record=EDI).
+int CLobbyClient::SubmitRanking(char *record, const char *results, int size)
+{
+    *record = 0;
+    TagFieldSetDate(record, size, "WHEN", g_lobbyPlayInfo.uWhen);
+    TagFieldSetString(record, size, "REPT", m_userName);
+    TagFieldSetString(record, size, "AUTH", g_lobbyPlayInfo.aAuth);
+    TagFieldSetNumber(record, size, "VENUE", 0);
+    for (int i = 0; i < g_lobbyPlayInfo.iCount; i++) {
+        char tag[32];
+        sprintf(tag, "NAME%d", i);
+        TagFieldSetString(record, size, tag, g_lobbyPlayInfo.aOpp[i].aName);
+        sprintf(tag, "TEAM%d", i);
+        TagFieldSetNumber(record, size, tag, i);
+        sprintf(tag, "WEIGHT%d", i);
+        TagFieldSetNumber(record, size, tag, 0);
+    }
+    strncat(record, results, size);
+    m_busy = true;
+    m_requestDone = false;
+    m_failed = false;
+    m_sessionDropped = false;
+    m_lastError = 0;
+    LobbyApiRequest(m_lobby, LOBBYCMD_RANK, record, LobbyCallback, this);
+    return GetLobbyStatus();
+}
 static void *AllocImpl(int size, int flags) { g_statClob(1); return (void *)(size + flags); }
 static void FreeImpl(void *p) { g_statClob((int)p); }
 void *(*g_onlineAlloc)(int size, int flags) = AllocImpl;

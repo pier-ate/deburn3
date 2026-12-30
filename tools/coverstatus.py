@@ -21,7 +21,7 @@ import repo_paths
 ROOT = repo_paths.ROOT
 BEGIN, END = "<!-- covered: begin (written by tools/imagestatus.py --covered) -->", "<!-- covered: end -->"
 FONTS = (0x3C84D8, 0x3E7B98)                    # three bitmap fonts, artwork: they stay in the original (final-link.md "q36x")
-OWN = [(0x3830E0, 0x3B2354), (0x3B2390, 0x3BFDA8), (0x3C7F70, 0x41A7AC)]        # imagestatus.OWN_DATA
+OWN = [(0x3830E0, 0x3B2354), (0x3B2390, 0x3BFDA8), (0x3C7DC0, 0x41A7AC)]        # imagestatus.OWN_DATA
 
 
 def table(head, rows):

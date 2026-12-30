@@ -8,15 +8,18 @@
 //
 // $B3_DVDSYNC=1 with the virtual game clock (a test aid): no I/O thread. The requests are served on the game's thread,
 // all of those pending at each counted Swap (PortDvdPump, called by port/xd3d/device.cpp) and, when the game waits for
-// a file (CDvdFile::Update(wait), port/src/cg1/fs/filedevice.cpp), at once inside the wait. Off (the default), the
+// a file (CDvdFile::Update(wait) 0x1B3800: WaitForSingleObject on the device's done event), at once inside the wait. Off (the default), the
 // thread runs as in the original.
 #include <xtl.h>
 
 HANDLE WINAPI PortDvdCreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHREAD_START_ROUTINE proc, LPVOID param,
                                   DWORD flags, LPDWORD id);
+DWORD WINAPI PortDvdWaitForSingleObject(HANDLE h, DWORD ms);
 #define CreateThread PortDvdCreateThread
+#define WaitForSingleObject PortDvdWaitForSingleObject      // also in DvdIoThread, which does not run when the requests are served here
 #include PORT_ORIGINAL_TU
 #undef CreateThread
+#undef WaitForSingleObject
 
 #include <stdlib.h>
 #include <port/window.h>   // PortFrameNumber
@@ -99,7 +102,7 @@ HANDLE WINAPI PortDvdCreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHRE
     return CreateThread(sa, stack, proc, param, flags, id);
 }
 
-DWORD WINAPI PortDvdWaitForSingleObject(HANDLE h, DWORD ms)     // port/src/cg1/fs/filedevice.cpp
+DWORD WINAPI PortDvdWaitForSingleObject(HANDLE h, DWORD ms)
 {
     if (s_numDevices) {   // a wait for a file (CDvdFile::Update): serve the requests now
         Pump();

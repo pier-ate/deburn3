@@ -44,10 +44,10 @@ AREAS = {".rdata": RDATA, ".data": DATA, "XON_RD": XON_RD}         # the section
 STORED = {".rdata": RDATA[1], ".data": RAW_END, "XON_RD": XON_RD[1]}        # the end of what the file holds of them
 CODE = (".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP")
 # the game's own data; in front of it, in each section, stands the libraries'
-OWN = [(0x3830E0, 0x3B2354), (0x3C7F70, 0x41A7AC), (0x420AD8, 0x76B93C)]
+OWN = [(0x3830E0, 0x3B2354), (0x3C7DC0, 0x41A7AC), (0x420AD8, 0x76B93C)]
 STARTUP_TABLE = (0x3B2390, 0x3BFDA8)            # the game's part of .CRT$XCU: one address per file with something to construct
 BLOCKS = [("library .rdata", 0x36B7C0, 0x3830E0), ("K const", 0x3830E0, 0x3A8304), ("S strings, vtables", 0x3A8304, 0x3B1684), ("P float pool", 0x3B1684, 0x3B2354),
-          ("start-up table", 0x3B2360, 0x3BFDA8), ("library .data", 0x3BFDA8, 0x3C7F70), ("A data, no constructor", 0x3C7F70, 0x3F7CA0),
+          ("start-up table", 0x3B2360, 0x3BFDA8), ("library .data", 0x3BFDA8, 0x3C7DC0), ("A data, no constructor", 0x3C7DC0, 0x3F7CA0),
           ("B data, constructor", 0x3F7CA0, 0x41A7AC), ("library .bss", 0x41A7AC, 0x420AD8), ("D bss, plain", 0x420AD8, 0x4A1C70), ("E bss, = 0", 0x4A1C70, 0x4A1F70),
           ("F bss, constructor 0", 0x4A1F70, 0x4A4390), ("G bss, start-up", 0x4A4390, 0x754798), ("H bss, in functions", 0x754798, 0x754C80),
           ("I bss, COMMON", 0x754C80, 0x76B93C)]        # 0x754C80: _OHCD_GlobalPool of xapilib's USB driver

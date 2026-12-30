@@ -74,8 +74,6 @@ address,name,evidence
 0x0054F394,g_hudGridTop,esc639 batch: 0x51c70
 0x0054F8F0,g_hudViewHeight,esc639 batch: 0x53700
 0x0054FA88,g_hudViewWidth,esc639 batch: 0x53700
-0x0054FA94,g_hudSafeBottom,esc639 batch: 0x53700
-0x0054FA98,g_hudSafeRight,esc639 batch: 0x53700
 0x00570704,g_fe_570704,esc639 batch: 0xc7f10
 0x00570710,g_fe_570710,esc639 batch: 0xc9240
 0x00570730,g_fe_570730,esc639 batch: 0xc7f10

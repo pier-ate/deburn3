@@ -1,7 +1,7 @@
-// The real CDspFilter::SetGains/SetParam (src/audio/dspfilter.cpp) as callees of audio/enginedspupdate.
-#include "../../src/audio/dspfilter.cpp"
+// The real CDspFilter::SetGains/SetParam (src/audio/enginedsp.cpp) as callees of audio/enginedspupdate.
+#include "../../src/audio/enginedsp.cpp"
 
-// dspfilter.cpp also defines 0x1528E0 (p77_aud), which uses these; audio/enginedspupdate never calls it.
+// enginedsp.cpp also defines 0x1528E0 (p77_aud), which uses these; audio/enginedspupdate never calls it.
 #include "camera/enginedsp.h"
 #include "audio/soundmgr.h"
 extern int g_soundFilterOutputs[];

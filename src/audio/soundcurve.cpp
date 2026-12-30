@@ -85,9 +85,9 @@ float CSoundCurve::Eval(float distance, float speed)
 }
 
 // Tuning tables of CSoundCurve::EvalPitch, filled by Init below.
-extern float g_pitchCurveGainA[4];      // 0x0047A034
-extern float g_pitchCurveGainB[4];      // 0x0047A044
-extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
+float g_pitchCurveGainA[4];                              // 0x0047A034
+float g_pitchCurveGainB[4];                              // 0x0047A044
+float g_dopplerPointDistances[4];                              // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // FUNCTION: 0x001432A0
 // The pitch of something that passes (the Doppler effect): `speed` is that at which it goes away (below 0: it comes nearer).
@@ -127,14 +127,15 @@ float CSoundCurve::EvalPitch(float speed, float distance)
 
 // ---- CAmbientSlotsPlace::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
 // ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
-extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
-extern const char *g_trafficGroup;          // 0x003EC278 "Sound/Traffic"
-extern const char *g_trafficGroupLarge;     // 0x003EC27C "Sound/CrashingTraffic/Skids/Large"
-extern const char *g_trafficGroupSmall;     // 0x003EC280 "Sound/CrashingTraffic/Skids/Small"
-extern const char *g_boostCfgPath;          // 0x003EC284 "../export/ValueDB/Sound/Boost.cfg"
-extern const char *g_boostGroup;            // 0x003EC288 "Sound/Boost"
-extern const char *g_pitchCurveGroup;      // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
-extern int         g_trafficSoundMonitorId;        // 0x003EC290 (-1 until Init has run)
+// 0x3EC274-0x3EC290 stand in the game's order: the compiler lays them out as defined.
+const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg"; // 0x003EC274
+const char *g_trafficGroup = "Sound/Traffic";            // 0x003EC278
+const char *g_trafficGroupLarge = "Sound/CrashingTraffic/Skids/Large"; // 0x003EC27C
+const char *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small"; // 0x003EC280
+const char *g_boostCfgPath = "../export/ValueDB/Sound/Boost.cfg"; // 0x003EC284
+const char *g_boostGroup = "Sound/Boost";                // 0x003EC288
+const char *g_pitchCurveGroup = "Sound/Doppler";         // 0x003EC28C group of the pitch curve tables
+int g_trafficSoundMonitorId = -1;                               // 0x003EC290 (-1 until Init has run)
 
 // CValueRegistry::RegisterFloat / the int variant as the game's compiler inlined them into Init
 // (as RegisterFloatInline in vehicleaudio.cpp): no range, count 0, flags 0.

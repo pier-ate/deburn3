@@ -1,4 +1,4 @@
-// DVD streaming file device, src/cg1/fs/dvddevice.cpp (the drive) and filedevice.cpp (its files), and the RenderWare file-system
+// DVD streaming file device, src/cg1/fs/dvddevice.cpp (the drive and its files), and in filedevice.cpp the RenderWare file-system
 // hooks that route RW's file I/O through the game's devices. The DVD device (vtable 0x3AAD78, static instance 0x3F9040, g_fileDevice)
 // owns five 0x160-byte files (vtable 0x3AAD58, 0x3F9070) and an I/O thread (0x1B3CA0) that services asynchronous
 // requests (FILEOPEN_ASYNC, "s" in the RW access mode); the other device and the base classes are in cg1/hddfile.h.

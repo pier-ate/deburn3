@@ -20,23 +20,17 @@
 #include <xmmintrin.h>
 #include "core/maths.h"
 
-// The 1.0f that Normalise divides by the length. It is a constant with an address, so every file that uses Normalise gets
-// its own copy; the separate copy of Normalise reads 0x003832AC.
-#if defined(CORE_CONSTS_MATHCONSTS_H) && !defined(CORE_CONSTS_UNITSCALE_H)
-// Thirteen files of cg1/ have no krUnitScale in the game; they must not get one from here.
-#define kVec4OneSS      _mm_set_ss(1.0f)
-#define kVec4ZeroLenSq  2.3283064e-10f
-#elif defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
-// It is krUnitScale: 0x3832AC is the lone 1.0 behind the maths constants of its file's header constants.
+// The 1.0f that Normalise divides by the length. In a file with the header constants (core/consts) it is that file's krUnitScale:
+// 0x3832AC, which the separate copy of Normalise reads, is the lone 1.0 behind the maths constants of its file.
+#if defined(CORE_CONSTS_UNITSCALE_H) || (defined(B3_HEADER_CONSTS) && !defined(CORE_CONSTS_MATHCONSTS_H))
 #include "core/consts/unitscale.h"
 #define kVec4One        krUnitScale
-#define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
-#else
-const float kVec4One = 1.0f;
-#endif
-#ifndef kVec4OneSS
 #define kVec4OneSS      _mm_load1_ps(&kVec4One)
+#else
+// The other files have no copy of their own in the game (thirteen files of cg1/, and the files without header constants).
+#define kVec4OneSS      _mm_set_ss(1.0f)
 #endif
+#define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
 
 struct __declspec(align(16)) CVec4
 {
@@ -256,12 +250,7 @@ inline float LengthSq(const CVec4 &v)
     return lenSq;
 }
 
-// |v.xyz|^2 below 2^-32.
-#ifndef kVec4ZeroLenSq
-const float kVec4ZeroLenSq = 2.3283064e-10f;    // 0x003B191C (pool)
-#endif
-
-// 0x0003B060: true when |v.xyz|^2 is (nearly) zero (19 callers; the skid marks expand it, 0x3B4C1).
+// 0x0003B060: true when |v.xyz|^2 is (nearly) zero, below 2^-32 (19 callers; the skid marks expand it, 0x3B4C1).
 inline bool IsNearZero(const CVec4 &v)
 {
     __m128 sq = _mm_mul_ps(v.v, v.v);

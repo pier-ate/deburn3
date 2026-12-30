@@ -105,27 +105,31 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
     c->m_nearGain = 0.35f;
 }
 
-// Tuning constants of ShakeEngineOffRoad: the shake of the engine note off the road (.data at 0x003EC308..0x003EC324).
-extern float g_offroadSaturationTime;           // 0x003EC308 2.0
-extern float g_offroadMaxAmplitude;            // 0x003EC310 250
-extern float g_offroadStartSpeed;          // 0x003EC314 0.3
-extern float g_offroadEndSpeed;          // 0x003EC318 0.8
-extern float g_offroadLerpTime;           // 0x003EC31C 0.5
-extern float g_offroadPeriodMin;       // 0x003EC320 10
-extern float g_offroadPeriodMax;       // 0x003EC324 40
-
-// Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
-extern const char *g_esmCfgPath;        // 0x003EC2DC "../export/ValueDB/Sound/Esm.cfg"
-extern const char *g_esmGroup;          // 0x003EC2E0 "Sound/Esm"
-extern int g_esmMonitorId1;                    // 0x003EC2E4
-extern int g_esmMonitorId2;                    // 0x003EC2E8
-extern bool g_esmRegistered;            // 0x004A1DCD
-extern float g_esmAirSatTime;           // 0x003EC2FC
-extern float g_esmAirSatScalar;         // 0x003EC300
-extern float g_esmLandModTime;          // 0x003EC304
-extern float g_esmOffroadPeriod;        // 0x003EC30C
-extern float g_offroadSaturationTime, g_offroadMaxAmplitude, g_offroadStartSpeed, g_offroadEndSpeed, g_offroadLerpTime,
-             g_offroadPeriodMin, g_offroadPeriodMax;
+bool g_esmRegistered = false;                            // 0x004A1DCD
+// The tuning values of Sound/Esm.cfg, registered by CWaveBank::Init; the two ids are lazily reset from -1. 0x3EC2D4-0x3EC324 stand
+// in the game's order: the compiler lays them out as defined.
+const char *g_modelSuffixLow = ".l";                     // 0x003EC2D4
+const char *g_modelSuffixHigh = ".h";                    // 0x003EC2D8
+const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg"; // 0x003EC2DC
+const char *g_esmGroup = "Sound/Esm";                    // 0x003EC2E0
+int g_esmMonitorId1 = -1;                                       // 0x003EC2E4
+int g_esmMonitorId2 = -1;                                       // 0x003EC2E8
+float g_rpmModulationAmplitude = 250.0f;                         // 0x003EC2EC
+float g_rpmModulationPeriod = 1.2f;                        // 0x003EC2F0
+float g_rpmModulationTime = 0.5f;                          // 0x003EC2F4
+float g_rpmModulationTimeVariance = 0.5f;                // 0x003EC2F8 nothing reads it (the PS2 prototype's name)
+float g_esmAirSatTime = 0.5f;                            // 0x003EC2FC
+float g_esmAirSatScalar = 1.08f;                         // 0x003EC300
+float g_esmLandModTime = 1.0f;                           // 0x003EC304
+// The shake of the engine note off the road (ShakeEngineOffRoad).
+float g_offroadSaturationTime = 2.0f;                            // 0x003EC308
+float g_esmOffroadPeriod = 1.2f;                         // 0x003EC30C
+float g_offroadMaxAmplitude = 250.0f;                           // 0x003EC310
+float g_offroadStartSpeed = 0.3f;                           // 0x003EC314
+float g_offroadEndSpeed = 0.8f;                           // 0x003EC318
+float g_offroadLerpTime = 0.5f;                            // 0x003EC31C
+float g_offroadPeriodMin = 10.0f;                       // 0x003EC320
+float g_offroadPeriodMax = 40.0f;                       // 0x003EC324
 
 // FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ
 // Empties a set of a car's engine sounds (CWaveBank is another view of CVehicleSoundSet); the first call registers the tuning values.
@@ -579,21 +583,3 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
 #undef SRC
 }
 extern const float g_k3A2808;
-extern const char *g_trafficCfgPath;
-extern const char *g_esmCfgPath;
-extern const char *g_esmGroup;
-extern int g_esmMonitorId1;
-extern int g_esmMonitorId2;
-extern float g_esmAirSatTime;
-extern float g_esmAirSatScalar;
-extern float g_esmLandModTime;
-extern float g_offroadSaturationTime;
-extern float g_esmOffroadPeriod;
-extern float g_offroadMaxAmplitude;
-extern float g_offroadStartSpeed;
-extern float g_offroadEndSpeed;
-extern float g_offroadLerpTime;
-extern float g_offroadPeriodMin;
-extern float g_offroadPeriodMax;
-extern bool g_ambTuningRegistered;
-extern bool g_esmRegistered;

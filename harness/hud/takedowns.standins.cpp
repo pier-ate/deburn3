@@ -25,8 +25,6 @@ void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVe
 #define HUD_UTF8_OWN                    // Utf8ToUnicode: the real unicode.cpp, in takedowns.settext.cpp
 #include "hud_text_standins.h"
 
-HudDrawFn *volatile g_escFontTextDraw = &g_hudFontTextDraw;     // h16d: read again at each use, as in the game
-
 // ---- 0x1B2DF0 WStrCopy (dst=EAX, src=ECX), returning the end of the copy (real body, wstring.cpp).
 unsigned short *WStrCopy(unsigned short *dst, const unsigned short *src)
 {

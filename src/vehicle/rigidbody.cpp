@@ -5,10 +5,10 @@
 // The first constant of the game's file, in front of the headers'.
 const float krMetresPerSecondToMph = 2.2369363f;
 
+// Without core/consts/matrixaxes.h, which nearly all files have here: the game has only three vectors (0x40A5B0) in front of g_boxClipMin.
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
-#include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include <string.h>

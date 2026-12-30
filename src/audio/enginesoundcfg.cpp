@@ -27,10 +27,9 @@
 const float krThrottleHigh   = 0.8f;
 const float krThrottleFull   = 1.0f;
 extern const char kStageDataFile[] = "Stagedat.bgd"; // 0x003A0CB8: no reader found
-const float krThrottleClosed = 0.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants430(float r) { return r * krThrottleHigh + r * krThrottleClosed; }
+// A constant the game's file also has; where it reads it is not known. Like the headers' inline functions this one only keeps it in the file.
+inline float UnplacedConstants430(float r) { return r * krThrottleHigh; }
 
 // FUNCTION: 0x00159470
 // Turns the self-relative offsets of the loaded block into pointers.

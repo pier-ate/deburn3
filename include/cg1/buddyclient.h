@@ -168,6 +168,7 @@ public:
     int  Connect(const char *account, const char *persona, int addr, int port);  // 0x1BDBD0 (persona=EAX, account=ECX, this=ESI; ret 8)
     int  GetBuddyName(int index, char *out);                           // 0x1BDC90 (this=ECX, index=EAX; ret 4)
     int  GetBuddyState(const char *name, int *out);                    // 0x1BDCD0 (this=ECX, name=EAX, out=ESI)
+    int  GetPresenceText(const char *name, char *text);           // expanded into its only caller, 0xBBB90
     int  IsMuted(const char *name, bool *out);                    // 0x1BDD50 (this=ECX, name=EAX, out=ESI)
 
     // online/buddyclient: requests that complete through a BuddyDoneT, and roster queries. All return

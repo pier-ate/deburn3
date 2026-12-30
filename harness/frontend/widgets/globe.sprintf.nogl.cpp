@@ -4,7 +4,6 @@
 #include "assets/progressiondata.h"
 #include "hud/hudwidget.h"
 
-HudDrawFn g_hudFontTextDraw;            // 0x3A7B88
 
 static void (*volatile g_spFp)();
 static const void *volatile g_spEscape;

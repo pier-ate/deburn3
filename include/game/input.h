@@ -303,7 +303,7 @@ struct CInput
     bool AnyComboHeld();                                // 0x00017B70 (any pad)
     void GetPads(CPad *out[kNumPads], char player);     // 0x00017BB0 (this=EDX, out=EDI, player=AL)
 
-    // The pads (input/menuinput.cpp, 0x18110-0x182D5) and the rumble output (input/outputrumble.cpp, 0x21B40).
+    // The pads (input/menuinput.cpp, 0x18110-0x182D5) and the rumble output (input/padassignment.cpp, 0x21B40).
     bool  ResetMenus();                                 // 0x00018110 (this=EDX)
     void  Update();                                     // 0x00018170 (this=EAX), per frame
     float IdleTime(char player);                        // 0x000181C0 time since the last input

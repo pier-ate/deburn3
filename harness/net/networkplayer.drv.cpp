@@ -58,6 +58,17 @@ const void *volatile g_escape;
 extern "C" char *strncpy(char *d, const char *s, size_t n) { g_escape = d; g_escape = s; g_fp(); d[0] = s[n]; return d; }
 PIN_FUNC(strncpy);
 
+// The body of src/cg1/online/netpeers.cpp, which the game expands into 0x102470.
+extern inline void CNetPlayer::Release()
+{
+    m_transport = 0;
+    id = -1;
+    strncpy(m_addressText, "0.0.0.0", 16);
+    m_address = -1;
+    m_port = -1;
+    UnRegisterAllMessages();
+}
+
 // 0x1B6DB0 CNetPlayer::Reset (netpeers.cpp, matching): the real body (this=ESI, owner=EAX).
 void CNetPlayer::Reset(int owner)
 {

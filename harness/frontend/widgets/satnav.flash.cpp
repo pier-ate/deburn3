@@ -17,7 +17,6 @@ C2DTexture *g_2dTexture;                // 0x4A1B78
 unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
 UTF16 g_minusSign = '-';                // 0x3F7B0C
-HudDrawFn g_hudFontTextDraw;            // 0x3A7B88
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dTexture, g_2dBatchCount
 void *volatile g_flGlobals[] = { 0  };
 

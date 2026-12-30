@@ -19,7 +19,7 @@ extern "C" int   AudioOpenDevice(int a, int b);                         // 0x001
 extern "C" void  AudioDeviceReset();                                    // 0x001F5880
 extern "C" void  AudioMixerReset();                                     // 0x0020B3D0
 extern "C" void *AudioLoadDspImage(int a, const CDspImageDesc *desc, int b, int c, int d); // 0x00209FF0
-extern int g_audioDevice;               // 0x003C1068
+extern "C" int   _rwaOpenResult;        // 0x003C1068 (src/renderware/audio/core/rwacore.c)
 
 extern float g_sfxVolumeScale;          // 0x003EBFCC
 extern float g_soundPitchScale;             // 0x003EBFD0

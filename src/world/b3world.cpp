@@ -132,19 +132,35 @@ SEntityLayout::SEntityLayout()
 {
 }
 
-// The cars' virtual functions, written out (vehicle/cartables.h says why).
-extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
+// The cars' virtual functions, written out (vehicle/cartables.h says why). A class table is a selectany object in the file that has the
+// constructors, and stands among that file's strings, not among its constants.
+CLASS_TABLE const SPropCarTable g_vtPropCar40 = {                                   // 0x003B1108
     CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::FreePart), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::ResetAndSkipStep),
     CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SStreamedBody::IsOutsideStream) };
-extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
+CLASS_TABLE const SPropCarTable g_vtPropCar20 = {                                   // 0x003B1120
     CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::FreeProp), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
     CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SStreamedBody::IsOutsideStream) };
-extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
+// The network car.
+CLASS_TABLE const SRaceCarTable g_vtNetworkCar = {                                  // 0x003B1138
+    CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CNetworkCarSlots::SetInput),
+    CAR_SLOT(CNetworkCarSlots::SetUpCollisionBools), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CNetworkCarSlots::Controls) };
+// The local player's car.
+CLASS_TABLE const SLocalCarTable g_vtLocalCar = {                                   // 0x003B1160
+    CAR_FREE(PlayerCarUpdate), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlot),
+    CAR_SLOT(CVehicle::NoHitsWhenRetired), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
+CLASS_TABLE const SCarTable g_vtCarBase = {                                         // 0x003B1188
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream) };
-extern const SPoolCarTable g_vtPoolCar = {                                          // 0x003B11EC
+CLASS_TABLE const SPoolCarTable g_vtPoolCar = {                                     // 0x003B11EC
     CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::ReleaseCrashed), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::StopCrashing),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream) };
+// The computer's car.
+CLASS_TABLE const SRaceCarTable g_vtAICar = {                                       // 0x003B1240
+    CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlotBase),
+    CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CAICarSlots::Controls) };
 
 // ---- 0x1A99F0: the constructor of the manager's CVehicleBankStorage block (0xE9CB0 bytes at +0x3C910) ----
 // Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing

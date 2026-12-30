@@ -5,7 +5,7 @@ audio/convert/rwaconvert.c,.rdata,0x0036E3AC,0x0036E847,85,"the object's section
 audio/core/rwaclass.c,.bss,0x0041B5E8,0x0041B6BF,7,"the object's section, first to last byte"
 audio/core/rwaclass.c,common,0x00764134,0x00764137,1,public variables without a start value that this file names; other files' stand between them
 audio/core/rwacore.c,.bss,0x0041B404,0x0041B423,8,"the object's section, first to last byte"
-audio/core/rwacore.c,.data,0x003C1070,0x003C113B,8,"the object's section, first to last byte"
+audio/core/rwacore.c,.data,0x003C1068,0x003C113B,9,"the object's section, first to last byte"
 audio/core/rwacore.c,common,0x00764170,0x00764173,1,public variables without a start value that this file names; other files' stand between them
 audio/core/rwafile.c,.bss,0x0041B968,0x0041C18F,1,"the object's section, first to last byte"
 audio/core/rwafile.c,.rdata,0x0036DF7C,0x0036DF9C,1,"the object's section, first to last byte"

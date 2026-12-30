@@ -1805,9 +1805,8 @@ void CB3HUDBoostBar::AttachToSelf()
     m_slideTime = -1.0f;
 }
 
-// The game has one object here: this is a second copy of this file's krRandomIntToUnit (2^-32), for the other files whose inlined
-// random functions read it. It must stay apart: a constant that other files can see costs DrawBoostBarShatter and Animate their code.
-float g_breakerRandScale = 2.32830644e-10f;              // 0x0054f46c
+// The other files whose inlined random functions read this file's krRandomIntToUnit (0x54F46C) use a second copy of it,
+// g_breakerRandScale (core/pooldata.cpp): a constant that other files can see costs DrawBoostBarShatter and Animate their code.
 
 // FUNCTION: 0x0004d990
 // UV rectangle from texel coordinates: uv0 = topLeft / texSize, uv1 = uv0 + size / texSize, uv2/uv3 the

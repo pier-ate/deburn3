@@ -88,6 +88,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import constalias  # noqa: E402
+import fontart  # noqa: E402
 import harness  # noqa: E402
 import hdrlink  # noqa: E402  (q1x: $B3_HEADER_CONSTS)
 import libmembers  # noqa: E402
@@ -206,8 +207,12 @@ def compile_one(src, gl=True):
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     renames = [f"/D{k}={k}{OPAQUE_SUFFIX}" for k in opaque_consts(src)]
     flags = shlex.split(FLAGS) if gl else [f for f in shlex.split(FLAGS) if f != "/GL"]
+    generated = []
+    with open(src, "rb") as f:
+        if b'"render/fontart.h"' in f.read():       # (pa1) the game's fonts, from the original file: never in the repository
+            generated = [f"/I{fontart.write()}", "/DB3_FONT_ART"]
     r = xdk.run("cl", ["/nologo", "/c", *flags, "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames, *hdrlink.cl_flags(src),
-                       f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
+                       f"/I{os.path.join(ROOT, 'include')}", *generated, src, f"/Fo{obj}"], capture_output=True, text=True)
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 
 

@@ -8,6 +8,7 @@
 
 // Windows SDK macros that collide with game identifiers (they do not exist on the Xbox).
 #undef GetFreeSpace   // winbase.h Win16 leftover; CAvoidance::GetFreeSpace (include/ai/aiavoidance.h)
+#undef GetMessage     // winuser.h; CBuddyClient::GetMessage (include/cg1/buddyclient.h)
 
 #include "xbox/xkernel.h"
 #include "xbox/xd3d8.h"

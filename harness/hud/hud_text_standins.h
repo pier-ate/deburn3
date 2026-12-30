@@ -116,5 +116,5 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 }
 
 void Draw2DTextOutlineB(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); spr->v = 4.0f; }   // m30: original 0x1C5330 contains asm
-HudDrawFn g_hudFontTextDraw = Draw2DTextOutlineB;
+#include "common/textdrawtable.h"
 

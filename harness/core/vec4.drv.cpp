@@ -5,6 +5,7 @@
 // `#pragma inline_depth(0)` stops inlining in the driver instead, so every call below goes to
 // the out-of-line copy, which keeps its LTCG register convention (e.g. CVec4::GetX: this=EAX,
 // result in XMM0). Call sites are shaped like the originals (cited per line).
+#include "core/consts/unitscale.h"        // Normalise's 1.0f: the game's copy comes from a file that has this header (row 2, 0x3832AC)
 #include "core/maths.h"
 #include "core/vec4.h"
 #include "core/matrix.h"

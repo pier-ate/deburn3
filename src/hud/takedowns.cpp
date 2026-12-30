@@ -185,7 +185,7 @@ void CB3HUDTakedowns::Refresh()
     {
         CVec2 zero(0.0f, 0.0f);
         CVec2 pos(0.0f, y);
-        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_graphicsManager.m_font, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_graphicsManager.m_font, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)name, g_2dTextDrawB[2]);
     }
     CVec2 *textScale = &spr->textScale;
     *textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
@@ -195,7 +195,7 @@ void CB3HUDTakedowns::Refresh()
     {
         CVec2 zero(0.0f, 0.0f);
         CVec2 pos(nx, y);
-        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_graphicsManager.m_font, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        ((CFeSpriteDef *)spr)->SetupFontText(height, (CFont *)g_graphicsManager.m_font, &pos, &zero, &g_hudManager.textColour, (const unsigned short *)m_nextText, g_2dTextDrawB[2]);
     }
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     ((CHudPoolRec *)view->pools)[pool].flags &= ~1;

@@ -1000,12 +1000,6 @@ void CVehicle::ActivateCrashBreaker()
 }
 #pragma inline_depth()
 
-// The local player's car: its virtual functions, written out (vehicle/cartables.h).
-extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
-    CAR_FREE(PlayerCarUpdate), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlot),
-    CAR_SLOT(CVehicle::NoHitsWhenRetired), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
-
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
 // Slot 8: the Crashbreaker: the player blows the wreck up. Kicks the car straight up and then from below at its front or rear and
 // at one of its sides, by chance, so that it turns over; tells the player's camera manager and the other consoles

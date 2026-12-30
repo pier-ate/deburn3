@@ -41,6 +41,8 @@
 #include "audio/trackaudio.h"
 #include "core/maths.h"
 
+const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg"; // 0x003EBDC8 (kpcCADPropertiesFile in the PS2 version)
+
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krCrashModeTime          = 15.0f;
 const float krSplitScreenCrashTime      = 17.0f;

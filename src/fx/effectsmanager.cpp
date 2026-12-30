@@ -2408,37 +2408,7 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
     return (unsigned)r->a;
 }
 
-// CParticleType::AddParticle (0x35C00, src/render/streaks.cpp) as 0x184BE0 and 0x18AB50 expand it: same body, inlined.
-static __forceinline bool StreakAddSegment(CParticleType *streak, const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
-                                           float lightRange, float size, float opacity, float spin, bool force, bool second)
-{
-    CParticleRing *list = second ? &streak->lists[1] : &streak->lists[0];
-    CParticle *seg = &list->segs[list->next];
-    float *segVel = seg->vel;
-    if (!force) {
-        if (streak->time - seg->time < list->life)
-            return false;
-    }
-    CVec4 vel;
-    vel.v = velocity.v;
-    seg->pos[0] = pos.x;
-    seg->pos[1] = pos.y;
-    seg->pos[2] = pos.z;
-    seg->time = segTime;
-    segVel[0] = vel.x;
-    segVel[1] = vel.y;
-    segVel[2] = vel.z;
-    seg->spin = spin;
-    seg->halfLightRange = lightRange * 0.5f;
-    seg->midLight = darkLight + seg->halfLightRange;
-    seg->size = size;
-    seg->opacity = opacity;
-    list->lastTime = segTime;
-    if (!list->next)
-        list->next = list->count;
-    list->next--;
-    return true;
-}
+#include "fx/addparticle.h"              // StreakAddSegment
 
 // FUNCTION: 0x00184be0 ?DoRamSmoke@CVehicle@@QAEXPAUCB3EffectsManager@@USFxLighting@@@Z
 // What a wreck does after a ram, a kick or an explosion threw it (damage->ramKick[3] holds the time): 0.025 s later one burst of
@@ -3451,68 +3421,6 @@ void StartScreenFlash(CScreenFlash *t)
 }
 
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
-
-// FUNCTION: 0x0018ab50?SpawnFireBurst@SFxFireSys@@QAEXPBUCVec4@@00@Z
-// The burst of fire under a wreck that was thrown up (DoRamSmoke): 16 particles of type 22, orange at first and
-// then smoke, start in a flat ring around `centre` and are drawn in towards it, some with a part of the wreck's velocity `vel`, within
-// 0.06 s.
-void SFxFireSys::SpawnFireBurst(const CVec4 *centre, const CVec4 *up, const CVec4 *vel)
-{
-    float epoch = g_fxEpoch;            // 0x0060DF78; must be read first
-    static SFxFlameTune s_tune =        // 0x0041A570 (.data)
-        { 22, 16, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f, 0.06f, 0.0f, 1.0f, true };
-    const SFxFlameTune &tune = s_tune;
-    CVec4 dirHi, dirLo;                 // w left unset: the game never writes it
-    dirHi.x = 0.5f; dirHi.y = 0.5f; dirHi.z = 0.5f;
-    dirLo.x = -0.5f; dirLo.y = 0.005f; dirLo.z = -0.5f;
-    SFxRandRange dirRange;              // box for the outward direction
-    dirRange.base = dirLo;
-    dirRange.scale.v = _mm_sub_ps(dirHi.v, dirLo.v);
-    CVec4 radiusHi, radiusLo;
-    radiusHi.x = tune.dirHiXZ; radiusHi.y = tune.dirY * tune.dirHiXZ; radiusHi.z = tune.dirHiXZ;
-    radiusLo.x = tune.dirLoXZ; radiusLo.y = tune.dirLoXZ * tune.dirY; radiusLo.z = tune.dirLoXZ;
-    SFxRandRange radiusRange;           // how far out along it, per axis: flat
-    radiusRange.base = radiusLo;
-    radiusRange.scale.v = _mm_sub_ps(radiusHi.v, radiusLo.v);
-    CVec4 lookHi, lookLo;
-    lookLo.w = epoch;                   // must be set before pushHi/pushLo
-    CVec4 pushHi, pushLo;
-    pushHi.x = tune.sideHalf; pushHi.y = tune.sideYHi; pushHi.z = tune.sideHalf;
-    pushLo.x = -tune.sideHalf; pushLo.y = tune.sideYLo; pushLo.z = -tune.sideHalf;
-    SFxRandRange pushRange;             // small random push on the velocity
-    pushRange.base = pushLo;
-    pushRange.scale.v = _mm_sub_ps(pushHi.v, pushLo.v);
-    CRandom *rng = &m_rng;
-    CParticleType *streak = &g_effectsManager.particleTypes[tune.streak];
-    lookHi.x = tune.lifeXHi; lookHi.y = tune.lifeYHi; lookHi.z = tune.lifeZ; lookHi.w = tune.lifeSpan + epoch;
-    lookLo.x = tune.lifeXLo; lookLo.y = tune.lifeYLo; lookLo.z = -tune.lifeZ;
-    SFxRandRange lookRange;             // (up weight, vel weight, spin, time)
-    lookRange.base = lookLo;
-    lookRange.scale.v = _mm_sub_ps(lookHi.v, lookLo.v);
-    int n = tune.count;
-    do {
-        CVec4 look, dir;
-        look = RandVec4InRange(rng, &lookRange);
-        dir = RandPointInRange(rng, &dirRange);
-        dir.Normalise();
-        float between = FxRand(rng);
-        CVec4 radius;
-        radius.v = _mm_add_ps(radiusRange.base.v, (radiusRange.scale * between).v);
-        CVec4 place;                    // first from the centre, below in the world
-        place.v = _mm_mul_ps(dir.v, radius.v);
-        CONV_EXPOSE(place);
-        CVec4 push;
-        push = RandPointInRange(rng, &pushRange);
-        // The three factors must be copied out first. outWeight is negative: inwards.
-        float outWeight = tune.outScale, upWeight = look.x, velWeight = look.y;
-        CVec4 velocity;
-        velocity.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(push.v, _mm_mul_ps(place.v, _mm_load1_ps(&outWeight))),
-                                           _mm_mul_ps(up->v, _mm_load1_ps(&upWeight))),
-                                _mm_mul_ps(vel->v, _mm_load1_ps(&velWeight)));
-        place.v = _mm_add_ps(place.v, centre->v);
-        StreakAddSegment(streak, place, velocity, look.w, tune.segInner, tune.segWidth, 1.0f, 1.0f, look.z, true, tune.second);
-    } while (--n);
-}
 
 #ifdef B3_WHOLE_PROGRAM
 // Not in the game: takes the addresses of 0x181780, 0x184BE0 and 0x1871E0, so that the compiler keeps the normal

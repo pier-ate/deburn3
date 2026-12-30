@@ -7,7 +7,7 @@
 // HUD places every widget at an anchor of its player's view rectangle (CB3HUD::GetAlignPos 0x53BE0: rectMin +
 // g_hudAnchors[anchor] * (rectMax - rectMin), read by CB3HUDComponent::Init and by the slide-in / slide-out
 // transition, which ends on that point), and CB3HUDManager::SetViews 0x53700 sets the rectangles to x = 30 ..
-// g_hudSafeRight (610). Widening a rectangle's screen-edge sides by w moves the left / right anchored widgets (POS,
+// krScreenRight (610). Widening a rectangle's screen-edge sides by w moves the left / right anchored widgets (POS,
 // LAP, speed, boost bar) to the picture's edges with their 30-pixel margins and leaves the centre-anchored ones where
 // they are; the widgets keep their shapes because the squeeze applies to them too.
 //
@@ -30,6 +30,7 @@ void PortWideViewsFrame();   // port/render/wideviews.cpp
 namespace {
 
 const float kLeft = 30.0f;   // SetViews' left margin (0x3A7964)
+const float kRight = 610.0f; // its right edge (krScreenRight, core/consts/screen.h; 0x54FA98)
 float s_applied;             // the widening the rectangles hold (0 = the game's own)
 
 } // namespace
@@ -46,13 +47,12 @@ void PortHudLayoutFrame()
     int n = g_hudManager.numViews;
     if (n < 1 || n > 2)
         return;
-    float right = g_hudSafeRight;
     for (int i = 0; i < n; i++) {
         CB3HUD &p = g_hudManager.players[i];
         if (p.rectMin.x == kLeft || p.rectMin.x == kLeft - s_applied)
             p.rectMin.x = kLeft - widen;
-        if (p.rectMax.x == right || p.rectMax.x == right + s_applied)
-            p.rectMax.x = right + widen;
+        if (p.rectMax.x == kRight || p.rectMax.x == kRight + s_applied)
+            p.rectMax.x = kRight + widen;
     }
     s_applied = widen;
 }

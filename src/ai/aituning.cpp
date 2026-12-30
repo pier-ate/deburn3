@@ -185,9 +185,10 @@ void CAITuning::Init()
     g_valueDB->m_registry.RegisterFloat("How long a rubbed AI car goes blind for (seconds)", g_aiTuningGroups[9], &m_longRubbedAICarGoesBlind, g_aiTuningCfg, 0.0f, 0.0f, 0, 0);
 }
 
-// ==== data this file owns ====
-extern const float g_k3A2808 = 500.0f;                   // 0x003A2808
-extern const float g_k3A2928;
-extern const float g_k3A2928 = 100.0f;                   // 0x003A2928
-extern const float g_k3A292C = 200.0f;                  // 0x003A292C
+// ==== data ====
+// Names for other files of three constants that the game keeps in ai/aiavoidance.cpp (500) and ai/b3aicar.cpp. The linker drops a
+// selectany object whose address nobody takes, so these add nothing to the image.
+extern __declspec(selectany) const float g_k3A2808 = 500.0f;                   // 0x003A2808
+extern __declspec(selectany) const float g_k3A2928 = 100.0f;                   // 0x003A2928
+extern __declspec(selectany) const float g_k3A292C = 200.0f;                   // 0x003A292C
 // ==== end of data ====

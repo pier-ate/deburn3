@@ -458,19 +458,6 @@ void __stdcall DrawMeshPartsSkinned(SModelDrawState *state, int unused1, const C
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-const char *g_globalFontName = "GlobalFont";             // 0x003C84C8
-const char *g_headFontName = "HeadFont";                 // 0x003C84CC
-// The three linked-in bitmap fonts (render/bitmapfonts.h). The fonts themselves lie in front of these words, 0x3C84D8-0x3E7B98;
-// they are artwork, so they stay names whose bytes come from the disc image.
-extern unsigned char g_globalFontData[];                 // 0x003C84D8
-extern unsigned char g_fontTexDictGlobal[];              // 0x003C9BB8
-extern unsigned char g_smallFontData[];                  // 0x003E23B8
-extern unsigned char g_fontTexDict1[];                   // 0x003E3A98
-extern unsigned char g_headFontData[];                   // 0x003D9CB8
-extern unsigned char g_fontTexDict2[];                   // 0x003DA2B8
-SBitmapFont g_fontGlobal = { (CFont *)g_globalFontData, (CTexDict *)g_fontTexDictGlobal, 0x10100 };      // 0x003E7B98
-SBitmapFont g_fontSmall  = { (CFont *)g_smallFontData,  (CTexDict *)g_fontTexDict1,      0x4100 };       // 0x003E7BA4
-SBitmapFont g_fontHead   = { (CFont *)g_headFontData,   (CTexDict *)g_fontTexDict2,      0x8100 };       // 0x003E7BB0
 int g_paintReflection;                                          // 0x0045BB20
 int g_paintReflection1;                                          // 0x0045BB24
 float g_paintLevelLo[8];                                  // 0x0045BB28

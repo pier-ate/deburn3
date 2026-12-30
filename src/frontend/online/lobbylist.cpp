@@ -314,19 +314,18 @@ void CB3OnlineLobbySelectPage::Update()
 // Shows "<n> players in room of <m>" for the selected lobby in the help bar.
 void CB3OnlineLobbySelectPage::RefreshCounts()
 {
-    unsigned short minus = g_minusSign;
     int value = m_entries[m_pos].players;
     unsigned short *out = m_text;
     if (value < 0) {
         value = -value;
-        *out++ = minus;
+        *out++ = g_minusSign;
     }
     out = IntToWStr(out, value, 1, 0);
     out = WStrNCat(out, 0x20, g_textBank->strings[TEXT_PLAYERS_IN_ROOM]);
     value = m_entries[m_pos].limit;
     if (value < 0) {
         value = -value;
-        *out++ = minus;
+        *out++ = g_minusSign;
     }
     IntToWStr(out, value, 1, 0);
     g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);

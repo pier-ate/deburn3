@@ -15,6 +15,8 @@ typedef void (SStreamedBody::*CarSlot)();
 struct CVehicle;
 void __fastcall CarGatherContacts(CVehicle *car);                                   // 0x00122D00
 void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car);                       // 0x0011BE40
+class CPlayerCar;
+void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg);                     // 0x00117870 (vehicle/localplayercar.cpp)
 // The function for a slot that does nothing.
 struct SCarNoSlot { void None() {} };                                               // NullFunction 0x00020CD0
 // The slots of the AI's and the network players' cars that are written for class CPlayerCar (vehicle/playercar.h). That view has a vptr over a base class
@@ -47,8 +49,12 @@ struct SRaceCarTable { SCarTable base; CarSlot setInput, setUpCollisionBools, cr
 // The same for the car of a player on this console.
 struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, setUpCollisionBools, crashBreaker, controls; };
 
-extern const SRaceCarTable g_vtNetworkCar;          // 0x003B1138 (src/vehicle/networkcarphysics.cpp)
-extern const SLocalCarTable g_vtLocalCar;           // 0x003B1160 (src/vehicle/localplayercar.cpp)
-extern const SRaceCarTable g_vtAICar;               // 0x003B1240 (src/vehicle/aicarphysics.cpp)
+// How a compiler defines a class's table: any file may have it, the linker keeps one.
+#define CLASS_TABLE extern __declspec(selectany)
+
+// All are defined in src/world/b3world.cpp.
+extern const SRaceCarTable g_vtNetworkCar;          // 0x003B1138
+extern const SLocalCarTable g_vtLocalCar;           // 0x003B1160
+extern const SRaceCarTable g_vtAICar;               // 0x003B1240
 
 #endif

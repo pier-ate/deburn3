@@ -5,6 +5,8 @@
  */
 #include "renderware/audio/rwasoundheap.h"
 
+// GLOBAL: 0x003C6F54
+RwInt32 _rwaSoundHeapUnused = 1;        /* nothing in the game reads it; it can belong to batkbin.c or rwadevicevoices.c too */
 // GLOBAL: 0x004205E8
 static RwaFreeList soundHeapFreeList = {0};
 

@@ -28,7 +28,7 @@ TEXT = [(0x11000, "game"), (0x1CF060, "after game"), (0x1CF537, "xapilib"), (0x1
         (0x210710, "EA SDK"), (0x2276F0, "xvoice codec"), (0x241FE0, "XHV"), (0x243215, "libcmt"), (0x24D1CF, "libc"),
         (0x24D2D7, "xapilib 2"), (0x24D594, "RenderWare 2"), (0x24DAD2, "xvoice engine"), (0x257580, "start-up code"), (0x2CC200, None)]
 DATA = [(0x36B7C0, "thunk table"), (0x36BA10, "library .rdata"), (0x383000, "const block"), (0x3AA000, "strings, vtables"), (0x3B1684, "float pool"),
-        (0x3B2360, "library .data"), (0x3C7F70, ".data"), (0x41A7AC, ".bss"), (0x755F48, ".bss, D3D"), (0x76B940, None)]
+        (0x3B2360, "library .data"), (0x3C7DC0, ".data"), (0x41A7AC, ".bss"), (0x755F48, ".bss, D3D"), (0x76B940, None)]
 
 
 class Final:

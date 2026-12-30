@@ -249,6 +249,7 @@ struct CB3HUDManager
     bool Setup();               // 0x00052AB0 (this=EBX): frees the views' widgets, lays the views out, creates the layout widgets
     void PrepareNormalComponents();     // 0x00052D50 (this=EDI)
     void SetViews(int count);   // 0x00053700 (this=EAX, count=ECX): lays out 1 or 2 player views
+    void SetFullScreenArea();   // inline in hud/hudmanager.cpp: the first player's safe area on the full screen
 };
 // A widget's first 16 bytes as the HUD manager's set-up touches them (CB3HUDComponent: vptr, m_owner, m_root, m_next).
 // The widgets are the HUD's static instances (src/hud/), named by address.
@@ -261,8 +262,6 @@ struct SHudWidgetHdr
 };
 
 extern CB3HUDManager  g_hudManager;                     // 0x0054F900
-extern float g_hudSafeBottom;           // 0x0054FA94
-extern float g_hudSafeRight;            // 0x0054FA98
 
 // The base of the HUD's widgets. The objects are static; one is in use while it stands in the list of its player's CB3HUD.
 class CB3HUDComponent

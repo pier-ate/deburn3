@@ -806,5 +806,3 @@ void CFeTallyObj::ShowIconPair(int leftTexture, int parent, int rightTexture)
     }
 }
 
-extern float g_feBackgroundWidth;
-float g_feBackgroundWidth = 640.0f;                              // 0x0056fd58 (initialiser 0x2A2340)

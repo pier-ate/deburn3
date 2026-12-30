@@ -3286,6 +3286,18 @@ code and dropped RenderWare's 0x1F30D0, and all behind that stood 0x10 low (830,
 **5. The class tables of one file** stand in front of its strings, in an order that is neither the names' nor the constructors'. In experiments (build/agent_q29x/vtexp.py, vtexp2.py) the order turns with the NUMBER of declarations in front,
 whatever they are, and jumps where the compiler's memory begins a new piece; most likely it follows the addresses of the compiler's own records. So it can be steered with declarations, but not derived. Of our eight files with class tables
 seven have several (238 tables, 91 of them in frontend/screenmgr), and in none of them our order is the game's.
+**The rule (dp round, pc1; replaces "most likely" above).** The front end (C1xx.Dll 13.10.3077) writes the class tables of a file sorted, falling, by the address of
+each class's type record modulo 16 KB: the generic pointer hash `(p >> 2) & 0xFFF`, at C1xx 0x10451E14, the key of the walk at 0x10453D54. The order is fixed in the
+object; other files and the link do not matter. Read out of the running compiler, it gave 199 of 199 neighbours right in a file of 200 classes and 30 of 30 in three
+other files. A record gets its place where the class is first MENTIONED (a forward declaration counts), in memory where every declaration in front takes its room:
+148 bytes a forward declaration, about 160 an `extern int` or a typedef, 960 a class with one virtual function; comments, names, constructors and their order take none
+that counts. So the source does decide it, but only as the exact byte sum of everything declared in front, that is the original's exact headers. The game's order does not
+say what those were: alphabet, addresses of the functions and of the slots, tried on its five largest groups (91, 58, 49, 45 and 18 tables), fit no better than chance,
+so there was no recognisable list of forward declarations. About 220 rows can be steered, but not derived.
+
+**A border between two files shows in block S** (dp round, pc1). Within a file the texts stand last written first, while the data in A stands first written first and its
+texts, if the data stands at the top of the file, come last. So where the texts of a range of functions go up again, a new file begins. Checked by the files' own
+constants in K: `SetMixVolumes(1, 0.83, 0, 0.14)` in the songs of the music player are the four constants of row 409, and the two rumble scales those of row 30.
 
 **6. Sections cannot stand in for the order.** `#pragma const_seg(".rdata$x")` / `data_seg` / `bss_seg` and `__declspec(allocate)` work under LTCG and sort by the part behind the `$`: a pragma around a definition moves constants, values, strings
 and plain .bss. They do not move class tables and float literals, and in the one case tried an object with a constant constructor went to .bss with them, to be filled at start-up (build/agent_q29x/allocexp.py, allocexp2.py). The game's order
@@ -3809,6 +3821,8 @@ not known (ours: main.cpp).
 Known contradictions, not solved:
 - Row 362's vectors are 0x110 bytes, 0x70 for its headers and 0xA0 more, a whole second header group with no constants and no start-up code of its own. Row 365
   has only the three world axes, but the order of its .bss constants counts matrixaxes.h's numbers too. Together they are B's last step (-96 bytes).
+  (pa2) The step is gone: net/voicemode.cpp has the second group (it includes the three vector headers itself), rigidbody.cpp only the world axes. The
+  remark about row 365's .bss order stays open.
 - The zero vectors in hudscore.cpp (18), C_vt_003ABE9C and four other files were written to use up compiler numbers and "leave nothing in the image". That is true for
   .data only: in .bss they take 144 and 64 bytes the game does not have (F's first two steps). No construct tried uses two numbers and leaves no byte.
 
@@ -3817,5 +3831,26 @@ G and D (names again), S's vtable order (the front end's memory) and P's order (
 0x4A1E98, ..), and second copies that exist because an alias costs a match (g_hudSafeBottom/Right, g_breakerRandScale, g_feBackgroundWidth, g_minusSign). Of the
 objects still in a wrong form or file, those worth a look are g_snapshot, g_slotCars, g_localSlotA, g_fxContactCount and g_pickupState (parts of g_world), g_textBank
 (part of g_game), g_blurSlotTable's type, and about 20 `move` rows of D and G, which name a range of files at best.
+
+## pa2: what still moved .data, and the voice library's tables (2026-12-30)
+
+**1. A constant that another file reads: a small function of the owner's file.** The menus set the screen's area from the constants 0x54FA94 and 0x54FA98 of
+hudmanager.cpp. Exported copies of them stood in .data. Now `CB3HUDManager::SetFullScreenArea` is an `extern inline` function in hudmanager.cpp: 0x1A000 and
+0x1A930 have it expanded and read hudmanager.cpp's constants, and .data has no copy. A plain `inline` in a .cpp is not emitted and stays unresolved.
+
+**2. An array of 28 ints is put on a multiple of 8** (from which size on was not tried). 0x3EBDCC is none, and the code (0x110429-0x1105B4) reads each of the 28 numbers at an address of its
+own: they are 28 variables. The array pushed everything behind it by 4 and then 8 bytes. An array of 4 pointers (0x3EBF3C) stands on a multiple of 4.
+
+**3. Voice library files of another version may have the same tables in another order.** com_wmsrom.obj and wmsdecrom.obj have them the other way round in the
+game, wmsconfig.obj lacks two of 22, com_wmsapf.obj has another order; every table the game has is equal to ours. `tools/libtables.py` moves the tables of our file and
+checks the result against the game's bytes, so nothing is copied from the original. **It is steering all the same:** the order is read off the game. com_wmsfft.obj's two tables
+are not in the game (`QFE_WITHOUT`).
+
+**4. hawk2.obj is the first file of xvoice.lib**, and behind it comes the file with `??_I` (0x2276E9) and the doubles 0x3710F0, 0x3710F8. That file is not known;
+`vecdtor_object()` writes a stand-in for it. That networkqueue.obj, which has the function and both numbers too, is not this file follows from its code, which
+stands in the second round (0x24FC79).
+
+**5. A library keeps its own copy of a number only if no file of the game puts that number into the float pool** (0x36C2B0 0.8, 0x36C2B4 2.5 ..; list in batches/pb1.md).
+These few 4-byte steps stay: which of our functions has a number too many cannot be read from the binary for most of them.
 
 

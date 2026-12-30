@@ -1,9 +1,6 @@
 // The strip at the bottom of the loading screen (g_widgetMgr+0xF08): "LOADING" (text 0xC1) in the middle and a small
 // picture of a car (texture LOADCAR2) at each side. The two pictures step towards the middle, become one large picture there
 // (LOADCAR1), and begin again.
-// All code reads this file's copy of the 320 from layout.h (0x00396EB0), under this name:
-#define krMenuCentreX g_k396EB0
-extern const float g_k396EB0;
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -38,6 +35,9 @@ extern const float g_k396EB0;
 #include "game/eventrequest.h"
 #include "app/racetask.h"
 #include <float.h>
+
+// All code reads this file's copy of the 320 from layout.h (krMenuCentreX, 0x00396EB0). Its name for other files; the linker drops the object.
+extern __declspec(selectany) const float g_k396EB0 = 320.0f;
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krStayTime     = 0.3f;
@@ -142,7 +142,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         c1.w = 0.0f;
         c2.w = 0.0f;
         textY = krPictureY;
-        CVec2 textPos(320.0f, textY);
+        CVec2 textPos(krMenuCentreX, textY);
         ((CFeSprite *)m_label)->SetText(&textPos, &kHalfPivot, &c1, &c2, krTextSize, 1.0f, g_textBank->strings[TEXT_LOADING_TITLE], 0, FLT_MAX);
     }
     {
@@ -284,7 +284,7 @@ void CB3LoadingBarComponent::UpdateFrame(int arg)
             m_picture->size = sz;
         }
         // both pictures, as far from the left as from the right
-        float x = (m_place == PLACE_MIDDLE) ? 320.0f : krPictureLastX - (float)(m_place - 1) * krPictureStepX;
+        float x = (m_place == PLACE_MIDDLE) ? krMenuCentreX : krPictureLastX - (float)(m_place - 1) * krPictureStepX;
         CFeSpriteDef *picture = m_picture;
         CVec2 middle(x, krPictureY);
         picture->pos = middle - picture->size * kHalfPivot;

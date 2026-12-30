@@ -78,8 +78,7 @@ const float krListMargin       = 16.0f;
 const float krListSpare        = 0.0f;
 const float krListLeft         = -48.0f;
 const float krBarTileWidth     = 64.0f;
-extern const float g_k397EE0   = 144.0f;                 // 0x00397EE0 (the copy that all code reads)
-#define krFirstEntryY g_k397EE0
+const float krFirstEntryY      = 144.0f;                 // 0x00397EE0 (the copy that all code reads)
 const float krEntryIconPixels  = 26.0f;
 const float krEntryIconGap     = 5.0f;
 const float krEntrySpare0      = 19.0f;
@@ -301,7 +300,7 @@ static __forceinline void WidgetStreamPoll()
 #include "render/matrix2d.h"         // TransformPoints (FeDrawFlash)
 #include "cg1/twod.h"               // g_2dCorners, Set2DTexture, Draw2DTexturedStrip
 #include "cg1/wstring.h"            // IntToWStr, g_minusSign
-#include "hud/takedownswidget.h"    // g_hudFontTextDraw
+#include "hud/takedownswidget.h"
 #include "cg1/unicode.h"            // Utf8ToUnicodeChecked (BuildSlots)
 #include "score/crashmessage.h"     // FormatInt (BuildSlots)
 #include <stdio.h>                  // sprintf (BuildSlots)
@@ -1021,7 +1020,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         CVec2 pivot(0.5f, 0.5f);
         CFeSpriteDef digits;
         CFeSpriteDef &digitsRef = digits;   // (its address stays in ESI from the set-up to the draw call)
-        digitsRef.SetupFontText(17.0f, g_graphicsManager.m_font, &spr->pos, &pivot, &textColour, text, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        digitsRef.SetupFontText(17.0f, g_graphicsManager.m_font, &spr->pos, &pivot, &textColour, text, g_2dTextDrawB[2]);
         *(CVec2 *)&digitsRef.textScale = CVec2(0.8f / digitsRef.size.x, 0.8f / digitsRef.size.y);
         CVec2 mid;
         mid = spr->pos + spr->size * 0.5f;
@@ -3670,12 +3669,12 @@ void CB3SatNavComponent::BuildSlots()
         sprintf(buf, "%d/", m_numGold[m_pos]);
         Utf8ToUnicodeChecked(buf, countSlot->wonText, 4);
         CFeSpriteDef *num = countSlot->won;
-        num->SetupFontText(30.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, countSlot->wonText, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        num->SetupFontText(30.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, countSlot->wonText, g_2dTextDrawB[2]);
         *(CVec2 *)&num->textScale = CVec2(0.8f / num->size.x, 0.8f / num->size.y);
         sprintf(buf, "%d", m_numUnlocked[m_pos]);
         Utf8ToUnicodeChecked(buf, countSlot->unlockedText, 4);
         CFeSpriteDef *den = countSlot->unlocked;
-        den->SetupFontText(17.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, countSlot->unlockedText, (PFN_FeSpriteDraw)g_hudFontTextDraw);
+        den->SetupFontText(17.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, countSlot->unlockedText, g_2dTextDrawB[2]);
         *(CVec2 *)&den->textScale = CVec2(0.8f / den->size.x, 0.8f / den->size.y);
         icon = (CFeSprite *)countSlot->icon;
         CVec2 uv1(1.0f, 1.0f);

@@ -11,7 +11,7 @@ static volatile int g_s407;
 static volatile float g_f407;
 static void *volatile g_esc407[2];
 static __declspec(noinline) void __fastcall FSink407(int a, int b) { g_s407 = a + b; }
-void (__fastcall *volatile g_pinFSink407)(int, int) = &FSink407;
+static void (__fastcall *volatile g_pinFSink407)(int, int) = &FSink407;
 void *volatile g_esc407t[] = {&g_propKinds};
 
 void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat)

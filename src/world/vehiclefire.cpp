@@ -1,5 +1,6 @@
 // The fire effects: the flames of a burning vehicle (SFxFireSys::Spawn, called while it burns) and the explosion of one
 // (SFxCarRows::StartExplosionFire). Both add particles to the types in g_effectsManager.particleTypes (render/trails.h).
+#include "core/consts/unitscale.h"       // Normalise divides this file's krUnitScale by the length
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"
@@ -8,7 +9,40 @@
 #include "core/matrix.h"
 #include "fx/effectsmanager.h"
 #include "render/trails.h"
+#include "fx/addparticle.h"              // StreakAddSegment
 #include "audio/trackaudio.h"
+#include "core/vec2.h"
+#include "render/shapeparticles.h"
+#include "core/consts/barrier.h"
+#include "core/inobject.h"
+#include "cg1/viewcamera.h"
+#include "app/racetask.h"
+#include "render/graphicsmgr.h"
+#include "core/assign.h"                // AssignRef
+#include "vehicle/playercar.h"
+#include "traffic/trafficcar.h"         // CB3TrafficVehicle
+#include "vehicle/looseobjects.h"       // CCollidingBody
+#include "vehicle/entitytable.h"        // SLOTTYPE_
+#include "world/eventmarkers.h"         // PICKUP_
+#include "audio/soundmgr.h"
+#include "audio/sound3d.h"              // g_slotCars
+#include "game/racers.h"
+#include "race/playerflow.h"
+#include "game/b3game.h"
+#include "world/entitymgr.h"
+#include "ai/airoad.h"
+#include "render/viewrender.h"
+#include <stddef.h>
+#include "frontend/fefade.h"
+#include "render/scrapes.h"
+#include "vehicle/surfacetypes.h"
+#include "fx/fxtypes.h"
+#include "track/texdict.h"
+#include "render/sparkpool.h"
+#include "world/environment.h"
+#include "render/trailcamhist.h"        // g_trailCamHist: 0x005492F0 is its first entry's time
+#include "score/boostbar.h"
+#include "core/vec4init.h"
 
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h)
@@ -365,4 +399,128 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     g_trackAudio.PlayExplosion(&carMatrix->row[3]);
 }
 
+// ---- from effectsmanager.cpp (tools/filemerge.py --move) ----
+#define krFxValue24 g_k3A35C4
+#define krFxValue20000 g_k3A35E4
+
+// FUNCTION: 0x0018ab50?SpawnFireBurst@SFxFireSys@@QAEXPBUCVec4@@00@Z
+// The burst of fire under a wreck that was thrown up (DoRamSmoke): 16 particles of type 22, orange at first and
+// then smoke, start in a flat ring around `centre` and are drawn in towards it, some with a part of the wreck's velocity `vel`, within
+// 0.06 s.
+void SFxFireSys::SpawnFireBurst(const CVec4 *centre, const CVec4 *up, const CVec4 *vel)
+{
+    float epoch = g_fxEpoch;            // 0x0060DF78; must be read first
+    static SFxFlameTune s_tune =        // 0x0041A570 (.data)
+        { 22, 16, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f, 0.06f, 0.0f, 1.0f, true };
+    const SFxFlameTune &tune = s_tune;
+    CVec4 dirHi, dirLo;                 // w left unset: the game never writes it
+    dirHi.x = 0.5f; dirHi.y = 0.5f; dirHi.z = 0.5f;
+    dirLo.x = -0.5f; dirLo.y = 0.005f; dirLo.z = -0.5f;
+    SFxRandRange dirRange;              // box for the outward direction
+    dirRange.base = dirLo;
+    dirRange.scale.v = _mm_sub_ps(dirHi.v, dirLo.v);
+    CVec4 radiusHi, radiusLo;
+    radiusHi.x = tune.dirHiXZ; radiusHi.y = tune.dirY * tune.dirHiXZ; radiusHi.z = tune.dirHiXZ;
+    radiusLo.x = tune.dirLoXZ; radiusLo.y = tune.dirLoXZ * tune.dirY; radiusLo.z = tune.dirLoXZ;
+    SFxRandRange radiusRange;           // how far out along it, per axis: flat
+    radiusRange.base = radiusLo;
+    radiusRange.scale.v = _mm_sub_ps(radiusHi.v, radiusLo.v);
+    CVec4 lookHi, lookLo;
+    lookLo.w = epoch;                   // must be set before pushHi/pushLo
+    CVec4 pushHi, pushLo;
+    pushHi.x = tune.sideHalf; pushHi.y = tune.sideYHi; pushHi.z = tune.sideHalf;
+    pushLo.x = -tune.sideHalf; pushLo.y = tune.sideYLo; pushLo.z = -tune.sideHalf;
+    SFxRandRange pushRange;             // small random push on the velocity
+    pushRange.base = pushLo;
+    pushRange.scale.v = _mm_sub_ps(pushHi.v, pushLo.v);
+    CRandom *rng = &m_rng;
+    CParticleType *streak = &g_effectsManager.particleTypes[tune.streak];
+    lookHi.x = tune.lifeXHi; lookHi.y = tune.lifeYHi; lookHi.z = tune.lifeZ; lookHi.w = tune.lifeSpan + epoch;
+    lookLo.x = tune.lifeXLo; lookLo.y = tune.lifeYLo; lookLo.z = -tune.lifeZ;
+    SFxRandRange lookRange;             // (up weight, vel weight, spin, time)
+    lookRange.base = lookLo;
+    lookRange.scale.v = _mm_sub_ps(lookHi.v, lookLo.v);
+    int n = tune.count;
+    do {
+        CVec4 look, dir;
+        look = RandVec4InRange(rng, &lookRange);
+        dir = RandPointInRange(rng, &dirRange);
+        dir.Normalise();
+        float between = FxRand(rng);
+        CVec4 radius;
+        radius.v = _mm_add_ps(radiusRange.base.v, (radiusRange.scale * between).v);
+        CVec4 place;                    // first from the centre, below in the world
+        place.v = _mm_mul_ps(dir.v, radius.v);
+        CONV_EXPOSE(place);
+        CVec4 push;
+        push = RandPointInRange(rng, &pushRange);
+        // The three factors must be copied out first. outWeight is negative: inwards.
+        float outWeight = tune.outScale, upWeight = look.x, velWeight = look.y;
+        CVec4 velocity;
+        velocity.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(push.v, _mm_mul_ps(place.v, _mm_load1_ps(&outWeight))),
+                                           _mm_mul_ps(up->v, _mm_load1_ps(&upWeight))),
+                                _mm_mul_ps(vel->v, _mm_load1_ps(&velWeight)));
+        place.v = _mm_add_ps(place.v, centre->v);
+        StreakAddSegment(streak, place, velocity, look.w, tune.segInner, tune.segWidth, 1.0f, 1.0f, look.z, true, tune.second);
+    } while (--n);
+}
+
 SFxFireSys g_fxFireSys;                                  // 0x0060E200
+
+// ---- firesparks.cpp before the merge (tools/filemerge.py) ----
+struct CB3EffectsManager;
+
+// 0x00181A80 (fx/effectsmanager.cpp; what the parameters mean: fx/effectsmanager.h). kind = the kind of trail.
+void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
+                                    const CVec4 *vel, float length, float more, const CVec2 *uv,
+                                    float opacity, char *carry, bool force, bool secondRing);
+
+// The pull on a spark, straight down (-9.8 metres per second, each second).
+struct SGravity
+{
+    CVec4 v;
+    SGravity()
+    {
+        v.x = 0.0f;
+        v.y = kParticleGravity;
+        v.z = 0.0f;
+    }
+};
+
+// FUNCTION: 0x0018af90
+// Moves the five sparks (SFxFireSys::m_sparks) for one frame (gravity applied after the step). Each one that is alive leaves trails of
+// the three kinds in g_sparkKinds (they index g_fxParticleKinds, fx/effectsmanager.h). `life` is in seconds left and starts at 1; the trails
+// have fewer and fainter puffs in the last 0.8 s. The road does not stop them. `vel *= dt` must stay a step of its own.
+void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
+{
+    CONV_STACK(dt);
+    static SGravity gravity;
+    static int  g_sparkKinds[3] = { PARTICLE_SPARK_1, PARTICLE_SPARK_2, PARTICLE_SPARK_3 };   // 0x0041A560 (.data)
+    static char g_sparkFlags[3];                            // 0x007547E0: the fraction each kind carries to the next step
+    CVec2 uv(0.0f, 1.0f);
+    SSparkParticle *p = sparks;
+    int n = 5;
+    do {
+        if (p->life > 0.0f) {
+            CVec4 oldPos;
+            oldPos = p->pos;
+            CVec4 vel;
+            vel = p->vel;
+            vel *= dt;
+            CVec4 newPos = Vec4Add(oldPos, vel);
+            float length = Vec4Sub(newPos, oldPos).Length();
+            float fade;
+            if (p->life > kPoint8)
+                fade = 1.0f;
+            else
+                fade = p->life * 1.25f;
+            for (int i = 0; i < 3; i++)
+                SpawnSmokeAlongLine(g_sparkKinds[i], &g_effectsManager, &newPos, &oldPos, &p->vel, length, fade,
+                                     &uv, fade, &g_sparkFlags[i], 1, 1);
+            p->pos = newPos;
+            p->vel += gravity.v * dt;
+            p->life -= dt;
+        }
+        p++;
+    } while (--n);
+}

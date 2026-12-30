@@ -124,7 +124,7 @@ def renderware_units():
     return sorted(os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/") for p in files)
 
 
-EXTERN_INLINE_RE = re.compile(r"\bextern(\s+)inline\b")
+EXTERN_INLINE_RE = re.compile(r"\bextern(\s+)(?:inline|__forceinline)\b")
 XSRC = os.path.join(ROOT, "build", "port", "xsrc")
 
 
@@ -132,7 +132,7 @@ def transformed(src, rel):
     """Mechanical source transforms for constructs VC 7.1 accepted and VS 2022 does not. Applied to a copy under
     build/port/xsrc/ (src/ is never edited); `#line` keeps diagnostics on the original file. Returns the path to
     compile and extra flags.
-    - `extern inline` (esc514's game-COMDAT idiom) -> a plain definition: VS 2022's front end ICEs (C1001) on it for
+    - `extern inline` and `extern __forceinline` (esc514's game-COMDAT idiom) -> a plain definition: VS 2022's front end ICEs (C1001) on it for
       member definitions, and plain `inline` would not emit the out-of-line copy other TUs call (VC 7.1's
       `extern inline` does). Only src/ .cpp files use it (one definition each), so plain is equivalent.
     - reference_templates(): a template parameter `const float &X` -> a pointer."""

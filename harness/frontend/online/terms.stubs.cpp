@@ -24,6 +24,17 @@ int ProtoHttpRequest(ProtoHttpRefT *h, const char *url, int mode) { g_tcEsc[1] =
 PIN_FUNC(ProtoHttpCreate);
 PIN_FUNC(ProtoHttpRequest);
 
+// The body of src/cg1/online/lobbyclient.cpp, which the game expands into 0xA5AA0.
+extern __forceinline void CLobbyClient::AcceptTerms()
+{
+    int id = LobbySessionGetState(m_session);
+    g_lobbyRecord[0] = 0;
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "TOS", 1);
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);
+    m_busy = true;
+    m_requestDone = false;
+}
+
 // 0x1BA6A0 CLobbyClient::GetTosUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
 void CLobbyClient::GetTosUrl(char *buf, int size)
 {

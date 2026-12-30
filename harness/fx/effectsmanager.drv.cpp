@@ -91,14 +91,6 @@ void CScrapeMgr::Update()
 }
 // 0x18AF90 UpdateSparks: two stack dwords, ret 8; realigns the stack.
 struct SSparkParticle;
-void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
-{
-    CONV_STACK(sparks); CONV_STACK(dt);
-    ALIGN_NEED();
-    g_s1 = (int)sparks;
-    g_fp();
-    g_s2 = (int)dt;
-}
 // 0x44E70: this=EBX.
 void CScrapeMgr::Render()
 {

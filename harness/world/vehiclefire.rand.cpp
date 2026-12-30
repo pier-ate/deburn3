@@ -1,5 +1,6 @@
 // Real bodies of RandPointInRange (0x17E600) and RandVec4InRange (0x17E6E0), copied from
-// src/fx/effectsmanager.cpp, as callees of SFxFireSys::Spawn (0x189D50).
+// src/fx/effectsmanager.cpp, as callees of the functions of world/vehiclefire.cpp. That file stands in front in the game too:
+// HARNESS-ORDER: link-first
 #include "core/consts/randomconsts.h"
 #include "core/vec4.h"
 #include "core/random.h"
@@ -14,8 +15,7 @@ extern inline CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange 
     v.x = (float)r3;
     v.y = (float)r2;
     v.z = (float)r1;
-    CVec4 s;
-    s = v * krRandomIntToUnit;
+    CVec4 s = v * krRandomIntToUnit;
     const SFxRandRange *rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));

@@ -1,4 +1,8 @@
 // Voice output routing for the network comms object (0x0057392C).
+// Only the headers with vectors: behind voicepeers.cpp's the game has one more set of them (0x40A3D0) and no number of a header.
+#include "core/consts/worldaxes.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/objectaxes.h"
 #include "net/netvoice.h"
 
 // `automatic` changes are not remembered as the player's choice (m_voiceModeWanted).

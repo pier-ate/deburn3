@@ -70,6 +70,9 @@ const float krRearInnerSq = krNearRangeInnerSq;                         // 0x005
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants363(float r) { return r * krFullLevel + r * krFullTimer; }
 
+int g_aiPhysicsMonitorId = -1;                                // 0x003EBDC0 (_gnAIPhysicsMonitorID of B3AICarPhysics.cpp in the PS2 version)
+int g_3EBDC4 = 1;                                        // 0x003EBDC4 (nothing reads it)
+
 #include "core/maths.h"
 #include "traffic/carview.h"
 #include "vehicle/raceposition.h"
@@ -290,12 +293,6 @@ void CAICarSlots::Controls()
     }
     ((CCarSlot9Base *)this)->CCarSlot9Base::GetDrivingControls();     // 0x11ECF0: the base's slot 9
 }
-
-// The AI car's virtual functions, written out (vehicle/cartables.h).
-extern const SRaceCarTable g_vtAICar = {                                            // 0x003B1240
-    CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlotBase),
-    CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CAICarSlots::Controls) };
 
 static __forceinline bool SlotIsIdle(const CSlotRecord *ease)
 {

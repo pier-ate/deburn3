@@ -397,7 +397,7 @@ def judge(objs, ev, extra=(), room=0, linked=None):
     return sorted(rows, key=lambda r: (order[r[0]], r[1]))
 
 
-def compare_operands(ops, objs, linked, readonly=0x3C7F70):
+def compare_operands(ops, objs, linked, readonly=0x3C7DC0):
     """APART rows from operand pairs [(function, place, game address, our address, size, our name)] of matching functions of one link"""
     several = {n for n, c in collections.Counter(o.name for o in objs).items() if c > 1}                     # a constant of that name in several files
     live = {o.a: o for o in sorted(objs, key=lambda o: o.size) if o.live and o.size and o.name in linked and o.name not in several

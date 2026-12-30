@@ -267,7 +267,10 @@ def data(o, d, name):
     return k
 
 
-OWN_DATA = [(0x3830E0, 0x3B2354), (0x3B2390, 0x3BFDA8), (0x3C7F70, 0x41A7AC)]       # the game's own share of .rdata and .data; around it the libraries'
+OWN_DATA = [(0x3830E0, 0x3B2354), (0x3B2390, 0x3BFDA8), (0x3C7DC0, 0x41A7AC)]     # the game's own share of .rdata and .data; around it the libraries'
+
+
+FONTS = (0x3C84D8, 0x3E7B98)            # artwork: tools/fontart.py writes it out of the user's original for src/render/viewsetup.cpp
 
 
 def read_places(d):
@@ -301,6 +304,10 @@ def placed(o, m, places, name, rw=()):
             if not eq[i] and k.state[i] != STATES.index("copied") + 1:
                 k.state[i] = STATES.index("wrong") + 1
                 moved -= state == "tool"
+    a, b = max(FONTS[0], s["va"]), min(FONTS[1], end)
+    if a < b and any(p[0] < b and p[1] > a and p[2] in ("linker", "tool") for p in places):
+        moved -= sum(min(b, p[1]) - max(a, p[0]) for p in places if p[2] == "tool" and p[0] < b and p[1] > a)
+        k.set(a, b, "Game data", "copied")          # (pa1) the linker lays them down, but the build reads them from the original
     return k, moved
 
 

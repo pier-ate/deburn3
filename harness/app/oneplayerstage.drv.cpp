@@ -35,7 +35,6 @@ char g_menuFlowStorage[0x970];
 struct CNetRaceCar { char pad[0x1A98]; void *m_player; char pad1a9c[0x1AB0 - 0x1A9C]; };
 #define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[8])  // 0x0074A7C0
 void *volatile harness_escape_start[] = { g_menuFlowStorage, g_netRaceCars };
-float g_hudSafeBottom, g_hudSafeRight;
 CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 unsigned int g_2dBatchCount;

@@ -1,5 +1,5 @@
 // The controllers of CInput: which pad belongs to which player, and the opening and closing of pads that are plugged in and
-// pulled out.
+// pulled out. Also sending the rumble of all players to their pads.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -100,4 +100,15 @@ void CInput::Poll()
         }
     }
     Update();
+}
+
+// FUNCTION: 0x00021b40
+// Called once per step of the game by CInput::Update: runs the motors of each player who has a pad for a step, and sends their speeds to
+// the pad when one has changed (SendRumble and UpdateRumble, game/input.h). Not in a pause (rumbleOff).
+void CInput::OutputRumble()
+{
+    if (rumbleOff)
+        return;
+    for (unsigned p = 0; p < kNumPlayers; p++)
+        SendRumble(p);
 }

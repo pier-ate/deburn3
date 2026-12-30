@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/cg1/online/xnetlink.cpp.
 #include <string.h>
 #include "cg1/xnetlink.h"

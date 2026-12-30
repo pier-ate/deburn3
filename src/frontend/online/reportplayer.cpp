@@ -221,13 +221,6 @@ void CB3OnlineFeedbackPage::PollDone()
     }
 }
 
-// Starts a tag record with its first field. PollPrompt must use this helper.
-static __forceinline void TagFieldStartString(char *buf, int size, const char *tag, const char *value)
-{
-    buf[0] = 0;
-    TagFieldSetString(buf, size, tag, value);
-}
-
 // FUNCTION: 0x00097ee0 ?PollPrompt@CB3OnlineFeedbackPage@@
 // The question before a complaint: yes sends it (about a message with the type "language"), no goes back to the list.
 void CB3OnlineFeedbackPage::PollPrompt()
@@ -237,9 +230,7 @@ void CB3OnlineFeedbackPage::PollPrompt()
     if (result == ANSWER_YES) {
         g_widgetMgr.m_messageBox.DoRelease();
         if (m_mode == MODE_MESSAGE) {
-            TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
-            TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
-            LobbyApiRequest(g_netSession.m_lobby.m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
+            g_netSession.m_lobby.ReportMessage(m_persona);
         } else {
             g_netSession.m_lobby.ReportPlayer(m_persona, m_list.pos);
         }

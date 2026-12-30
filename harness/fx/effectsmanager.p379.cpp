@@ -7,7 +7,7 @@ static void (*volatile g_fp379)();
 static volatile int g_s379;
 static void *volatile g_esc379[2];
 static __declspec(noinline) void __fastcall FSink379(int a, int b) { g_s379 = a + b; }
-void (__fastcall *volatile g_pinFSink379)(int, int) = &FSink379;
+static void (__fastcall *volatile g_pinFSink379)(int, int) = &FSink379;
 void CSkidMgr::AddPoint(CSkidTrail *trail, int type, const CVec4 &pos, const CVec4 &normal, const CMatrix *mat)
 {
     CONV_STACK_THIS(); CONV_STACK_ASM(pos); CONV_STACK_ASM(normal); CONV_STACK(mat);

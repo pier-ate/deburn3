@@ -139,7 +139,6 @@ extern "C" __declspec(dllexport) void HarnessEntry7()
 // ---- p349_vehi: 0x10C5F0 (caller 0x1AA33C: push &world->m_3c2e8, test al) ----
 #include "core/valuedb.h"
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in crashdirector.vdbptr.nogl.cpp)
-const char *g_cadCfgPath;            // 0x003EBDC8 (vehicle/entitytable.cpp)
 // 0x1AEEB0 ValueDBMakeKey: name=EAX, group and cfg on the stack, caller pops.
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
 {

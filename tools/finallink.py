@@ -63,6 +63,8 @@ import srcsets  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
 import hdrlink  # noqa: E402
+import libmatch  # noqa: E402
+import libtables  # noqa: E402
 import ltcgfull  # noqa: E402
 import mvplink  # noqa: E402
 from blobrelink import imagebld_args  # noqa: E402
@@ -93,12 +95,12 @@ BLOB_LIBS = [("b3rw.lib", [(0x1D7036, 0x20F9AE)], "xonlines.lib"),
 # (0x36EEE8-0x36F7E4, the texts of the online errors, comes from src/eaonline/xlusermessages.cpp and lobbymessages.cpp: q27x)
 LIB_BLOB_DATA = [("b3rw.lib", ".rdata", 0x36C38C, 0x36EDD8), ("b3rw.lib", ".data", 0x3C0810, 0x3C441C), ("b3rw.lib", ".bss", 0x41AA30, 0x41CC7C),
                  ("b3xhv.lib", ".rdata", 0x373FF8, 0x374010), ("b3xhv.lib", ".data", 0x3C60C0, 0x3C60F8), ("b3xhv.lib", ".bss", 0x41D28C, 0x41D29C),
-                 ("b3rw2.lib", ".rdata", 0x374CDC, 0x374DD8), ("b3rw2.lib", ".bss", 0x4205E0, 0x420630)]
+                 ("b3rw2.lib", ".rdata", 0x374CDC, 0x374DD8), ("b3rw2.lib", ".data", 0x3C6F54, 0x3C6F58), ("b3rw2.lib", ".bss", 0x4205E0, 0x420630)]
 # float literals inside RenderWare's part that XVOICE has too: COMDATs, the first library's copy stays, so they need the literal's own name
 LIB_BLOB_LITERALS = [0x36C418, 0x36D0D8, 0x36D6B8, 0x36E830, 0x36E844]
 # The game's own data (LTCG's), still needed from the original for what no object of ours has. It lies in discardable sections, which imagebld drops:
 # tools/placerun.py takes from there only what is missing. (name, output section, first, end, zero-fill)
-GAME_DATA_COPY = [("gcopy_rdata", "B3COPY", 0x3830E0, 0x3B2354, False), ("gcopy_data", "B3COPY", 0x3C7F70, 0x41A7AC, False),
+GAME_DATA_COPY = [("gcopy_rdata", "B3COPY", 0x3830E0, 0x3B2354, False), ("gcopy_data", "B3COPY", 0x3C7DC0, 0x41A7AC, False),
                   ("gcopy_bss", "B3ZERO", 0x420AD8, 0x76B93C, True)]
 DATA_SECTIONS = [(".rdata", 0x40000040), (".data", 0xC0000040), ("DOLBY", 0x40000040), ("XON_RD", 0x40000040), (".data1", 0xC0000040)]
 
@@ -512,7 +514,7 @@ def blob_libraries(objs, libs_=None):
     libs_ (q4x, a Libraries): the EA SDK's compiled objects are b3ea.lib, the qfe_* objects go into the patched copies."""
     left, members = [], {name: [] for name, _r, _b in BLOB_LIBS}
     if libs_:
-        members["b3ea.lib"] = list(libs_.ea_objs) + [vecdtor_object(OUT)]
+        members["b3ea.lib"] = list(libs_.ea_objs)
         for name, own in getattr(libs_, "rw_members", {}).items():          # (rwl) --own-rw
             members[name] += own
         qfe = {os.path.basename(o)[:-4]: o for o in objs if os.path.basename(o).startswith("qfe_")}
@@ -572,10 +574,8 @@ LIBRARY_SECTIONS = [".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D"
 # front of D3D_RD were 0 where the game has int3. With D3D_RD's own alignment the int3 bytes belong to the code (d3dexp.py: 1, 2, 4 -> 0; 8 -> int3)
 SECTION_ALIGN = {"D3D": 8}
 
-# (q12x) xapilib.lib has two files xmem.obj, one with XMemAllocDefault / XMemFreeDefault, one with XMemAlloc / XMemFree. Their code is equal and
-# folds into 0x1D2879; the second was loaded in the second round only and kept the code there, 0x4478 bytes late
-# Further names that belong behind a row: crt0.obj has no name of its own (four files define __amsg_exit; the first is the one), bitmapa.obj no row
-SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
+# (q12x) Further names that belong behind a row: crt0.obj has no name of its own (four files define __amsg_exit; the first is the one), bitmapa.obj no row
+SAME_FILE_NAME = {("libcmt.lib", "crt0.obj"): ["__amsg_exit"],
                   ("xapilib.lib", "xapiterm.obj"): ["@RtlFindFirstSetRightMember@4"],
                   # (q24x) xapiatls.obj has no code, but an empty .text section with alignment 2. Not named it was loaded last, behind xapidlla.obj
                   # (0x1D6AAC, 37 bytes), and moved dsapi.obj from the odd 0x1D6AD1 on: +1, then +16 from RenderWare's first block. (q26x) Its place
@@ -589,6 +589,7 @@ SAME_FILE_NAME = {("xapilib.lib", "xmem.obj"): ["_XMemAlloc@8"], ("libcmt.lib", 
                   # (q32x) psdpca.obj needs psdp32fa6w7as.obj, psdppxm6ca.obj and psdp16sa6as.obj, in that order. Nothing of the second is used, but
                   # its empty .text (alignment 4) stands at 0x23E1E8: the linker does not fill the 8 bytes behind an empty contribution with int3
                   ("xvoice.lib", "psdp32fa6w7as.obj"): ["_DotProd_64f"],
+                  ("xvoice.lib", "hawk2.obj"): ["_b3_vecdtor"],         # (pa2) vecdtor_object()
                   ("libcmt.lib", "setmode.obj"): ["?_Xlen@_String_base@std@@QBEXXZ"]}
 # (q29x) Behind setmode.obj the game has five files of the SINGLE-threaded library: hooks.obj's terminate() is libc.lib's 0x34 bytes (0x24D1CF), not
 # libcmt.lib's 0x3C. The order ehprolog, hooks, lowhelpr, unhandld, validate is the one in which the linker meets them from the C++ frame handler
@@ -605,6 +606,56 @@ CXX_RUNTIME = {("libcmt.lib", "ehprolog.obj"), ("libc.lib", "hooks.obj"), ("libc
 # linked with XONLINES QFE 7 (approval 1) and XVOICE QFE 4 (approval 2), our XDK has QFE 1 of both: the copies of the two libraries that hold the
 # other version's files (Libraries.swap) get its number too. The numbers are read off the original's header (0x1080A, 0x1081A).
 LIBRARY_QFE = {"xonlines.lib": (b"XONLINES", 0x2001, 0x2007), "xvoice.lib": (b"XVOICE\0\0", 0x4001, 0x4004)}
+
+
+# (pa1) What the game's .data says about voice library files of the other version whose code we do not have:
+# - localtalker.obj is linked as the game's bytes, and those refer only to what is left of the program. The file itself asks for the voice commands
+#   (_FnxVoiceRecognize ..) too. Nothing of their code is left, but the data of the files behind them is: SearchGraph.obj 0x3C7070, avgfilter_dual.obj
+#   0x3C70C4, melcep_Int.obj 0x3C70F8, nnet_dual.obj 0x374ED8. So the copy gets the undefined names of our version of the file (add_undefined).
+# - wmsencrom.obj's tables (0x1400 bytes of .data, 0x11DC8 of .rdata) and wmsclc.obj's names for debugging (0xB8 of .data) are not in the game, although
+#   the files that need them were loaded. The same goes for wmslspqnt.obj's list of tables (0xC8 of .data, 0xC04 of .rdata), which alone refers to
+#   wmsencrom.obj's and kept them. (pa2) Nor are the two tables of com_wmsfft.obj (0x80 of .rdata). We mark these sections as COMDATs, so /OPT:REF
+#   drops them (drop_unread).
+QFE_NEEDS = {"localtalker.obj"}
+QFE_WITHOUT = {"xvoice.lib": {"wmsencrom.obj": (".data", ".rdata"), "wmslspqnt.obj": (".data", ".rdata"), "wmsclc.obj": (".data",), "com_wmsfft.obj": (".rdata",)}}
+
+
+def add_undefined(path, names):
+    """undefined external names behind an object's symbols: the linker looks for their files, as for any name the file uses"""
+    d = open(path, "rb").read()
+    table, n = struct.unpack_from("<II", d, 8)
+    end = table + 18 * n
+    strings = bytearray(d[end:])
+    if len(strings) < 4:
+        strings = bytearray(struct.pack("<I", 4))
+    more = b""
+    for s in names:
+        more += struct.pack("<IIIhHBB", 0, len(strings), 0, 0, 0x20, 2, 0)
+        strings += s.encode("latin-1") + b"\0"
+    struct.pack_into("<I", strings, 0, len(strings))
+    with open(path, "wb") as f:
+        f.write(d[:12] + struct.pack("<I", n + len(names)) + d[16:end] + more + strings)
+
+
+def drop_unread(d, sections):
+    """an object's bytes with these sections as COMDATs (one definition each): the linker leaves out the ones nothing refers to"""
+    d, hit = bytearray(d), set()
+    count, table, n, opt = struct.unpack_from("<H", d, 2)[0], *struct.unpack_from("<IIH", d, 8)
+    for i in range(count):
+        o = 20 + opt + 40 * i
+        if bytes(d[o:o + 8]).rstrip(b"\0").decode("latin-1") in sections and not struct.unpack_from("<I", d, o + 36)[0] & 0x1000:
+            struct.pack_into("<I", d, o + 36, struct.unpack_from("<I", d, o + 36)[0] | 0x1000)
+            hit.add(i + 1)
+    i = 0
+    while i < n:
+        o = table + 18 * i
+        sec, cls, aux = struct.unpack_from("<h", d, o + 12)[0], d[o + 16], d[o + 17]
+        if sec in hit and cls == 3 and aux:             # the section's own symbol: the kind of COMDAT stands in its second record
+            d[o + 18 + 14] = 1
+            hit.discard(sec)
+        i += 1 + aux
+    assert not hit, "a section without a symbol of its own"
+    return bytes(d)
 
 
 def set_qfe(path, name, old, new):
@@ -653,15 +704,20 @@ BYTE_ORDER = {0x33A271: "_htons@4", 0x33A280: "_htonl@4"}
 EA_NAMES = {"_XdkNtohl@4": "_ntohl@4", "_XdkNtohs@4": "_ntohs@4"}
 # (q12x) The compiler's vector destructor iterator stands alone between the EA SDK and XVOICE in the game (0x2276E9): a C++ file of theirs, of which
 # nothing else was linked, came in front of xvoice.lib's. vecdtor_object() lets the compiler write it again.
+# (pa2) The file is one of xvoice.lib itself (of the other version): its two doubles 0x3710F0 (0.005 and 1 / 30000, which networkqueue.obj, loaded in the
+# second round, reads) stand behind hawk2.obj's class table 0x3710D4 and in front of nciscmr3200.obj's texts. So hawk2.obj is the first file taken from
+# xvoice.lib (libplace.BY_HAND), then comes this one. Which file it is, is not known; networkqueue.obj has the same function and the same two numbers.
 VECDTOR = "??_I@YGXPAXIHP6EX0@Z@Z"
+VECDTOR_LITERALS = ("__real@3f747ae147ae147b", "__real@3f0179ec9cbd821e")
 
 
 def vecdtor_object(out):
     src, obj = os.path.join(out, "vecdtor.cpp"), os.path.join(out, "vecdtor.obj")
     with open(src, "w") as f:
-        f.write('struct SVecDtor { ~SVecDtor(); int x; };\nextern "C" void b3_vecdtor(SVecDtor *p) { delete[] p; }\n')
+        f.write('struct SVecDtor { ~SVecDtor(); int x; };\nextern "C" void b3_vecdtor(SVecDtor *p) { delete[] p; }\n'
+                'extern "C" double b3_literals(double x) { return x * (1.0 / 30000.0) + 0.005; }\n')         # the order the game has
     r = xdk.run("cl", ["/nologo", "/c", "/O1", "/G6", "/Gy", "/Zl", src, "/Fo" + obj], capture_output=True, text=True)
-    if r.returncode or VECDTOR.encode() not in open(obj, "rb").read():
+    if r.returncode or any(n.encode() not in open(obj, "rb").read() for n in (VECDTOR, *VECDTOR_LITERALS)):
         sys.exit("vecdtor.obj: " + r.stdout[-800:])
     return obj
 
@@ -874,7 +930,7 @@ class Libraries:
                 continue
             lib, member, sym, rnd = f[:4]
             if lib == "xvoice.lib" and self.ea_objs:
-                names += [n for n in [*self.ea_order, VECDTOR] if n not in names]       # b3ea.lib stands in front of xvoice.lib
+                names += [n for n in self.ea_order if n not in names]       # b3ea.lib stands in front of xvoice.lib
             q = next((q for q in self.qfe if (q["lib"], q["member"]) == (lib, member)), None)
             if (lib, member) in CXX_RUNTIME:        # (q29x)
                 continue
@@ -904,11 +960,25 @@ class Libraries:
             os.makedirs(os.path.join(OUT, "libs"), exist_ok=True)
             src, p = repo_paths.sdk("xdk5849", "XDK", "xbox", "lib", lib), os.path.join(OUT, "libs", lib)
             r = xdk.run("lib", ["/nologo", "/LIST", src], capture_output=True, text=True)
-            gone = [m for m in r.stdout.split() if any(m.replace("\\", "/").split("/")[-1].lower() == q["member"].lower()
-                                                       for q in mine)]
-            tmp = p + ".tmp.lib"
+            cut, tables = QFE_WITHOUT.get(lib, {}), libtables.TABLES.get(lib, {})
+            base = lambda m: m.replace("\\", "/").split("/")[-1]
+            gone = [m for m in r.stdout.split() if base(m) in cut or base(m) in tables or any(base(m).lower() == q["member"].lower() for q in mine)]
+            tmp, changed = p + ".tmp.lib", []
+            with open(src, "rb") as f:
+                for m, body in libmatch.archive_members(f.read()):
+                    if base(m) in cut or base(m) in tables:                  # (pa1, pa2)
+                        changed.append(os.path.join(OUT, "libs", base(m)))
+                        with open(changed[-1], "wb") as g:
+                            g.write(drop_unread(body, cut[base(m)]) if base(m) in cut else libtables.rebuilt(self.pl, lib, base(m), body))
+            assert len(changed) == len(cut) + len(tables), f"{lib}: {sorted([*cut, *tables])}"
+            if lib == "xvoice.lib":
+                changed.append(vecdtor_object(OUT))
+            for q in mine:
+                if q["member"] in QFE_NEEDS:            # (pa1)
+                    o = next(o for o in self.pl.objs if (o.lib, o.member) == (q["lib"], q["member"]))
+                    add_undefined(blob_objs[q["regions"][0]], sorted({s[0] for s in o.syms if s and s[2] == 0 and s[1] == 0 and s[4] == 2 and s[0] in self.pl.defs}))
             for args in (["/nologo", f"/OUT:{tmp}", src, *[f"/REMOVE:{m}" for m in gone]],
-                         ["/nologo", f"/OUT:{p}", tmp, *[blob_objs[n] for q in mine for n in q["regions"]]]):
+                         ["/nologo", f"/OUT:{p}", tmp, *changed, *[blob_objs[n] for q in mine for n in q["regions"]]]):
                 r = xdk.run("lib", args, capture_output=True, text=True)
                 if r.returncode:
                     sys.exit(f"lib {lib} failed: {(r.stdout + r.stderr)[-1500:]}")

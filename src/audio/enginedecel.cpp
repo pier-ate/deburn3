@@ -44,6 +44,9 @@
 const float krDecelStart = 0.0f;
 const CgsID kEngineDumpSound = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
 
+const char *g_soundTurboCfg = "../export/ValueDB/Sound/Turbo.cfg"; // 0x003EC224 (nothing reads these two)
+const char *g_soundTurboGroup = "Sound/Turbo";           // 0x003EC228
+
 // FUNCTION: 0x0013e5b0
 // Loads the bank with the dump valve and stops the one that was playing.
 bool CEngineDecel::Init(const char *name)
