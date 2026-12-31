@@ -88,8 +88,6 @@ The lobby server is a separate program, built with `python port/lobbyserver/buil
 | SHA-1 after copying and moving | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
 
-![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
-
 **The functions match; the whole file is not a full match yet.** The original compiler and linker turn this source into the
 game's machine code. The linker does not put all of the data where the original has it, so our scripts finish the file, and they
 do it by looking at the original:
@@ -104,6 +102,8 @@ ties between equal choices of the compiler.
 
 So the equal SHA-1 shows that the code is right and that nothing is unaccounted for. It does not show that this source alone builds
 the original. That is the goal, and the last row but one says when it is reached. [How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
+
+![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
 
 ## Source quality
 
@@ -121,13 +121,13 @@ the original. That is the goal, and the last row but one says when it is reached
 | **Reviewed: read in full, and every check passes** | **940 of 1,279 (73.4%)** |
 <!-- /quality -->
 
-![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
-
 Matching says that the code is right, not that it is easy to read. A file counts as reviewed (green) only when somebody has read
 all of it, followed what it does and written down the evidence, it has not changed since, **and** every check passes. The other
 files have been read too, but something in them is still open, mostly members without a name. The checks only search text, so
 "nothing found" alone does not make a file good. [Source quality](docs/SOURCE_QUALITY.md) has the
 rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
+
+![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
 
 ## Features
 
