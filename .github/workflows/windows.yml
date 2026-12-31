@@ -1,22 +1,12 @@
 # Builds the PC version (tools/portbuild.py) and its zip and installer (tools/portpackage.py). No file of the game is needed.
 #
-# A push to main and "Run workflow" keep them for 14 days as the run's artifact. A tag such as v1.2.3 also makes a draft
-# release with them, which nobody else sees until it is published by hand.
+# It runs only for a tag such as v1.2.3, which also makes a draft release that nobody else sees until it is published by hand,
+# and with "Run workflow" on the Actions page, for a test build. Both keep the files for 14 days as the run's artifact.
 name: Windows build
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
-    paths:            # not looked at for tags
-      - "src/**"
-      - "include/**"
-      - "port/**"
-      - "!port/web/**"
-      - "config/**"
-      - "tools/*.py"
-      - "tools/portdeps.lock"
-      - ".github/workflows/windows.yml"
   workflow_dispatch:
 
 permissions:

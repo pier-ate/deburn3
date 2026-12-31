@@ -11,11 +11,27 @@ The game plays the way it did on the Xbox, with PC options on top.
 > copyrighted assets. deburn3 reads everything from your disc image of the USA retail release of
 > *Burnout 3: Takedown* for the original Xbox.
 
-[Play it](#quick-start) · [Progress](#progress) · [Source quality](#source-quality) · [Read or change the code](docs/CONTRIBUTING.md) · [All documents](docs/README.md)
+[Download](#download) · [Build it](#quick-start) · [Progress](#progress) · [Source quality](#source-quality) · [Read or change the code](docs/CONTRIBUTING.md) · [All documents](docs/README.md)
 
 > **AI disclosure.** Most of the decompiled code was written by Claude, working under human direction. That it does what
 > the original does is checked against the original executable's machine code. That check says nothing about names, types
 > and comments: those are our reading of the code, and some are guesses.
+
+## Download
+
+**[Get the latest release](https://github.com/pier-ate/deburn3/releases/latest)** for Windows 10 (version 1903 or later) or 11,
+64-bit, with a graphics card that supports Vulkan 1.3. Under "Assets", take one of these:
+
+| File | What it is |
+|---|---|
+| `deburn3-<version>-setup.exe` | **The installer**, for everyone on the PC or only for you. It asks where your disc image is and leaves it there. Saves and settings go to `Saved Games\deburn3` and stay when you uninstall or update |
+| `deburn3-<version>-win.zip` | **The portable version.** Unpack it anywhere, put your `.iso` next to `deburn3.exe` and start it. Saves and settings stay in that folder |
+
+You need your own disc image of the game (USA, original Xbox); neither file contains it. The installer is not signed, so Windows
+may show "Windows protected your PC": choose **More info**, then **Run anyway**.
+
+The PC options are in the game under Driver Details > Settings > PC Settings. If something goes wrong, `deburn3.log` beside your
+settings says what happened.
 
 ## Progress
 
@@ -76,7 +92,7 @@ rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts
 
 ## Quick start
 
-There are no prebuilt downloads yet; you build deburn3 from this repository. On Windows, with the tools listed under
+To only play, use the [download](#download). To build deburn3 from this repository, on Windows, with the tools listed under
 [Requirements](#requirements):
 
 ```powershell
@@ -158,8 +174,8 @@ python tools/portbuild.py --link --data
 This builds `build/port/deburn3.exe`. No file of the game is needed for it.
 
 `python tools/portpackage.py --version 1.2.3` then makes a zip and an installer in `build/port_dist/` (the installer needs
-[Inno Setup 7](https://jrsoftware.org/isinfo.php); `--no-installer` leaves it out). GitHub Actions does both for every push
-to `main` (`.github/workflows/windows.yml`), and a tag such as `v1.2.3` makes a draft release.
+[Inno Setup 7](https://jrsoftware.org/isinfo.php); `--no-installer` leaves it out). GitHub Actions does both for a tag
+such as `v1.2.3` and makes a draft release of them (`.github/workflows/windows.yml`); it can also be started by hand.
 
 The first build downloads and builds the pinned third-party libraries listed in `tools/portdeps.lock`, each checked
 against its SHA-256:

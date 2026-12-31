@@ -31,13 +31,13 @@ FILES = ["deburn3.exe", "SDL3.dll", "b3wma.dll", "b3xmv.dll", "juice.dll", "dxc.
 LICENSES = {
     "SDL.txt": "sdl3/LICENSE.txt",
     "FFmpeg-LGPL-2.1.txt": "ffmpeg/COPYING.LGPLv2.1",
-    "FFmpeg.md": "ffmpeg/LICENSE.md",
+    "FFmpeg.txt": "ffmpeg/LICENSE.md",
     "libjuice-MPL-2.0.txt": "libjuice/LICENSE",
     "DirectXShaderCompiler-LLVM.txt": "dxc/LICENSE-LLVM.txt",
     "DirectXShaderCompiler-MIT.txt": "dxc/LICENCE-MIT.txt",
     "DirectXShaderCompiler-Microsoft.txt": "dxc/LICENSE-MS.txt",
-    "volk.md": "volk/LICENSE.md",
-    "Vulkan-Headers.md": "vulkan-headers/LICENSE.md",
+    "volk.txt": "volk/LICENSE.md",
+    "Vulkan-Headers.txt": "vulkan-headers/LICENSE.md",
 }
 
 PORTABLE = ("While this file is here, deburn3 keeps saves, settings, its log and its cache in this folder.\r\n"
