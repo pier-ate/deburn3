@@ -11,7 +11,7 @@ The game plays the way it did on the Xbox, with PC options on top.
 > copyrighted assets. deburn3 reads everything from your disc image of the USA retail release of
 > *Burnout 3: Takedown* for the original Xbox.
 
-[Download](#download) · [Build it](#quick-start) · [Progress](#progress) · [Source quality](#source-quality) · [Read or change the code](docs/CONTRIBUTING.md) · [All documents](docs/README.md)
+[Download](#download) · [Build it yourself](#build-it-yourself) · [Progress](#progress) · [Source quality](#source-quality) · [Read or change the code](docs/CONTRIBUTING.md) · [All documents](docs/README.md)
 
 > **AI disclosure.** Most of the decompiled code was written by Claude, working under human direction. That it does what
 > the original does is checked against the original executable's machine code. That check says nothing about names, types
@@ -32,6 +32,45 @@ may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 The PC options are in the game under Driver Details > Settings > PC Settings. If something goes wrong, `deburn3.log` beside your
 settings says what happened.
+
+## Build it yourself
+
+Don't trust a pre-built `.exe` from the internet? Absolutely fair! Here is how to build your own from the source in this
+repository. You need Windows and:
+
+- [Git](https://git-scm.com/downloads);
+- [Python 3.12](https://www.python.org/downloads/);
+- Visual Studio 2022 (the free Community edition will do) with the "Desktop development with C++" workload, including the x86
+  tools.
+
+```powershell
+git clone https://github.com/pier-ate/deburn3.git
+cd deburn3
+python tools/portbuild.py --link --data                       # builds build\port\deburn3.exe, with its DLLs beside it
+move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port\  # your own disc image, next to deburn3.exe
+build\port\deburn3.exe                                        # or double-click it
+```
+
+Only playing needs your disc image, building does not. There is nothing to extract: deburn3 reads the game straight from the
+`.iso`. Saves and settings are kept in `Saved Games\deburn3` ([details](#setting-up-the-game-files)).
+
+The first build also downloads the third-party libraries, in the exact versions listed in `tools/portdeps.lock`, and checks
+each against its SHA-256:
+
+- compiled here from their source: volk, FFmpeg's WMA and WMV2 decoders (`b3wma.dll` and `b3xmv.dll`, LGPL) and libjuice for
+  NAT traversal (`juice.dll`, MPL 2.0);
+- used as their own projects publish them, already built: SDL3 (`SDL3.dll`) and Microsoft's DirectX shader compiler (`dxc.exe`
+  and its DLLs).
+
+The source in `src/` is compiled exactly as it is for the Xbox: there are no port `#ifdef`s in it. Everything PC-specific
+lives in `port/`, including the few whole-file replacements in `port/src/`.
+
+**Your own zip and installer:** `python tools/portpackage.py --version 1.2.3` makes both in `build/port_dist/`. The installer
+needs [Inno Setup 7](https://jrsoftware.org/isinfo.php); `--no-installer` leaves it out. The files under [Download](#download)
+are made the same way, by GitHub Actions from a tag such as `v1.2.3` (`.github/workflows/windows.yml`).
+
+The lobby server is a separate program, built with `python port/lobbyserver/build.py` (see
+[Playing online](#playing-online)).
 
 ## Progress
 
@@ -90,26 +129,6 @@ files have been read too, but something in them is still open, mostly members wi
 "nothing found" alone does not make a file good. [Source quality](docs/SOURCE_QUALITY.md) has the
 rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
 
-## Quick start
-
-To only play, use the [download](#download). To build deburn3 from this repository, on Windows, with the tools listed under
-[Requirements](#requirements):
-
-```powershell
-git clone https://github.com/pier-ate/deburn3.git
-cd deburn3
-python tools/portbuild.py --link --data                     # builds build\port\deburn3.exe (and its DLLs beside it)
-move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port\  # your own disc image, next to deburn3.exe
-build\port\deburn3.exe                                       # or double-click it
-```
-
-Only playing needs your disc image, building does not. No extraction and no environment variables: deburn3 reads the game
-straight from the `.iso`. Saves and settings are kept in `Saved Games\deburn3`
-([details](#setting-up-the-game-files)).
-
-The PC options are under Driver Details > Settings > PC Settings. To race other people online, see
-[Playing online](#playing-online).
-
 ## Features
 
 All the PC options sit in a new **PC SETTINGS** screen, under Driver Details > Settings, and also in the race's pause
@@ -158,36 +177,9 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 
 - Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
 - A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension).
-- To build: Visual Studio 2022 with the "Desktop development with C++" workload, including the x86 tools; and
-  Python 3.12.
+- To build: see [Build it yourself](#build-it-yourself).
 - To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
   `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
-
-## Building
-
-```powershell
-git clone https://github.com/pier-ate/deburn3.git
-cd deburn3
-python tools/portbuild.py --link --data
-```
-
-This builds `build/port/deburn3.exe`. No file of the game is needed for it.
-
-`python tools/portpackage.py --version 1.2.3` then makes a zip and an installer in `build/port_dist/` (the installer needs
-[Inno Setup 7](https://jrsoftware.org/isinfo.php); `--no-installer` leaves it out). GitHub Actions does both for a tag
-such as `v1.2.3` and makes a draft release of them (`.github/workflows/windows.yml`); it can also be started by hand.
-
-The first build downloads and builds the pinned third-party libraries listed in `tools/portdeps.lock`, each checked
-against its SHA-256:
-- Vulkan headers, volk, SDL3 and the DirectX shader compiler;
-- FFmpeg, whose WMA and WMV2 decoders go into their own DLLs, `b3wma.dll` and `b3xmv.dll` (LGPL);
-- libjuice, for NAT traversal, as `juice.dll` (MPL 2.0).
-
-The lobby server is a separate program, built with `python port/lobbyserver/build.py` (see
-[Playing online](#playing-online)).
-
-The source in `src/` is compiled exactly as it is for the Xbox: there are no port `#ifdef`s in it. Everything
-PC-specific lives in `port/`, including the few whole-file replacements in `port/src/`.
 
 ## Setting up the game files
 

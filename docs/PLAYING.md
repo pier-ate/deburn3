@@ -1,6 +1,6 @@
 # Playing the Xbox build in an emulator
 
-This is about the Xbox version. The PC version is started as the top-level [README](../README.md#quick-start) says.
+This is about the Xbox version. The PC version is started as the top-level [README](../README.md#download) says.
 
 The "MVP" build is the game linked from our source by an older, simpler link (`tools/mvplink.py`) and run in the emulator xemu. It dates
 from the time when functions were still missing; a missing one is a "trap" that stops the game. `tools/play.py` starts it with sound and
