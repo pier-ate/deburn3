@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1332" width="1100" height="1332" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1332" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
-<text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-30</text>
-<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,279 source files and headers. In 1,089 of them (85%) none of 7 text checks finds a line to improve. 1,050 were read in full.</text>
+<text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-31</text>
+<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,279 source files and headers. In 1,089 of them (85%) none of 7 text checks finds a line to improve. 1,046 were read in full.</text>
 <rect x="33" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
 <text x="47.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
@@ -42,8 +42,8 @@
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="818" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#3fb96b"/>
 <text x="831.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Reviewed</text>
-<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">73.5%</text>
-<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">940 reviewed</text>
+<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">73.2%</text>
+<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">936 reviewed</text>
 <text x="831.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">read in full, recorded, and every</text>
 <text x="831.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">check passes</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#3fb96b"/>
@@ -811,10 +811,10 @@
 <rect x="662" y="606" width="11" height="11" rx="2" fill="#7d8694"><title>src/audio/wreckloops.cpp (changed): nothing found</title></rect>
 <rect x="732" y="616" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="640" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Core</text>
-<text x="1053.0" y="640" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">62 of 64 clear, 53 reviewed</text>
+<text x="1053.0" y="640" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">62 of 64 clear, 50 reviewed</text>
 <rect x="746" y="652" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/anglebetween.h (reviewed): nothing found</title></rect>
 <rect x="760" y="652" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/anglesdeg.h (reviewed): nothing found</title></rect>
-<rect x="774" y="652" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/assign.h (reviewed): nothing found</title></rect>
+<rect x="774" y="652" width="11" height="11" rx="2" fill="#7d8694"><title>include/core/assign.h (changed): nothing found</title></rect>
 <rect x="788" y="652" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/basis.h (reviewed): nothing found</title></rect>
 <rect x="802" y="652" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/byval.h (reviewed): nothing found</title></rect>
 <rect x="816" y="652" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/colour.h (reviewed): nothing found</title></rect>
@@ -848,7 +848,7 @@
 <rect x="900" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/consts/worldaxes.h (reviewed): nothing found</title></rect>
 <rect x="914" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/conv.h (reviewed): nothing found</title></rect>
 <rect x="928" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/deadlocals.h (reviewed): nothing found</title></rect>
-<rect x="942" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/defs.h (reviewed): nothing found</title></rect>
+<rect x="942" y="666" width="11" height="11" rx="2" fill="#7d8694"><title>include/core/defs.h (changed): nothing found</title></rect>
 <rect x="956" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/ftoi.h (reviewed): nothing found</title></rect>
 <rect x="970" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/inobject.h (reviewed): nothing found</title></rect>
 <rect x="984" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/loadqueue.h (reviewed): nothing found</title></rect>
@@ -857,7 +857,7 @@
 <rect x="1026" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/maths.h (reviewed): nothing found</title></rect>
 <rect x="1040" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/matrix.h (reviewed): nothing found</title></rect>
 <rect x="746" y="680" width="11" height="11" rx="2" fill="#7d8694"><title>include/core/normaliseone.h (changed): nothing found</title></rect>
-<rect x="760" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/random.h (reviewed): nothing found</title></rect>
+<rect x="760" y="680" width="11" height="11" rx="2" fill="#7d8694"><title>include/core/random.h (changed): nothing found</title></rect>
 <rect x="774" y="680" width="11" height="11" rx="2" fill="#7d8694"><title>include/core/rdataconst.h (changed): nothing found</title></rect>
 <rect x="788" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/startvalue.h (reviewed): nothing found</title></rect>
 <rect x="802" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/textbank.h (reviewed): nothing found</title></rect>
@@ -1161,8 +1161,8 @@
 <rect x="872" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/takedownslots.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="830" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="854" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Network play</text>
-<text x="354.3333333333333" y="854" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">28 of 31 clear, 26 reviewed</text>
-<rect x="47" y="866" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/dirtysock.h (reviewed): nothing found</title></rect>
+<text x="354.3333333333333" y="854" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">28 of 31 clear, 25 reviewed</text>
+<rect x="47" y="866" width="11" height="11" rx="2" fill="#7d8694"><title>include/net/dirtysock.h (changed): nothing found</title></rect>
 <rect x="61" y="866" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/ipoctets.h (reviewed): nothing found</title></rect>
 <rect x="75" y="866" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/netmsg.h (reviewed): nothing found</title></rect>
 <rect x="89" y="866" width="11" height="11" rx="2" fill="#7d8694"><title>include/net/netsession.h (changed): 10 members</title></rect>

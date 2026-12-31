@@ -17,6 +17,69 @@ The game plays the way it did on the Xbox, with PC options on top.
 > the original does is checked against the original executable's machine code. That check says nothing about names, types
 > and comments: those are our reading of the code, and some are guesses.
 
+## Features
+
+All the PC options sit in a new **PC SETTINGS** screen, under Driver Details > Settings, and also in the race's pause
+menu. They are drawn with the game's own menu widgets and apply live.
+
+- **Any resolution**, windowed or borderless fullscreen (F11).
+- **True 16:9 widescreen, plus ultrawide** (Hor+, any aspect up to 4:1). The HUD stays 4:3, or moves to the screen
+  edges, or stretches as the original did.
+- **High refresh rate:** races and menus are presented at your monitor's rate (or 120 / 144 / 165 / 240 Hz). Frames
+  are interpolated between the game's 59.94 Hz simulation steps, so the gameplay itself is unchanged.
+- **60 Hz crash cameras:** crashes, takedowns and replays, which the original drew at 30 Hz, can be shown at 60 Hz.
+- **Graphics:** FXAA or 4x / 9x supersampling, 16x anisotropic filtering, sharpening, adjustable bloom and motion blur.
+  You can also push out the distances at which cars and scenery switch to lower-detail models.
+- **Audio:** master, effects, music and announcer volumes.
+- **Controls:** gamepads, plus fully remappable keyboard controls. Rumble on or off.
+- **Metric units:** km/h and metres in every language, using the game's own metric texts.
+- **Skippable movies:** every movie can be skipped.
+- **One MULTIPLAYER entry:** the main menu's MULTIPLAYER opens a LOCAL / ONLINE choice: split screen and party modes,
+  or online play. The original's separate XBOX LIVE row comes back with `classic_menu = 1`.
+- **Performance overlay:** an optional FPS or FPS + frame-time readout.
+- **Shader cache** with start-up prewarming, so there are no shader-compile stutters after the first visit to a scene.
+- **Online races again**, through a lobby server anyone can run (`deburn3-lobby`), since EA's and Microsoft's servers
+  are gone. Races run peer to peer with the game's own netcode, and NAT traversal gets players behind home routers
+  connected. See [Playing online](#playing-online).
+
+Every option starts at the original game's look and behaviour, except anisotropic filtering.
+
+[port/README.md](port/README.md) lists every feature with its settings key, the original-game bugs the port fixes,
+and the original game's quirks it keeps on purpose. One of those quirks is the Silver Lake "Fly Boy" loop.
+
+## Status
+
+- **The offline game is playable on Windows:** World Tour, single events, split-screen multiplayer, movies, the EA
+  Trax soundtrack and the crash replays. A test suite (`tools/porttest.py`) compares the port against the original
+  game running in [xemu](https://xemu.app), scene by scene: screenshots and game state.
+- **Online play works through our own lobby server.** The game's XBOX LIVE menu signs in, lists rooms and games, and
+  starts online races of up to 8 players.
+  - Racing again after a race, and NAT traversal, are tested on one PC.
+  - Play between separate machines and home routers is new and still needs wider testing.
+  - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
+- **The PC version is built from the decompiled source** of the game, of EA's online library and of RenderWare,
+  graphics and audio (since 29 December 2026). What the Xbox itself did (graphics chip, sound chip, system) is written for
+  the PC; the reverb and the engine's sound filter are imitations. Data still comes from your `default.xbe` at start-up.
+
+## Requirements
+
+- Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
+- A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension).
+- To build: see [Build it yourself](#build-it-yourself).
+- To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
+  `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
+
+## Running
+
+Start deburn3 from the Start menu if you used the installer, or double-click `deburn3.exe` (in `build\port\` if you built it
+yourself).
+
+- Only the game's window opens. The log goes to `deburn3.log` in the data folder; to have it somewhere else, redirect it in
+  a Command Prompt: `deburn3.exe 2> log.txt`.
+- Any setting can be overridden for one run with its `B3_*` environment variable, listed in port/README.md.
+- `build/port/` also holds the DLLs and licence files deburn3 needs (SDL3, the shader compiler, the FFmpeg decoders):
+  copy the whole folder's files to move the game.
+
 ## Download
 
 **[Get the latest release](https://github.com/pier-ate/deburn3/releases/latest)** for Windows 10 (version 1903 or later) or 11,
@@ -72,115 +135,6 @@ are made the same way, by GitHub Actions from a tag such as `v1.2.3` (`.github/w
 The lobby server is a separate program, built with `python port/lobbyserver/build.py` (see
 [Playing online](#playing-online)).
 
-## Progress
-
-<!-- progress: written by tools/readmestatus.py -->
-| Measure | Burnout 3, Xbox, USA |
-|---|---|
-| Game functions that match on their own | 4,254 of 4,254 (100.0%) |
-| Functions that match in the whole game (with start-up) | 4,257 of 4,257 (100.0%) |
-| RenderWare functions that match | 1,376 of 1,376 (100.0%) |
-| The game's file, built from this source | 72.4% of 4,308,992 bytes |
-| The game's file, from the real Xbox libraries | 20.6% |
-| Still copied from the original | 258,011 bytes (6.0%) |
-| Moved to its address by our script after the link | 197,992 bytes (4.6%) |
-| Identical file from the compiler and linker alone | **not yet** |
-| SHA-1 after copying and moving | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
-<!-- /progress -->
-
-**The functions match; the whole file is not a full match yet.** The original compiler and linker turn this source into the
-game's machine code. The linker does not put all of the data where the original has it, so our scripts finish the file, and they
-do it by looking at the original:
-
-- `tools/placerun.py` moves constants, texts and class tables to their addresses after the link and corrects the addresses in the
-  code. Those bytes come from this source, but their places do not. It also sets most addresses of the memory that starts empty.
-- `tools/finallink.py` copies the bytes that nothing of ours provides. A bit more than half are artwork (the fonts and the
-  title pictures); most of the rest are parts of Microsoft's network and voice libraries for which no matching version is available.
-
-The linker gets help on the way in, too: a list with the order of the library files, and small padding objects that settle a few
-ties between equal choices of the compiler.
-
-So the equal SHA-1 shows that the code is right and that nothing is unaccounted for. It does not show that this source alone builds
-the original. That is the goal, and the last row but one says when it is reached. [How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
-
-![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
-
-## Source quality
-
-<!-- quality: written by tools/readmestatus.py -->
-| Check | Files where it finds nothing |
-|---|---|
-| The file is named after what is in it | 1,279 of 1,279 (100.0%) |
-| No functions, classes or globals named by address | 1,244 of 1,279 (97.2%) |
-| No fields named by offset | 1,148 of 1,279 (89.7%) |
-| No memory read through a cast and a number | 1,279 of 1,279 (100.0%) |
-| No bare number for a state, a `case` or a text | 1,228 of 1,279 (96.0%) |
-| No function with five or more names of one letter | 1,278 of 1,279 (99.9%) |
-| No matching diary in the comments | 1,278 of 1,279 (99.9%) |
-| **All of them** | **1,089 of 1,279 (85.1%)** |
-| **Reviewed: read in full, and every check passes** | **940 of 1,279 (73.4%)** |
-<!-- /quality -->
-
-Matching says that the code is right, not that it is easy to read. A file counts as reviewed (green) only when somebody has read
-all of it, followed what it does and written down the evidence, it has not changed since, **and** every check passes. The other
-files have been read too, but something in them is still open, mostly members without a name. The checks only search text, so
-"nothing found" alone does not make a file good. [Source quality](docs/SOURCE_QUALITY.md) has the
-rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
-
-![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
-
-## Features
-
-All the PC options sit in a new **PC SETTINGS** screen, under Driver Details > Settings, and also in the race's pause
-menu. They are drawn with the game's own menu widgets and apply live.
-
-- **Any resolution**, windowed or borderless fullscreen (F11).
-- **True 16:9 widescreen, plus ultrawide** (Hor+, any aspect up to 4:1). The HUD stays 4:3, or moves to the screen
-  edges, or stretches as the original did.
-- **High refresh rate:** races and menus are presented at your monitor's rate (or 120 / 144 / 165 / 240 Hz). Frames
-  are interpolated between the game's 59.94 Hz simulation steps, so the gameplay itself is unchanged.
-- **60 Hz crash cameras:** crashes, takedowns and replays, which the original drew at 30 Hz, can be shown at 60 Hz.
-- **Graphics:** FXAA or 4x / 9x supersampling, 16x anisotropic filtering, sharpening, adjustable bloom and motion blur.
-  You can also push out the distances at which cars and scenery switch to lower-detail models.
-- **Audio:** master, effects, music and announcer volumes.
-- **Controls:** gamepads, plus fully remappable keyboard controls. Rumble on or off.
-- **Metric units:** km/h and metres in every language, using the game's own metric texts.
-- **Skippable movies:** every movie can be skipped.
-- **One MULTIPLAYER entry:** the main menu's MULTIPLAYER opens a LOCAL / ONLINE choice: split screen and party modes,
-  or online play. The original's separate XBOX LIVE row comes back with `classic_menu = 1`.
-- **Performance overlay:** an optional FPS or FPS + frame-time readout.
-- **Shader cache** with start-up prewarming, so there are no shader-compile stutters after the first visit to a scene.
-- **Online races again**, through a lobby server anyone can run (`deburn3-lobby`), since EA's and Microsoft's servers
-  are gone. Races run peer to peer with the game's own netcode, and NAT traversal gets players behind home routers
-  connected. See [Playing online](#playing-online).
-
-Every option starts at the original game's look and behaviour, except anisotropic filtering.
-
-[port/README.md](port/README.md) lists every feature with its settings key, the original-game bugs the port fixes,
-and the original game's quirks it keeps on purpose. One of those quirks is the Silver Lake "Fly Boy" loop.
-
-## Status
-
-- **The offline game is playable on Windows:** World Tour, single events, split-screen multiplayer, movies, the EA
-  Trax soundtrack and the crash replays. A test suite (`tools/porttest.py`) compares the port against the original
-  game running in [xemu](https://xemu.app), scene by scene: screenshots and game state.
-- **Online play works through our own lobby server.** The game's XBOX LIVE menu signs in, lists rooms and games, and
-  starts online races of up to 8 players.
-  - Racing again after a race, and NAT traversal, are tested on one PC.
-  - Play between separate machines and home routers is new and still needs wider testing.
-  - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
-- **The PC version is built from the decompiled source** of the game, of EA's online library and of RenderWare,
-  graphics and audio (since 29 December 2026). What the Xbox itself did (graphics chip, sound chip, system) is written for
-  the PC; the reverb and the engine's sound filter are imitations. Data still comes from your `default.xbe` at start-up.
-
-## Requirements
-
-- Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
-- A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension).
-- To build: see [Build it yourself](#build-it-yourself).
-- To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
-  `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
-
 ## Setting up the game files
 
 The **game folder** is the folder of `deburn3.exe` (`build/port/` for a build from this repository, or wherever you
@@ -213,39 +167,6 @@ disc is found, a message box says what to do.
 Developers can instead extract the disc once (`python tools/xdvdfs.py extract-all <folder>`, about 2.4 GB) into a
 `disc/` folder next to the exe (or point `B3_DVD` at it); the test suite does this.
 
-## Running
-
-Double-click `deburn3.exe`, or start it from a terminal in any folder:
-
-```powershell
-build\port\deburn3.exe
-```
-
-- Only the game's window opens. The log goes to `deburn3.log` in the data folder; to have it somewhere else, redirect it in
-  a Command Prompt: `deburn3.exe 2> log.txt`.
-- Any setting can be overridden for one run with its `B3_*` environment variable, listed in port/README.md.
-- `build/port/` also holds the DLLs and licence files deburn3 needs (SDL3, the shader compiler, the FFmpeg decoders):
-  copy the whole folder's files to move the game.
-
-## In a web browser
-
-The port also builds for WebAssembly with WebGPU and runs in a browser tab, served from your own machine with game
-data packed from your own disc image. In short:
-
-```
-python tools/webbuild.py --browser --jobs 14 --link
-python tools/webpack_game.py "Burnout 3 - Takedown (USA).iso" --link
-python build/web/site/serve.py
-```
-
-Then open http://127.0.0.1:8000/. port/web/README.md has the details:
-- building;
-- packing the game data;
-- serving to other computers over HTTPS;
-- hosting with nginx or Caddy;
-- saves;
-- browser support: Chrome, Edge and Firefox work, Safari is not supported.
-
 ## Playing online
 
 Everyone who races together connects to one lobby server: run one yourself, or use a friend's. deburn3 only connects
@@ -253,7 +174,7 @@ to deburn3 lobby servers. It won't connect to the original Xbox game, other fan 
 
 ### Joining a server
 
-Add the server to `deburn3.ini` in your run folder:
+Add the server to `deburn3.ini`, in `Saved Games\deburn3` (or next to `deburn3.exe` in a portable copy):
 
 ```ini
 [online]
@@ -303,6 +224,63 @@ build/lobbyserver/deburn3-lobby       # listens on TCP and UDP 21810; --help lis
 | `tools/` | The matching pipeline (harness, progress, final link, permuter, analysis tools) and the port build and tests. |
 | `config/` | Symbol names and addresses (`symbols.csv`), source-file boundaries, link settings. |
 | `docs/` | The plan, the matching workflow and the research notes. `docs/README.md` indexes them. |
+
+## Progress
+
+<!-- progress: written by tools/readmestatus.py -->
+| Measure | Burnout 3, Xbox, USA |
+|---|---|
+| Game functions that match on their own | 4,254 of 4,254 (100.0%) |
+| Functions that match in the whole game (with start-up) | 4,257 of 4,257 (100.0%) |
+| RenderWare functions that match | 1,376 of 1,376 (100.0%) |
+| The game's file, built from this source | 72.4% of 4,308,992 bytes |
+| The game's file, from the real Xbox libraries | 20.6% |
+| Still copied from the original | 258,011 bytes (6.0%) |
+| Moved to its address by our script after the link | 197,992 bytes (4.6%) |
+| Identical file from the compiler and linker alone | **not yet** |
+| SHA-1 after copying and moving | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
+<!-- /progress -->
+
+**The functions match; the whole file is not a full match yet.** The original compiler and linker turn this source into the
+game's machine code. The linker does not put all of the data where the original has it, so our scripts finish the file, and they
+do it by looking at the original:
+
+- `tools/placerun.py` moves constants, texts and class tables to their addresses after the link and corrects the addresses in the
+  code. Those bytes come from this source, but their places do not. It also sets most addresses of the memory that starts empty.
+- `tools/finallink.py` copies the bytes that nothing of ours provides. A bit more than half are artwork (the fonts and the
+  title pictures); most of the rest are parts of Microsoft's network and voice libraries for which no matching version is available.
+
+The linker gets help on the way in, too: a list with the order of the library files, and small padding objects that settle a few
+ties between equal choices of the compiler.
+
+So the equal SHA-1 shows that the code is right and that nothing is unaccounted for. It does not show that this source alone builds
+the original. That is the goal, and the last row but one says when it is reached. [How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
+
+![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
+
+## Source quality
+
+<!-- quality: written by tools/readmestatus.py -->
+| Check | Files where it finds nothing |
+|---|---|
+| The file is named after what is in it | 1,279 of 1,279 (100.0%) |
+| No functions, classes or globals named by address | 1,244 of 1,279 (97.2%) |
+| No fields named by offset | 1,148 of 1,279 (89.7%) |
+| No memory read through a cast and a number | 1,279 of 1,279 (100.0%) |
+| No bare number for a state, a `case` or a text | 1,228 of 1,279 (96.0%) |
+| No function with five or more names of one letter | 1,278 of 1,279 (99.9%) |
+| No matching diary in the comments | 1,278 of 1,279 (99.9%) |
+| **All of them** | **1,089 of 1,279 (85.1%)** |
+| **Reviewed: read in full, and every check passes** | **936 of 1,279 (73.1%)** |
+<!-- /quality -->
+
+Matching says that the code is right, not that it is easy to read. A file counts as reviewed (green) only when somebody has read
+all of it, followed what it does and written down the evidence, it has not changed since, **and** every check passes. The other
+files have been read too, but something in them is still open, mostly members without a name. The checks only search text, so
+"nothing found" alone does not make a file good. [Source quality](docs/SOURCE_QUALITY.md) has the
+rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
+
+![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
 
 ## Working on the decompilation
 
