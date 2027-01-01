@@ -25,6 +25,8 @@ PrivilegesRequiredOverridesAllowed=dialog
 ; {localappdata} below: after an installation for all users, only the uninstalling user's shader cache is removed
 UsedUserAreasWarning=no
 ArchitecturesAllowed=x64compatible
+; deburn3.exe is a 64-bit program, but Setup stays in 32-bit mode (no ArchitecturesInstallIn64BitMode, autopf32 above): it would not find
+; the installations of 0.1.0 and 0.2.0 otherwise, and install a second copy beside them
 ; UTF-8 paths (port/platform/deburn3.manifest)
 MinVersion=10.0.18362
 OutputBaseFilename=deburn3-{#AppVersion}-setup
@@ -35,6 +37,12 @@ WizardStyle=modern
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+
+; what only the 32-bit versions (0.1.0, 0.2.0) had
+[InstallDelete]
+Type: files; Name: "{app}\dxc.exe"
+Type: files; Name: "{app}\dxcompiler.dll"
+Type: files; Name: "{app}\dxil.dll"
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion

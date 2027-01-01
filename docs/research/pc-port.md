@@ -15,7 +15,7 @@ source any more (`C_vt_003AC0C8`, `Func_61FC0`) can be looked up in `config/clas
 | Graphics API | Cross-platform: an internal backend interface, **Vulkan** first, D3D12 later | Vulkan runs natively on Windows too; the work is the Xbox-D3D translation layer, which is the same for both backends |
 | Shader language | **HLSL**, compiled with DXC to SPIR-V (Vulkan) and DXIL (D3D12) | One translator output for both backends |
 | Platform layer | **SDL3** (window, input, audio output, files, threads) | Portable from day one |
-| Pointer size | **32-bit x86 Windows first**; 64-bit later | Asset loaders read files in place and turn stored 32-bit offsets into pointers (`FixupInline` in `src/render/graphicsmgr.cpp`, the `.bgv` / `streamed.dat` tables). 64-bit needs separate on-disk and in-memory types; it is the real gate for Linux and macOS, not the graphics API. |
+| Pointer size | 32-bit x86 Windows first; **released as 64-bit since 2027-01-01** | Asset loaders read files in place and turn stored 32-bit offsets into pointers (`FixupInline` in `src/render/graphicsmgr.cpp`, the `.bgv` / `streamed.dat` tables). The 64-bit build keeps the game's pointers at 4 bytes and its memory in the low 4 GB (`port/x64/README.md`), so the types stay as they are. |
 | CPU baseline (2026-11-24) | **`/arch:AVX`** for the whole port build (user accepted) | The matched code reads float[4] / colour data through aligned `CVec4` loads that VC 7.1's frames lined up and the port's do not; VEX encodings take unaligned memory operands, so compiler-generated SSE no longer faults. Needs an AVX CPU (2011+); hand-written legacy-SSE `__asm` in src/ stays emulated by port/platform/sseemu.cpp (Race section). |
 | Resolution / widescreen (2026-11-25) | Render targets scaled **inside the backend** (default 2x when played, 1x scripted); widescreen = the Xbox's own anamorphic mode via XGetVideoFlags | The game and port/xd3d keep their native sizes, so no game code or Xbox-emulation code changes; the 2D squeezed to 4:3 (or the HUD at the 16:9 edges) on the CPU per draw since agent 18 ("HUD and menus at 4:3 in widescreen") |
 | RenderWare | Decompile it as plain readable C, port build only | Not in the matching scope (the XBE build keeps the extracted code), so no matching constraints. librw would replace the scene graph the game does not use and has no audio. |
@@ -3505,8 +3505,8 @@ EXACT against the baselines. `porttest run --full --against both` with the loc1 
 KNOWN (the previous verdicts plus mp_menu's 10). Race scene wall time, single runs on a busy machine: folder 67.3 / 47.5
 s, image 50.3 / 74.9 / 68.4 s: indistinguishable from the noise. No-disc, two-image and `[game] iso` start-ups give the
 messages in the README. The build already leaves the exe, `SDL3.dll`, `dxc.exe` + DLLs, `b3wma.dll`, `b3xmv.dll`,
-`juice.dll` together in `build/port/`; `tools/portpackage.py` makes the zip and the installer of them, with the licences
-(`port/installer/`). `disc.txt` next to the exe, which the installer writes, names an image that lies somewhere else; it comes
+`juice.dll` together in `build/port/`; `tools/portpackage.py` makes the zip and the installer of the 64-bit build in `build/port64/`, with the
+licences (`port/installer/`). `disc.txt` next to the exe, which the installer writes, names an image that lies somewhere else; it comes
 before a `*.iso` in the game folder. Paths are UTF-8 (`port/platform/deburn3.manifest`).
 
 ## XCU at run time (xcu1, 2026-12-04)

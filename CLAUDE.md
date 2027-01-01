@@ -14,7 +14,7 @@ What is built from what:
 - **Criterion's game code** `src/` (C++ with `/GL`): all from source.
 - **EA's online library** `src/eaonline/` (`0x210710`–`0x2276E9`, plain C without `/GL`, `/O2 /Ob1 /G6`) and **RenderWare 3.6** `src/renderware/` (plain C without `/GL`, `/O2 /G6 /arch:SSE`; loop: `python tools/rwmatch.py [file]`): from source, both in the final link. The Xbox files and RenderWare Audio are written from the disassembly.
 - **XDK libraries**: linked from the real XDK 5849 `.lib` files. Parts with no matching `.lib` are copied from the original.
-- **The PC version** `port/`: Windows, Vulkan, SDL3, built from the same source (`tools/portbuild.py`, `docs/research/pc-port.md`). Its code stays under `port/`, never as `#ifdef`s in `src/`; every improvement or fix of an original bug gets a row in `port/README.md`.
+- **The PC version** `port/`: Windows, Vulkan, SDL3, built from the same source (`tools/portbuild.py`, `docs/research/pc-port.md`). Releases are the 64-bit build of it (`port/x64/build.py`, `port/x64/README.md`); the 32-bit one is the reference it is compared with. Its code stays under `port/`, never as `#ifdef`s in `src/`; every improvement or fix of an original bug gets a row in `port/README.md`.
 
 ## Documents
 

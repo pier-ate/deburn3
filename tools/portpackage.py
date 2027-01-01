@@ -1,4 +1,4 @@
-"""PC port: the packages for players, from a finished build (tools/portbuild.py --link --data).
+"""PC port: the packages for players, from a finished 64-bit build (tools/portbuild.py --link --data, then port/x64/build.py).
 
 usage: python tools/portpackage.py [--version 1.2.3] [--iscc PATH] [--no-installer]
 
@@ -6,8 +6,9 @@ Writes to build/port_dist/:
   deburn3-<version>/             the files as they are installed
   deburn3-<version>-win.zip      the same and portable.txt, to unpack anywhere: saves and settings then stay in that folder
   deburn3-<version>-setup.exe    the installer (port/installer/deburn3.iss; needs Inno Setup 7: --iscc, $ISCC or ISCC on PATH)
+  deburn3-<version>-map.zip      not for players: names for the addresses in this version's crash reports (port/x64/where.py --map)
 
-Only the files named below go in, so nothing else that lies in build/port/ (a disc image, saves, settings) can. A missing file
+Only the files named below go in, so nothing else that lies in build/port64/ (a disc image, saves, settings) can. A missing file
 stops it. The .github/workflows/windows.yml build runs this too.
 """
 import argparse
@@ -21,12 +22,12 @@ import zipfile
 import portdeps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = os.path.join(ROOT, "build", "port")
+PORT = os.path.join(ROOT, "build", "port64")
 DIST = os.path.join(ROOT, "build", "port_dist")
 DEPS = portdeps.DEPS
 
-FILES = ["deburn3.exe", "SDL3.dll", "b3wma.dll", "b3xmv.dll", "juice.dll", "dxc.exe", "dxcompiler.dll", "dxil.dll",
-         "dxc32/dxcompiler.dll"]
+# name in the package -> in build/port64/. (dxc32/: where port/gfx/shadercache.cpp looks for the shader compiler; here it is the 64-bit one)
+FILES = {"deburn3.exe": "deburn3_x64.exe", **{n: n for n in ("SDL3.dll", "b3wma.dll", "b3xmv.dll", "juice.dll", "dxc32/dxcompiler.dll")}}
 # name in licenses/ -> the library's own text
 LICENSES = {
     "SDL.txt": "sdl3/LICENSE.txt",
@@ -60,19 +61,28 @@ def stage(version):
     folder = os.path.join(DIST, f"deburn3-{version}")
     if os.path.exists(folder):
         shutil.rmtree(folder)               # made by an earlier run of this tool
-    jobs = [(os.path.join(PORT, f), f) for f in FILES]
+    jobs = [(os.path.join(PORT, src), f) for f, src in FILES.items()]
     jobs += [(os.path.join(DEPS, src), "licenses/" + name) for name, src in LICENSES.items()]
     jobs.append((os.path.join(ROOT, "port", "installer", "README.txt"), "README.txt"))
     missing = [s for s, _ in jobs if not os.path.exists(s)]
     if missing:
-        sys.exit("missing, build first (python tools/portbuild.py --link --data):\n  " + "\n  ".join(missing))
+        sys.exit("missing, build first (python tools/portbuild.py --link --data, then python port/x64/build.py):\n  " + "\n  ".join(missing))
     for src, dst in jobs:
         target = os.path.join(folder, dst)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copy2(src, target)
     with open(os.path.join(folder, "licenses", "SOURCES.txt"), "w", encoding="utf-8") as fh:
         fh.write(sources_text())
+    with open(os.path.join(folder, "version.txt"), "w", encoding="utf-8") as fh:       # for the log and crash reports (port/platform/crash.cpp)
+        fh.write(version + "\n")
     return folder
+
+
+def make_map_zip(folder):
+    path = folder + "-map.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        z.write(os.path.join(PORT, "deburn3_x64.map"), os.path.basename(folder) + ".map")
+    return path
 
 
 def make_zip(folder):
@@ -105,7 +115,7 @@ def main():
     if not a.no_installer and not a.iscc:
         sys.exit("Inno Setup's ISCC.exe was not found: give --iscc PATH, or --no-installer")
     folder = stage(a.version)
-    made = [make_zip(folder)]
+    made = [make_zip(folder), make_map_zip(folder)]
     if not a.no_installer:
         made.append(make_installer(a.iscc, folder, a.version))
     for p in made:

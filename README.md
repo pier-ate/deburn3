@@ -63,7 +63,8 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
+- Windows 10 or 11, 64-bit, and a processor with AVX (2011 or later). deburn3 is a 64-bit program after 0.2.0; 0.1.0 and 0.2.0 are
+  32-bit.
 - A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension), or with Direct3D 11 (feature
   level 11_0). Vulkan is used where it starts; PC Settings > Display > Renderer or
   `deburn3.exe --renderer d3d11` asks for Direct3D 11.
@@ -73,14 +74,13 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 
 ## Running
 
-Start deburn3 from the Start menu if you used the installer, or double-click `deburn3.exe` (in `build\port\` if you built it
-yourself).
+Start deburn3 from the Start menu if you used the installer, or double-click `deburn3.exe`
+(`build\port64\deburn3_x64.exe` if you built it yourself).
 
 - Only the game's window opens. The log goes to `deburn3.log` in the data folder; to have it somewhere else, redirect it in
   a Command Prompt: `deburn3.exe 2> log.txt`.
 - Any setting can be overridden for one run with its `B3_*` environment variable, listed in port/README.md.
-- `build/port/` also holds the DLLs and licence files deburn3 needs (SDL3, the shader compiler, the FFmpeg decoders):
-  copy the whole folder's files to move the game.
+- To move a build of your own, make a package of it (`tools/portpackage.py`, below): the exe needs the DLLs beside it.
 
 ## Download
 
@@ -96,7 +96,8 @@ You need your own disc image of the game (USA, original Xbox); neither file cont
 may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 The PC options are in the game under Driver Details > Settings > PC Settings. If something goes wrong, `deburn3.log` beside your
-settings says what happened.
+settings says what happened. After a crash, deburn3 offers to report it: your browser opens a GitHub issue with the log filled in
+(without your user folder's name and network addresses), which you can read and change before you submit it.
 
 ## Build it yourself
 
@@ -106,15 +107,19 @@ repository. You need Windows and:
 - [Git](https://git-scm.com/downloads);
 - [Python 3.12](https://www.python.org/downloads/);
 - Visual Studio 2022 (the free Community edition will do) with the "Desktop development with C++" workload, including the x86
-  tools.
+  tools, and the individual component "C++ Clang Compiler for Windows".
 
 ```powershell
 git clone https://github.com/pier-ate/deburn3.git
 cd deburn3
-python tools/portbuild.py --link --data                       # builds build\port\deburn3.exe, with its DLLs beside it
-move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port\  # your own disc image, next to deburn3.exe
-build\port\deburn3.exe                                        # or double-click it
+python tools/portbuild.py --link --data                         # first the 32-bit version, whose tables and libraries the next step needs
+python port/x64/build.py                                        # builds build\port64\deburn3_x64.exe, with its DLLs beside it
+move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port64\  # your own disc image, next to the exe
+build\port64\deburn3_x64.exe                                    # or double-click it
 ```
+
+The 32-bit `build\port\deburn3.exe` plays the same game. It is not released; the tests use it for comparison
+([port/x64/README.md](port/x64/README.md) explains how the 64-bit version is made).
 
 Only playing needs your disc image, building does not. There is nothing to extract: deburn3 reads the game straight from the
 `.iso`. Saves and settings are kept in `Saved Games\deburn3` ([details](#setting-up-the-game-files)).
@@ -124,8 +129,11 @@ each against its SHA-256:
 
 - compiled here from their source: volk, FFmpeg's WMA and WMV2 decoders (`b3wma.dll` and `b3xmv.dll`, LGPL) and libjuice for
   NAT traversal (`juice.dll`, MPL 2.0);
-- used as their own projects publish them, already built: SDL3 (`SDL3.dll`) and Microsoft's DirectX shader compiler (`dxc.exe`
-  and its DLLs).
+- used as their own projects publish them, already built: SDL3 (`SDL3.dll`) and Microsoft's DirectX shader compiler
+  (`dxcompiler.dll`).
+
+The 64-bit step also downloads its compiler (clang 24 from the Emscripten project, about 140 MB unpacked), again with its
+SHA-256 checked.
 
 The source in `src/` is compiled exactly as it is for the Xbox: there are no port `#ifdef`s in it. Everything PC-specific
 lives in `port/`, including the few whole-file replacements in `port/src/`.
@@ -139,7 +147,7 @@ The lobby server is a separate program, built with `python port/lobbyserver/buil
 
 ## Setting up the game files
 
-The **game folder** is the folder of `deburn3.exe` (`build/port/` for a build from this repository, or wherever you
+The **game folder** is the folder of `deburn3.exe` (`build/port64/` for a build from this repository, or wherever you
 copy the exe and its DLLs to). Put your Burnout 3: Takedown (USA) Xbox disc image (`.iso`, any file name; a Redump
 image or a trimmed XISO) in it. deburn3 reads the game from the image directly; the SHA-1 of its `default.xbe` is
 checked (another dump only gets a warning in the log). In this folder can be:

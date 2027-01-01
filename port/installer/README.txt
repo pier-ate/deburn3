@@ -14,6 +14,7 @@ Your files are in the folder "Saved Games\deburn3" of your user folder, or, with
   saves\         your save games. Copy this folder to keep a backup.
   deburn3.ini    the settings (in the game: Driver Details > Settings > PC Settings)
   deburn3.log    what the last run did: look here, or send it along, if something goes wrong
+                 (it names folders of your PC). After a crash, deburn3 offers to report it on GitHub.
 
 Uninstalling deburn3 leaves them where they are.
 
@@ -28,7 +29,7 @@ deburn3 uses the libraries below. Their licences are in the folder licenses\.
   SDL                         zlib licence
   FFmpeg                      LGPL 2.1 or later, in b3wma.dll and b3xmv.dll
   libjuice                    MPL 2.0, in juice.dll
-  DirectX Shader Compiler     LLVM / MIT / Microsoft licences, dxc.exe and its DLLs
+  DirectX Shader Compiler     LLVM / MIT / Microsoft licences, dxc32\dxcompiler.dll
   volk, Vulkan headers        MIT / Apache 2.0
 
 licenses\SOURCES.txt says which versions they are and where their source code is. You may replace the DLLs of FFmpeg and

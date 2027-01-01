@@ -730,7 +730,13 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
 
 ### Open
 
-1. **x87 excess precision in the native build** (the race scene from 15.73 s, race step 944). AI car 4 (0x6754B0) is
+   **Correction (2027-01-01, the 64-bit build):** the x87 does not compute with 53 bits in a race. The game sets it to float precision
+   (`_controlfp(_PC_24)`, `src/assets/main.cpp`; control word 0x7F read from the running game), so excess precision is not the reason. In the
+   64-bit build, which had late differences in the same scenes, all of them came from one line of `CVehicle::SuspensionStep`: in
+   `(fabs(sideways) + 1.0f) * m_mass * ..` MSVC does the addition on the x87, rounded to float, and the rest in double. Rounding that
+   one sum (`port/x64/fixes.py`, `vehicle/playercarphysics.cpp`) made every scene equal. Not tried in the web build yet; do that before
+   the proposal below.
+1. **x87 arithmetic in the native build** (the race scene from 15.73 s, race step 944). AI car 4 (0x6754B0) is
    in its crash step (Mvp_CrashParts_123000 -> CVehicle::Func_123FD0 -> contact impulses); the change trace and probes
    on both sides show the torque one unit in the last place off after Func_123FD0. The native disassembly of the
    impulse helper Func_106720 (deburn3_wb4n.exe 0x1A13AE) shows why: VS 2022 at /O1 calls CVec4::Dot out of line,

@@ -28,6 +28,19 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 - **Ideas for the source:** the common-start step for the table's selection bar, `Register` -> `Construct` and `Open` -> `Prepare` after the PS2 names; 25 lines of globals that the PS2 maps may name.
 - **PC version:** nobody has listened to the original audio half yet; the reverb, the engine filter and the resampling are imitations.
 
+## 2027-01-01: the PC version is released as a 64-bit program
+
+`port/x64/` builds the same source as 64-bit code with clang, without a change in `src/` or `include/`: the game's pointers stay 4 bytes and its memory in the low 4 GB (`port/x64/README.md`).
+`tools/portpackage.py` and the GitHub build package this one; the 32-bit build stays as the reference.
+
+- **The same game:** in all 13 scenes camera, cars, traffic and menus equal the 32-bit build's at every step, and 430 of 430 pictures are equal to the pixel (each scene with Direct3D 11 or Vulkan). Saves
+  11 of 11. The owner played it for about 10 minutes. Not tested: online play, rumble, other graphics cards.
+- **Faster:** the race scene without graphics takes 15.7 s instead of 27.1 s, partly because of the other compiler.
+- **Crash reports:** after a crash the game offers to open a GitHub issue with the log filled in, without the user folder's name, network addresses and lines about online play. Releases get a `-map.zip` that
+  names the addresses in such a report (`port/x64/where.py --map`).
+- **Found on the way:** the web version's late race differences are not excess precision of the x87, as we had written (pc-port-web.md, "Open" 1); and its source substitutions no longer fit `src/` (all 79 of
+  `port/web/f2u_fixes.json`, 5 of 11 layouts), which is at least part of why it has not worked since 2026-12-29.
+
 ## 2027-01-01: Direct3D 11 in the PC version
 
 A second renderer for graphics cards without Vulkan 1.3: PC SETTINGS > DISPLAY > RENDERER (the game offers to restart), `--renderer d3d11`, and by itself when Vulkan does not start. 13 of 13 scenes

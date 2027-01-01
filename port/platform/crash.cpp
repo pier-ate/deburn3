@@ -6,6 +6,7 @@
 
 #include <windows.h>
 #include <shellapi.h>
+#include <objbase.h>
 
 #include <signal.h>
 #include <stdio.h>
@@ -14,9 +15,11 @@
 #include <string>
 
 #pragma comment(lib, "user32.lib")   // MessageBoxA
-#pragma comment(lib, "shell32.lib")  // CommandLineToArgvW
+#pragma comment(lib, "shell32.lib")  // CommandLineToArgvW, ShellExecuteA
+#pragma comment(lib, "ole32.lib")    // CoInitializeEx
 
 static char s_log[1024];  // the log file, "" when stderr is somebody else's (a terminal's redirection, a test's file)
+static char s_version[64] = "(own build)";  // version.txt in the game folder, which tools/portpackage.py writes
 
 void PortOpenLog()
 {
@@ -32,6 +35,12 @@ void PortOpenLog()
         return;
     setvbuf(stderr, NULL, _IONBF, 0);   // complete also when the process ends without closing its files
     strcpy(s_log, log);
+    snprintf(old, sizeof old, "%s\\version.txt", PortGameFolder());
+    if (FILE *f = fopen(old, "r")) {
+        fscanf(f, "%63s", s_version);
+        fclose(f);
+    }
+    fprintf(stderr, "deburn3: version %s, %d-bit\n", s_version, (int)sizeof(void *) * 8);
     fprintf(stderr, "deburn3: game folder %s\ndeburn3: data folder %s\n", PortGameFolder(), dir);
 }
 
@@ -84,11 +93,135 @@ bool PortRestartGame()
     return true;
 }
 
+// ---- the crash as a GitHub issue: a page of the browser with the log filled in, which the player reads and sends, or not ----
+// Issues are public: the user folder's path, network addresses and the lines about online play stay out. Static buffers: the heap may
+// be what broke.
+static const char ISSUE_URL[] = "https://github.com/pier-ate/deburn3/issues/new?title=";
+// Who is not signed in goes through GitHub's login page, which gets this address encoded once more and forgets it when the result has
+// more than some 8,000 characters (7,620 passed, 9,120 did not): the rooms and EncodedSize count those.
+enum { LOG_PART = 16384, HEAD_ROOM = 2200, TAIL_ROOM = 4600 };
+static char s_raw[LOG_PART + 1], s_clean[2 * LOG_PART], s_url[8192];
+static size_t s_urlLen;
+
+static size_t EncodedSize(char c)       // 1: as it is, 3: a space (+, then %2B), 5: %XX, then %25XX
+{
+    bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c && strchr("-_.~", c));
+    return plain ? 1 : c == ' ' ? 3 : 5;
+}
+
+static void AddEncoded(const char *s, const char *end)
+{
+    for (; s < end && *s && s_urlLen + 4 < sizeof s_url; s++) {
+        char c = (unsigned char)*s > 126 ? '?' : *s;
+        s_urlLen += sprintf(s_url + s_urlLen, EncodedSize(c) == 5 ? "%%%02X" : "%c", c == ' ' ? '+' : (unsigned char)c);
+    }
+}
+static void AddEncoded(const char *s) { AddEncoded(s, s + strlen(s)); }
+
+// s_raw -> s_clean
+static void CleanLog()
+{
+    const char *home = getenv("USERPROFILE");
+    size_t homeLen = home ? strlen(home) : 0, n = 0;
+    for (char *line = s_raw; *line;) {
+        char *end = line + strcspn(line, "\r\n");
+        char last = *end;
+        *end = 0;
+        if (*line && !strstr(line, "online") && !strstr(line, "lobby") && !strstr(line, "juice")) {
+            for (const char *p = line; *p && n + 24 < sizeof s_clean;) {
+                unsigned a, b, c, d;
+                int used = 0;
+                if (homeLen > 3 && !_strnicmp(p, home, homeLen)) {
+                    n += sprintf(s_clean + n, "(user folder)");
+                    p += homeLen;
+                } else if (*p >= '0' && *p <= '9' && sscanf(p, "%3u.%3u.%3u.%3u%n", &a, &b, &c, &d, &used) == 4 && used) {
+                    n += sprintf(s_clean + n, "(address)");
+                    p += used;
+                } else {
+                    s_clean[n++] = *p == '`' ? '\'' : *p;
+                    p++;
+                }
+            }
+            s_clean[n++] = '\n';
+        }
+        line = last ? end + 1 : end;
+    }
+    s_clean[n] = 0;
+}
+
+static bool ReadLog(bool tail)
+{
+    HANDLE f = CreateFileA(s_log, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    if (f == INVALID_HANDLE_VALUE)
+        return false;
+    DWORD size = GetFileSize(f, NULL), got = 0;
+    bool cut = tail && size > LOG_PART;
+    if (cut)
+        SetFilePointer(f, (LONG)(size - LOG_PART), NULL, FILE_BEGIN);
+    ReadFile(f, s_raw, LOG_PART, &got, NULL);
+    CloseHandle(f);
+    s_raw[got] = 0;
+    if (cut) {          // from a whole line on: half a path would not be recognised
+        char *p = strchr(s_raw, '\n');
+        if (p)
+            memmove(s_raw, p + 1, strlen(p + 1) + 1);
+    } else if (!tail && size > LOG_PART) {
+        char *p = strrchr(s_raw, '\n');
+        if (p)
+            *p = 0;
+    }
+    CleanLog();
+    return true;
+}
+
+static void MakeIssue()
+{
+    s_urlLen = sprintf(s_url, "%s", ISSUE_URL);
+    AddEncoded("Crash in deburn3 ");
+    AddEncoded(s_version);
+    s_urlLen += sprintf(s_url + s_urlLen, "&body=");
+    AddEncoded("**What were you doing when it happened?**\n\n\n\n**Version:** ");
+    AddEncoded(s_version);
+    AddEncoded(sizeof(void *) == 8 ? " (64-bit)\n\n```\n" : " (32-bit)\n\n```\n");
+    size_t room = 0, whole = 0;
+    if (ReadLog(false)) {
+        const char *p = s_clean, *end = s_clean;
+        for (; *p && room < HEAD_ROOM; p++) {
+            room += EncodedSize(*p);
+            if (*p == '\n')
+                end = p + 1;
+        }
+        for (const char *q = s_clean; *q; q++)
+            whole += EncodedSize(*q);
+        if (whole > HEAD_ROOM + TAIL_ROOM)
+            AddEncoded(s_clean, end);
+    }
+    if (ReadLog(true)) {
+        const char *p = s_clean + strlen(s_clean), *from = p;
+        size_t most = whole > HEAD_ROOM + TAIL_ROOM ? TAIL_ROOM : HEAD_ROOM + TAIL_ROOM;
+        for (room = 0; p > s_clean && room < most; p--) {
+            room += EncodedSize(p[-1]);
+            if (p == s_clean + 1 || p[-2] == '\n')
+                from = p - 1;
+        }
+        if (whole > HEAD_ROOM + TAIL_ROOM)
+            AddEncoded("...\n");
+        AddEncoded(from);
+    }
+    AddEncoded("```\n");
+}
+
 static DWORD WINAPI CrashBox(void *)
 {
-    char text[sizeof s_log + 128];
-    snprintf(text, sizeof text, "deburn3 has stopped because of an error.\n\nThe details are in\n%s", s_log);
-    MessageBoxA(NULL, text, "deburn3", MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
+    static char text[sizeof s_log + 512];
+    snprintf(text, sizeof text, "deburn3 has stopped because of an error.\n\nThe details are in\n%s\n\n"
+             "Do you want to report it on GitHub? Your browser opens a new issue with the details filled in. You can read and change it "
+             "there; nothing is sent before you submit it. You need a GitHub account, and everybody can read the report.", s_log);
+    if (MessageBoxA(NULL, text, "deburn3", MB_YESNO | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND) == IDYES) {
+        MakeIssue();
+        CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        ShellExecuteA(NULL, "open", s_url, NULL, NULL, SW_SHOWNORMAL);
+    }
     return 0;
 }
 

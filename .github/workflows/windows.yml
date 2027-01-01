@@ -1,4 +1,5 @@
-# Builds the PC version (tools/portbuild.py) and its zip and installer (tools/portpackage.py). No file of the game is needed.
+# Builds the 64-bit PC version and its zip and installer (tools/portpackage.py). No file of the game is needed. The 32-bit build
+# (tools/portbuild.py) comes first: the 64-bit one (port/x64/build.py) takes its tables and libraries.
 #
 # It runs only for a tag such as v1.2.3, which also makes a draft release that nobody else sees until it is published by hand,
 # and with "Run workflow" on the Actions page, for a test build. Both keep the files for 14 days as the run's artifact.
@@ -47,12 +48,39 @@ jobs:
           path: build/port/deps
           key: portdeps-${{ hashFiles('tools/portdeps.lock', 'tools/portdeps.py', 'port/audio/ffmpeg/**') }}
 
-      - name: Build
+      # the 64-bit build's compiler, as port/x64/toolchain.py downloads it (with its SHA-256 checked)
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/port64/toolchain
+            build/port64/py
+          key: toolchain64-${{ hashFiles('port/x64/toolchain.py') }}
+
+      - name: Build (32-bit)
         shell: pwsh
         run: |
           python tools/winsdk.py
           python tools/portbuild.py --link --data --jobs $env:NUMBER_OF_PROCESSORS
           exit $LASTEXITCODE
+
+      - name: Build (64-bit)
+        shell: pwsh
+        run: |
+          python port/x64/build.py --jobs $env:NUMBER_OF_PROCESSORS
+          exit $LASTEXITCODE
+
+      # without a disc image it can only say so, but by then it has checked that its memory lies below 4 GB
+      - name: Start it
+        shell: pwsh
+        timeout-minutes: 3
+        env:
+          B3_NOMESSAGEBOX: "1"
+        run: |
+          $p = Start-Process build\port64\deburn3_x64.exe -PassThru -RedirectStandardError build\port64\start.log
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); Get-Content build\port64\start.log; throw "it did not end" }
+          Get-Content build\port64\start.log
+          if (-not (Select-String -Quiet -SimpleMatch "disc image" build\port64\start.log)) { throw "not the message about the disc image" }
+          if (Select-String -Quiet -Pattern "CRASH|TRAP|above 4 GB" build\port64\start.log) { throw "it did not start properly" }
 
       - name: Install Inno Setup
         shell: pwsh
@@ -88,6 +116,8 @@ jobs:
           name: build-logs
           path: |
             build/port/*.log
+            build/port64/*.log
+            build/port64/gen/*.log
             build/reports/*.tsv
           retention-days: 7
 
