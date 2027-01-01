@@ -8,8 +8,8 @@ not come out of the compiler and linker identical yet: see [Progress](#progress)
 The game plays the way it did on the Xbox, with PC options on top.
 
 > **You need your own copy of the game.** This repository contains no game data, no Xbox SDK files and no
-> copyrighted assets. deburn3 reads everything from your disc image of the USA retail release of
-> *Burnout 3: Takedown* for the original Xbox.
+> copyrighted assets. deburn3 reads everything from your disc image of the USA or European (PAL) retail
+> release of *Burnout 3: Takedown* for the original Xbox.
 
 [Download](#download) · [Build it yourself](#build-it-yourself) · [Progress](#progress) · [Source quality](#source-quality) · [Read or change the code](docs/CONTRIBUTING.md) · [All documents](docs/README.md)
 
@@ -70,8 +70,9 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
   level 11_0). Vulkan is used where it starts; PC Settings > Display > Renderer or
   `deburn3.exe --renderer d3d11` asks for Direct3D 11.
 - To build: see [Build it yourself](#build-it-yourself).
-- To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
-  `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
+- To play: a disc image (`.iso`) of a retail Xbox release, title ID `4541005B`. Two are supported, by the SHA-1 of
+  their `default.xbe`: USA, `2b25b18c759f72386917b711291cf2fb79da5d5c`, and Europe (PAL: English, Dutch, Spanish,
+  Swedish), `8b898f43583179aca4058187be9afa4580ccb508`. The decompilation itself is of the USA release.
 
 ## Running
 
@@ -93,7 +94,7 @@ Start deburn3 from the Start menu if you used the installer, or double-click `de
 | `deburn3-<version>-setup.exe` | **The installer**, for everyone on the PC or only for you. It asks where your disc image is and leaves it there. Saves and settings go to `Saved Games\deburn3` and stay when you uninstall or update |
 | `deburn3-<version>-win.zip` | **The portable version.** Unpack it anywhere, put your `.iso` next to `deburn3.exe` and start it. Saves and settings stay in that folder |
 
-You need your own disc image of the game (USA, original Xbox); neither file contains it. The installer is not signed, so Windows
+You need your own disc image of the game (USA or Europe, original Xbox); neither file contains it. The installer is not signed, so Windows
 may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 The PC options are in the game's main menu under PC SETTINGS (up to version 0.2.0: Driver Details > Settings > PC Settings). If something goes wrong, `deburn3.log` beside your
@@ -115,7 +116,7 @@ git clone https://github.com/pier-ate/deburn3.git
 cd deburn3
 python tools/portbuild.py --link --data                         # first the 32-bit version, whose tables and libraries the next step needs
 python port/x64/build.py                                        # builds build\port64\deburn3_x64.exe, with its DLLs beside it
-move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port64\  # your own disc image, next to the exe
+move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port64\  # your own disc image (USA or Europe), next to the exe
 build\port64\deburn3_x64.exe                                    # or double-click it
 ```
 
@@ -149,9 +150,10 @@ The lobby server is a separate program, built with `python port/lobbyserver/buil
 ## Setting up the game files
 
 The **game folder** is the folder of `deburn3.exe` (`build/port64/` for a build from this repository, or wherever you
-copy the exe and its DLLs to). Put your Burnout 3: Takedown (USA) Xbox disc image (`.iso`, any file name; a Redump
+copy the exe and its DLLs to). Put your Burnout 3: Takedown (USA or Europe) Xbox disc image (`.iso`, any file name; a Redump
 image or a trimmed XISO) in it. deburn3 reads the game from the image directly; the SHA-1 of its `default.xbe` is
-checked (another dump only gets a warning in the log). In this folder can be:
+checked (another dump only gets a warning in the log). The European disc asks for the language after the title screen:
+English, Dutch, Spanish or Swedish. In this folder can be:
 
 | | |
 |---|---|

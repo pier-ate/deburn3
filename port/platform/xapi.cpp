@@ -3,10 +3,12 @@
 // Drives: D: is the game disc (an extracted copy: $B3_DVD, else disc/ in the game folder (the exe's), else in the working
 // directory); T: U: and the X: Y: Z: caches live under $B3_HDD (else saves/, or an existing hdd/, in the game folder or
 // the working directory), one folder per drive. Relative paths are disc paths. See port/include/port/gamefolder.h.
-// Settings: an English, North American, NTSC console with stereo audio (the defaults the game handles best).
+// Settings: an English NTSC console with stereo audio (the defaults the game handles best), North American, or European when the disc
+// is the PAL release's.
 #include <xtl.h>
 #include <port/disc.h>
 #include <port/gamefolder.h>
+#include <port/region.h>
 #include <port/settings.h>
 #include <port/testscript.h>
 
@@ -71,6 +73,7 @@ extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share,
                                          DWORD disposition, DWORD flags, HANDLE templ)
 {
     char path[MAX_PATH];
+    name = PortRegionFile(name);
     if (!(access & (GENERIC_WRITE | FILE_WRITE_DATA))) {
         // the disc is an image: a virtual handle (port/platform/disc.cpp), else the plain path below
         int handled = 0;
@@ -174,7 +177,7 @@ extern "C" int WINAPI PortMultiByteToWideChar(UINT cp, DWORD flags, LPCCH src, i
 
 // ---- console settings ----
 extern "C" DWORD WINAPI XGetLanguage(VOID) { return XC_LANGUAGE_ENGLISH; }
-extern "C" DWORD WINAPI XGetGameRegion(VOID) { return XC_GAME_REGION_NA; }
+extern "C" DWORD WINAPI XGetGameRegion(VOID) { return PortIsPal() ? XC_GAME_REGION_RESTOFWORLD : XC_GAME_REGION_NA; }
 extern "C" DWORD WINAPI XGetVideoStandard(VOID) { return 1; }   // XC_VIDEO_STANDARD_NTSC_M
 // The widescreen setting (deburn3.ini widescreen, $B3_WIDESCREEN=1) is the dashboard's widescreen flag
 // (XC_VIDEO_FLAGS_WIDESCREEN = 1). CGraphicsManager::Construct reads it (m_widescreen) and SetView / SetSplitViews then

@@ -18,6 +18,7 @@
 #include <port/xcueval.h>
 #include <port/gamefolder.h>
 #include <port/disc.h>
+#include <port/region.h>
 #include <string>
 
 #include <windows.h>
@@ -238,18 +239,27 @@ static bool LoadXbeBytes(std::vector<unsigned char> &d)
         // the original default.xbe of Burnout 3: Takedown (USA); the port's data tables are built from it
         if (strcmp(hex, "2b25b18c759f72386917b711291cf2fb79da5d5c") == 0)
             fprintf(stderr, "deburn3: default.xbe SHA-1 %s (the USA retail release: verified)\n", hex);
+        else if (PortPalRecognise(hex))
+            fprintf(stderr, "deburn3: default.xbe SHA-1 %s (the European PAL release: verified)\n", hex);
         else
-            fprintf(stderr, "deburn3: WARNING default.xbe SHA-1 %s is not the USA retail release's "
-                    "(2b25b18c759f72386917b711291cf2fb79da5d5c): another dump or region; the game may misbehave\n", hex);
+            fprintf(stderr, "deburn3: WARNING default.xbe SHA-1 %s is neither the USA retail release's "
+                    "(2b25b18c759f72386917b711291cf2fb79da5d5c) nor the European one's: another dump or region; the game may "
+                    "misbehave\n", hex);
     }
     s_base = U32(&d[0x104]);
     unsigned count = U32(&d[0x11C]), hdrs = U32(&d[0x120]) - s_base;
-    for (unsigned i = 0; i < count; i++) {
+    if (PortIsPal())
+        PortPalLoadData(d.data(), d.size(), PORT_IDENT_LO, PORT_IDENT_HI);   // the same data, at the USA release's addresses
+    for (unsigned i = 0; i < count && !PortIsPal(); i++) {
         const unsigned char *h = &d[hdrs + i * 56];
         unsigned va = U32(h + 4), raw = U32(h + 12), rsize = U32(h + 16);
         unsigned lo = std::max(va, PORT_IDENT_LO), hi = std::min(va + rsize, PORT_IDENT_HI);
         if (lo < hi && raw + rsize <= (unsigned)n)
             memcpy((void *)(size_t)lo, &d[raw + (lo - va)], hi - lo);
+    }
+    if (PortIsPal() && s_leafMode) {
+        fprintf(stderr, "deburn3: B3_LEAFCHECK / B3_LEAFCOPY need the USA release's default.xbe\n");
+        s_leafMode = 0;
     }
     if (s_leafMode)
         CopyLeaves(d, s_base);
@@ -377,11 +387,11 @@ static void __cdecl PortDataInit()
             msg = err;
         else if (kind == PORT_DISC_NONE)
             msg = std::string("Burnout 3 needs your own copy of the game, which is not included.\n\n"
-                              "Put your Burnout 3: Takedown (USA) Xbox disc image (.iso) next to deburn3.exe:\n    ") +
+                              "Put your Burnout 3: Takedown (USA or Europe) Xbox disc image (.iso) next to deburn3.exe:\n    ") +
                   PortGameFolder() + "\n(or extract the disc into a folder named \"disc\" there).";
         else
             msg = std::string("default.xbe could not be read from ") + src +
-                  (kind == PORT_DISC_IMAGE ? "\n\nIs it an Xbox disc image of Burnout 3: Takedown (USA)?" : "");
+                  (kind == PORT_DISC_IMAGE ? "\n\nIs it an Xbox disc image of Burnout 3: Takedown (USA or Europe)?" : "");
         PortFatal("deburn3: cannot find the game", msg.c_str());
         exit(1);
     }

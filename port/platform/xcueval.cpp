@@ -14,6 +14,7 @@
 // Portable C++ (no inline asm, no exceptions): it also builds for the web port. Results equal tools/portxcu.py's
 // (the build-time evaluator, kept as the reference: B3_XCU_CHECK).
 #include <port/xcueval.h>
+#include <port/region.h>
 
 #include <math.h>
 #include <stdio.h>
@@ -32,7 +33,9 @@ const unsigned kPtr = 0x100;
 // `mov dword [eax+d],vtable`): after the marker the replay also stores the XBE's own vtables, whose slots start-up
 // already redirected to the port's functions (the port's compiled constructor would give the members the compiler's
 // placeholder vtables). 0x26AED0: CScreenMgr::CScreenMgr 0x63B80 (99 member vtables) for g_screenMgr 0x559390.
+// (The European release has the tables in another order and a larger screen manager: PortPalXcu adds these stores itself.)
 const unsigned kVtableCtors[] = {0x26AED0};
+const unsigned kPalTableMove = 0x3C0;
 
 struct Section {
     unsigned va, vsz, raw, rsz;
@@ -585,7 +588,9 @@ void PortXcuEvaluate(const unsigned char *file, size_t size, PortXcuStats *stats
     Evaluator ev(file, size);
     unsigned reported = 0;
     std::vector<PortXcuWrite> w;
-    for (unsigned slot = kTableLo; slot < kTableHi; slot += 4) {
+    // the European release has the table 0x3C0 further on, with the same initialisers in the same order
+    const unsigned move = PortIsPal() ? kPalTableMove : 0;
+    for (unsigned slot = kTableLo + move; slot < kTableHi + move; slot += 4) {
         unsigned char sb[4];
         if (!ev.ReadImage(slot, 4, sb))
             break;
@@ -619,6 +624,8 @@ void PortXcuEvaluate(const unsigned char *file, size_t size, PortXcuStats *stats
         s_result.insert(s_result.end(), w.begin(), w.end());
         st.evaluated++;
     }
+    if (PortIsPal())
+        PortPalXcu(s_result);
     st.ms = (double)(clock() - t0) * 1000.0 / CLOCKS_PER_SEC;
     if (stats)
         *stats = st;

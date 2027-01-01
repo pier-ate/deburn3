@@ -16,7 +16,6 @@ config/port_leaves.csv: the functions among them that are small and call nothing
 There is no game data in them. The program itself is read by the exe, from the user's disc image, at every start.
 """
 import csv
-import glob
 import hashlib
 import os
 import struct
@@ -60,9 +59,8 @@ def ensure_program():
     .iso in the repository's root or in build/port/ (beside deburn3.exe). Without one, stop and say what to do."""
     xbe = repo_paths.orig("default.xbe")
     if not os.path.exists(xbe):
-        isos = [os.environ["B3_ISO"]] if os.environ.get("B3_ISO") else [
-            p for d in (repo_paths.INPUT_ROOT, os.path.join(ROOT, "build", "port"))
-            for p in sorted(glob.glob(os.path.join(glob.escape(d), "*.iso")))]
+        isos = [os.environ["B3_ISO"]] if os.environ.get("B3_ISO") else repo_paths.disc_images(
+            repo_paths.INPUT_ROOT, os.path.join(ROOT, "build", "port"))
         if not isos:
             sys.exit("This needs your disc image of Burnout 3: Takedown (Xbox, USA): put the .iso into\n  " + ROOT
                      + "\nand run it again.")

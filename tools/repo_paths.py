@@ -50,6 +50,19 @@ def build_map(*p):
     return os.path.join(INPUT_ROOT, "build", "map", *p)
 
 
+def disc_images(*folders):
+    """The disc images in these folders (INPUT_ROOT without one). The tools work with the USA release, so when the European one
+    is there too, the images with "USA" in their names come first."""
+    import glob
+    found = [p for d in folders or (INPUT_ROOT,) for p in sorted(glob.glob(os.path.join(glob.escape(d), "*.iso")))]
+    return sorted(found, key=lambda p: "USA" not in os.path.basename(p).upper())
+
+
+def disc_image():
+    """$B3_ISO, else the first of disc_images(), else None"""
+    return os.environ.get("B3_ISO") or next(iter(disc_images()), None)
+
+
 if __name__ == "__main__":
     print("ROOT", ROOT)
     print("INPUT_ROOT", INPUT_ROOT)

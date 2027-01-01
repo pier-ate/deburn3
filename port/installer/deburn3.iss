@@ -68,7 +68,7 @@ procedure InitializeWizard;
 begin
   DiscPage := CreateInputFilePage(wpSelectDir, 'Your copy of the game',
     'Where is your disc image of Burnout 3: Takedown?',
-    'deburn3 plays the game from your own disc image (.iso) of the USA version for the original Xbox. ' +
+    'deburn3 plays the game from your own disc image (.iso) of the USA or European version for the original Xbox. ' +
     'It is not copied: leave the file where it is.' + #13#10#13#10 +
     'You can leave this empty and put the .iso next to deburn3.exe later.');
   DiscPage.Add('Disc image:', 'Disc images (*.iso)|*.iso|All files|*.*', '.iso');

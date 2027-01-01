@@ -1,7 +1,7 @@
 import struct, sys
-import os, glob
+import os
 import repo_paths                   # a worktree reads the disc image of its main checkout
-ISO = os.environ.get("B3_ISO") or next(iter(glob.glob(os.path.join(glob.escape(repo_paths.INPUT_ROOT), "*.iso"))), None)
+ISO = repo_paths.disc_image()
 if not ISO:
     sys.exit("no disc image: put the .iso into " + repo_paths.INPUT_ROOT + " or set B3_ISO")
 BASE = 0x18300000

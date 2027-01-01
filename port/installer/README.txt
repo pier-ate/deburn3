@@ -1,7 +1,8 @@
 deburn3: Burnout 3: Takedown for Windows
 ========================================
 
-You need your own copy of the game: a disc image (.iso) of the USA version for the original Xbox.
+You need your own copy of the game: a disc image (.iso) of the USA or European version for the original
+Xbox.
 It is not included.
 
 - If you used the installer and chose your .iso there, just start deburn3.

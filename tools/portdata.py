@@ -220,11 +220,15 @@ def main():
 
     sites = [s for s, _certain in portpointers.sites()]
     body = ",\n".join(", ".join(f"{s:#x}" for s in sites[i:i + 8]) for i in range(0, len(sites), 8))
+    target = dict(portpointers.code_pointers())
+    code = ",\n".join(", ".join(f"{target.get(s, 0):#x}" for s in sites[i:i + 8]) for i in range(0, len(sites), 8))
     with open(os.path.join(a.out, "portdata_relocs.cpp"), "w") as fh:
         fh.write("// tools/portdata.py: pointer slots in the XBE's initialised data (config/port_pointers.csv)\n"
                  f"extern const unsigned g_portDataStart = {INIT[0]:#x};\n"
                  f"extern const unsigned g_portRelocSiteCount = {len(sites)};\n"
-                 f"extern const unsigned g_portRelocSites[] = {{\n{body}\n}};\n")
+                 f"extern const unsigned g_portRelocSites[] = {{\n{body}\n}};\n"
+                 "// the function that each slot points to, or 0 (port/platform/palxbe.cpp: another release's functions lie elsewhere)\n"
+                 f"extern const unsigned g_portRelocCode[] = {{\n{code}\n}};\n")
     print(f"portdata: {len(absolute)} absolute symbols at Xbox addresses; {n} stand-in definitions in {len(files)} "
           f"files ({total} filled from the XBE after stripping the absolute ones); {len(sites)} pointer slots "
           f"-> {os.path.relpath(a.out, ROOT)}")

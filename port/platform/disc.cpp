@@ -13,6 +13,7 @@
 // PortCloseHandle look the handle up and pass every other handle through to Windows.
 #include <port/disc.h>
 #include <port/gamefolder.h>
+#include <port/region.h>
 
 #include <windows.h>
 
@@ -441,8 +442,12 @@ HANDLE PortDiscCreateHandle(const char *xboxPath, int *handled)
 BOOL WINAPI PortReadFile(HANDLE h, LPVOID buf, DWORD n, LPDWORD read, LPOVERLAPPED ov)
 {
     VH v;
-    if (!Lookup(h, &v))
-        return ::ReadFile(h, buf, n, read, ov);
+    if (!Lookup(h, &v)) {
+        BOOL ok = ::ReadFile(h, buf, n, read, ov);
+        if (ok && read && !ov)
+            PortRegionFixRead(buf, *read);
+        return ok;
+    }
     uint64_t pos = ov ? ((uint64_t)ov->OffsetHigh << 32 | ov->Offset) : v.pos;
     uint64_t left = v.size > pos ? v.size - pos : 0;
     DWORD c = n > left ? (DWORD)left : n;
@@ -450,6 +455,8 @@ BOOL WINAPI PortReadFile(HANDLE h, LPVOID buf, DWORD n, LPDWORD read, LPOVERLAPP
         SetLastError(ERROR_READ_FAULT);
         return FALSE;
     }
+    if (pos == 0)
+        PortRegionFixRead(buf, c);
     if (!ov)
         SetPos(h, (uint32_t)pos + c);
     else {

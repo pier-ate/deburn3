@@ -138,4 +138,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
-        run: gh release create "v$VERSION" dist/* --draft --verify-tag --title "deburn3 $VERSION" --notes "You need your own disc image of Burnout 3 Takedown (Xbox, USA). README.txt in the zip has the details."
+        run: gh release create "v$VERSION" dist/* --draft --verify-tag --title "deburn3 $VERSION" --notes "You need your own disc image of Burnout 3 Takedown (Xbox, USA or Europe). README.txt in the zip has the details."

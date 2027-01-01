@@ -58,7 +58,7 @@ def play(scene, exe, rundir, every, limit, extra, gfx="headless"):
     cfg = porttest.load_config()
     cfg["settings"]["timeout_s"] = limit
     s = dict([s for s in cfg["scene"] if s["name"] == scene][0], timeout_s=limit)
-    iso = glob.glob(os.path.join(repo_paths.INPUT_ROOT, "*.iso"))
+    iso = repo_paths.disc_images()
     env = {"B3_STATELOG": every, "B3_STATELOG_V": "1", "B3_NOMESSAGEBOX": "1", **extra}
     if iso:
         env.update(B3_ISO=iso[0], B3_DVD=None)

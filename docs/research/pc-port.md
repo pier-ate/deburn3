@@ -3657,3 +3657,43 @@ the mixer. `port/rw/audio`, `port/audio/headless.cpp` and RenderWare's leaves in
   resizes. Road Rage, median of the last 1,500 frames: 2.53 ms, Vulkan 2.24 ms. Not tried: Intel and NVIDIA cards, a real level 11_0 card.
 - `B3_D3D_DEBUG=1` turns the debug layer on (Windows' optional feature "Graphics Tools") and writes its messages to the log.
 
+## The PAL release (2027-01-01)
+
+The port plays the European disc too ("(Europe) (En,Es,Nl,Sv)", `default.xbe` SHA-1 `8b898f43583179aca4058187be9afa4580ccb508`), from
+that disc alone. `PortIsPal()` (`port/include/port/region.h`) is true once its SHA-1 has been seen; the code is the same exe's.
+
+**How close the two are.** The disc has the USA release's files and, in place of `globalus.bin` / `headus.bin`, `globalen`, `du`, `sp`,
+`sw` and `heden` .. `headsw`; also Dutch, Spanish and Swedish films and a Spanish DJ (`s_dj*.xwb`). 711 files are equal. Of the code, 96 % of the
+22,291 pieces between alignment gaps are the same but for addresses. Compared by what they use (constants, data, calls, members), the rest is
+numbers one higher, members of the screen manager some bytes further on, the compiler's order, and the list below. Nothing in the driving, the AI,
+the traffic or the crashes differs: 13 scenes played from both discs had equal states at every step.
+
+**Loading** (`port/platform/palxbe.cpp`). The code finds data at the USA release's addresses. `palmap.inc` (made by `tools/palmap.py` from both
+executables; addresses only) says where PAL has each object: 31 ranges with their distance (0x3A0 to 0x3D0), the class tables, which are in another
+order, and the numbers that are one higher. The PAL sections are copied to the USA places, pointers are moved, code pointers get the USA function's
+address (`g_portRelocCode`, `tools/portdata.py`), and the start-up calculations are evaluated from the PAL file and their addresses moved. Where the
+distance becomes smaller two ranges overlap in PAL: the one that starts last counts.
+
+**Text numbers.** PAL has one text more, 0xB22 "DISCONNECT", so all later ones are one higher. In memory they keep the USA numbers:
+`PortRegionFixRead` moves that text to the end of the table when a text bank is read. Likewise the message box's answers and kinds (PAL has the answer
+DISCONNECT = 4 and the kind CANCEL / DISCONNECT = 7; no use of it has been found, the port does not have it).
+
+**What PAL does differently**, each only with that disc:
+
+| PAL | What | Port |
+|---|---|---|
+| 0x6C410 | START on the title opens the language screen, once per start | `port/src/frontend/flow/title.cpp` |
+| 0x77720, 0x77940, 0xCC420, 0xCD3E0, 0xCD030 | the language screen: four flags (GB, Dutch, Spanish, Swedish). The USA code has three rows, shows the wrong flags and does nothing for Swedish | `port/src/frontend/screens/languageselect.cpp` |
+| 0x17470 | starts in British English. PAL starts in Spanish on a Spanish console; the port's console is English | `port/src/game/gameobj.cpp`, `PortRegionFile` |
+| 0x174C0 | number separators: 105 405 in Swedish, 105.405 in Dutch and Spanish | `port/src/game/gameobj.cpp` |
+| 0x2F750 | the first loading screen says LOADING / LADEN / CARGANDO / LADDAR | `port/src/render/viewsetup.cpp` |
+| 0x17AA60 | the decimal point of a time in a crash message | `port/src/fx/crashrecorder.cpp` |
+
+Speeds and distances follow the language as the game always did: miles in English, kilometres in the others. The port's own texts (PC SETTINGS, the
+LOCAL / ONLINE choice) are English only. The console stays an NTSC one: PAL's 50 Hz is not imitated, the game runs at 60 as with the USA disc.
+
+**Checked** (64-bit, Vulkan): 14 scenes spread over the four languages; before the language screen was added, 13 scenes step by step against the USA
+disc; the game's memory at the title, where only times, pointers, the values of the list above, two columns of the online rankings (0x3EB0D4, 0x3EB0F4)
+and code addresses of library parts that the port does not use differ. The 32-bit build: the menus in Dutch, split screen in Swedish. With the USA disc nothing changed:
+5 scenes and 202 pictures equal to the build before. Not tried: online play with a PAL disc.
+

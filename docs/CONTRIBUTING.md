@@ -16,7 +16,7 @@ the symbols of a PS2 prototype), many are ours, and some things have no name yet
 Reading needs nothing but the repository. To build a file and compare it with the game you need, on Windows:
 
 1. **Python 3.12** with `pip install capstone` (version 5), and Git Bash or PowerShell.
-2. **Your disc image** of the USA version as `*.iso` in the root of the repository (or its path in `B3_ISO`). Take the game's program out of it:
+2. **Your disc image** of the USA version (the European one only plays in the PC version) as `*.iso` in the root of the repository (or its path in `B3_ISO`). Take the game's program out of it:
    `python tools/xdvdfs.py extract /default.xbe orig/default.xbe`. In Git Bash put `MSYS_NO_PATHCONV=1` in front of any command with an argument that starts
    with `/`.
 3. **The Xbox XDK 5849**, unpacked (not installed) into `sdk/xdk5849/`, so that the compiler is `sdk/xdk5849/XDK/xbox/bin/vc71/CL.Exe`. It is not part of the

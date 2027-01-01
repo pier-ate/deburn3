@@ -109,7 +109,7 @@ A PreToolUse hook (`.claude/hooks/shell_guard.py`, tests beside it) blocks hered
 ## Layout and untracked inputs
 
 None of these are in git (see `.gitignore`). Never commit them, or any game data, XDK files or original RenderWare files (our decompiled `src/renderware/` is fine).
-- `*.iso`: the user's disc image, in the repo root (or `$B3_ISO`).
+- `*.iso`: the user's disc image, in the repo root (or `$B3_ISO`). With the European one there too, the tools take the one with "USA" in its name (`repo_paths.disc_image()`). The PC version plays both (`docs/research/pc-port.md` "The PAL release").
 - `sdk/xdk5849/`: the XDK 5849 unpacked from its installer CAB, not installed.
   - Compiler and linker: `XDK/xbox/bin/vc71/{CL.Exe,Link.Exe}` (13.10.3077 / 7.10.3077).
   - XBE builder: `XDK/xbox/bin/imagebld.exe` (1.00.5849.1).

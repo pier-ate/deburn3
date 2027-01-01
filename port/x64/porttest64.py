@@ -2,7 +2,6 @@
 
 usage: python port/x64/porttest64.py saves|movies|options|determinism|timing|run .. [porttest's options]     --exe picks another build
 """
-import glob
 import os
 import sys
 
@@ -12,7 +11,7 @@ porttest = compare.porttest
 
 
 def main():
-    iso = glob.glob(os.path.join(compare.repo_paths.INPUT_ROOT, "*.iso"))
+    iso = compare.repo_paths.disc_images()
     env = porttest.port_env
 
     def port_env(*a, **k):
