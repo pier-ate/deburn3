@@ -2,13 +2,13 @@
 // docs/research/pc-port.md "PC settings").
 //
 // It is drawn like the game's option screens (GAMEPLAY CB3MyBurnoutSettingsGameplayPage, AUDIO CB3MyBurnoutSettingsAudioPage): a CB3VOptionsSelectComponent
-// list (g_widgetMgr.m_vOptionsSelect, up to 9 rows: label, value box and value text or a volume bar), the DRIVER DETAILS heading
-// with the page's caption, the fader and the prompt bar (Cancel / Change / Confirm). All pages share one screen
+// list (g_widgetMgr.m_vOptionsSelect, up to 9 rows: label, value box and value text or a volume bar), the main menu's
+// heading with the page's caption, the fader and the prompt bar (Cancel / Change / Confirm). All pages share one screen
 // object: the top page (DISPLAY, GRAPHICS, AUDIO, CONTROLS), a page of settings per category, and two keyboard pages
 // (the keys of the d-pad / Start / Back, and of the buttons and triggers; CONTROLS' KEYBOARD row opens the first,
 // whose BUTTONS AND TRIGGERS row opens the second).
-// A page change leaves the screen with a result code of its own (0x70 + page), which the options flow state
-// (port/src/frontend/flow/options.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
+// A page change leaves the screen with a result code of its own (0x70 + page), which the flow state it runs in (the main
+// menu's: mpmenu.cpp, or in a race the options' port/src/frontend/flow/options.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
 // through the game's own screen life cycle (fade in, widgets released by CFrontEndShared::Reset).
 //
 // Values change with left / right and apply at once (port/platform/settings.cpp PortSettingsSet). On a category page
@@ -72,7 +72,7 @@ enum RowId {
 // 3 a text from a table (arrows), 7 a volume bar of 20 steps
 enum { T_ACTION = 0, T_TEXT = 1, T_CHOICE = 3, T_BAR = 7 };
 // result codes: 1 leaves the screen; kCodePage + page opens that page (a page change through the fade)
-enum { CODE_DONE = 1, kCodePage = 0x70 };
+enum { CODE_DONE = kPcSettingsDone, kCodePage = 0x70 };
 const int kKeyReset = -2;               // the RESET row of the first keyboard page
 const int kKeyMore = -3;                // the first keyboard page's row to the second
 
@@ -459,12 +459,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         g_widgetMgr.m_heading.SetText(5, m_caption);
         g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_NOTHING);
     } else {
-        // the heading's left-hand logo (style 14) comes from FeTitleMenuNameId 0xC8710, which looks the current screen
-        // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
-        void *self = g_frontEndShared.m_screen;
-        g_frontEndShared.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
-        g_widgetMgr.m_heading.SetText(0xE, m_caption);
-        g_frontEndShared.m_screen = self;
+        g_widgetMgr.m_heading.SetText(HEADING_WIDE_PICTURE, m_caption);      // the main menu's logo
         g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the

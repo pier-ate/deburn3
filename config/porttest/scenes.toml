@@ -112,26 +112,10 @@ frames 2000
 
 # ------------------------------------------------------------------------------------------- units (headless)
 [units]
-# DRIVER DETAILS > SETTINGS > PC SETTINGS > GRAPHICS: anti-aliasing one step right (Off -> FXAA), A = Confirm (the
-# settings file is written)
+# PC SETTINGS > GRAPHICS: anti-aliasing one step right (Off -> FXAA), A = Confirm (the settings file is written)
 confirm_script = """
 use newprofile
-cursor 0x5593A4/2 4 up down
-press a until screen=+0x2F0 every 120
-wait phase=5
-cursor 0x559684 4 up down
-press a until screenchanged every 120
-wait phase=5
-frames 30
-press down
-frames 20
-press down
-frames 20
-press down
-frames 20
-press down
-frames 30
-press a until screenchanged every 120
+use pc_settings
 frames 90
 press down
 frames 30
@@ -617,6 +601,12 @@ press b until screen=+0x2F0 every 120
 wait phase=5
 """
 
+# the port's main menu (classic_menu = 0) -> PC SETTINGS
+pc_settings = """
+cursor 0x5593A4/2 4 up down
+press a until screenchanged every 120
+"""
+
 # PC SETTINGS top page (cursor on DISPLAY) -> each category page, B back (B cancels: nothing changes)
 pc_pages = """
 press a
@@ -700,8 +690,6 @@ shot dd_6_menu 3 12
 """
 [scene.masks]
 "*" = [[0, 380, 400, 92], [0, 362, 640, 26]]    # the EA Trax box; the scrolling 'BURNOUT 3 DRIVER DETAILS' ticker
-[scene.xemu_known]
-dd_4_page = "the port's SETTINGS page has the PC SETTINGS row (by design), so the list is laid out one row taller"
 [scene.xemu]
 keys = "config/porttest/xemu/driver_details.keys"
 timeout_s = 400
@@ -721,28 +709,12 @@ dd_6_menu = "step27+1.2/3/0.2"
 
 [[scene]]
 name = "pc_settings_fe"
-desc = "front end: DRIVER DETAILS > SETTINGS > PC SETTINGS and its five pages (port only)"
+desc = "main menu > PC SETTINGS and its five pages (port only)"
 suite = ["full"]
+classic_menu = 0
 script = """
 use newprofile
-cursor 0x5593A4/2 4 up down
-press a until screen=+0x2F0 every 120
-wait phase=5
-cursor 0x559684 4 up down
-press a until screenchanged every 120       # SETTINGS
-wait phase=5
-frames 60
-shot settings 1
-press down
-frames 20
-press down
-frames 20
-press down
-frames 20
-press down
-frames 30
-shot settings_pc 1
-press a until screenchanged every 120       # PC SETTINGS
+use pc_settings
 frames 90
 shot pc_top 1
 use pc_pages
@@ -756,24 +728,10 @@ use pc_pages
 name = "pc_renderer"
 desc = "PC SETTINGS > DISPLAY > RENDERER: Direct3D 11 confirmed, the restart box, LATER (port only)"
 suite = ["full"]
+classic_menu = 0
 script = """
 use newprofile
-cursor 0x5593A4/2 4 up down
-press a until screen=+0x2F0 every 120
-wait phase=5
-cursor 0x559684 4 up down
-press a until screenchanged every 120       # SETTINGS
-wait phase=5
-frames 60
-press down
-frames 20
-press down
-frames 20
-press down
-frames 20
-press down
-frames 30
-press a until screenchanged every 120       # PC SETTINGS
+use pc_settings
 frames 90
 press a                                     # DISPLAY
 frames 90
@@ -806,23 +764,57 @@ shot renderer_after 1
 [scene.masks]
 "*" = [[0, 380, 400, 92]]
 
-# (mm1) The port's merged main menu ([gameplay] classic_menu = 0, the player's default; every other scene runs the
-# original's five rows, B3_CLASSIC_MENU=1, so they still compare with the original and their baselines): four rows,
-# MULTIPLAYER > the LOCAL / ONLINE choice (`screen=mpchoice`, `cursor mpchoice`: port/platform/testscript.cpp), LOCAL
-# into the split-screen flow and back to the choice, ONLINE into the Xbox Live flow (the NTSC / PAL notice, SELECT
+# (mm1) The port's main menu (`classic_menu = 0`; scenes without it run the original's five rows, B3_CLASSIC_MENU=1, so
+# that they compare with the original and their baselines): four rows,
+# PC SETTINGS (top page, DISPLAY, back) and QUIT (answered with NO and B), MULTIPLAYER > the LOCAL / ONLINE choice
+# (`screen=mpchoice`, `cursor mpchoice`: port/platform/testscript.cpp), LOCAL into the split-screen flow and back to the choice, ONLINE into the Xbox Live flow (the NTSC / PAL notice, SELECT
 # GAMERTAG) and back to the choice with ONLINE selected, B to the main menu with MULTIPLAYER selected, DRIVER DETAILS
-# on row 3. Port only (pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)"); the waits are the checks.
+# on row 3, whose SETTINGS has the game's four rows. Port only (pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)"); the waits are the checks.
 [[scene]]
 name = "mp_menu"
-desc = "merged main menu (port only): MULTIPLAYER > LOCAL / ONLINE, both flows and back, B to the main menu, DRIVER DETAILS"
+desc = "merged main menu (port only): PC SETTINGS, QUIT, MULTIPLAYER > LOCAL / ONLINE, both flows and back, B to the main menu, DRIVER DETAILS"
 suite = ["full"]
 pads = 2
 classic_menu = 0
 script = """
 use newprofile
-wait mem:0x5593A6/2==4                      # the main menu's row count (g_screenMgr+0x16): four rows
+wait mem:0x5593A6/2==6                      # the main menu's row count (g_screenMgr+0x16): four rows, PC SETTINGS and QUIT
 frames 60
 shot mm_menu 1
+cursor 0x5593A4/2 4 up down                 # PC SETTINGS
+frames 30
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot mm_pc_top 1
+press a                                     # DISPLAY, the longest page
+frames 90
+shot mm_pc_display 1
+press b
+frames 90
+press b until screen=+0x0 every 120         # the main menu, PC SETTINGS selected
+wait phase=5
+wait mem:0x5593A4/2==4
+cursor 0x5593A4/2 5 up down                 # QUIT
+frames 30
+press a                                     # the question, NO selected
+frames 60
+shot mm_quit 1
+press down
+frames 10
+press down
+frames 10
+press a                                     # NO: the menu again, QUIT still selected
+frames 60
+wait screen=+0x0 phase=5
+wait mem:0x5593A4/2==5
+press a
+frames 60
+press b                                     # B is NO too
+frames 60
+wait screen=+0x0 phase=5
+wait mem:0x5593A4/2==5
+shot mm_quit_no 1
 cursor 0x5593A4/2 2 up down                 # MULTIPLAYER
 press a until screen=mpchoice every 120
 wait phase=5
@@ -858,11 +850,22 @@ wait phase=5
 wait mem:0x5593A4/2==2
 frames 30
 shot mm_menu_back 1
-cursor 0x5593A4/2 3 up down                 # DRIVER DETAILS (row 3 of four)
+cursor 0x5593A4/2 3 up down                 # DRIVER DETAILS
 press a until screen=+0x2F0 every 120
 wait phase=5
 frames 60
 shot mm_dd 1
+cursor 0x559684 4 up down
+press a until screen=+0x1834 every 120      # SETTINGS: the game's four rows, without PC SETTINGS
+wait phase=5
+wait mem:0x55ABCA/2==4
+frames 60
+shot mm_dd_settings 1
+press b until screen=+0x2F0 every 120
+wait phase=5
+press b until screen=+0x0 every 120         # the main menu, DRIVER DETAILS selected
+wait phase=5
+wait mem:0x5593A4/2==3
 """
 [scene.masks]
 "*" = [[0, 380, 400, 92], [0, 362, 640, 30]]    # the EA Trax box; the scrolling help ticker

@@ -28,6 +28,12 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 - **Ideas for the source:** the common-start step for the table's selection bar, `Register` -> `Construct` and `Open` -> `Prepare` after the PS2 names; 25 lines of globals that the PS2 maps may name.
 - **PC version:** nobody has listened to the original audio half yet; the reverb, the engine filter and the resampling are imitations.
 
+## 2027-01-01: PC SETTINGS and QUIT in the PC version's main menu
+
+PC SETTINGS moved from Driver Details > Settings into the main menu, and QUIT below it asks "Are you sure you want to quit?" and closes the game (pc-port.md "PC SETTINGS and QUIT in the
+main menu"). The stored baselines of the scenes `mp_menu`, `pc_settings_fe`,
+`pc_renderer` and `driver_details` (SETTINGS has the game's four rows again) need recording again.
+
 ## 2027-01-01: the PC version is released as a 64-bit program
 
 `port/x64/` builds the same source as 64-bit code with clang, without a change in `src/` or `include/`: the game's pointers stay 4 bytes and its memory in the low 4 GB (`port/x64/README.md`).

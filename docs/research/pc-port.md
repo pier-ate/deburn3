@@ -1583,14 +1583,11 @@ SETTINGS is screen C_vt_003AC0C8 (g_screenMgr+0x1834, Activate 0x85170: GAMEPLAY
 TRAX, text ids 0x97D / 0x183 / 0xAE / 0x184, caption 0x1B1 SETTINGS) under flow state C_vt_003AC1AC (g_menuFlow
 +0x3C8, OnMessage 0x696D0), which sends items 0-2 to the options flow state CB3MyBurnoutSettingsDetailState (+0x400, 0x69460) with
 ENTER argument 0 / 1 / 3 (GAMEPLAY CB3MyBurnoutSettingsGameplayPage 0x84E20, AUDIO CB3MyBurnoutSettingsAudioPage 0x828F0, CONTROLLERS CB3MyBurnoutSettingsControllerPage
-0x82FC0) and item 3 to state +0x3E0. Hooks:
-- port/src/frontend/screens/optionsmenu.cpp: a fifth row, PC SETTINGS. The screen object has room for four
-  `CMenuItem`s only (the next screen starts at +0x185C), so the five rows live in a static array
-  (`CB3VSelectComponent::Setup` keeps the pointer it is given).
-- port/src/frontend/flow/optionsmenu.cpp: row 4 -> `SetState(kMenuStateMyBurnoutSettingsDetail, kPcSettingsFlowArg = 5)`.
-- port/src/frontend/flow/options.cpp: ENTER with 5 -> `PcSettingsEnter()`; RESULT codes go to
-  `PcSettingsResult` first (0x70 / 0x71 / 0x72 = a page change, only while the screen is active). The screen leaves
-  with code 1 (Confirm and Cancel), which returns to state +0x3C8 as the game's option screens do (no g_options copy).
+0x82FC0) and item 3 to state +0x3E0. That menu is the game's own; PC SETTINGS is opened from the main menu ("PC SETTINGS and QUIT in the
+main menu") and from the pause menu ("PC SETTINGS in the pause menu"). Hooks:
+- The flow state that opened the screen calls `PcSettingsEnter` and gives RESULT codes to `PcSettingsResult` first (0x70 + page = a
+  page change, only while the screen is active). The screen leaves with code 1 (B on the top page), which goes back to where it was
+  opened from (no g_options copy).
 - The screen is a port class deriving `CScreen` (slot 0 = the per-frame tick the front end calls through
   g_feCurrentScreen, CFeFade::Update; slot 1 = Release, called by CFeFade::Reset, empty) and is built like
   GAMEPLAY / AUDIO: `SetCurrentScreen`, `CB3VOptionsSelectComponent::Func_EF170` (g_widgetMgr+0xB9C) with
@@ -1609,9 +1606,8 @@ ENTER argument 0 / 1 / 3 (GAMEPLAY CB3MyBurnoutSettingsGameplayPage 0x84E20, AUD
   and values are plain UTF-16 pointers. `m_04` is a buffer the widget cuts a too-long text into (with an ellipsis).
   Rows sit 32 px apart around the given centre and the widget's panel starts 48 px above the first: with 9 rows the
   screen centres at 272 instead of 240.
-- **The heading's logo** (DRIVER DETAILS, style 14) comes from FeTitleEventTextId 0xC8710, a list of the game's
-  screen objects compared with g_feCurrentScreen; a port screen is in none of them (no logo), so the screen sets
-  g_feCurrentScreen to the GAMEPLAY screen (`&g_screenMgr.m_s18B4`, text id 3) around its `SetText` call only.
+- **The heading's logo** is the main menu's (style 4). Style 14's (DRIVER DETAILS, MULTIPLAYER ..) comes from FeTitleEventTextId
+  0xC8710, a list of the game's screen objects compared with g_feCurrentScreen; a port screen is in none of them (no logo).
 
 Pages: PC SETTINGS (RESOLUTION (Native (<w> x <h>) / <w> x <h>), DISPLAY MODE, WIDESCREEN, HUD / MENUS (agent 18),
 VSYNC, FRAME LIMITER, MASTER VOLUME (bar), GAMEPAD RUMBLE, KEYBOARD) and two KEYBOARD pages (d-pad / Start / Back +
@@ -2202,8 +2198,7 @@ seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at mos
   RESTART / AUDIO / CONTROLLERS / PC SETTINGS / QUIT.
 - port/src/frontend/flow/options.cpp: ENTER with argument 1 from the pause menu opens PC SETTINGS instead of
   AUDIO when the pause menu's cursor is on that row (`PortPausePcSettingsChosen`: the cursor at +0x04 survives the
-  screen's release). Sharing AUDIO's action means UpdatePauseMakeChoice and CB3PauseState stay the original code. The front end's
-  path (argument kPcSettingsFlowArg) is unchanged.
+  screen's release). Sharing AUDIO's action means UpdatePauseMakeChoice and CB3PauseState stay the original code.
 - port/frontend/pcsettings.cpp, `PcSettingsEnter(bool fromPause)`. In the race the pages are drawn as the pause menu's
   AUDIO page (Prepare modes 1 / 2): heading `SetText(5, caption)` (the pause style, no DRIVER DETAILS logo, so no
   g_feCurrentScreen trick), the fader in style 7 with the fader layers' modes 16 / 8 (the translucent panel over the
@@ -3418,22 +3413,22 @@ list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMen
   flow's result handlers FlowState17C_6EC60 / 6ED80 (code 3 = Back; NO on the dashboard prompt), quitting races.
   +0x04 still holds the row that was picked, so the cursor comes back on it.
 
-**The port** (`[gameplay] classic_menu`, `B3_CLASSIC_MENU`; default 0 = merged, 1 = the original rows; no menu row:
-see below). Files: port/frontend/mpmenu.cpp (+ port/include/port/mpmenu.h), port/src/frontend/flow/mainmenu.cpp
+**The port** always has the merged menu; `B3_CLASSIC_MENU=1` brings the original rows back for tests ("Tests" below), there
+is no setting. Files: port/frontend/mpmenu.cpp (+ port/include/port/mpmenu.h), port/src/frontend/flow/mainmenu.cpp
 (whole-file override: PrepareMainMenuPage -> `PortMainMenuOpen`, RESULT asks `PortMainMenuResult` first; MainMenuNextPage as in
-src/), settings.cpp/h (`classicMenu`), testscript.cpp (`screen=mpchoice`, `cursor mpchoice`).
-- **The merged main menu** is PrepareMainMenuPage with four rows in the same screen object (WORLD TOUR, SINGLE EVENT,
+src/), testscript.cpp (`screen=mpchoice`, `cursor mpchoice`).
+- **The merged main menu** is PrepareMainMenuPage with four of its rows, and two of the port ("PC SETTINGS and QUIT in the main menu"
+  below), in the same screen object (WORLD TOUR, SINGLE EVENT,
   MULTIPLAYER, DRIVER DETAILS, their own help lines and greyed bytes), so the game's own Slot0 / Func_78160 run it.
   Func_78160 then stores the merged row; `PortMainMenuResult` maps it back (3 -> 4) before MainMenuNextPage. Its notice on
   row 3 would now fire on DRIVER DETAILS, so while the merged menu is up the port keeps g_netSession+0x9A55 set and
   remembers in `s_noticeDue` whether the notice is still owed (restored when another row or LOCAL is taken, or the
-  classic menu opens). No src/ code changes and CB3MainMenuPage needs no override.
+  classic menu opens). No src/ code changes.
 - **The choice** is a port screen (`CMpChoiceScreen`, a CScreen like PC SETTINGS: slot 0 = the per-frame input, slot
   1 empty) built from the game's widgets the way the MULTIPLAYER screens and Driver Details > SETTINGS are: the list
   g_widgetMgr+0xAC4 at (84, 240) with LOCAL (port string) and ONLINE (the game's text 0x1C0), the heading style 0xE
   with caption SELECT OPTION and the **MULTIPLAYER logo** (FeTitleEventTextId 0xC8710 returns 4 for the multiplayer
-  screens: the port sets g_feCurrentScreen to 0x55BD98 = g_screenMgr+0x2A08 around SetText, as PC SETTINGS borrows
-  the GAMEPLAY screen for the DRIVER DETAILS logo), the help bar with the main menu's own lines for the two original
+  screens: the port sets g_feCurrentScreen to 0x55BD98 = g_screenMgr+0x2A08 around SetText), the help bar with the main menu's own lines for the two original
   rows (0xD6 / 0xD7), the fader Open(0), prompt set 0x105 (Back / Change / Select). Input as the SETTINGS menu's Slot0
   0x852B0 (MenuUp / Down / Accept / Back of player 0), leaving through phase 3 (A) / 4 (B) with the start / back cues.
   A on ONLINE shows the notice first when it is owed (Func_78160's prompt, same text and style) and polls it as
@@ -3444,19 +3439,34 @@ src/), settings.cpp/h (`classicMenu`), testscript.cpp (`screen=mpchoice`, `curso
 - **Coming back**: ENTER of +0xC0 with +0x04 = 2 or 3 opens the choice (LOCAL or ONLINE selected) instead of the main
   menu, so Back out of SELECT MODE or SELECT GAMERTAG lands on the choice. (Quitting a split-screen or online race to
   the main menu lands there too: the same ENTER.) A main-menu row picked later overwrites +0x04 as before.
-- **Not a menu row**: a GAMEPLAY row for it would change the PC SETTINGS GAMEPLAY page that the `pc_settings_fe`
-  scene's baseline shows; the key is ini / environment only, like `skip_movies`. It takes effect the next time the
-  main menu opens.
 
 **Tests.** porttest runs every scene with `B3_CLASSIC_MENU=1` unless the scene says `classic_menu = 0`
 (tools/porttest.py port_env; `[settings] classic_menu` would change the default): the scenes compared with the original
 in xemu (boot's main menu shot, the DRIVER DETAILS / split / World Tour paths) keep the original's five rows and their
-baselines. New scene `mp_menu` (full suite, port only, `classic_menu = 0`, two pads): four rows (`wait
-mem:0x5593A6/2==4`), MULTIPLAYER -> the choice (`screen=mpchoice`, LOCAL selected), LOCAL -> SELECT MODE (screen
+baselines. Scene `mp_menu` (full suite, port only, `classic_menu = 0`, two pads): six rows (`wait
+mem:0x5593A6/2==6`), MULTIPLAYER -> the choice (`screen=mpchoice`, LOCAL selected), LOCAL -> SELECT MODE (screen
 0x55C460, flow state 0x567270 = +0x100), B -> the choice, ONLINE -> the notice -> SELECT GAMERTAG (+0x684C), B -> the
 choice with ONLINE selected, B -> the main menu with MULTIPLAYER selected (`wait mem:0x5593A4/2==2`), DRIVER DETAILS on
 row 3 (+0x2F0); shots mm_menu, mm_choice, mm_local, mm_notice, mm_online, mm_choice_online, mm_menu_back, mm_dd.
 tools/onlinetest.py drives MULTIPLAYER > ONLINE (its instances set `classic_menu = 0`).
+
+## PC SETTINGS and QUIT in the main menu (2027-01-01)
+
+The merged main menu has two rows of the port below DRIVER DETAILS, so the row count at 0x5593A6 is 6. The screen object has room for
+five, so the list and the help bar get arrays of `port/frontend/mpmenu.cpp`. `CB3MainMenuPage::UpdateMenu` would read the picked row from
+the object and leave the screen at once on A, so `port/src/frontend/screens/mainmenuupdate.cpp` renames the game's `Update` (0x782C0) and
+asks `PortMainMenuUpdate` first, which takes A on the two rows.
+
+**PC SETTINGS** leaves with code 0x63 and then runs within the main menu's flow state (+0xC0): `PortMainMenuResult` hands the page codes
+to `PcSettingsResult`, and code 1 (B on the top page) opens the main menu with the row selected. The pages have the main menu's logo
+(heading style 4). Driver Details > SETTINGS is the game's own menu with its four rows.
+
+**QUIT** (not in the browser version): everything but the help line (RETURN TO THE DESKTOP, a port
+string) is the game's own, in the language that is set: the row is text 0x11F, the question text 0x123 "Are you sure you want to quit?" in the
+message box with YES / NO (MSGBOX_YES_NO), NO selected. B counts as NO. YES leaves through the fade with code 0x62, on which
+`PortMainMenuResult` ends the program (`PortExitRun(0)`).
+
+The scene `mp_menu` checks PC SETTINGS and back, NO and B; YES was tried by hand-written script in both builds (exit code 0).
 
 ## Game folder: files next to the exe, the disc read from the image (loc1, 2026-11-29)
 

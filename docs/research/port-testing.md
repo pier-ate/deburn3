@@ -81,8 +81,8 @@ The full command list is in the file's header comment; the useful ones:
 - (mm1) Port screens by name: `screen=mpchoice` is the merged main menu's LOCAL / ONLINE choice, and `mpchoice` in
   place of `<va>/<size>` (`cursor mpchoice 1 up down`, `mem:mpchoice==1`) is its cursor (0 LOCAL, 1 ONLINE).
   **Every scene runs the original main menu** (`B3_CLASSIC_MENU=1`, so the paths compare with xemu and the
-  baselines) unless it sets `classic_menu = 0` (mp_menu; tools/onlinetest.py's instances); with the merged menu
-  DRIVER DETAILS is row 3 and MULTIPLAYER leads to the choice.
+  baselines) unless it sets `classic_menu = 0` (mp_menu, pc_settings_fe, pc_renderer; tools/onlinetest.py's instances) for the port's
+  own menu, which players always get; there DRIVER DETAILS is row 3 and MULTIPLAYER leads to the choice.
 - `shot <name> [N [EVERY]]`: `shot_<name>.png`, or a window of N shots EVERY frames apart (`shot_<name>.<i>.png`);
   comparisons take the best-matching pair.
 - `mark <name>`: splits the run into named parts (state lines are compared per mark).
@@ -123,8 +123,8 @@ the scripts wait them out with `wait task=race timeout 12000`).
 | boot | quick, full | intro skipped with A until `screen=+0x31E4` (title: shot 3 s after), START until `screen=+0x3184`, A until `+0x1810`, A until the box is up (`mem:0x55682A/2==1`), NO, the autosave box's cursor to YES, A until `screen=+0x0` (main menu: shot) |
 | driver_details | quick, full | DRIVER DETAILS (`+0x2F0`), per row 0-6 the cursor (0x559684) and a shot of the info panel; rows 0-4 A until `screenchanged` (page shot), B until `screen=+0x2F0` |
 | race | quick, full, options | SELECT MODE / OPTIONS / CAR (`+0x214`, `+0x2340`, `+0x2B8`), A until the screen leaves the car select, RT held from there, `task=race` (after the training video), race intro at `racestep>=60`, HUD at step 540 (agent 51: was 1800 + `hud`), START until `pause`, the pause cursor to PC SETTINGS, each PC SETTINGS page (DISPLAY, GRAPHICS, AUDIO, CONTROLS, GAMEPLAY; B cancels), START until `nopause`, step 2700 |
-| pc_settings_fe | full | DRIVER DETAILS > SETTINGS > PC SETTINGS and its five pages (port only) |
-| mp_menu | full | (mm1) port only, `classic_menu = 0`, two pads: the merged main menu (four rows: `mem:0x5593A6/2==4`), MULTIPLAYER A until `screen=mpchoice`, LOCAL to SELECT MODE (0x55C460), B until `screen=mpchoice`, `cursor mpchoice 1`, the NTSC / PAL notice, A until SELECT GAMERTAG (`+0x684C`), B until `screen=mpchoice` (ONLINE selected), B until `screen=+0x0` (MULTIPLAYER selected), DRIVER DETAILS on row 3 |
+| pc_settings_fe | full | `classic_menu = 0`: main menu > PC SETTINGS and its five pages (port only) |
+| mp_menu | full | (mm1) port only, `classic_menu = 0`, two pads: the merged main menu (six rows: `mem:0x5593A6/2==6`), PC SETTINGS and back, QUIT answered with NO and with B, MULTIPLAYER A until `screen=mpchoice`, LOCAL to SELECT MODE (0x55C460), B until `screen=mpchoice`, `cursor mpchoice 1`, the NTSC / PAL notice, A until SELECT GAMERTAG (`+0x684C`), B until `screen=mpchoice` (ONLINE selected), B until `screen=+0x0` (MULTIPLAYER selected), DRIVER DETAILS on row 3 |
 | crash | full | SELECT MODE cursor 3, JUNCTION SELECTION (`+0x3304`), car, `task=race`, the intro card (`+0xC14`), A until `+0xC0C`, A until `racestep>=30`, RT, `hudhidden`, the score (`+0xD90`), A to CRASH RESULTS, A to SAVE PROFILE |
 | road_rage | full | SELECT MODE cursor 2, options, car, `task=race`, the intro card (A at race step 105), HUD at step 640 |
 | split | full | `B3_PADS=2`: MULTIPLAYER, RACE, P1 / P2 SELECT CAR (A on pad 0 / pad 1), both pads on RT, `task=split`, the card's A 40 frames after it, split HUD at step 540 (xemu: pad 2 by memory writes, agent 49 below) |
@@ -290,8 +290,7 @@ shot + state rows) 44 s; `determinism --full` 80 s; `options` (race x 8 runs) ab
   the crash intro card (11.0), CRASH RESULTS (8.2: the layout; the score differs: another crash), all twelve
   Driver Details menu / page shots but one (5.7-10.0); KNOWN: the title (backdrop movie at another frame), car
   select (turntable angle), the race intro / HUD / pause and the Road Rage intro / HUD (another moment: the
-  original's keys run on the wall clock), the crash score tally, SELECT MODE (Crash) (backdrop movie), Driver
-  Details > SETTINGS (the port's PC SETTINGS row by design).
+  original's keys run on the wall clock), the crash score tally, SELECT MODE (Crash) (backdrop movie).
 
 **Determinism** (`determinism --full`, same exe twice): every shot and every state sample EXACT except the race
 intro shots (race_intro, rr_card, rr_intro) and the race state samples of the first 4 s (t 0.017-4.0), which differ
@@ -759,7 +758,7 @@ g_graphicsManager+0x9D0, RenderEnvCube 0x3FA20; pc-port.md "Car reflections"): d
 
 **Left KNOWN** (truly not synchronised by this): world_tour/load_profile (the original's slot list has the xemu base
 HDD's own PROFILE 1: another list); the racing moments (race_hud, pause, rr_hud, split_hud, crash_score, the
-Eliminator end screens: agent 51); dd_4_page (the PC SETTINGS row, by design).
+Eliminator end screens: agent 51).
 
 **After a merge**: the xemu references of these shots must be recaptured once (`porttest.py xemu --scene boot
 --scene world_tour --scene split --scene race --scene road_rage --scene grand_prix --scene eliminator --scene

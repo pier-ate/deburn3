@@ -1,9 +1,8 @@
 // PC port override of src/frontend/flow/options.cpp (docs/research/pc-port.md "PC settings"): the options flow
-// state also runs the PC SETTINGS screen (port/frontend/pcsettings.cpp): entered with kPcSettingsFlowArg, and the
-// screen's page changes come back here as result codes PcSettingsResult takes. Its Confirm / Cancel leave with code 1,
-// which returns to the SETTINGS menu as the game's own option screens do. Everything else is the src/ code as it is.
+// state also runs the PC SETTINGS screen (port/frontend/pcsettings.cpp) when it is opened in a race, and the screen's page
+// changes come back here as result codes PcSettingsResult takes. Everything else is the src/ code as it is.
 // The pause menu's PC SETTINGS row (port/frontend/pausemenu.cpp) enters with AUDIO's argument 1; ENTER tells them apart
-// by the pause menu's cursor, and code 1 then returns to the pause state +0x90. (`m_fromPause` is set when the state was
+// by the pause menu's cursor, and code 1 (B on the top page) then returns to the pause state +0x90. (`m_fromPause` is set when the state was
 // entered from +0x90, which is the in-race pause state CB3PauseState, not the main menu: the AUDIO screen gets it as
 // its in-race flag.)
 //
@@ -88,9 +87,6 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
             break;
         case 0:
             g_screenMgr.m_myBurnoutSettingsGameplay.Prepare();
-            break;
-        case kPcSettingsFlowArg:
-            PcSettingsEnter(false);
             break;
         }
         break;

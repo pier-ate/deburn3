@@ -9,12 +9,17 @@
 // switches on g_screenMgr+4: 0 World Tour (+0x1A8), 1 Single Event (+0xE0), 2 split screen (+0x100, g_gameMode 2),
 // 3 Xbox Live (+0x610, g_gameMode 3), 4 Driver Details (+0x138).
 //
-// Merged (classic_menu = 0):
-// - The main menu is built here with four rows (WORLD TOUR, SINGLE EVENT, MULTIPLAYER, DRIVER DETAILS) in the same
-//   screen object, so the game's own UpdateMenu runs it. Its row index is the merged one; PortMainMenuResult maps it
-//   back (3 -> 4) before MainMenuNextPage sees it. UpdateMenu's notice for row 3 is kept away from DRIVER DETAILS by holding
-//   the notice flag set while the merged menu is up; whether the notice is still due is kept in s_noticeDue and the
-//   ONLINE row shows it, as XBOX LIVE did.
+// Merged (always, but for tests with $B3_CLASSIC_MENU=1, which get the game's own menu):
+// - The main menu is built here with six rows (WORLD TOUR, SINGLE EVENT, MULTIPLAYER, DRIVER DETAILS, PC SETTINGS, QUIT) in the
+//   same screen object, so the game's own UpdateMenu runs it. Its row index is the merged one; PortMainMenuResult maps it back
+//   (3 -> 4) before MainMenuNextPage sees it. The object has room for five rows, so the widgets get s_rows / s_help; UpdateMenu
+//   reads the object's own rows, but only the picked one, and the last two rows are picked here (PortMainMenuUpdate, which runs
+//   in front of it).
+// - PC SETTINGS leaves with kCodePcSettings; its pages (pcsettings.cpp) then run in this flow state, and B comes back to the row.
+// - QUIT (the game's text 0x11F) is not in the browser version. A asks with the game's own question (0x123 "Are you sure you want
+//   to quit?", YES / NO in its message box, NO selected); YES leaves through the fade with kCodeQuit, which ends the program.
+// - UpdateMenu's notice for row 3 is kept away from DRIVER DETAILS by holding the notice flag set while the merged menu is up;
+//   whether the notice is still due is kept in s_noticeDue and the ONLINE row shows it, as XBOX LIVE did.
 // - MULTIPLAYER opens the choice screen (CMpChoiceScreen below): the MULTIPLAYER heading (style 0xE with the game's
 //   MULTIPLAYER logo: FeTitleMenuNameId 0xC8710 gives 4 for its multiplayer screens), the caption SELECT OPTION
 //   (0xC9), a two-row list (LOCAL: a port string; ONLINE: the game's 0x1C0) with the main menu's help lines for the
@@ -38,7 +43,11 @@
 #include "audio/musicplayer.h"
 
 #include <port/mpmenu.h>
-#include <port/settings.h>
+#include <port/pcsettings.h>
+#include <port/testscript.h>            // PortExitRun
+
+#include <stdio.h>
+#include <stdlib.h>
 
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);   // 0x77DC0 (src/frontend/screens/mainmenu.cpp): the original main menu
 
@@ -48,12 +57,22 @@ typedef unsigned short UChar;
 
 // The original rows (MainMenuNextPage's cases, g_screenMgr+4)
 enum { ROW_WORLD_TOUR, ROW_SINGLE_EVENT, ROW_MULTIPLAYER, ROW_XBOX_LIVE, ROW_DRIVER_DETAILS, ROW_COUNT };
-const int kMergedRows = 4;
-const int kMergedToOriginal[kMergedRows] = {ROW_WORLD_TOUR, ROW_SINGLE_EVENT, ROW_MULTIPLAYER, ROW_DRIVER_DETAILS};
+const int kMergedToOriginal[] = {ROW_WORLD_TOUR, ROW_SINGLE_EVENT, ROW_MULTIPLAYER, ROW_DRIVER_DETAILS};
+const int kMergedRows = sizeof kMergedToOriginal / sizeof kMergedToOriginal[0];
+// the port's own rows, below those
+enum { MERGED_PC_SETTINGS = kMergedRows, MERGED_QUIT, MERGED_COUNT };
+#ifdef __EMSCRIPTEN__
+const int kShownRows = MERGED_QUIT;     // a web page is closed by its browser
+#else
+const int kShownRows = MERGED_COUNT;
+#endif
 // the choice screen's rows
 enum { CHOICE_LOCAL, CHOICE_ONLINE, CHOICE_COUNT };
 // result codes of the choice screen (code 0 = A, as the main menu's)
 const int kCodeBack = 0x61;
+// and of the main menu: YES to QUIT, and A on PC SETTINGS
+const int kCodeQuit = 0x62;
+const int kCodePcSettings = 0x63;
 
 // The main menu's fields at the front of CScreenMgr (src/frontend/screens/mainmenu.cpp SMainMenuView)
 struct SMainMenuView
@@ -73,7 +92,12 @@ SMainMenuView *MainMenu() { return (SMainMenuView *)&g_screenMgr; }
 int &OriginalRow() { return *(int *)((char *)&g_screenMgr + 4); }
 bool &NoticeShown() { return *(bool *)((char *)&g_netSession + 0x9A55); }   // the NTSC / PAL notice was shown
 
-bool Merged() { return !PortSettingsGet().classicMenu; }
+// Always, except in test runs that drive the original's menu to compare with it (tools/porttest.py)
+bool Merged()
+{
+    static const char *const s_classic = getenv("B3_CLASSIC_MENU");
+    return !s_classic || !atoi(s_classic);
+}
 
 // The NTSC / PAL notice (text 0xF88) is shown once per Xbox Live session: UpdateMenu shows it on row 3 while the flag
 // is clear (CNetSession clears it again, netsession.cpp). In the merged menu row 3 is DRIVER DETAILS, so the flag is
@@ -109,9 +133,31 @@ void StartScreen(void *screen)
     SetCurrentScreen(screen);
 }
 
-// PrepareMainMenuPage with four rows: the same widgets, places and texts, XBOX LIVE left out
-void OpenMergedMainMenu()
+// Leaves the current screen through the fade (phase 3 keeps the selected label, as an accept; 4 slides everything out, as a back)
+void LeaveScreen(int code, bool accept)
 {
+    g_frontEndShared.m_result = code;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = accept ? 3 : 4;
+    if (accept)
+        PlayFeStartSound();
+    else
+        PlayFeBackSound();
+}
+
+CMenuItem s_rows[MERGED_COUNT];
+const UChar *s_help[MERGED_COUNT];
+bool s_quitAsking;                      // the question of the QUIT row is on screen
+bool s_pcSettings;                      // PC SETTINGS, opened from here, is on screen: the result codes are its own
+
+// PrepareMainMenuPage with the merged rows: the same widgets, places and texts, XBOX LIVE left out, PC SETTINGS and QUIT added.
+// `start`: the merged row to start on; -1 = the one of the original row in g_screenMgr+4.
+void OpenMergedMainMenu(int start = -1)
+{
+    s_quitAsking = false;
+    s_pcSettings = false;
     SMainMenuView *v = MainMenu();
     StartScreen(v);
     static const int kText[ROW_COUNT] = {0x340 / 4, 0x344 / 4, 0x348 / 4, 0x240 / 4, 0x34C / 4};
@@ -125,18 +171,31 @@ void OpenMergedMainMenu()
         v->items[i].disabled = disabled[o];
         v->items[i].isNew = false;
         v->help[i] = g_textBank->strings[kHelp[o]];
+        s_rows[i] = v->items[i];
+        s_help[i] = v->help[i];
+    }
+    static UChar s_pcHelp[64], s_quitHelp[32];
+    Widen(s_pcHelp, 64, "CHANGE THE DISPLAY, GRAPHICS, AUDIO AND CONTROLS");
+    Widen(s_quitHelp, 32, "RETURN TO THE DESKTOP");
+    s_rows[MERGED_PC_SETTINGS].text = PcSettingsMenuLabel();
+    s_help[MERGED_PC_SETTINGS] = s_pcHelp;
+    s_rows[MERGED_QUIT].text = g_textBank->strings[TEXT_QUIT];
+    s_help[MERGED_QUIT] = s_quitHelp;
+    for (int i = MERGED_PC_SETTINGS; i < MERGED_COUNT; i++) {
+        s_rows[i].disabled = false;
+        s_rows[i].isNew = false;
     }
     // the row to start on: the merged index of the original row (XBOX LIVE's is MULTIPLAYER)
     int row = OriginalRow(), pos = 0;
     for (int i = 0; i < kMergedRows; i++)
         if (kMergedToOriginal[i] == row || (row == ROW_XBOX_LIVE && kMergedToOriginal[i] == ROW_MULTIPLAYER))
             pos = i;
-    v->list.pos = (unsigned short)pos;
-    v->list.count = kMergedRows;
-    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
+    v->list.pos = (unsigned short)(start >= 0 ? start : pos);
+    v->list.count = kShownRows;
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, s_rows, false, 480.0f, false);
     g_widgetMgr.m_heading.SetText(4, g_textBank->strings[TEXT_SELECT_OPTION]);
     g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
-    g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
+    g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)s_help, 80.0f, &v->list, 0);
     g_widgetMgr.m_prompts.Prepare(0x104, 3);
     g_widgetMgr.m_promptBar.Refresh();
     v->state = 1;
@@ -195,18 +254,9 @@ void CMpChoiceScreen::Open(int cursor)
     g_musicPlayer.SetMode(1);
 }
 
-// Leaves through the fade (phase 3 keeps the selected label, as an accept; 4 slides everything out, as a back)
 void CMpChoiceScreen::Leave(int code, bool accept)
 {
-    g_frontEndShared.m_result = code;
-    g_frontEndShared.m_pad = g_game.input.acceptPad;
-    g_frontEndShared.m_startFlag = false;
-    g_frontEndShared.m_timer = g_feFadeDuration;
-    g_frontEndShared.m_phase = accept ? 3 : 4;
-    if (accept)
-        PlayFeStartSound();
-    else
-        PlayFeBackSound();
+    LeaveScreen(code, accept);
 }
 
 // As the main menu's Update 0x782C0 / UpdateMenu 0x78160 and the SETTINGS menu's Update 0x852B0
@@ -251,7 +301,7 @@ bool PortMainMenuOpen(CScreenMgr *mgr)
 {
     if (!Merged()) {
         ReleaseNotice();                // back to the game's own bookkeeping of the notice
-        s_choiceActive = false;
+        s_choiceActive = s_pcSettings = false;
         return PrepareMainMenuPage(mgr);
     }
     HoldNotice();
@@ -265,8 +315,52 @@ bool PortMainMenuOpen(CScreenMgr *mgr)
     return true;
 }
 
+bool PortMainMenuUpdate()
+{
+    SMainMenuView *v = MainMenu();
+    if (!Merged() || g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
+        return false;
+    if (s_quitAsking) {
+        int answer = g_game.input.MenuBack(0) ? ANSWER_NO : g_widgetMgr.m_messageBox.Poll(0, true);
+        if (answer == ANSWER_NONE)
+            return true;
+        s_quitAsking = false;
+        g_widgetMgr.m_messageBox.DoRelease();
+        if (answer == ANSWER_YES) {
+            LeaveScreen(kCodeQuit, true);
+        } else {
+            g_widgetMgr.m_prompts.Prepare(0x104, 3);        // the menu's own button hints again
+            PlayFeBackSound();
+        }
+        return true;
+    }
+    if (v->state != 1 || v->list.pos < MERGED_PC_SETTINGS || !g_game.input.MenuAccept(0))
+        return false;
+    if (v->list.pos == MERGED_PC_SETTINGS) {
+        LeaveScreen(kCodePcSettings, true);
+        return true;
+    }
+    s_quitAsking = true;
+    FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_QUIT], ANSWER_NO, false);
+    return true;
+}
+
 bool PortMainMenuResult(int code)
 {
+    if (s_pcSettings) {
+        if (!PcSettingsResult(code) && code == kPcSettingsDone)     // (else a page change)
+            OpenMergedMainMenu(MERGED_PC_SETTINGS);
+        return true;
+    }
+    if (code == kCodePcSettings) {
+        s_pcSettings = true;
+        PcSettingsEnter(false);
+        return true;
+    }
+    if (code == kCodeQuit) {
+        fprintf(stderr, "deburn3: QUIT chosen in the main menu\n");
+        PortExitRun(0);
+    }
     if (s_choiceActive) {
         s_choiceActive = false;
         if (code == kCodeBack) {

@@ -1,8 +1,8 @@
 // PC port override of src/frontend/flow/mainmenu.cpp (docs/research/pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the
 // merged main menu)"): the main menu's flow state opens the menu through PortMainMenuOpen (the original PrepareMainMenuPage
-// with `[gameplay] classic_menu = 1`; else the four-row menu, or the LOCAL / ONLINE choice when coming back from one of
-// those flows) and hands each screen result to PortMainMenuResult first (the choice opened / left, the merged row
-// mapped back to the original one). Everything else is the src/ code as it is.
+// in tests with $B3_CLASSIC_MENU=1; else the merged menu, or the LOCAL / ONLINE choice when coming back from one of
+// those flows) and hands each screen result to PortMainMenuResult first (the choice or PC SETTINGS opened / left, QUIT, the
+// merged row mapped back to the original one). Everything else is the src/ code as it is.
 //
 // Menu-flow state of the main menu (CB3MainMenuState, g_menuFlow+0xC0).
 #include "frontend/flow.h"
@@ -28,7 +28,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:
-        if (PortMainMenuResult(b))      // the merged menu's LOCAL / ONLINE choice opened or left with Back
+        if (PortMainMenuResult(b))      // the merged menu's LOCAL / ONLINE choice or PC SETTINGS opened or left with Back
             break;
         if (b == CFrontEndShared::RESULT_DONE_0)
             MainMenuNextPage(c);

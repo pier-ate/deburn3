@@ -12,7 +12,7 @@ Your files are in the folder "Saved Games\deburn3" of your user folder, or, with
 (portable.txt there says so):
 
   saves\         your save games. Copy this folder to keep a backup.
-  deburn3.ini    the settings (in the game: Driver Details > Settings > PC Settings)
+  deburn3.ini    the settings (in the game: PC SETTINGS in the main menu)
   deburn3.log    what the last run did: look here, or send it along, if something goes wrong
                  (it names folders of your PC). After a crash, deburn3 offers to report it on GitHub.
 

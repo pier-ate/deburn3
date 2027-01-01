@@ -19,7 +19,7 @@ The game plays the way it did on the Xbox, with PC options on top.
 
 ## Features
 
-All the PC options sit in a new **PC SETTINGS** screen, under Driver Details > Settings, and also in the race's pause
+All the PC options sit in a new **PC SETTINGS** screen, in the main menu and in the race's pause
 menu. They are drawn with the game's own menu widgets and apply live.
 
 - **Any resolution**, windowed or borderless fullscreen (F11).
@@ -35,7 +35,8 @@ menu. They are drawn with the game's own menu widgets and apply live.
 - **Metric units:** km/h and metres in every language, using the game's own metric texts.
 - **Skippable movies:** every movie can be skipped.
 - **One MULTIPLAYER entry:** the main menu's MULTIPLAYER opens a LOCAL / ONLINE choice: split screen and party modes,
-  or online play. The original's separate XBOX LIVE row comes back with `classic_menu = 1`.
+  or online play.
+- **QUIT** in the main menu closes the game.
 - **Performance overlay:** an optional FPS or FPS + frame-time readout.
 - **Shader cache** with start-up prewarming, so there are no shader-compile stutters after the first visit to a scene.
 - **Online races again**, through a lobby server anyone can run (`deburn3-lobby`), since EA's and Microsoft's servers
@@ -95,7 +96,7 @@ Start deburn3 from the Start menu if you used the installer, or double-click `de
 You need your own disc image of the game (USA, original Xbox); neither file contains it. The installer is not signed, so Windows
 may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
-The PC options are in the game under Driver Details > Settings > PC Settings. If something goes wrong, `deburn3.log` beside your
+The PC options are in the game's main menu under PC SETTINGS (up to version 0.2.0: Driver Details > Settings > PC Settings). If something goes wrong, `deburn3.log` beside your
 settings says what happened. After a crash, deburn3 offers to report it: your browser opens a GitHub issue with the log filled in
 (without your user folder's name and network addresses), which you can read and change before you submit it.
 
@@ -193,8 +194,7 @@ server = lobby.example.org
 
 `server` takes a host name or an address. The port defaults to 21810; write `host:port` to use another.
 
-1. Pick **MULTIPLAYER** in the main menu, then **ONLINE**. (With `classic_menu = 1` under `[gameplay]`, the original
-   menu's **XBOX LIVE** row is back instead.)
+1. Pick **MULTIPLAYER** in the main menu, then **ONLINE**.
 2. Choose your gamertag. It is your profile's name; if someone already uses that name, you get it with a number, such
    as BURNOUT2.
 3. Pick a room, then create a game or join one. The host starts the race.

@@ -193,7 +193,7 @@ def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
         "B3_INI": "",
     })
     # (mm1) the main menu's layout: 1 = the original's five rows, which the scenes compared with the original (and
-    # their baselines) drive; 0 = the port's merged MULTIPLAYER row (LOCAL / ONLINE), scene `classic_menu = 0`
+    # their baselines) drive; 0 = the port's own menu, which players always get, scene `classic_menu = 0`
     # (pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)")
     env["B3_CLASSIC_MENU"] = str(int(scene.get("classic_menu", st.get("classic_menu", 1))))
     if not real_clock:
@@ -1462,7 +1462,7 @@ def cmd_units(cfg, a):
     results = []
 
     def scene(name, script, env=None, hdd=""):
-        return {"name": name, "pads": 1, "hdd": hdd, "env": env or {}, "masks": {}, "known": {}, "suite": [],
+        return {"name": name, "pads": 1, "hdd": hdd, "env": env or {}, "masks": {}, "known": {}, "suite": [], "classic_menu": 0,
                 "script": script}
 
     def run(name, script, extra_env, frame_cap=True):
@@ -1513,9 +1513,10 @@ def cmd_units(cfg, a):
     d4 = read_ini(newp) if os.path.exists(newp) else {}
     diff = {f"{s_}.{k}": (want.get((s_, k)), d4.get((s_, k))) for (s_, k) in set(want) | set(d4)
             if want.get((s_, k)) != d4.get((s_, k))}
-    ok("settings: b3port.ini migrates to deburn3.ini", r["status"] == "PASS" and "reading the old b3port.ini" in log
+    told = re.search(r"reading the old \S*b3port\.ini", log) is not None
+    ok("settings: b3port.ini migrates to deburn3.ini", r["status"] == "PASS" and told
        and os.path.exists(newp) and not diff and os.path.exists(os.path.join(mdir, "b3port.ini")),
-       f"run {r['status']}, migrate line {'yes' if 'reading the old b3port.ini' in log else 'no'}, "
+       f"run {r['status']}, migrate line {'yes' if told else 'no'}, "
        f"deburn3.ini {'written' if os.path.exists(newp) else 'missing'}, differences {diff}")
     # 4. mixer category routing: each dial at 0 silences its category only (B3_AUDIO_STATS audio-cats lines)
     rx = re.compile(r"audio-cats: game (\S+)/\S+ \(dial \d+%\) music (\S+)/\S+ \(dial \d+%\) speech (\S+)/\S+")
