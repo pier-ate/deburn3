@@ -17,6 +17,11 @@ namespace gfx {
 // False (and the compiler's messages on stderr) if the shader does not compile.
 bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<uint8_t> &out);
 
+// HLSL -> DXBC (shader model 5.0, entry point `main`) for Direct3D 11, through Windows' own d3dcompiler_47.dll, loaded
+// at the first use; cached as <hash>.dxbc in the same folder. FXC knows no [[vk::..]] attributes: the caller removes
+// them (port/gfx/d3d11).
+bool CompileFxc(ShaderStage stage, const char *hlsl, std::vector<uint8_t> &out);
+
 // The cache folder ($B3_CACHE, else `cache`; created on first use) and a shader's file name there (without the
 // extension): a hash of the compile options and the source.
 std::string ShaderCacheDir();

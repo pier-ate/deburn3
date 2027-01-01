@@ -28,6 +28,11 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 - **Ideas for the source:** the common-start step for the table's selection bar, `Register` -> `Construct` and `Open` -> `Prepare` after the PS2 names; 25 lines of globals that the PS2 maps may name.
 - **PC version:** nobody has listened to the original audio half yet; the reverb, the engine filter and the resampling are imitations.
 
+## 2027-01-01: Direct3D 11 in the PC version
+
+A second renderer for graphics cards without Vulkan 1.3: `--renderer d3d11`, and by itself when Vulkan does not start. 13 of 13 scenes
+pass with it; menus are equal to Vulkan's, races differ in at most 0.17 % of the pixels. Not tried on Intel cards yet (pc-port.md "Direct3D 11").
+
 ## 2026-12-30: data placed by the linker itself
 
 The owner's wish: the linker is to do its own work. Links i86 to i92, each with the original's SHA-1 but i89 (a symbol pad counted one too few, final-link.md "pb2" 6).

@@ -50,6 +50,8 @@ EMSDK = os.environ.get("B3_EMSDK", "D:/Tools/emsdk")
 # port/ sources the web build leaves out (relative to port/), with the reason; web replacements live in port/web/
 WEB_EXCLUDE = {
     "gfx/vulkan/vk_backend.cpp": "Vulkan; the web build has the headless backend (port/web/gfx/nogpu.cpp)",
+    "gfx/d3d11/d3d11_backend.cpp": "Direct3D 11, Windows only",
+    "gfx/postchain.cpp": "the post chain of the native backends; the WebGPU backend has its own",
     "gfx/shadercache.cpp": "DXC (HLSL -> SPIR-V) for the Vulkan backend; not used headless",
     "online/nat.cpp": "libjuice (juice.dll); no UDP in browsers (port/web/online/webonline.cpp)",
     "platform/crash.cpp": "SEH / Win32 crash report (port/web/platform/crash.cpp)",

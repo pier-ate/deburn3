@@ -16,6 +16,7 @@
 #include <windows.h>
 #include <unknwn.h>
 #include <dxcapi.h>
+#include <d3dcompiler.h>
 #endif
 
 namespace gfx {
@@ -344,5 +345,59 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
 #endif
     return CompileWithProcess(profile, spirv, src, bin, out);
 }
+
+#ifdef _WIN32
+bool CompileFxc(ShaderStage stage, const char *hlsl, std::vector<uint8_t> &out)
+{
+    const char *profile = stage == STAGE_VERTEX ? "vs_5_0" : "ps_5_0";
+    const char *kVersion = "b3fxc-1";   // bump when the compile options change
+    uint64_t h = HashBytes(kVersion, strlen(kVersion));
+    h = HashBytes(profile, strlen(profile), h);
+    h = HashBytes(hlsl, strlen(hlsl), h);
+    char name[32];
+    snprintf(name, sizeof name, "%016llx", (unsigned long long)h);
+    std::string base = ShaderCacheDir() + "/" + name;
+    {
+        PerfScope load(PERF_SHADER_LOAD);
+        if (ReadFile(base + ".dxbc", out))
+            return true;
+        std::string seed = ShaderSeedDir();
+        if (!seed.empty() && ReadFile(seed + "/" + name + ".dxbc", out))
+            return true;
+    }
+    PerfScope perf(PERF_SHADER_COMPILE);
+    // loaded here, not linked: start-up must have mapped the Xbox memory ranges first (tools/portbuild.py link)
+    static pD3DCompile s_compile;
+    if (!s_compile) {
+        HMODULE m = LoadLibraryExA("d3dcompiler_47.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        s_compile = m ? (pD3DCompile)GetProcAddress(m, "D3DCompile") : NULL;
+        if (!s_compile) {
+            fprintf(stderr, "deburn3: shader cache: d3dcompiler_47.dll not loaded (error %lu)\n",
+                    (unsigned long)GetLastError());
+            return false;
+        }
+    }
+    WriteFileAtomic(base + ".hlsl", hlsl, strlen(hlsl));   // for debugging only
+    // strict IEEE: without it FXC assumes there are no infinities or NaNs and drops the generators' isinf / isnan tests
+    ID3DBlob *code = NULL, *messages = NULL;
+    HRESULT hr = s_compile(hlsl, strlen(hlsl), name, NULL, NULL, "main", profile,
+                           D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_IEEE_STRICTNESS, 0, &code, &messages);
+    bool ok = SUCCEEDED(hr) && code && code->GetBufferSize();
+    if (ok) {
+        const uint8_t *p = (const uint8_t *)code->GetBufferPointer();
+        out.assign(p, p + code->GetBufferSize());
+        WriteFileAtomic(base + ".dxbc", out.data(), out.size());
+    } else {
+        fprintf(stderr, "deburn3: shader %s.hlsl did not compile (0x%08lx)\n%.*s\n", base.c_str(), (unsigned long)hr,
+                messages ? (int)messages->GetBufferSize() : 0,
+                messages ? (const char *)messages->GetBufferPointer() : "");
+    }
+    if (code)
+        code->Release();
+    if (messages)
+        messages->Release();
+    return ok;
+}
+#endif
 
 } // namespace gfx

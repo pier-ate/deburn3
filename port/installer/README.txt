@@ -17,7 +17,8 @@ Your files are in the folder "Saved Games\deburn3" of your user folder, or, with
 
 Uninstalling deburn3 leaves them where they are.
 
-The game needs Windows 10 (version 1903) or later, 64-bit, and a graphics card with Vulkan 1.3.
+The game needs Windows 10 (version 1903) or later, 64-bit, and a graphics card with Vulkan 1.3 or Direct3D 11.
+It uses Vulkan where that starts. To ask for Direct3D 11, start it with: deburn3.exe --renderer d3d11
 
 Licences
 --------

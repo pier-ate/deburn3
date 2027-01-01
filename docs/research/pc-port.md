@@ -309,7 +309,7 @@ and widescreen".)
   `B3_FULLSCREEN=1` starts in it. Rumble
   (XInputSetState) drives the host gamepad's motors through SDL3, re-sent while held (`B3_RUMBLE=0` off; untested
   with a real pad as of 2026-11-25).
-- **Run aids:** `B3_GFX=vulkan|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
+- **Run aids:** `B3_GFX=vulkan|d3d11|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
   resolution and widescreen"), `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
   `B3_FRAMES=n`, `B3_INPUT=frame:[pad/]button[:frames],..` (scripted pads, also headless; `900:1/a` = pad 1),
   `B3_TESTSCRIPT=<file>` / `B3_EVENTS=1|2` / `B3_FRAMETIME=<csv>` (agent 41: event-anchored scene scripts, game
@@ -3610,4 +3610,25 @@ the mixer. `port/rw/audio`, `port/audio/headless.cpp` and RenderWare's leaves in
 - **Imitations:** the reverb and the engine filter (the DSP programs are not readable) and the hardware's resampling (linear here).
 - **Null output in scripted runs** (`B3_AUDIO_NULLSYNC`): from the fifth DirectSoundDoWork within one frame each call moves the mixer 256
   samples on, or loops that wait for a sound would hang.
+
+## Direct3D 11 (2027-01-01)
+
+`port/gfx/d3d11/d3d11_backend.cpp`, a second native backend for graphics cards without a Vulkan 1.3 driver. It needs feature level 11_0.
+
+- **Choice** (`gfx::Init`): `--renderer vulkan|d3d11|headless` (also `--renderer=NAME`), else `B3_GFX`, else Vulkan. Direct3D 11 follows
+  by itself when Vulkan does not start and no renderer was chosen; a chosen one that does not start runs headless, as before.
+- **Nothing to ship:** d3d11.dll, dxgi.dll and d3dcompiler_47.dll belong to Windows. They are loaded at run time, not linked, so that
+  start-up maps the Xbox memory ranges first.
+- **Shaders:** the generators' HLSL, compiled by FXC (`CompileFxc`, cached as `<hash>.dxbc`) after `AdaptHlsl` removes the `[[vk::..]]`
+  attributes and negates clip-space y at the last `return o;` of a vertex shader: a new vertex shader must end that way. Strict IEEE
+  mode, or FXC drops the `isinf` / `isnan` tests. There is no prewarm: a scene's first visit compiles its shaders (Road Rage from an
+  empty cache: 56 in 415 ms, DXC 53 in 476 ms), later runs read them.
+- **What Direct3D does not have** and what stands in for it is listed at the top of the file: scaled-integer and 3-component vertex formats
+  (shader variants), triangle fans, clears of a rectangle, a depth buffer of another size than the colour target, small BC textures.
+- **The post chain** (anti-aliasing, sharpening, overlay) is `port/gfx/postchain.cpp`, shared with Vulkan, whose 65 test pictures and 18
+  with the options on are equal bit for bit to those from before the move.
+- **Checked** (RX 9060 XT, `porttest.py run --full --gfx d3d11`): 13 of 13 scenes, 96 pictures against Vulkan's: the menus are equal, in
+  races at most 0.17 % of the pixels differ by more than 16 of 255. Also FXAA, SSAA 4x, sharpening, Widescreen Fill, 2x scale and window
+  resizes. Road Rage, median of the last 1,500 frames: 2.53 ms, Vulkan 2.24 ms. Not tried: Intel and NVIDIA cards, a real level 11_0 card.
+- `B3_D3D_DEBUG=1` turns the debug layer on (Windows' optional feature "Graphics Tools") and writes its messages to the log.
 

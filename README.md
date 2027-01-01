@@ -4,7 +4,7 @@
 
 deburn3 is not an emulator, a static recompilation or a remake. The game's own code has been decompiled function by
 function into C++ that compiles back to the same machine code as in the retail Xbox executable. The executable as a whole does
-not come out of the compiler and linker identical yet: see [Progress](#progress). That same source is built for Windows with a new platform layer under `port/`: Vulkan rendering, SDL3 input and windowing, and a PC audio mixer.
+not come out of the compiler and linker identical yet: see [Progress](#progress). That same source is built for Windows with a new platform layer under `port/`: Vulkan or Direct3D 11 rendering, SDL3 input and windowing, and a PC audio mixer.
 The game plays the way it did on the Xbox, with PC options on top.
 
 > **You need your own copy of the game.** This repository contains no game data, no Xbox SDK files and no
@@ -64,7 +64,8 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 ## Requirements
 
 - Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
-- A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension).
+- A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension), or with Direct3D 11 (feature
+  level 11_0). Vulkan is used where it starts; `deburn3.exe --renderer d3d11` asks for Direct3D 11.
 - To build: see [Build it yourself](#build-it-yourself).
 - To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
   `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
@@ -83,7 +84,7 @@ yourself).
 ## Download
 
 **[Get the latest release](https://github.com/pier-ate/deburn3/releases/latest)** for Windows 10 (version 1903 or later) or 11,
-64-bit, with a graphics card that supports Vulkan 1.3. Under "Assets", take one of these:
+64-bit, with a graphics card that supports Vulkan 1.3 (or Direct3D 11, in releases after January 1, 2027). Under "Assets", take one of these:
 
 | File | What it is |
 |---|---|

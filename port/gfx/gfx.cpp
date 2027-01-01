@@ -213,13 +213,34 @@ void SetVsync(bool on)
         s_backend->setVsync(on);
 }
 
+// The renderer asked for: `--renderer NAME` or `--renderer=NAME` on the command line, else $B3_GFX; NULL if neither
+static const char *RequestedRenderer()
+{
+#ifdef _WIN32
+    static const char kFlag[] = "--renderer";
+    const size_t n = sizeof kFlag - 1;
+    for (int i = 1; i < __argc; i++) {
+        const char *a = __argv[i];
+        if (strncmp(a, kFlag, n))
+            continue;
+        if (a[n] == '=')
+            return a + n + 1;
+        if (!a[n])
+            return i + 1 < __argc ? __argv[i + 1] : "";
+    }
+#endif
+    const char *e = getenv("B3_GFX");
+    return e && *e ? e : NULL;
+}
+
 bool Init(const InitDesc &descIn)
 {
     InitDesc desc = descIn;
     s_desc = desc;
     s_scaleX = s_scaleY = 1.0f;
     s_aspect = desc.height ? (float)desc.width / (float)desc.height : 4.0f / 3.0f;
-    const char *want = getenv("B3_GFX");
+    const char *want = RequestedRenderer();
+    const Backend *fallback = NULL;   // tried when the first choice does not start
     if (want && !strcmp(want, "headless")) {
         s_backend = &kHeadlessBackend;
     } else {
@@ -227,9 +248,16 @@ bool Init(const InitDesc &descIn)
         s_backend = &kWebGpuBackend;   // the browser build: port/gfx/webgpu (docs/research/pc-port-web.md)
 #else
         s_backend = &kVulkanBackend;
+#ifdef _WIN32
+        if (want && !strcmp(want, "d3d11")) {
+            s_backend = &kD3D11Backend;
+        } else if (!want || strcmp(want, "vulkan")) {
+            if (want)
+                fprintf(stderr, "deburn3: '%s' is not a renderer (vulkan, d3d11, headless): using vulkan\n", want);
+            fallback = &kD3D11Backend;   // no renderer was chosen
+        }
 #endif
-        if (want && strcmp(want, "vulkan"))
-            fprintf(stderr, "deburn3: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
+#endif
         const PortSettings &st = PortSettingsGet();
         s_fixed = FixedScaleFromEnvironment(desc);
         s_wide = st.widescreen;
@@ -250,7 +278,13 @@ bool Init(const InitDesc &descIn)
         s_outH = desc.windowH;
         ComputeScales();
     }
-    if (s_backend->init(desc)) {
+    bool started = s_backend->init(desc);
+    if (!started && fallback) {
+        fprintf(stderr, "deburn3: the %s backend did not start; trying %s\n", s_backend->name, fallback->name);
+        s_backend = fallback;
+        started = s_backend->init(desc);
+    }
+    if (started) {
         Refit();
         fprintf(stderr, "deburn3: graphics backend: %s, internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
                 s_backend->name, ScaledW(desc.width), ScaledH(desc.height), s_scaleX, s_scaleY, s_aspect);

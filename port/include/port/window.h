@@ -1,6 +1,6 @@
 // PC port: the window and the host's input (port/platform/window.cpp, SDL3).
 //
-// One window, created by the graphics backend that needs it (port/gfx/vulkan); headless runs have none. Events are
+// One window, created by the graphics backend that needs it (port/gfx/vulkan, port/gfx/d3d11); headless runs have none. Events are
 // polled from the thread that created the window (the game's render thread, in gfx::Present). Input reaches the
 // game through port/platform/xinput.cpp as Xbox pad state.
 #pragma once

@@ -1,7 +1,7 @@
 // PC port: the graphics backend interface (docs/research/pc-port.md "Renderer design").
 //
 // Three layers: port/xd3d emulates the Xbox D3D8 API (resources, state, Xbox shaders and formats) and calls this
-// interface; a backend (port/gfx/vulkan, port/gfx/headless; D3D12 later) implements it. Nothing here knows about
+// interface; a backend (port/gfx/vulkan, port/gfx/d3d11, port/gfx/headless) implements it. Nothing here knows about
 // the Xbox: formats, states and shaders are plain values, shaders are HLSL text (each backend compiles them for its
 // API, port/gfx/shadercache.h), vertex data and constants are copied at the call (immediate-mode style).
 //
@@ -146,7 +146,8 @@ struct InitDesc {
     uint32_t windowW, windowH;   // the window's client size to ask for (filled by gfx::Init; 0 = the backend's choice)
 };
 
-// Picks the backend ($B3_GFX = vulkan (default) | headless). False if the backend cannot start.
+// Picks the backend: `--renderer vulkan|d3d11|headless` on the command line, else $B3_GFX with the same names, else
+// vulkan, and d3d11 if that does not start. False if the backend cannot start.
 bool Init(const InitDesc &desc);
 
 // Internal resolution and widescreen (pc-port.md "Internal resolution and widescreen"). The backend creates every
@@ -312,6 +313,7 @@ struct Backend {
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;
+extern const Backend kD3D11Backend;   // Windows only
 // The browser backend (port/gfx/webgpu, built only for WebAssembly; gfx.cpp selects it when B3_WEBGPU is defined).
 extern const Backend kWebGpuBackend;
 

@@ -6,7 +6,7 @@ docs/research/port-testing.md is the guide; config/porttest/scenes.toml holds th
 usage:
   python tools/porttest.py list
   python tools/porttest.py run [--quick|--full] [--scene S ..] [--against baseline|xemu|both|none] [--exe E]
-                               [--jobs N] [--gfx vulkan|headless] [--tag T] [--no-report]
+                               [--jobs N] [--gfx vulkan|d3d11|headless] [--tag T] [--no-report]
   python tools/porttest.py baseline [--quick|--full] [--scene S ..] [--exe E]   # record the port's own references
   python tools/porttest.py check [...]               # = run --against baseline (regressions)
   python tools/porttest.py xemu [--quick|--full] [--scene S ..] [--jobs 2] [--port 1341]   # the original's references
@@ -1712,7 +1712,7 @@ def main():
     ap.add_argument("--against", default="baseline", choices=["baseline", "xemu", "both", "none"])
     ap.add_argument("--exe", default=os.environ.get("B3_PORTTEST_EXE", DEFAULT_EXE))
     ap.add_argument("--jobs", type=int, default=3)
-    ap.add_argument("--gfx", default="vulkan", choices=["vulkan", "headless"])
+    ap.add_argument("--gfx", default="vulkan", choices=["vulkan", "d3d11", "headless"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--show", action="store_true", help="visible windows (default: hidden, except pacing / timing --real)")
     ap.add_argument("--no-report", action="store_true")
