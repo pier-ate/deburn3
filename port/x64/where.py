@@ -1,7 +1,7 @@
 """Names the code addresses in a 64-bit run's log (crash reports of port/x64/port_host.cc) by the exe's map.
 
 usage: python port/x64/where.py LOG_OR_ADDRESS .. [--code N] [--map FILE]     --code: also N instructions before the first address
-For a player's report: save its text as a file, and give the .map from that release's deburn3-<version>-map.zip with --map.
+For a player's report: save its text as a file, and give the .map of exactly that build with --map (README.md here).
 """
 import bisect
 import os

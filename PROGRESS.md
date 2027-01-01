@@ -48,8 +48,8 @@ main menu"). The stored baselines of the scenes `mp_menu`, `pc_settings_fe`,
 - **The same game:** in all 13 scenes camera, cars, traffic and menus equal the 32-bit build's at every step, and 430 of 430 pictures are equal to the pixel (each scene with Direct3D 11 or Vulkan). Saves
   11 of 11. The owner played it for about 10 minutes. Not tested: online play, rumble, other graphics cards.
 - **Faster:** the race scene without graphics takes 15.7 s instead of 27.1 s, partly because of the other compiler.
-- **Crash reports:** after a crash the game offers to open a GitHub issue with the log filled in, without the user folder's name, network addresses and lines about online play. Releases get a `-map.zip` that
-  names the addresses in such a report (`port/x64/where.py --map`).
+- **Crash reports:** after a crash the game offers to open a GitHub issue with the log filled in, without the user folder's name, network addresses and lines about online play. `port/x64/where.py --map`
+  names the addresses in such a report, with the map of the same build.
 - **Found on the way:** the web version's late race differences are not excess precision of the x87, as we had written (pc-port-web.md, "Open" 1); and its source substitutions no longer fit `src/` (all 79 of
   `port/web/f2u_fixes.json`, 5 of 11 layouts), which is at least part of why it has not worked since 2026-12-29.
 

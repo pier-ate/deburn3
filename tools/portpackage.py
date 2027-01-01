@@ -6,7 +6,6 @@ Writes to build/port_dist/:
   deburn3-<version>/             the files as they are installed
   deburn3-<version>-win.zip      the same and portable.txt, to unpack anywhere: saves and settings then stay in that folder
   deburn3-<version>-setup.exe    the installer (port/installer/deburn3.iss; needs Inno Setup 7: --iscc, $ISCC or ISCC on PATH)
-  deburn3-<version>-map.zip      not for players: names for the addresses in this version's crash reports (port/x64/where.py --map)
 
 Only the files named below go in, so nothing else that lies in build/port64/ (a disc image, saves, settings) can. A missing file
 stops it. The .github/workflows/windows.yml build runs this too.
@@ -78,13 +77,6 @@ def stage(version):
     return folder
 
 
-def make_map_zip(folder):
-    path = folder + "-map.zip"
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        z.write(os.path.join(PORT, "deburn3_x64.map"), os.path.basename(folder) + ".map")
-    return path
-
-
 def make_zip(folder):
     path = folder + "-win.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -115,7 +107,7 @@ def main():
     if not a.no_installer and not a.iscc:
         sys.exit("Inno Setup's ISCC.exe was not found: give --iscc PATH, or --no-installer")
     folder = stage(a.version)
-    made = [make_zip(folder), make_map_zip(folder)]
+    made = [make_zip(folder)]
     if not a.no_installer:
         made.append(make_installer(a.iscc, folder, a.version))
     for p in made:

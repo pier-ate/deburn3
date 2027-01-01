@@ -53,8 +53,9 @@ python port/x64/trial.py -O0|-O1|-O2                          # a few functions 
 Not tested: online play, a controller's rumble, other graphics cards, hours of play. 195 functions and variables have no definition in this build;
 calling such a function ends the program with a message (`TRAP: .. is not in the 64-bit build`). `build/port64/gen/link.log` lists them.
 
-**A player's crash report** has addresses only. `where.py REPORT.txt --map deburn3-<version>.map` names them; the map is in that release's
-`deburn3-<version>-map.zip`.
+**A player's crash report** has addresses only. `where.py REPORT.txt --map FILE.map` names them with the map of the same build. Releases do not
+include it: build the release's tag (`build/port64/deburn3_x64.map`). With another compiler or Windows SDK than GitHub's the addresses can differ,
+so check that the names make sense as a call stack.
 
 When a scene differs: `dumpdiff.py` names the variables that differ first; `where.py` names the addresses of a crash; `lint.py` lists code that
 works by luck with Microsoft's compiler only.
