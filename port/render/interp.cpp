@@ -44,6 +44,7 @@
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "world/entitymgr.h"
+#include "fx/screenflash.h"
 
 #include <port/interp.h>
 #include <port/settings.h>
@@ -1538,7 +1539,26 @@ void PutBack()
 //   not: FIFO presentation paces the frames, one per refresh. (Until 2026-11-26 VSync used t = now + 1 / rate: but
 //   the CPU renders a period's frames in a burst of ~2 ms into the swapchain's queue, so their alphas bunched
 //   (0.33, 0.36, 0.40), the display showed one picture three times then a jump, and 180 Hz looked like 60.)
-// One extra frame, drawn and put back like the others (Snapshot / Apply / PortRenderOnlyFrame / Restore / PutBack)
+// The flash over the whole screen (CScreenFlash::Update 0x188750: the end of a crash, its results, a takedown) is drawn
+// and advanced by the render, a whole step a draw. Without this every extra frame was a full step further in the
+// flash and PutBack took it back at the end of the period: the screen flickered. Each extra frame gets the clock with
+// which its draw shows the flash at its own time: between what the frame before showed (the clock as it is now) and
+// what the game's own frame will show (a step on; split screen draws and advances it once per view).
+void RenderExtraFrame(float alpha)
+{
+    CScreenFlash *flash = (CScreenFlash *)0x5A9A00;   // the head of g_effectsManager
+    CScreenFlash save = *flash;
+    if (save.m_mode != CScreenFlash::FLASH_NONE) {
+        float step = (float)*(const int *)((const char *)&g_game + 0x2E20C) *    // g_lastStepFrames
+                     *(const float *)((const char *)&g_game + 0x705C);           // g_timeStep
+        float time = save.m_time + (alpha - 1.0f) * step * (SplitScreen() ? 2.0f : 1.0f);
+        flash->m_time = time > -step ? time : -step;   // a flash that has just begun: not before its start
+    }
+    PortRenderOnlyFrame();
+    *flash = save;
+}
+
+// One extra frame, drawn and put back like the others (Snapshot / Apply / RenderExtraFrame / Restore / PutBack)
 void DrawOneExtra(float alpha)
 {
     Apply(alpha);
@@ -1547,7 +1567,7 @@ void DrawOneExtra(float alpha)
     s_extra = true;
     s_extraCount++;
     LogPresent(alpha, true);
-    PortRenderOnlyFrame();
+    RenderExtraFrame(alpha);
     s_extra = false;
     g_game.frameDt = s_frameDt;
     Restore();
@@ -1657,7 +1677,7 @@ void DrawExtras()
         if (s_noRender >= 0)
             Sleep(s_noRender);   // a test aid: the extra frame's time without its render
         else
-            PortRenderOnlyFrame();
+            RenderExtraFrame(alpha);
         auto a2 = std::chrono::steady_clock::now();
         s_extra = false;
         g_game.frameDt = s_frameDt;

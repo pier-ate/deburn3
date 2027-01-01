@@ -592,6 +592,32 @@ static bool WebPresentPaces() { return b3_wgpu_paces && b3_wgpu_paces(); }
 static bool WebPresentPaces() { return false; }
 #endif
 
+// $B3_PRESENTLOG=<a>-<b>: every presented picture of the simulation frames a..b, the extra (interpolated) ones too, as
+// 160x90 BGRA images one after the other in presents.raw, and a line for each in presents.csv: single-frame flashes
+// that the screenshots of chosen frames miss
+static void PresentLog(bool extra)
+{
+    static int s_on = -1;
+    static unsigned long s_a, s_b;
+    if (s_on < 0) {
+        const char *e = getenv("B3_PRESENTLOG");
+        s_on = e && sscanf(e, "%lu-%lu", &s_a, &s_b) == 2;
+    }
+    if (!s_on || g_xd3d.frame < s_a || g_xd3d.frame > s_b)
+        return;
+    static uint8_t s_px[160 * 90 * 4];
+    static FILE *s_raw = fopen("presents.raw", "wb"), *s_csv = fopen("presents.csv", "w");
+    if (!s_raw || !s_csv || !gfx::ReadOutput(s_px, 160, 90))
+        return;
+    unsigned long sum = 0;
+    for (size_t i = 0; i < sizeof s_px; i += 4)
+        sum += s_px[i] + s_px[i + 1] + s_px[i + 2];
+    fwrite(s_px, 1, sizeof s_px, s_raw);
+    fprintf(s_csv, "%u,%lu,%d,%.3f\n", s_presents, (unsigned long)g_xd3d.frame, extra, sum / (160.0 * 90.0 * 3.0));
+    fflush(s_raw);
+    fflush(s_csv);
+}
+
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     if (PortInterpExtraFrame()) {
@@ -602,6 +628,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
             PortPresentWaitUntil(at);
         PerfOverlayBeforePace();
         s_paceEnd = std::chrono::steady_clock::now();
+        PresentLog(true);
         gfx::Present();
         s_presents++;
         PortFrameTimePresent(true);   // $B3_FRAMETIME (port/platform/testscript.cpp)
@@ -639,6 +666,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         PortPresentWaitUntil(at);   // without VSync: the next steps at the end of the period
     s_paceEnd = std::chrono::steady_clock::now();
     if (!hidden) {
+        PresentLog(false);
         gfx::Present();
         s_presents++;
         PortFrameTimePresent(false);   // $B3_FRAMETIME (port/platform/testscript.cpp)

@@ -1952,6 +1952,15 @@ car 0), `B3_INTERPDIFF`, `B3_INTERPDEBUG=1` (eligibility and the put-back count 
 (the extra frames after those frames as shot_<frame>_<k>.png), `B3_STATELOG[_V]`, `B3_DVDSYNC`, `B3_AUDIO_NULLSYNC`,
 `B3_FIXEDTIME`, `r<step>:` input; the progress line prints presents / s when they differ from frames.
 
+#### High refresh rate: the flash over the whole screen (2027-01-01)
+
+`CScreenFlash::Update` 0x188750 (the head of g_effectsManager 0x5A9A00: the cut from a crash to its score, from there to CRASH RESULTS)
+draws the flash and moves its clock on by a whole step, once per render. At 180 Hz the extra frames ran some five steps ahead and
+`PutBack` took them back every period: the screen flickered (brightness per present 81, 99, 117, 135, 149, 162, then 99 again), on Vulkan
+and Direct3D 11 alike. `RenderExtraFrame` (interp.cpp) now gives each extra frame the flash's clock at its own time. Found and checked
+with `B3_PRESENTLOG=<a>-<b>` (port/xd3d/device.cpp), which writes every presented picture of those simulation frames, 160x90, to
+presents.raw and its brightness to presents.csv; screenshots of chosen frames had missed it.
+
 #### High refresh rate: the rest (agent 32, 2026-11-26)
 
 Runs: build/agent_port32/ (run.ps1 = agent 28's runner with `-exe deburn32.exe`, `-vclock 0` for real-clock runs;
