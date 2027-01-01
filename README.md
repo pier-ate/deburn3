@@ -85,7 +85,7 @@ yourself).
 ## Download
 
 **[Get the latest release](https://github.com/pier-ate/deburn3/releases/latest)** for Windows 10 (version 1903 or later) or 11,
-64-bit, with a graphics card that supports Vulkan 1.3 (or Direct3D 11, in releases after January 1, 2027). Under "Assets", take one of these:
+64-bit, with a graphics card that supports Vulkan 1.3 or, from 0.2.0 on, Direct3D 11. Under "Assets", take one of these:
 
 | File | What it is |
 |---|---|
