@@ -74,7 +74,16 @@ enum PortPerfOverlay {
     PERF_COUNT
 };
 
+// The renderer (pc-port.md "Direct3D 11"), read at start-up only: gfx::Init. `--renderer` and $B3_GFX go before it.
+enum PortRenderer {
+    RENDERER_AUTO = 0,   // Vulkan, or Direct3D 11 when it does not start
+    RENDERER_VULKAN = 1,
+    RENDERER_D3D11 = 2,
+    RENDERER_COUNT
+};
+
 struct PortSettings {
+    int renderer;        // a PortRenderer: the one that the next start uses
     int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
     int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
                          // it with a fixed factor of the game's 640x480 (port/gfx/gfx.cpp)

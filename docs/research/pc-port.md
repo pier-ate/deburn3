@@ -1638,7 +1638,7 @@ batch1-3.ps1, fps.ps1 (frame rates, one run at a time), img.py (diff / sheet / c
 
 **The screen in categories** (port/frontend/pcsettings.cpp). PC SETTINGS is now a top page (DISPLAY, GRAPHICS, AUDIO,
 CONTROLS) whose rows open a page each: DISPLAY = resolution, display mode, widescreen, HUD / menus, VSync, frame
-limiter, performance overlay; GRAPHICS = anti-aliasing, anisotropic filtering, sharpening, bloom, motion blur (the
+limiter, renderer; GRAPHICS = performance overlay, anti-aliasing, anisotropic filtering, sharpening, bloom, motion blur (the
 three sliders are the volume bar, 20 steps of 5 %), vehicle detail, scenery detail; AUDIO = master volume; CONTROLS =
 gamepad rumble, KEYBOARD (the two keyboard pages as before). Rows carry a RowId, pages are tables; a page change is
 result code 0x70 + page (PcSettingsResult opens any page; each page remembers its cursor). Semantics: on a category
@@ -2316,7 +2316,7 @@ followed at once (`dial 90%` / `85%` / `95%`), Confirm wrote `game_volume=90`, `
 #### Performance overlay levels and its look
 
 `[video] perf_overlay` / `B3_PERF_OVERLAY` is now 0 Off, 1 FPS, 2 FPS + FRAME TIME (`PortPerfOverlay`; an older
-file's `perf_overlay=1` is FPS). DISPLAY > PERFORMANCE OVERLAY cycles Off / FPS / FPS + Frame Time. port/xd3d/device.cpp
+file's `perf_overlay=1` is FPS). GRAPHICS > PERFORMANCE OVERLAY cycles Off / FPS / FPS + Frame Time. port/xd3d/device.cpp
 still measures and sets the full reading (untouched); gfx.cpp `OverlayText` formats it by level: `60 FPS`, or
 `60 FPS  16.7 MS  WORK 6.1`. The look (vk_backend.cpp DrawOverlay), replacing agent 26's yellow text on a black box at
 the top left:
@@ -3624,8 +3624,14 @@ the mixer. `port/rw/audio`, `port/audio/headless.cpp` and RenderWare's leaves in
 
 `port/gfx/d3d11/d3d11_backend.cpp`, a second native backend for graphics cards without a Vulkan 1.3 driver. It needs feature level 11_0.
 
-- **Choice** (`gfx::Init`): `--renderer vulkan|d3d11|headless` (also `--renderer=NAME`), else `B3_GFX`, else Vulkan. Direct3D 11 follows
-  by itself when Vulkan does not start and no renderer was chosen; a chosen one that does not start runs headless, as before.
+- **Choice** (`gfx::Init`): `--renderer vulkan|d3d11|headless` (also `--renderer=NAME`), else `B3_GFX`, else the setting `[video] renderer`:
+  0 Auto (Vulkan, then Direct3D 11), 1 Vulkan, 2 Direct3D 11. When the setting's renderer does not start the other one is tried, or nobody
+  could change it back; one from the command line or `B3_GFX` that does not start runs headless. `B3_GFX_FAIL=<name>` (a test aid) makes
+  one fail.
+- **PC SETTINGS > DISPLAY > RENDERER** is read at start-up only. Confirming another renderer than the one that runs opens the game's message
+  box (`MSGBOX_CUSTOM`), RESTART NOW / LATER (B = LATER; from the pause menu the cursor starts on LATER). `PortRestartGame`
+  (port/platform/crash.cpp) starts the same exe without `--renderer`, `B3_GFX` and `B3_TESTSCRIPT` and ends this run. The widget has 9 rows,
+  so PERFORMANCE OVERLAY is on the GRAPHICS page. Scene: `pc_renderer`.
 - **Nothing to ship:** d3d11.dll, dxgi.dll and d3dcompiler_47.dll belong to Windows. They are loaded at run time, not linked, so that
   start-up maps the Xbox memory ranges first.
 - **Shaders:** the generators' HLSL, compiled by FXC (`CompileFxc`, cached as `<hash>.dxbc`) after `AdaptHlsl` removes the `[[vk::..]]`

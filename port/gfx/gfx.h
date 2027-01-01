@@ -210,6 +210,8 @@ bool WidescreenRequested();
 void Shutdown();
 const char *BackendName();
 bool IsHeadless();
+// Would a start with this setting (a PortRenderer) use another renderer than the one that runs?
+bool RendererNeedsRestart(int renderer);
 
 Texture CreateTexture(const TextureDesc &desc);
 void DestroyTexture(Texture t);

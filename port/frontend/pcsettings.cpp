@@ -37,6 +37,7 @@
 
 #include "../gfx/gfx.h"
 
+#include <port/gamefolder.h>
 #include <port/interp.h>
 #include <port/pcsettings.h>
 #include <port/settings.h>
@@ -61,7 +62,7 @@ enum Page { PAGE_TOP, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_AUDIO, PAGE_CONTROLS, PA
 // What a row shows and changes
 enum RowId {
     ID_OPEN,                            // the top page's rows: open the page in RowDef::action
-    ID_RES, ID_DISPLAY, ID_WIDE, ID_HUD, ID_VSYNC, ID_FPS, ID_OVERLAY, ID_RATE, ID_CRASH60, ID_UNITS,
+    ID_RES, ID_DISPLAY, ID_WIDE, ID_HUD, ID_VSYNC, ID_FPS, ID_OVERLAY, ID_RATE, ID_CRASH60, ID_UNITS, ID_RENDERER,
     ID_AA, ID_ANISO, ID_SHARPEN, ID_BLOOM, ID_MOTION, ID_VEHICLE, ID_SCENERY,
     ID_VOLUME, ID_VOL_GAME, ID_VOL_MUSIC, ID_VOL_ANNOUNCER,
     ID_RUMBLE, ID_KEYBOARD,
@@ -98,7 +99,9 @@ const RowDef kDisplay[] = {
     {"FRAME LIMITER", T_CHOICE, ID_FPS, 0},
     {"FRAME RATE", T_CHOICE, ID_RATE, 0},
     {"CRASH CAMERAS", T_CHOICE, ID_CRASH60, 0},
-    {"PERFORMANCE OVERLAY", T_CHOICE, ID_OVERLAY, 0},
+#ifndef __EMSCRIPTEN__   // the browser has one renderer
+    {"RENDERER", T_CHOICE, ID_RENDERER, 0},
+#endif
 };
 const RowDef kGameplay[] = {
     {"UNITS", T_CHOICE, ID_UNITS, 0},
@@ -111,6 +114,7 @@ const RowDef kGraphics[] = {
     {"MOTION BLUR", T_BAR, ID_MOTION, 0},
     {"VEHICLE DETAIL", T_CHOICE, ID_VEHICLE, 0},
     {"SCENERY DETAIL", T_CHOICE, ID_SCENERY, 0},
+    {"PERFORMANCE OVERLAY", T_CHOICE, ID_OVERLAY, 0},   // (DISPLAY has its 9 rows)
 };
 const RowDef kAudio[] = {
     {"MASTER VOLUME", T_BAR, ID_VOLUME, 0},
@@ -196,6 +200,8 @@ public:
     UChar m_label[9][40];
     UChar m_caption[24];
     int m_page;
+    void AskRestart();                  // the message box after a changed renderer was confirmed
+    bool m_asking;                      // .. which is open
     int m_capture;                      // the row waiting for a key, -1 = none
     bool m_fullscreenShown;             // the DISPLAY MODE value on screen (F11 can change it meanwhile)
     uint32_t m_outShownW, m_outShownH;  // the output size the RESOLUTION row last showed
@@ -345,6 +351,17 @@ void FormatValue(int page, int row, char *out, size_t n)
         }
         break;
     case ID_CRASH60: snprintf(out, n, "%s", st.crash60 ? "60 Hz" : "30 Hz  (Xbox)"); break;
+    case ID_RENDERER: {
+        static const char *const kRenderer[RENDERER_COUNT] = {"Auto", "Vulkan", "Direct3D 11"};
+        const char *v = kRenderer[st.renderer];
+        if (gfx::RendererNeedsRestart(st.renderer))
+            snprintf(out, n, "%s  (after restart)", v);
+        else if (st.renderer == RENDERER_AUTO)
+            snprintf(out, n, "Auto  (%s)", kRenderer[strcmp(gfx::BackendName(), "d3d11") ? RENDERER_VULKAN : RENDERER_D3D11]);
+        else
+            snprintf(out, n, "%s", v);
+        break;
+    }
     case ID_UNITS:
         if (st.units == UNITS_METRIC)
             snprintf(out, n, "Metric  (km/h, m)");
@@ -407,6 +424,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
     SetCurrentScreen(this);
     m_page = page;
     m_capture = -1;
+    m_asking = false;
     m_fullscreenShown = PortSettingsGet().fullscreen;
     m_outShownW = m_outShownH = 0;
     const RowDef *rows = kPages[page].rows;
@@ -547,6 +565,7 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
         break;
     }
     case ID_CRASH60: st.crash60 = !st.crash60; break;
+    case ID_RENDERER: st.renderer = (st.renderer + dir + RENDERER_COUNT) % RENDERER_COUNT; break;
     case ID_UNITS: st.units = (st.units + dir + UNITS_COUNT) % UNITS_COUNT; break;
     default: return;
     }
@@ -581,10 +600,38 @@ void CPcSettingsScreen::Leave(int code, bool accept)
         PlayFeBackSound();
 }
 
+// The renderer is chosen at start-up only: the game's message box offers to start again. In a race the cursor is on LATER
+// at first: a restart loses the race.
+void CPcSettingsScreen::AskRestart()
+{
+    static UChar s_text[160], s_now[16], s_later[8];
+    Widen(s_text, 160, s_inRace ? "The new renderer is used when the game is started again. Restarting now ends this event."
+                                : "The new renderer is used when the game is started again. Restart now?");
+    Widen(s_now, 16, "RESTART NOW");
+    Widen(s_later, 8, "LATER");
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_CUSTOM, s_text, s_now, s_later,
+                                            s_inRace ? ANSWER_CUSTOM_2 : ANSWER_CUSTOM_1, false);
+    m_asking = true;
+}
+
 void CPcSettingsScreen::Update()
 {
     if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
+#ifndef __EMSCRIPTEN__
+    if (m_asking) {
+        char player = s_inRace && g_game.pausedBy >= 0 ? (char)g_game.pausedBy : 0;
+        int answer = g_game.input.MenuBack(player) ? ANSWER_CUSTOM_2 : g_widgetMgr.m_messageBox.Poll(player, true);
+        if (answer == ANSWER_NONE)
+            return;
+        if (answer == ANSWER_CUSTOM_1)
+            PortRestartGame();               // comes back only when it failed: as LATER
+        m_asking = false;
+        g_widgetMgr.m_messageBox.DoRelease();
+        OpenPage(PAGE_TOP, false);
+        return;
+    }
+#endif
     if (m_page == PAGE_DISPLAY && m_fullscreenShown != PortSettingsGet().fullscreen) {
         m_fullscreenShown = PortSettingsGet().fullscreen;   // F11 toggled it while the page is open
         ShowId(ID_DISPLAY);
@@ -664,7 +711,11 @@ void CPcSettingsScreen::Update()
                 OpenPage(PAGE_KEYS1, true);
             } else {
                 PortSettingsSave();        // Confirm: the page's changes stay and go into deburn3.ini
-                OpenPage(PAGE_TOP, false); // the game's option screens confirm through phase 4 too
+                int renderer = PortSettingsGet().renderer;
+                if (renderer != s_entry.renderer && gfx::RendererNeedsRestart(renderer))
+                    AskRestart();
+                else
+                    OpenPage(PAGE_TOP, false); // the game's option screens confirm through phase 4 too
             }
         } else if (def.action == kKeyMore) {
             s_cursor[PAGE_KEYS2] = 0;

@@ -2,6 +2,7 @@
 #include "gfx.h"
 
 #include <port/settings.h>
+#include <port/window.h>
 
 #include <chrono>
 #include <math.h>
@@ -233,6 +234,19 @@ static const char *RequestedRenderer()
     return e && *e ? e : NULL;
 }
 
+static bool s_vulkanFailed;   // Vulkan was tried and did not start
+
+// Starts a backend. $B3_GFX_FAIL=<name>, a test aid: that one does not start
+static bool StartBackend(const Backend *b, const InitDesc &desc)
+{
+    s_backend = b;
+    const char *fail = getenv("B3_GFX_FAIL");
+    bool ok = !(fail && !strcmp(fail, b->name)) && b->init(desc);
+    if (!ok && !strcmp(b->name, "vulkan"))
+        s_vulkanFailed = true;
+    return ok;
+}
+
 bool Init(const InitDesc &descIn)
 {
     InitDesc desc = descIn;
@@ -255,6 +269,11 @@ bool Init(const InitDesc &descIn)
             if (want)
                 fprintf(stderr, "deburn3: '%s' is not a renderer (vulkan, d3d11, headless): using vulkan\n", want);
             fallback = &kD3D11Backend;   // no renderer was chosen
+            // the setting: when that one does not start, the other, or nobody could change the setting back
+            if (!want && PortSettingsGet().renderer == RENDERER_D3D11) {
+                s_backend = &kD3D11Backend;
+                fallback = &kVulkanBackend;
+            }
         }
 #endif
 #endif
@@ -278,11 +297,14 @@ bool Init(const InitDesc &descIn)
         s_outH = desc.windowH;
         ComputeScales();
     }
-    bool started = s_backend->init(desc);
+    bool started = StartBackend(s_backend, desc);
     if (!started && fallback) {
         fprintf(stderr, "deburn3: the %s backend did not start; trying %s\n", s_backend->name, fallback->name);
-        s_backend = fallback;
-        started = s_backend->init(desc);
+#if defined(_WIN32) && !defined(B3_WEBGPU)
+        if (fallback == &kVulkanBackend)
+            PortWindowDestroy();   // Direct3D's window, if it came that far, is not one for Vulkan
+#endif
+        started = StartBackend(fallback, desc);
     }
     if (started) {
         Refit();
@@ -302,6 +324,15 @@ bool Init(const InitDesc &descIn)
 void Shutdown() { s_backend->shutdown(); }
 const char *BackendName() { return s_backend->name; }
 bool IsHeadless() { return s_backend == &kHeadlessBackend; }
+
+bool RendererNeedsRestart(int renderer)
+{
+    if (renderer == RENDERER_D3D11)
+        return strcmp(s_backend->name, "d3d11") != 0;
+    if (renderer == RENDERER_AUTO && s_vulkanFailed)
+        return false;   // Auto ends at what runs now
+    return strcmp(s_backend->name, "vulkan") != 0;
+}
 Texture CreateTexture(const TextureDesc &d)
 {
     PerfScope ps(PERF_TEX_CREATE);

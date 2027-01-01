@@ -30,7 +30,7 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 
 ## 2027-01-01: Direct3D 11 in the PC version
 
-A second renderer for graphics cards without Vulkan 1.3: `--renderer d3d11`, and by itself when Vulkan does not start. 13 of 13 scenes
+A second renderer for graphics cards without Vulkan 1.3: PC SETTINGS > DISPLAY > RENDERER (the game offers to restart), `--renderer d3d11`, and by itself when Vulkan does not start. 13 of 13 scenes
 pass with it; menus are equal to Vulkan's, races differ in at most 0.17 % of the pixels. Not tried on Intel cards yet (pc-port.md "Direct3D 11").
 
 Also fixed, for both renderers: with FRAME RATE above 60 Hz the white flash at Crash mode's camera cuts flickered (pc-port.md "High refresh

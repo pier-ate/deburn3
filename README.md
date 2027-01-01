@@ -65,7 +65,8 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 
 - Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
 - A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension), or with Direct3D 11 (feature
-  level 11_0). Vulkan is used where it starts; `deburn3.exe --renderer d3d11` asks for Direct3D 11.
+  level 11_0). Vulkan is used where it starts; PC Settings > Display > Renderer or
+  `deburn3.exe --renderer d3d11` asks for Direct3D 11.
 - To build: see [Build it yourself](#build-it-yourself).
 - To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
   `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.

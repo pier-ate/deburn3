@@ -24,6 +24,8 @@ const char *PortDataFolder();
 // Without a console and with stderr not redirected: from here on stderr is <data folder>/deburn3.log (the run before it is
 // kept as deburn3.previous.log). Windows only, port/platform/crash.cpp; the first thing that start-up does.
 void PortOpenLog();
+// Starts the game again and ends this run; returns (false) only when that failed. Windows only, port/platform/crash.cpp.
+bool PortRestartGame();
 
 // Where the game's disc is: $B3_ISO (an image), $B3_DVD (an extracted folder), else next to the exe: a disc/ folder,
 // the image that disc.txt names, or one *.iso (several: the one named by deburn3.ini [game] iso, else `error` lists them), then the same in the working

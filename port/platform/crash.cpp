@@ -5,13 +5,16 @@
 #include <port/gamefolder.h>
 
 #include <windows.h>
+#include <shellapi.h>
 
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 
 #pragma comment(lib, "user32.lib")   // MessageBoxA
+#pragma comment(lib, "shell32.lib")  // CommandLineToArgvW
 
 static char s_log[1024];  // the log file, "" when stderr is somebody else's (a terminal's redirection, a test's file)
 
@@ -30,6 +33,55 @@ void PortOpenLog()
     setvbuf(stderr, NULL, _IONBF, 0);   // complete also when the process ends without closing its files
     strcpy(s_log, log);
     fprintf(stderr, "deburn3: game folder %s\ndeburn3: data folder %s\n", PortGameFolder(), dir);
+}
+
+// Starts the game again and ends this run (a changed renderer: port/frontend/pcsettings.cpp). The new one gets the same
+// command line and environment but for a renderer given there, which would go before the setting, and a test script,
+// which would start it again and again. Returns only when the start failed.
+void PortExitRun(int code);   // port/xd3d/device.cpp
+bool PortRestartGame()
+{
+    wchar_t exe[MAX_PATH];
+    DWORD len = GetModuleFileNameW(NULL, exe, MAX_PATH);
+    if (!len || len >= MAX_PATH)
+        return false;
+    std::wstring cmd = L"\"" + std::wstring(exe) + L"\"";
+    int argc = 0;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    for (int i = 1; argv && i < argc; i++) {
+        if (!wcscmp(argv[i], L"--renderer")) {
+            i++;   // and its name
+            continue;
+        }
+        if (wcsncmp(argv[i], L"--renderer=", 11))
+            cmd += L" \"" + std::wstring(argv[i]) + L"\"";
+    }
+    LocalFree(argv);
+    SetEnvironmentVariableW(L"B3_GFX", NULL);
+    SetEnvironmentVariableW(L"B3_TESTSCRIPT", NULL);
+    fprintf(stderr, "deburn3: restarting\n");
+    fflush(stderr);
+    STARTUPINFOW si = {sizeof si};
+    PROCESS_INFORMATION pi = {};
+    si.dwFlags = STARTF_USESTDHANDLES;   // none: the new run opens deburn3.log, which this one lets go of
+    if (s_log[0]) {
+        freopen("NUL", "w", stderr);
+    } else {                             // somebody else's stderr: shared
+        si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+        si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    }
+    if (!CreateProcessW(exe, &cmd[0], NULL, NULL, !s_log[0], 0, NULL, NULL, &si, &pi)) {
+        DWORD e = GetLastError();
+        if (s_log[0] && freopen(s_log, "a", stderr))
+            setvbuf(stderr, NULL, _IONBF, 0);
+        fprintf(stderr, "deburn3: the restart failed (error %lu)\n", e);
+        return false;
+    }
+    AllowSetForegroundWindow(pi.dwProcessId);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    PortExitRun(0);
+    return true;
 }
 
 static DWORD WINAPI CrashBox(void *)

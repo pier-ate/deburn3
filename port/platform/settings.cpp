@@ -34,6 +34,7 @@ struct Entry {
 #define OFS(f) offsetof(PortSettings, f)
 const Entry kTable[] = {
     // (an older file's resolution_scale is ignored; $B3_RES_SCALE / $B3_RES_HEIGHT are read by port/gfx/gfx.cpp)
+    {"video", "renderer", NULL, K_INT, OFS(renderer), 0, RENDERER_COUNT - 1, 1.0f},   // ($B3_GFX: port/gfx/gfx.cpp)
     {"video", "resolution", NULL, K_RES, OFS(resWidth), 0, 16384, 1.0f},
     {"video", "fullscreen", "B3_FULLSCREEN", K_BOOL, OFS(fullscreen), 0, 1, 1.0f},
     {"video", "widescreen", "B3_WIDESCREEN", K_INT, OFS(widescreen), 0, WIDE_COUNT - 1, 1.0f},
@@ -294,6 +295,7 @@ void PortSettingsDefaults(PortSettings *s)
     // Native (0 x 0): the window's size, the desktop's in fullscreen. Scripted runs without a file keep the game's
     // 640x480 through port/gfx/gfx.cpp's fixed factor 1 instead
     s->resWidth = s->resHeight = 0;
+    s->renderer = RENDERER_AUTO;
     s->fullscreen = false;
     s->widescreen = WIDE_OFF;
     s->hudLayout = HUD_CENTRED;
