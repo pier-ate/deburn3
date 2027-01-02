@@ -3,7 +3,7 @@
 // One table of settings, read from deburn3.ini in the working directory (the run folder, beside disc/ and hdd/;
 // $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
 // override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
-// B3_AUDIO_VOLUME, B3_AUDIO_GAME, B3_AUDIO_MUSIC, B3_AUDIO_ANNOUNCER, B3_RUMBLE, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,
+// B3_AUDIO_VOLUME, B3_AUDIO_GAME, B3_AUDIO_MUSIC, B3_AUDIO_ANNOUNCER, B3_RUMBLE, B3_RUMBLE_STRENGTH, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,
 // B3_VEHICLE_DETAIL, B3_SCENERY_DETAIL, B3_PERF_OVERLAY; B3_REFRESH, B3_CRASH60, B3_UNITS). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
 // file unless $B3_INI names one, so unattended tests behave exactly as before the file existed.
 //
@@ -112,6 +112,7 @@ struct PortSettings {
     int musicVolume;     // EA Trax, the title and crash music, movie soundtracks
     int announcerVolume; // the Crash FM DJ and the station idents
     bool rumble;         // drive the host gamepads' motors
+    int rumbleStrength;  // .. at this percentage of the speeds the game asks for (100 = the original, up to 200)
     bool skipMovies;     // A / B / Start ends a non-looping movie (port/platform/xmv.cpp); ini only, no menu row
     int keys[PK_COUNT];  // SDL scancodes (USB HID usage ids), 0 = none
 };

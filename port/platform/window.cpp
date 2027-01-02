@@ -380,18 +380,35 @@ void PortWindowPump()
 }
 
 // Rumble: the Xbox motors run at the last speeds set until changed; SDL rumble has a duration, so the wanted speeds
-// are kept per pad and re-sent from the pump. The rumble setting (deburn3.ini rumble, $B3_RUMBLE=0) turns it off, live:
-// the pump sends 0 while it is off.
+// are kept per pad as the game set them and re-sent from the pump, which applies the settings live: rumble (off: 0 is sent)
+// and rumble_strength (percent; what goes over the motors' full speed is cut).
+static const uint16_t kRumbleTestSpeed = 0x8000;   // half speed: each step of the setting up to 200 % feels different
+static const uint64_t kRumbleTestMs = 300;
 static uint16_t s_rumble[4][2];
 static uint64_t s_rumbleSent[4];
-static bool s_rumbleWasOn = true;
+static uint64_t s_rumbleTestEnd[4];   // PortPadRumbleTest runs until then, 0 = none
+static int s_rumblePercent = -1;      // the strength that the last pump used, 0 = off
+
+static uint16_t ScaleRumble(uint16_t speed, int percent)
+{
+    uint32_t v = (uint32_t)speed * (uint32_t)percent / 100;
+    return (uint16_t)(v > 0xFFFF ? 0xFFFF : v);
+}
+
+void PortPadRumbleTest(uint32_t port)
+{
+    if (port >= 4 || !s_lock)
+        return;
+    SDL_LockMutex(s_lock);
+    s_rumbleTestEnd[port] = SDL_GetTicks() + kRumbleTestMs;
+    s_rumbleSent[port] = 0;
+    SDL_UnlockMutex(s_lock);
+}
 
 void PortPadRumble(uint32_t port, uint16_t low, uint16_t high)
 {
     if (port >= 4)
         return;
-    if (!PortSettingsGet().rumble)
-        low = high = 0;
     if (s_lock)
         SDL_LockMutex(s_lock);
     s_rumble[port][0] = low;
@@ -404,14 +421,12 @@ void PortPadRumble(uint32_t port, uint16_t low, uint16_t high)
 static void PumpRumble()
 {
     uint64_t now = SDL_GetTicks();
-    bool on = PortSettingsGet().rumble;
-    if (on != s_rumbleWasOn) {   // switched off: stop the motors now (on again: the game's next speeds count)
-        s_rumbleWasOn = on;
+    const PortSettings &st = PortSettingsGet();
+    int percent = st.rumble ? st.rumbleStrength : 0;
+    if (percent != s_rumblePercent) {   // changed: the new speeds go out now
+        s_rumblePercent = percent;
         SDL_LockMutex(s_lock);
-        for (int i = 0; i < 4; i++) {
-            s_rumble[i][0] = s_rumble[i][1] = 0;
-            s_rumbleSent[i] = 0;
-        }
+        memset(s_rumbleSent, 0, sizeof s_rumbleSent);
         SDL_UnlockMutex(s_lock);
     }
     for (int i = 0; i < 4; i++) {
@@ -419,6 +434,16 @@ static void PumpRumble()
             continue;
         SDL_LockMutex(s_lock);
         uint16_t lo = s_rumble[i][0], hi = s_rumble[i][1];
+        if (s_rumbleTestEnd[i]) {
+            if (now < s_rumbleTestEnd[i]) {
+                lo = hi = kRumbleTestSpeed;
+            } else {                     // over: back to the game's speeds
+                s_rumbleTestEnd[i] = 0;
+                s_rumbleSent[i] = 0;
+            }
+        }
+        lo = ScaleRumble(lo, percent);
+        hi = ScaleRumble(hi, percent);
         bool due = s_rumbleSent[i] == 0 || ((lo || hi) && now - s_rumbleSent[i] >= 400);
         if (due)
             s_rumbleSent[i] = now ? now : 1;

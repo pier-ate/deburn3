@@ -31,7 +31,7 @@ menu. They are drawn with the game's own menu widgets and apply live.
 - **Graphics:** FXAA or 4x / 9x supersampling, 16x anisotropic filtering, sharpening, adjustable bloom and motion blur.
   You can also push out the distances at which cars and scenery switch to lower-detail models.
 - **Audio:** master, effects, music and announcer volumes.
-- **Controls:** gamepads, plus fully remappable keyboard controls. Rumble on or off.
+- **Controls:** gamepads, plus fully remappable keyboard controls. Rumble strength from off to 200%.
 - **Metric units:** km/h and metres in every language, using the game's own metric texts.
 - **Skippable movies:** every movie can be skipped.
 - **One MULTIPLAYER entry:** the main menu's MULTIPLAYER opens a LOCAL / ONLINE choice: split screen and party modes,

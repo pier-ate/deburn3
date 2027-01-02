@@ -307,8 +307,8 @@ and widescreen".)
   resolution, widescreen, volume and rumble are settings: b3port.ini and Driver Details > Settings > PC Settings,
   "PC settings" below; the environment variables still override them.) F11 toggles borderless fullscreen;
   `B3_FULLSCREEN=1` starts in it. Rumble
-  (XInputSetState) drives the host gamepad's motors through SDL3, re-sent while held (`B3_RUMBLE=0` off; untested
-  with a real pad as of 2026-11-25).
+  (XInputSetState) drives the host gamepad's motors through SDL3, re-sent while held (`B3_RUMBLE=0` off; tried
+  with an Xbox One controller on Windows, 64-bit build, 2027-01-02).
 - **Run aids:** `B3_GFX=vulkan|d3d11|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
   resolution and widescreen"), `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
   `B3_FRAMES=n`, `B3_INPUT=frame:[pad/]button[:frames],..` (scripted pads, also headless; `900:1/a` = pad 1),
@@ -1523,7 +1523,8 @@ headless runs never load SDL).
 | Crash cameras: the 30 Hz mode at 60 Hz (agent 28) | `[video] crash_60hz` | `B3_CRASH60` | 0 | live |
 | Units: 0 the game's (by language), 1 metric (agent 28, "Metric units") | `[gameplay] units` | `B3_UNITS` | 0 | live (the speedometer's unit text at its next reading since agent 30; before: at the next race) |
 | Master volume (percent) | `[audio] volume` | `B3_AUDIO_VOLUME` (gain, x100) | 100 | live (the mixer's master gain) |
-| Gamepad rumble | `[input] rumble` | `B3_RUMBLE` | 1 | live (switching off stops the motors at the next pump) |
+| Gamepad rumble on / off | `[input] rumble` | `B3_RUMBLE` | 1 | live (switching off stops the motors at the next pump) |
+| Gamepad rumble strength, percent of the game's motor speeds (0-200). The game never asks for more than 0.8 of full speed (`CInput::SendRumble`), and many of its jolts are only the small motor for 0.05-0.1 s (`input/rumbletuning.cpp`), so 100 is light on today's pads. One menu row with on / off; a change plays 0.3 s at half speed x strength (`PortPadRumbleTest`) | `[input] rumble_strength` | `B3_RUMBLE_STRENGTH` | 100 | live (the next pump) |
 | Keyboard map (pad 0) | `[keys] up down left right start back a b x y white black lt rt` | none | arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space | live (ReadKeyboard reads the map every pump) |
 
 Nothing needs a restart. Details:

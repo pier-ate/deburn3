@@ -633,6 +633,20 @@ frames 30
 press a
 frames 90
 shot pc_controls 1
+press right                 # GAMEPAD RUMBLE: 125%
+frames 30
+shot pc_rumble_up 1
+press left
+frames 20
+press left
+frames 20
+press left
+frames 20
+press left
+frames 20
+press left                  # 100, 75, 50, 25%, Off
+frames 30
+shot pc_rumble_off 1
 press b
 frames 90
 press down

@@ -28,6 +28,11 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 - **Ideas for the source:** the common-start step for the table's selection bar, `Register` -> `Construct` and `Open` -> `Prepare` after the PS2 names; 25 lines of globals that the PS2 maps may name.
 - **PC version:** nobody has listened to the original audio half yet; the reverb, the engine filter and the resampling are imitations.
 
+## 2027-01-02: rumble strength in the PC version
+
+PC SETTINGS > CONTROLS > GAMEPAD RUMBLE goes from Off to 200% of the game's motor speeds (100% = the original, the default) and rumbles shortly at each
+change (pc-port.md "PC settings").
+
 ## 2027-01-01: the PC version plays the European (PAL) disc
 
 Its `default.xbe` is loaded to the USA release's addresses (`port/platform/palxbe.cpp`, `tools/palmap.py`), and what PAL does differently is under

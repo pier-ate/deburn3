@@ -58,6 +58,7 @@ const Entry kTable[] = {
     {"audio", "music_volume", "B3_AUDIO_MUSIC", K_INT, OFS(musicVolume), 0, 100, 100.0f},
     {"audio", "announcer_volume", "B3_AUDIO_ANNOUNCER", K_INT, OFS(announcerVolume), 0, 100, 100.0f},
     {"input", "rumble", "B3_RUMBLE", K_BOOL, OFS(rumble), 0, 1, 1.0f},
+    {"input", "rumble_strength", "B3_RUMBLE_STRENGTH", K_INT, OFS(rumbleStrength), 0, 200, 1.0f},
     {"input", "skip_movies", "B3_MOVIESKIP", K_BOOL, OFS(skipMovies), 0, 1, 1.0f},
 };
 #undef OFS
@@ -316,6 +317,7 @@ void PortSettingsDefaults(PortSettings *s)
     s->volume = 100;
     s->gameVolume = s->musicVolume = s->announcerVolume = 100;
     s->rumble = true;
+    s->rumbleStrength = 100;
     s->skipMovies = true;
     for (int a = 0; a < PK_COUNT; a++)
         s->keys[a] = kDefaultKeys[a];

@@ -50,7 +50,7 @@ python port/x64/trial.py -O0|-O1|-O2                          # a few functions 
 | `trial.py` | no difference |
 | time for the race scene without graphics | 15.7 s; the 32-bit build 27.1 s (another compiler with other options, so not the 64 bits alone) |
 
-Not tested: online play, a controller's rumble, other graphics cards, hours of play. 195 functions and variables have no definition in this build;
+Not tested: online play, other graphics cards, hours of play. 195 functions and variables have no definition in this build;
 calling such a function ends the program with a message (`TRAP: .. is not in the 64-bit build`). `build/port64/gen/link.log` lists them.
 
 **A player's crash report** has addresses only. `where.py REPORT.txt --map FILE.map` names them with the map of the same build. Releases do not

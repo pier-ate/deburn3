@@ -162,6 +162,7 @@ const struct { const RowDef *rows; int count; const char *caption; } kPages[PAGE
 
 const float kFpsChoices[] = {59.94f, 60.0f, 0.0f};
 const int kAnisoChoices[] = {1, 2, 4, 8, 16};
+const int kRumbleStep = 25, kRumbleMax = 200;   // percent of the game's motor speeds
 // FRAME RATE (port/render/interp.cpp): the original, the display's refresh rate, or a fixed rate
 const float kRateChoices[] = {0.0f, -1.0f, 120.0f, 144.0f, 165.0f, 240.0f};
 
@@ -336,7 +337,12 @@ void FormatValue(int page, int row, char *out, size_t n)
         else
             snprintf(out, n, "%g Hz", st.fps);
         break;
-    case ID_RUMBLE: snprintf(out, n, "%s", st.rumble ? "On" : "Off"); break;
+    case ID_RUMBLE:
+        if (!st.rumble || st.rumbleStrength <= 0)
+            snprintf(out, n, "Off");
+        else
+            snprintf(out, n, st.rumbleStrength == 100 ? "%d%%  (original)" : "%d%%", st.rumbleStrength);
+        break;
     case ID_RATE:
         if (st.frameRate == 0.0f) {
             snprintf(out, n, "Original  (59.94 Hz)");
@@ -549,7 +555,19 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
         if (*v > 100) *v = 100;
         break;
     }
-    case ID_RUMBLE: st.rumble = !st.rumble; break;
+    case ID_RUMBLE: {
+        // Off, then kRumbleStep to kRumbleMax percent; a value from the file between two steps goes to its neighbour
+        int v = st.rumble ? st.rumbleStrength : 0;
+        v = dir > 0 ? (v / kRumbleStep + 1) * kRumbleStep : (v + kRumbleStep - 1) / kRumbleStep * kRumbleStep - kRumbleStep;
+        if (v > kRumbleMax)
+            return;
+        st.rumble = v > 0;
+        if (v > 0)
+            st.rumbleStrength = v;          // (Off leaves the strength in the file as it was)
+        else if (!PortSettingsGet().rumble)
+            return;
+        break;
+    }
     case ID_RATE: {
         int n = (int)(sizeof kRateChoices / sizeof kRateChoices[0]), cur = -1;
         for (int i = 0; i < n; i++)
@@ -569,6 +587,10 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
     Apply(st);
     g_sfx.PlayVertical();                 // the option screens' change cue
     ShowRow(row);
+    if (id == ID_RUMBLE) {                // felt at once, on the pad that changes it
+        char who = s_inRace && g_game.pausedBy >= 0 ? (char)g_game.pausedBy : 0;
+        PortPadRumbleTest((uint32_t)g_game.input.padOfPlayer[who]);
+    }
     if (id == ID_WIDE) {
         ShowId(ID_RES);                  // the resolution's width follows the shape
         ShowId(ID_HUD);                  // and the HUD layout applies or not
