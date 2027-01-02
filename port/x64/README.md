@@ -1,7 +1,8 @@
 # The port as a 64-bit Windows program
 
 The same game and the same port as `tools/portbuild.py` builds, as 64-bit code, without WebAssembly and without a change in `src/` or
-`include/`. It plays every test scene exactly as the 32-bit build does. Windows x64 only; Mac and Linux are not built yet (end of this page).
+`include/`. It plays every test scene exactly as the 32-bit build does. The Linux version is made from the same converted code
+([../linux/README.md](../linux/README.md)).
 
 ```sh
 python tools/portbuild.py --link --data    # the 32-bit build: its tables and libraries are needed (here or in the main checkout)
@@ -9,7 +10,7 @@ python port/x64/build.py                   # -> build/port64/deburn3_x64.exe; 1.
 python tools/portpackage.py                # the zip and the installer of it: this is the version that is released
 ```
 
-It needs Visual Studio's component "C++ Clang Compiler for Windows" (its `lld-link` and `libclang`). The first run downloads clang 24
+It needs Visual Studio's headers and libraries. The first run downloads clang 23 with its linker and `libclang` from LLVM's own release
 (`toolchain.py`) and builds the 64-bit sound, film and network helper DLLs (`deps64.py`).
 
 ## How it works
@@ -81,5 +82,7 @@ works by luck with Microsoft's compiler only.
 
 ## Mac and Linux
 
-Not started. macOS keeps the low 4 GB from 64-bit programs, so there every address needs a base; `ir32.py` can write that, and `trial.py`
-runs with it, but the whole game does not. ARM also needs a replacement for the SSE functions, and `long` has 8 bytes on both systems.
+**Linux (x64):** the same scripts make it, with `B3_BUILD_FOR=linux`: [../linux/README.md](../linux/README.md).
+
+**Mac: not started.** macOS keeps the low 4 GB from 64-bit programs, so there every address needs a base; `ir32.py` can write that, and `trial.py`
+runs with it, but the whole game does not. ARM also needs a replacement for the SSE functions.

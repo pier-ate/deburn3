@@ -827,7 +827,7 @@ static void ReArmLostPlayerLists()
 
 // once a frame from port/platform/testscript.cpp (PortTestScriptFrame, every Swap): the lost-list repair and the
 // diagnostics' watch
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PORT_LINUX)
 // on4 diagnostics: $B3_ONLINE_WATCHPOINT=1 puts a hardware write watch (DR0, main thread) on the type byte of the
 // first remote player's pending type 9 message and logs every write (EIP + the code addresses on the stack, up to
 // 80 hits); resolve them against build/port/<exe>.map. This is how on4 found the lost list's reset (FD6B0).

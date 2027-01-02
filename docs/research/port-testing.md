@@ -45,6 +45,7 @@ python tools/porttest.py options build/porttest/runs/<stamp>_options   # re-scor
 Note `check` always compares against the baseline only; use `run --against both` for both references.
 
 `--exe` defaults to build/port/deburn3.exe (the user's play build; tests only read it) or `$B3_PORTTEST_EXE`.
+A name without an extension is the Linux version, which runs in WSL (`build/linux64/deburn3-linux/deburn3`).
 The game's windows are hidden (`B3_WINDOW_HIDDEN=1`, also for tools/onlinetest.py): nothing appears on the desktop or
 takes the focus, and shots still work; `--show` shows them. `pacing` and `timing --real` always show theirs, because they
 measure real presents. `--gfx headless` runs without any picture (no shots; state only). `--jobs N` runs scenes in parallel (each its own

@@ -25,7 +25,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(ROOT, "build", "port64")
+LINUX = os.environ.get("B3_BUILD_FOR") == "linux"       # port/linux/make.py sets it, also for the worker processes
+OUT = os.path.join(ROOT, "build", "linux64" if LINUX else "port64")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, HERE)
 import toolchain            # noqa: E402
@@ -36,7 +37,6 @@ sys.path.insert(0, toolchain.PY)
 import clang.cindex as ci   # noqa: E402
 import portbuild            # noqa: E402
 import portnoasm            # noqa: E402
-import webbuild             # noqa: E402
 
 import fixes               # noqa: E402
 import ir32                 # noqa: E402
@@ -58,11 +58,11 @@ SYSTEM_RE = re.compile(r"\b(?:HANDLE|LPVOID|PVOID|LPCVOID|LPSTR|LPCSTR|PSTR|PCST
 QSORT_RE = re.compile(r"\bqsort(?=\s*\()")
 ASSIGN_RE =re.compile(r"\bAssignRef(?=\s*\()")
 # interfaces of the port's parts that stay ordinary 64-bit code (port/x64/build.py HOST)
-HOST_HEADERS = re.compile(r"/port/gfx/|/port/deps/|/build/port64/toolchain/|/port/audio/ffmpeg/|/port/include/port/(?:gamefolder|disc|window|contiguous)\.h$")
+HOST_HEADERS = re.compile(r"/port/gfx/|/port/deps/|/build/port64/toolchain/|/build/linux64/include/|/port/audio/ffmpeg/|/port/include/port/(?:gamefolder|disc|window|contiguous)\.h$")
 CODEGEN = "--codegen" in sys.argv       # (also in the worker processes, which get the same arguments)
 _ENV = None
-VS_BIN = []                 # setup(): Visual Studio's LLVM folder (lld-link)
-# what the code expects of the compiler, as in the web build (tools/webbuild.py COMMON says why)
+# what the code expects of the compiler: no fused multiply-add, MSVC's view of aliasing and overflow, a function that ends without its
+# `return` gives back what the register holds (decompiled switches), and a bool is true when its byte is not 0 (some flags hold 2 .. 16)
 SEMANTICS = ["-ffp-contract=off", "-fno-strict-aliasing", "-fwrapv", "-fno-delete-null-pointer-checks", "-fno-strict-return"]
 SEMANTICS_CXX = ["-fno-strict-bool=nonzero"]
 
@@ -72,26 +72,12 @@ def setup():
     if _ENV is None:
         portbuild.set_noasm()
         portbuild.XSRC = os.path.join(OUT, "xsrc")
-        env, _, clang_cl = portbuild.find_vs()
-        bindir = os.path.join(os.path.dirname(os.path.dirname(clang_cl)), "x64", "bin")
-        if not os.path.exists(os.path.join(bindir, "libclang.dll")):
-            raise SystemExit("Visual Studio's component \"C++ Clang Compiler for Windows\" is missing (Visual Studio Installer > Modify > "
-                             "Individual components): no " + os.path.join(bindir, "libclang.dll"))
+        env = portbuild.find_vs()[0]
         if not ci.Config.loaded:
-            ci.Config.set_library_file(os.path.join(bindir, "libclang.dll"))
-        # the web build's fixes for clang, in this build's own copies (main() writes the headers; the workers find them written)
-        # Of those, the layouts are WebAssembly's only, ir32.py does the float conversions, and some texts have changed in src/ since
-        webbuild.WEB_LAYOUT, webbuild._F2U = [], {}
-        webbuild.WEB_SUBST.pop("src/render/graphicsmgr.cpp", None)      # (addresses above 2 GB, which WebAssembly's memory lacks)
-        for rel, subs in webbuild.WEB_SUBST.items():
-            with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as f:
-                text = f.read()
-            webbuild.WEB_SUBST[rel] = [s for s in subs if text.count(s[0]) == 1]
-        webbuild.XINC = os.path.join(OUT, "xinc")
-        webbuild.install_transforms()
-        env["INCLUDE"] = webbuild.XINC + ";" + env["INCLUDE"]
+            ci.Config.set_library_file(os.path.join(toolchain.BIN, "libclang.dll"))
+        noasm = portnoasm.noasm_text        # portbuild.transformed() and write_headers() call it for every file
+        portnoasm.noasm_text = lambda text, rel: fixes.source(noasm(text, rel), rel)
         _ENV = env, os.path.join(toolchain.BIN, "clang.exe")
-        VS_BIN.append(bindir)
     return _ENV
 
 
@@ -100,7 +86,9 @@ def lang(rel):
 
 
 def mode(port):
-    """port/ units use exceptions, as in the 32-bit build"""
+    """port/ units use exceptions, as in the 32-bit build; not for Linux, where nothing could unwind Windows' tables (no code of ours throws)"""
+    if LINUX:
+        return [*MODE, "-fno-rtti"]     # (its tables count from the start of a Windows image)
     return [f for f in MODE if not (port and f == "-fno-exceptions")] + (["-fexceptions", "-fcxx-exceptions"] if port else [])
 
 
@@ -445,6 +433,9 @@ class Unit:
                 if c.referenced.get_usr() in self.virtual_usr:
                     self.edit(off, 0, "__v_")
                     self.num_calls = getattr(self, "num_calls", 0) + 1
+            elif c.kind == K.COMPOUND_STMT and self.prev_token(off) in (">", "."):
+                # the parser left the statement out (an error in it): the call would go past the table without a word
+                raise RuntimeError(f"call of {sites[off]} not understood: {self.text[self.text.rfind(chr(10), 0, off) + 1:off + 60]!r}")
 
     def constructors(self, usrs):
         def body(c, name):
@@ -468,6 +459,10 @@ class Unit:
         if self.cxx:
             self.virtuals()
         text = self.render(0, len(self.text))
+        # clang 23 forgets a `volatile` that follows __ptr32, except when a name stands for the pointer
+        text, n = re.subn(r"((?:\bconst\s+)?(?:\b(?:struct|unsigned|signed)\s+)?\b[\w:]+\s*\*\s*__ptr32 __uptr)\s+volatile\b", r"__typeof__(\1) volatile", text)
+        if n != len(re.findall(r"__ptr32 __uptr\)?\s+volatile\b", text)):
+            raise RuntimeError("a volatile pointer that is not understood")
         return '#include "%s/vt32.h"\n' % HERE.replace("\\", "/") + text
 
 

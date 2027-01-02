@@ -14,6 +14,7 @@ import collections
 import concurrent.futures
 import glob
 import hashlib
+import inspect
 import os
 import re
 import subprocess
@@ -23,6 +24,11 @@ import convert
 import fixes
 import ir32
 import symbols
+
+elf = None
+if convert.LINUX:
+    sys.path.insert(0, os.path.join(os.path.dirname(convert.HERE), "linux"))
+    import elf
 
 ROOT, OUT = convert.ROOT, convert.OUT
 OBJ = os.path.join(OUT, "obj")
@@ -43,6 +49,8 @@ def tool_hash():
         for t in TOOLS:
             with open(os.path.join(convert.HERE, t), "rb") as f:
                 h.update(f.read())
+        if elf:
+            h.update(repr((elf.TRIPLE, elf.DEFINES, inspect.getsource(elf.fix))).encode())
         _TOOL_HASH = h.hexdigest()
     return _TOOL_HASH
 
@@ -59,7 +67,8 @@ def deps():
 
 def dep_flags():
     d = deps()
-    return [x for p in ("vulkan-headers/include", "volk", "sdl3/include", "dxc/inc", "libjuice/include") for x in ("-I", os.path.join(d, p))]
+    out = [x for p in ("vulkan-headers/include", "volk", "sdl3/include", "dxc/inc", "libjuice/include") for x in ("-I", os.path.join(d, p))]
+    return elf.headers(d) + out + elf.DEFINES if elf else out
 
 
 def units(filters):
@@ -67,7 +76,7 @@ def units(filters):
     out = [("src", rel, None) for rel in convert.portbuild.tus([])]
     for p, _ in convert.portbuild.port_sources():
         rel = os.path.relpath(p, os.path.join(ROOT, "port")).replace("\\", "/")
-        if rel in LEFT_OUT or rel.startswith("x64/"):
+        if rel in LEFT_OUT or rel.startswith("x64/") or elf and rel.startswith(tuple(elf.LEFT_OUT)):
             continue
         out.append(("host" if rel.startswith(HOST) else "port", rel, p))
     for p in sorted(glob.glob(os.path.join(data_dir(), "standin_*.cpp")) + glob.glob(os.path.join(data_dir(), "portdata_relocs.cpp")) +
@@ -103,22 +112,24 @@ def compile_unit(u):
             return u, [], False
         new = os.path.join(OUT, "p" if kind != "src" else "x64", rel)
         os.makedirs(os.path.dirname(new), exist_ok=True)
-        if kind == "host":
-            with open(new, "w", encoding="latin-1", newline="\n") as f:
-                f.write(text)
-            r =subprocess.run(convert.compile_cmd(new, rel, *CODE_FLAGS, "-c", "-o", obj, port=True), env=env, capture_output=True, timeout=300)
+        with open(new, "w", encoding="latin-1", newline="\n") as f:
+            f.write(text if kind == "host" else convert.Unit(text, rel, port=kind == "port").convert())
+        if kind == "host" and not elf:
+            r = subprocess.run(convert.compile_cmd(new, rel, *CODE_FLAGS, "-c", "-o", obj, port=True), env=env, capture_output=True, timeout=300)
         else:
-            unit = convert.Unit(text, rel, port=kind == "port")
-            with open(new, "w", encoding="latin-1", newline="\n") as f:
-                f.write(unit.convert())
             r = subprocess.run(convert.compile_cmd(new, rel, *CODE_FLAGS, "-Xclang", "-disable-llvm-passes", "-S", "-emit-llvm", "-o", new + ".ll",
-                                                   port=kind == "port"), env=env, capture_output=True, timeout=300)
+                                                   port=kind != "src"), env=env, capture_output=True, timeout=300)
             if not r.returncode:
                 with open(new + ".ll", encoding="utf-8", errors="surrogateescape") as f:
-                    ll, _ = ir32.convert(f.read(), 0, symbols.address_list())
+                    ll = f.read()
+                if kind != "host":
+                    ll, _ = ir32.convert(ll, 0, symbols.address_list())
+                if elf:
+                    ll = elf.fix(ll)
                 with open(new + ".ll", "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
                     f.write(ll)
-                r = subprocess.run([clang, convert.TARGET, "-Wno-everything", "-O2", "-ffunction-sections", "-c", new + ".ll", "-o", obj],
+                target = "--target=" + elf.TRIPLE if elf else convert.TARGET
+                r = subprocess.run([clang, target, "-Wno-everything", "-O2", "-ffunction-sections", "-c", new + ".ll", "-o", obj],
                                    env=env, capture_output=True, timeout=300)
         text = r.stderr.decode("latin-1")
         errs = [f"{m[0]}:{m[1]}: {m[3]}" for m in convert.ERR_RE.findall(text)]

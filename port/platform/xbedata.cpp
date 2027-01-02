@@ -41,6 +41,13 @@ static const size_t kXboxSpaceSize = PORT_IDENT_HI - PORT_IDENT_LO;
 extern "C" const PortDataEntry __start_b3pd[] __attribute__((weak)), __stop_b3pd[] __attribute__((weak));   // none yet
 #define s_firstEntry __start_b3pd
 #define s_lastEntry __stop_b3pd
+#elif defined(PORT_LINUX)
+// port/linux/memory.c maps the range before this runs; the linker provides the two ends of section "b3pd"
+#define s_xboxSpace ((char *)(size_t)PORT_IDENT_LO)
+static const size_t kXboxSpaceSize = PORT_IDENT_HI - PORT_IDENT_LO;
+extern "C" const PortDataEntry __start_b3pd[] __attribute__((weak)), __stop_b3pd[] __attribute__((weak));   // none yet
+#define s_firstEntry __start_b3pd
+#define s_lastEntry __stop_b3pd
 #else
 #pragma bss_seg(".xbox")
 static char s_xboxSpace[0x00780000];
@@ -387,7 +394,7 @@ static void __cdecl PortDataInit()
             msg = err;
         else if (kind == PORT_DISC_NONE)
             msg = std::string("Burnout 3 needs your own copy of the game, which is not included.\n\n"
-                              "Put your Burnout 3: Takedown (USA or Europe) Xbox disc image (.iso) next to deburn3.exe:\n    ") +
+                              "Put your Burnout 3: Takedown (USA or Europe) Xbox disc image (.iso) next to the program:\n    ") +
                   PortGameFolder() + "\n(or extract the disc into a folder named \"disc\" there).";
         else
             msg = std::string("default.xbe could not be read from ") + src +
@@ -481,6 +488,8 @@ static void __cdecl PortDataInit()
 #if defined(__EMSCRIPTEN__)
 // before every C++ dynamic initialiser (those run at the default priority, 65535)
 __attribute__((constructor(101))) static void PortDataInitCtor() { PortDataInit(); }
+#elif defined(PORT_LINUX)
+extern "C" void PortDataInitNow(void) { PortDataInit(); }   // port/linux/start.c, before the C++ initialisers
 #else
 #pragma section(".CRT$XCB", long, read)
 __declspec(allocate(".CRT$XCB")) static void(__cdecl *s_portDataInit)() = PortDataInit;

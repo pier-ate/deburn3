@@ -4,10 +4,10 @@ Ideas for the PC port that are planned but not under way. When work starts on on
 
 ## Other platforms
 
-### The constraint: the port is a 32-bit x86 program
+### The constraint: 4-byte pointers and x86
 
 - The game code keeps 4-byte pointers inside its structures and keeps its data image at the Xbox's own addresses
-  (the `.xbox` section, 0x2CC000-0x76C000). A 64-bit build would mean rewriting every pointer field in src/.
+  (the `.xbox` section, 0x2CC000-0x76C000). The 64-bit builds keep both (`port/x64/README.md`); they need the low 4 GB of memory.
 - src/ has hand-written x86 assembly in 48 files (195 lines; e.g. SpawnDebrisPiece's clamp) and SSE intrinsics in
   about 100 files. The asm has proven-identical C replacements in the port's no-asm configuration (agent 40,
   pc-port.md "No-asm build"); the SSE intrinsics remain (434 TUs include xmmintrin.h).
@@ -21,15 +21,8 @@ Ideas for the PC port that are planned but not under way. When work starts on on
 
 ### Linux / Steam Deck
 
-1. **Proton / Wine (cheapest):** deburn3.exe is a plain 32-bit Windows program using Vulkan and SDL3. Test it,
-   fix Wine quirks, package it. About days of work, but it needs a Linux machine or a Deck to test on.
-2. **Native i686 Linux (weeks):**
-   - build with clang `-m32 -fms-extensions -fasm-blocks` (portbuild already has a clang-cl path);
-   - POSIX versions of the ~20 Win32 port files (mmap MAP_FIXED for the Xbox range, clock_gettime, pthreads,
-     signals for the crash report);
-   - ELF equivalents for the build tools' MSVC-specific steps (linker scripts or --defsym, init_array);
-   - 32-bit SDL3, Vulkan loader and FFmpeg (the Steam runtime still ships i386).
-3. Package as an AppImage or Flatpak.
+A native x86-64 version exists ([port/linux/README.md](../../port/linux/README.md)). Left to do: try it on a real Linux PC and a Steam Deck, link it
+against an older glibc (it needs 2.38 when made on Ubuntu 24.04), and package it (AppImage, Flatpak or a plain archive) in the release build.
 
 ### macOS (hard)
 
@@ -72,7 +65,6 @@ This follows from a wasm32 build:
    windows.h through xtl.h, the 32-bit layout, DAZ / FTZ). This helps the Mac, ARM and browser routes alike.
 3. A full wasm32 build run natively through wasm2c (the Mac build).
 4. The browser shell: the WebGPU backend, the Worker and OffscreenCanvas, loading the user's disc.
-5. Linux: try Proton first; a native i686 build only if that is not good enough.
 
 ## Features from takedawn not taken up yet
 

@@ -1,9 +1,10 @@
 """Plays test scenes (config/porttest/scenes.toml) with two builds of the port side by side and compares the game's state at every step: the
-camera, every race car, the traffic, the front end (tools/webstate.py compares). With --gfx also the pictures that the scenes take.
+camera, every race car, the traffic, the front end (statecmp.py compares). With --gfx also the pictures that the scenes take.
 
 usage: python port/x64/compare.py [again] [SCENE ..] [--gfx d3d11|vulkan] [--a EXE] [--b EXE] [--every 1] [--t SECONDS]
                                   [--set NAME=VALUE]      default: the scene `race`, without graphics
-a is the main checkout's 32-bit build, b the 64-bit one; `again` keeps a's last run. Logs: build/port64/compare/<scene>/{a,b}/err.log
+a is the main checkout's 32-bit build, b the 64-bit one; `again` keeps a's last run. Another disc: --set B3_ISO=FILE --set B3_XBE=
+(the empty one too, or the game's program still comes from orig/default.xbe). Logs: build/port64/compare/<scene>/{a,b}/err.log
 """
 import concurrent.futures
 import glob
@@ -16,24 +17,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import porttest  # noqa: E402
 import repo_paths  # noqa: E402
-import webstate  # noqa: E402
+import statecmp  # noqa: E402
 import where  # noqa: E402
 
 
 def newest32():
     return max(glob.glob(os.path.join(repo_paths.INPUT_ROOT, "build", "port", "deburn3*.exe")), key=os.path.getmtime)
-
-
-def parse(path, old=webstate.parse):
-    """webstate's, with one name for the screens that the port adds (PC SETTINGS ..): they are its own variables, elsewhere in each build"""
-    race, fe = old(path)
-    for s in fe:
-        if int(s["f"]["screen"], 16) >= 0x76C000:
-            s["f"]["screen"] = "port"
-    return race, fe
-
-
-webstate.parse = parse
 
 
 def shots(da, db):
@@ -58,10 +47,8 @@ def play(scene, exe, rundir, every, limit, extra, gfx="headless"):
     cfg = porttest.load_config()
     cfg["settings"]["timeout_s"] = limit
     s = dict([s for s in cfg["scene"] if s["name"] == scene][0], timeout_s=limit)
-    iso = repo_paths.disc_images()
-    env = {"B3_STATELOG": every, "B3_STATELOG_V": "1", "B3_NOMESSAGEBOX": "1", **extra}
-    if iso:
-        env.update(B3_ISO=iso[0], B3_DVD=None)
+    iso = repo_paths.disc_image()
+    env = {"B3_STATELOG": every, "B3_STATELOG_V": "1", "B3_NOMESSAGEBOX": "1", **({"B3_ISO": iso, "B3_DVD": None} if iso else {}), **extra}
     return porttest.run_port(cfg, s, rundir, exe, gfx, env)
 
 
@@ -104,7 +91,7 @@ def main():
                     ra = json.load(f)
             rb = runs[s, "b"].result()
             print(f"== {s}: a {ra['status']} in {ra['seconds']} s, b {rb['status']} in {rb['seconds']} s")
-            bad |= webstate.compare(*(os.path.join(base, s, k, "err.log") for k in "ab")) or rb["status"] != "PASS"
+            bad |= statecmp.compare(*(os.path.join(base, s, k, "err.log") for k in "ab")) or rb["status"] != "PASS"
             if gfx != "headless":
                 bad |= shots(os.path.join(base, s, "a"), os.path.join(base, s, "b")) > 0
             if rb["status"] != "PASS":

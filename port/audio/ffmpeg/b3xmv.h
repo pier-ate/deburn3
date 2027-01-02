@@ -13,7 +13,7 @@ extern "C" {
 #elif defined(_WIN32)
 #define B3XMV_API __declspec(dllimport)
 #else
-#define B3XMV_API
+#define B3XMV_API __attribute__((visibility("default")))
 #endif
 
 typedef struct B3Xmv B3Xmv;

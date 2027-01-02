@@ -262,7 +262,7 @@ bool Init(const InitDesc &descIn)
         s_backend = &kWebGpuBackend;   // the browser build: port/gfx/webgpu (docs/research/pc-port-web.md)
 #else
         s_backend = &kVulkanBackend;
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PORT_LINUX)
         if (want && !strcmp(want, "d3d11")) {
             s_backend = &kD3D11Backend;
         } else if (!want || strcmp(want, "vulkan")) {
@@ -300,7 +300,7 @@ bool Init(const InitDesc &descIn)
     bool started = StartBackend(s_backend, desc);
     if (!started && fallback) {
         fprintf(stderr, "deburn3: the %s backend did not start; trying %s\n", s_backend->name, fallback->name);
-#if defined(_WIN32) && !defined(B3_WEBGPU)
+#if defined(_WIN32) && !defined(B3_WEBGPU) && !defined(PORT_LINUX)
         if (fallback == &kVulkanBackend)
             PortWindowDestroy();   // Direct3D's window, if it came that far, is not one for Vulkan
 #endif

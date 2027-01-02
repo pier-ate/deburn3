@@ -56,6 +56,7 @@ extern "C" int Port64FileIo(int what, void *h, void *buf, unsigned long n, unsig
     return ok;
 }
 
+#ifndef PORT_LINUX          // (Linux: port/linux/start.c and crash.c)
 // ---- crash report: the call stack by the exe's unwind tables, as addresses to look up in its map ----
 static void PrintStack(CONTEXT c)
 {
@@ -141,3 +142,4 @@ static int Install()
 __declspec(allocate(".CRT$XCAB")) static void (*s_install)() = [] { Install(); };
 #pragma comment(linker, "/include:g_port64Install")
 extern "C" void (**g_port64Install)() = &s_install;
+#endif

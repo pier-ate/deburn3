@@ -28,6 +28,17 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 - **Ideas for the source:** the common-start step for the table's selection bar, `Register` -> `Construct` and `Open` -> `Prepare` after the PS2 names; 25 lines of globals that the PS2 maps may name.
 - **PC version:** nobody has listened to the original audio half yet; the reverb, the engine filter and the resampling are imitations.
 
+## 2027-01-02: a native Linux version, and online races in the 64-bit version
+
+`port/linux/` makes an x86-64 Linux program from the converted code of `port/x64/`, built on Windows with WSL (`port/linux/README.md`). Nothing in `src/` or `include/` changed.
+
+- **The same game** in all 13 scenes (no graphics): camera, cars, traffic and menus equal the Windows version's at every step; two scenes with the European disc as well. Saves 11 of 11, movies, and an
+  online race, Crash Party and Double Impact pass. All of it in WSL with software Vulkan: no real Linux PC, Steam Deck, controller or speaker has been tried, and no release has it.
+- **Online races crashed at the start in the 64-bit Windows version**, 0.3.1 included: `GetPosition` was called with its first two arguments exchanged (`port/x64/README.md` "What 64-bit code does
+  differently"). Mended; a race of two players passes.
+- **The 64-bit build needs nothing of Emscripten's**: clang 23, its linker and libclang come from LLVM's own release, so Visual Studio's clang component is not needed either. The 32-bit and the new
+  64-bit build still play alike: 4 scenes, 162 of 162 pictures equal.
+
 ## 2027-01-02: rumble strength in the PC version
 
 PC SETTINGS > CONTROLS > GAMEPAD RUMBLE goes from Off to 200% of the game's motor speeds (100% = the original, the default) and rumbles shortly at each
@@ -51,7 +62,7 @@ main menu"). The stored baselines of the scenes `mp_menu`, `pc_settings_fe`,
 `tools/portpackage.py` and the GitHub build package this one; the 32-bit build stays as the reference.
 
 - **The same game:** in all 13 scenes camera, cars, traffic and menus equal the 32-bit build's at every step, and 430 of 430 pictures are equal to the pixel (each scene with Direct3D 11 or Vulkan). Saves
-  11 of 11. The owner played it for about 10 minutes. Not tested: online play, rumble, other graphics cards.
+  11 of 11. The owner played it for about 10 minutes. Not tested: other graphics cards.
 - **Faster:** the race scene without graphics takes 15.7 s instead of 27.1 s, partly because of the other compiler.
 - **Crash reports:** after a crash the game offers to open a GitHub issue with the log filled in, without the user folder's name, network addresses and lines about online play. `port/x64/where.py --map`
   names the addresses in such a report, with the map of the same build.

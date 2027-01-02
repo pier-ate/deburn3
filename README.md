@@ -109,7 +109,7 @@ repository. You need Windows and:
 - [Git](https://git-scm.com/downloads);
 - [Python 3.12](https://www.python.org/downloads/);
 - Visual Studio 2022 (the free Community edition will do) with the "Desktop development with C++" workload, including the x86
-  tools, and the individual component "C++ Clang Compiler for Windows".
+  tools.
 
 ```powershell
 git clone https://github.com/pier-ate/deburn3.git
@@ -134,8 +134,11 @@ each against its SHA-256:
 - used as their own projects publish them, already built: SDL3 (`SDL3.dll`) and Microsoft's DirectX shader compiler
   (`dxcompiler.dll`).
 
-The 64-bit step also downloads its compiler (clang 24 from the Emscripten project, about 140 MB unpacked), again with its
+The 64-bit step also downloads its compiler (clang 23 from LLVM's own release: an 860 MB archive, of which 330 MB are kept), again with its
 SHA-256 checked.
+
+**Linux:** a native version can be built on Windows with WSL (`python port/linux/make.py`, [port/linux/README.md](port/linux/README.md)). It plays
+in WSL; it has not been tried on a real Linux PC or a Steam Deck yet, and there is no download of it.
 
 The source in `src/` is compiled exactly as it is for the Xbox: there are no port `#ifdef`s in it. Everything PC-specific
 lives in `port/`, including the few whole-file replacements in `port/src/`.

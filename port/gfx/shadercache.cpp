@@ -14,9 +14,11 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#ifndef PORT_LINUX
 #include <unknwn.h>
 #include <dxcapi.h>
 #include <d3dcompiler.h>
+#endif
 #endif
 
 namespace gfx {
@@ -70,7 +72,11 @@ static std::string DxcPath()
     if (e && *e)
         return e;
     const char *base = SDL_GetBasePath();   // the executable's folder, with a trailing separator
+#ifdef PORT_LINUX
+    return std::string(base ? base : "") + "dxc";
+#else
     return std::string(base ? base : "") + "dxc.exe";
+#endif
 }
 
 static bool ReadFile(const std::string &path, std::vector<uint8_t> &out)
@@ -117,7 +123,30 @@ static bool WriteFileAtomic(const std::string &path, const void *data, size_t n)
     return ok;
 }
 
-#ifdef _WIN32
+#if defined(PORT_LINUX)
+// ---- DXC in process: libdxcompiler.so next to the executable ($B3_DXC_DLL: another one), called by port/linux/dxc.cc ----
+// 1 = compiled (*data, valid until this thread's next call), 0 = the compiler refused it, -1 = there is no library
+extern "C" __attribute__((sysv_abi)) int b3dxc_compile(const char *library, const char *profile, const char *hlsl, int spirv,
+                                                       const uint8_t **data, size_t *size);
+
+static bool CompileInProcess(const char *profile, const char *hlsl, bool spirv, std::vector<uint8_t> &out, bool *compiled)
+{
+    const char *inproc = getenv("B3_DXC_INPROC"), *exe = getenv("B3_DXC"), *dll = getenv("B3_DXC_DLL");
+    if ((inproc && *inproc == '0') || (exe && *exe))
+        return false;
+    const char *base = SDL_GetBasePath();
+    std::string path = dll && *dll ? std::string(dll) : std::string(base ? base : "") + "libdxcompiler.so";
+    const uint8_t *data = NULL;
+    size_t size = 0;
+    int r = b3dxc_compile(path.c_str(), profile, hlsl, spirv, &data, &size);
+    if (r < 0)
+        return false;
+    *compiled = r > 0;
+    if (*compiled)
+        out.assign(data, data + size);
+    return true;
+}
+#elif defined(_WIN32)
 // ---- DXC in process ----
 // The 32-bit dxcompiler.dll (tools/portbuild.py copies it to dxc32/ next to the executable, beside the 64-bit dxc.exe
 // and its own dxcompiler.dll). A compile costs a few ms instead of the ~25-50 ms of a dxc.exe process; the SPIR-V is
@@ -242,7 +271,7 @@ static bool CompileWithProcess(const char *profile, bool spirv, const std::strin
     args[n] = NULL;
     int code = -1;
     bool done = false;
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PORT_LINUX)
     // not SDL_CreateProcess: deburn3 has no console, so dxc.exe would open a console window of its own
     std::string cmd;
     for (int i = 0; i < n; i++)
@@ -346,7 +375,7 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
     return CompileWithProcess(profile, spirv, src, bin, out);
 }
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PORT_LINUX)
 bool CompileFxc(ShaderStage stage, const char *hlsl, std::vector<uint8_t> &out)
 {
     const char *profile = stage == STAGE_VERTEX ? "vs_5_0" : "ps_5_0";

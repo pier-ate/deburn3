@@ -99,7 +99,7 @@ const RowDef kDisplay[] = {
     {"FRAME LIMITER", T_CHOICE, ID_FPS, 0},
     {"FRAME RATE", T_CHOICE, ID_RATE, 0},
     {"CRASH CAMERAS", T_CHOICE, ID_CRASH60, 0},
-#ifndef __EMSCRIPTEN__   // the browser has one renderer
+#if !defined(__EMSCRIPTEN__) && !defined(PORT_LINUX)   // there is only one renderer
     {"RENDERER", T_CHOICE, ID_RENDERER, 0},
 #endif
 };

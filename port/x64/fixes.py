@@ -1,10 +1,61 @@
-"""The 64-bit build's substitutions in the copies of single files (port/x64/convert.py applies them to the preprocessed text, before it
-reads it). src/ and include/ are not touched. The web build's own list (tools/webbuild.py WEB_SUBST, port/web/f2u_fixes.json: what
-clang does differently from MSVC) is applied as well, before these.
+"""The 64-bit build's substitutions in the copies of single files. src/ and include/ are not touched.
 
-EVERYWHERE: (pattern, replacement) for every unit. UNITS: {unit: [(pattern, replacement)]}, each of which has to be found.
+SOURCE: {path: [(text, replacement)]}, in the file as written (source(), before the preprocessor): what clang does differently from MSVC.
+EVERYWHERE: (pattern, replacement) for every unit's preprocessed text (apply(), before port/x64/convert.py reads it).
+UNITS: {unit: [(pattern, replacement)]}, the same for one unit. Each text and pattern has to be found.
 """
+import os
 import re
+
+SOURCE = {
+    # __m128 is a vector here, not Microsoft's union
+    "src/cg1/render2d/viewfrustum.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
+    # pointers to a returned temporary that are used after its end (MSVC leaves the stack slot alone): a copy with a name
+    "src/physics/partdamage.cpp": [
+        ("#ifndef PF_ROWS\n#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
+         "#ifndef PF_ROWS\n#define PF_ROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
+         "CVec4 *d_ = (CVec4 *)(dst);")],
+    "src/net/networkplayer.cpp": [
+        ("        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);",
+         "        const CMatrix rt_ = CMatrix::Rotation(axis, angle * t); const CMatrix *rt = &rt_;")],
+    "src/camera/flyaroundcamera.cpp": [
+        ("    const CMatrix *qm = &qp->ToMatrix();", "    const CMatrix qm_ = qp->ToMatrix(); const CMatrix *qm = &qm_;")],
+    # arguments read as one block behind the last named one: they are consecutive on a 32-bit stack only
+    "src/frontend/screens/drivermenu.cpp": [
+        ("    const int *args = reinterpret_cast<const int *>(&out + 1);",
+         "    int args_[16]; { va_list ap_; va_start(ap_, out); for (int k_ = 0; k_ < 16; k_++) args_[k_] = "
+         "va_arg(ap_, int); va_end(ap_); } const int *args = args_;")],
+    # virtual calls in statements that libclang drops, as it takes the padded structures with 8-byte pointers (convert.py calls())
+    "src/race/playerflow.cpp": [
+        ("m_current->OnMessage(STATEMSG_UPDATE, CStateMachine::m_context, 0, 0);",
+         "((CStateMachine *)this)->m_current->OnMessage(STATEMSG_UPDATE, ((CStateMachine *)this)->m_context, 0, 0);")],
+    "src/score/boostbar.cpp": [
+        ("static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(",
+         "((CStateMachine *)&g_playerFlows[car->m_racer->progress.playerIndex])->Notify(")],
+    "src/score/score.cpp": [
+        ("static_cast<CStateMachine &>(g_playerFlows[player]).Notify(what, context)",
+         "((CStateMachine *)&g_playerFlows[player])->Notify(what, context)")],
+    # a text constant passed as `void *`
+    "src/eaonline/buddyclient.cpp": [
+        ('BuddyXboxGetName(pClient->pXbox, pClient->iTitleId, "", 0x64, pClient->aXboxName);',
+         'BuddyXboxGetName(pClient->pXbox, pClient->iTitleId, (void *)"", 0x64, pClient->aXboxName);')],
+}
+# `inline` at a member function defined in a .cpp file, or at a `__declspec(noinline)` one: other files call it, and only MSVC emits it for
+# them. Each has one definition, so an ordinary one is the same.
+INLINE_RE = re.compile(r"^([ \t]*)inline([ \t]+)(?=(?:__declspec\([^()]*\)\s*)*[^;{}()\n]*?\b[A-Za-z_]\w*(?:<[^<>]*>)?::~?[A-Za-z_]\w*\s*\("
+                       r"|__declspec\(\s*noinline\s*\))", re.M)
+
+
+def source(text, rel):
+    """`rel`: the path from the repo's root"""
+    if rel.startswith("src/") and rel.endswith(".cpp"):
+        text = INLINE_RE.sub(r"\1/*inline*/\2", text)
+    for old, new in SOURCE.get(rel, ()):
+        if text.count(old) != 1:
+            raise RuntimeError(f"fixes.py: {rel}: found {text.count(old)} times: {old[:80]!r}")
+        text = text.replace(old, new)
+    return text
+
 
 EVERYWHERE = [
     # CSaveUnit holds one of Windows' OVERLAPPED (20 bytes, 32 in a 64-bit program): its 32-bit form, see Port64FileIo in port_host.cc
@@ -96,6 +147,6 @@ def apply(text, rel):
         text = rx.sub(new, text)
     for pattern, new, *count in UNITS.get(rel, ()):
         text, n = re.subn(pattern, lambda m, new=new: m.expand(new), text, count=count[0] if count else 0)
-        if not n:
+        if not n and os.environ.get("B3_BUILD_FOR") != "linux":        # (Linux leaves out some of these lines: PORT_LINUX)
             raise RuntimeError(f"fixes.py: {rel}: not found: {pattern}")
     return text

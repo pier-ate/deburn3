@@ -29,6 +29,7 @@ OUT = convert.OUT
 GEN = os.path.join(OUT, "gen")
 EXE = os.path.join(OUT, "deburn3_x64.exe")
 BLOCK = 0x10000
+RDATA, ZERO = ('\t.section .rodata,"a"', "\t.bss") if convert.LINUX else ('\t.section .rdata,"dr"', '\t.section .xzero,"bw"')
 # the code is larger than the room below the Xbox data range. The linker puts .text, .bss and .data first and orders other sections by
 # name: with these names, written into the object files, code and data come behind `.xbox`
 RENAMED = {b".text": b".xtext", b".bss": b".xzero", b".data": b".xvars"}
@@ -169,14 +170,14 @@ def code_table(names):
             elif f in thunks:
                 f = "ret_" + f
         table.append((va, f, kind))
-    data = ['\t.section .rdata,"dr"', "\t.globl g_portCodeCount", "\t.p2align 2", "g_portCodeCount:", f"\t.long {len(table)}", "\t.globl g_portCodeTable",
+    data = [RDATA, "\t.globl g_portCodeCount", "\t.p2align 2", "g_portCodeCount:", f"\t.long {len(table)}", "\t.globl g_portCodeTable",
             "g_portCodeTable:"]
     data += [f"\t.long {va:#x}, {q(f)}, {kind}" for va, f, kind in table]
     return text + data, lost, len(thunks)
 
 
 def traps(missing):
-    text, names, data = ["\t.text"], ['\t.section .rdata,"dr"'], ['\t.section .xzero,"bw"']
+    text, names, data = ["\t.text"], [RDATA], [ZERO]
     for i, s in enumerate(missing):
         if s.startswith("?") and re.search(r"@@[0-3]", s):
             data += [f"\t.globl {q(s)}", "\t.p2align 6", f"{q(s)}:", f"\t.zero {BLOCK}"]
@@ -191,14 +192,15 @@ def assemble(name, lines):
     path = os.path.join(GEN, name)
     with open(path, "w", encoding="latin-1", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    r = subprocess.run([clang, convert.TARGET, "-c", path, "-o", path + ".obj"], env=env, capture_output=True, text=True, timeout=120)
+    target = "--target=" + build.elf.TRIPLE if build.elf else convert.TARGET
+    r = subprocess.run([clang, target, "-c", path, "-o", path + ".obj"], env=env, capture_output=True, text=True, timeout=120)
     if r.returncode:
         raise SystemExit(f"{name}: {r.stderr[:1500]}")
     return path + ".obj"
 
 
-def link(objs):
-    env, _ = convert.setup()
+def prepare(objs):
+    """(assembler lines of link64.s, {undefined name: the defined one it stands for}, Names, functions missing in the code table, thunks)"""
     os.makedirs(GEN, exist_ok=True)
     texts = [os.path.join(OUT, d, rel) for d in ("x64", "p") for rel in (os.path.relpath(p, os.path.join(OUT, d)) for p in
              glob.glob(os.path.join(OUT, d, "**", "*.c*"), recursive=True)) if rel.endswith((".c", ".cpp")) and not rel.startswith("data")]
@@ -207,14 +209,26 @@ def link(objs):
     names = Names(objs, aliases)
     table, lost, thunks = code_table(names)
     joins = {}
+
+    def found(n):
+        return names.find(norm(n) if norm(n) in names.by or norm(n) in names.addresses or norm(n) in names.alias else n)
     for n in sorted(names.need - set(names.have)):
-        f = names.find(norm(n) if norm(n) in names.by or norm(n) in names.addresses or norm(n) in names.alias else n)
+        f = found(n)
+        if convert.LINUX and not f and found("__imp_" + n):     # an import there: ELF objects call the function by its own name
+            table += ["\t.text", f"\t.globl {n}", f"{n}:", f"\tmovl {found('__imp_' + n)}(%rip), %eax", "\tjmpq *%rax"]
+            continue
         if f and n.startswith("__imp_"):        # an import: 8 bytes that hold an address, the port's variable for it has 4
-            table += ["\t.text", f"\t.globl {n}", f"get{n}:", f"\tmovl {f}(%rip), %eax", "\tjmpq *%rax", '\t.section .rdata,"dr"', "\t.p2align 3",
+            table += ["\t.text", f"\t.globl {n}", f"get{n}:", f"\tmovl {f}(%rip), %eax", "\tjmpq *%rax", RDATA, "\t.p2align 3",
                       f"{n}:", f"\t.quad get{n}"]
         elif f and f != n:
             joins[n] = f
-    lines = table +[x for s, va in sorted(names.absolute.items()) for x in (f"\t.globl {s}", f"{s} = {va:#x}")]
+    lines = table + [x for s, va in sorted(names.absolute.items()) for x in (f"\t.globl {s}", f"{s} = {va:#x}")]
+    return lines, joins, names, lost, thunks
+
+
+def link(objs):
+    env, _ = convert.setup()
+    lines, joins, names, lost, thunks = prepare(objs)
     gen = [assemble("link64.s", lines)]
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         list(ex.map(rename_sections, objs))
@@ -222,7 +236,7 @@ def link(objs):
     rsp = os.path.join(GEN, "link64.rsp")
     with open(rsp, "w", encoding="latin-1") as f:
         f.write("\n".join(f'"{o}"' for o in objs + gen) + "\n" + "\n".join(f'"/alternatename:{a}={b}"' for a, b in joins.items()) + "\n")
-    cmd = [os.path.join(convert.VS_BIN[0], "lld-link.exe"), "/nologo", "/subsystem:windows", "/entry:mainCRTStartup", "/machine:x64", "/out:" + EXE,
+    cmd = [os.path.join(convert.toolchain.BIN, "lld-link.exe"), "/nologo", "/subsystem:windows", "/entry:mainCRTStartup", "/machine:x64", "/out:" + EXE,
            "/demangle:no", "/errorlimit:0", "/fixed", "/dynamicbase:no", "/highentropyva:no", "/base:0x10000", "/largeaddressaware",
            "/opt:ref", "/opt:noicf", "/stack:0x200000", "/map:" + EXE[:-4] + ".map", "/manifest:embed",
            "/manifestinput:" + os.path.join(convert.ROOT, "port", "platform", "deburn3.manifest"), *["/libpath:" + x for x in libraries(env)],

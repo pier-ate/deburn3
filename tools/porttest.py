@@ -268,7 +268,13 @@ def port_command(exe, env, rundir):
     """The command line of one port run: the exe itself, or for the web build (tools/webbuild.py, `--exe
     build/web/deburn3.js`) Node.js running it. Emscripten's file system under Node (NODERAWFS) takes POSIX paths, so
     the environment's absolute Windows paths become drive-relative ones (`D:\\x\\y` -> `/x/y`, resolved by Node on
-    the working directory's drive, which must be the same)."""
+    the working directory's drive, which must be the same). On Windows a program without an extension is the Linux build
+    (port/linux/README.md): it runs in WSL, with its B3_ variables and their paths as Linux sees them."""
+    if sys.platform == "win32" and not os.path.splitext(exe)[1]:
+        def there(v):
+            return "/mnt/" + v[0].lower() + v[2:].replace("\\", "/") if re.match(r"^[A-Za-z]:[\\/]", v) else v
+        pairs = [f"{k}={there(v)}" for k, v in env.items() if k.startswith("B3_")]
+        return ["wsl", "-e", "env", "-C", there(os.path.abspath(rundir)), *pairs, "timeout", "-k", "5", "1200", there(os.path.abspath(exe))], env
     if not exe.endswith(".js"):
         return [exe], env
     import webbuild

@@ -18,8 +18,8 @@ struct PortDataEntry {
 // (one use per variable, at file scope, after the definition)
 #define PORT_XBE_DATA_CAT2(a, b) a##b
 #define PORT_XBE_DATA_CAT(a, b) PORT_XBE_DATA_CAT2(a, b)
-#if defined(__EMSCRIPTEN__)
-// the web build (docs/research/pc-port-web.md): a named data section; wasm-ld provides __start_b3pd / __stop_b3pd
+#if defined(__EMSCRIPTEN__) || defined(PORT_LINUX)
+// a section named like a C variable: the linker provides __start_b3pd / __stop_b3pd
 #define PORT_XBE_DATA(var, va)                                                                          \
     extern const PortDataEntry PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__);                               \
     __attribute__((used, retain, section("b3pd"))) const PortDataEntry                                   \

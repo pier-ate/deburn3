@@ -30,6 +30,9 @@
 #include <windows.h>
 
 #include <juice/juice.h>
+#ifndef JUICE_CALLBACK      // the Linux build's copy of juice.h defines it: the library's calling convention is another one there
+#define JUICE_CALLBACK
+#endif
 
 #include <atomic>
 #include <deque>
@@ -186,12 +189,12 @@ bool RelayOnly() { return s_mode == 2; }
 
 // ---- libjuice callbacks (its thread: s_mx only) ----
 
-void OnState(juice_agent_t *, juice_state_t state, void *user)
+void JUICE_CALLBACK OnState(juice_agent_t *, juice_state_t state, void *user)
 {
     ((Ctx *)user)->state = (int)state;
 }
 
-void OnCandidate(juice_agent_t *, const char *sdp, void *user)
+void JUICE_CALLBACK OnCandidate(juice_agent_t *, const char *sdp, void *user)
 {
     Ctx *c = (Ctx *)user;
     if (RelayOnly() && !strstr(sdp, " typ relay"))
@@ -200,14 +203,14 @@ void OnCandidate(juice_agent_t *, const char *sdp, void *user)
     QueueSignal(c->vip, "cand", c->sid, sdp);
 }
 
-void OnGatheringDone(juice_agent_t *, void *user)
+void JUICE_CALLBACK OnGatheringDone(juice_agent_t *, void *user)
 {
     Ctx *c = (Ctx *)user;
     std::lock_guard<std::mutex> g(s_mx);
     QueueSignal(c->vip, "done", c->sid, "");
 }
 
-void OnRecv(juice_agent_t *, const char *data, size_t size, void *user)
+void JUICE_CALLBACK OnRecv(juice_agent_t *, const char *data, size_t size, void *user)
 {
     Ctx *c = (Ctx *)user;
     std::lock_guard<std::mutex> g(s_mx);
@@ -218,7 +221,7 @@ void OnRecv(juice_agent_t *, const char *data, size_t size, void *user)
     s_rx.emplace_back(c->vip, std::string(data, size));
 }
 
-void OnLog(juice_log_level_t level, const char *message)
+void JUICE_CALLBACK OnLog(juice_log_level_t level, const char *message)
 {
     static const char *names[] = {"verbose", "debug", "info", "warn", "error", "fatal", "none"};
     fprintf(stderr, "deburn3: online: juice %s: %s\n", names[level < 7 ? level : 6], message);

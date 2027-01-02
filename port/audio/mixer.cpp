@@ -595,8 +595,8 @@ DWORD WINAPI HangWatch(void *arg)
         }
         if (GetTickCount() - since < limit)
             continue;
-#if defined(__EMSCRIPTEN__)
-        // the web build cannot read another thread's registers
+#if defined(__EMSCRIPTEN__) || defined(PORT_LINUX)
+        // no reading of another thread's registers here
         fprintf(stderr, "deburn3: HANG at frame %u\n", f);
         fflush(stderr);
         since = GetTickCount();

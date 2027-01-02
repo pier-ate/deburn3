@@ -74,6 +74,19 @@ const struct { const char *name; int digital, analog; } kButtons[] = {
     {"sleft", 0, -2}, {"sright", 0, -3}, {"sup", 0, -4}, {"sdown", 0, -5},
 };
 
+#ifdef PORT_LINUX
+extern "C" int PortCopyMemory(void *to, const void *from, size_t n);    // port/linux/memory.c: 0 instead of a fault
+bool ReadMem(unsigned va, int size, unsigned *out)
+{
+    *out = 0;
+    return va >= 0x10000 && PortCopyMemory(out, (const void *)(size_t)va, size == 1 || size == 2 ? size : 4);
+}
+bool WriteMem(unsigned va, int size, unsigned value)
+{
+    return va >= 0x10000 && PortCopyMemory((void *)(size_t)va, &value, size == 1 || size == 2 ? size : 4);
+}
+unsigned Rd(unsigned va) { unsigned v; ReadMem(va, 4, &v); return v; }
+#else
 bool ReadMem(unsigned va, int size, unsigned *out)
 {
     *out = 0;
@@ -108,6 +121,7 @@ bool WriteMem(unsigned va, int size, unsigned value)
         return false;
     }
 }
+#endif
 
 struct Hold {
     uint32_t pad;

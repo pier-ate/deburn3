@@ -78,6 +78,7 @@ When you need them:
 | [../port/README.md](../port/README.md) | What the PC version adds, fixes and keeps |
 | [research/pc-port.md](research/pc-port.md) | How the PC version works: graphics, sound, files, platform layer |
 | [../port/x64/README.md](../port/x64/README.md) | The 64-bit build, which is the one released: how it is made and tested |
+| [../port/linux/README.md](../port/linux/README.md) | The native Linux version: how it is made and tested |
 | [research/pc-port-online.md](research/pc-port-online.md) | Online play: the game's protocol, our lobby server, NAT traversal |
 | [research/pc-port-web.md](research/pc-port-web.md), [pc-port-web-assets.md](research/pc-port-web-assets.md) | The version for a web browser, and its game data |
 | [research/pc-port-gaps.md](research/pc-port-gaps.md), [pc-port-future.md](research/pc-port-future.md) | What is missing, what is planned |

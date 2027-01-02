@@ -96,7 +96,7 @@ def link(b, objs):
             libs.append(os.path.join(m.group(1), "Lib", m.group(2), m.group(3), machine))
         elif re.search(r"MSVC[\\/][\d.]+[\\/]include$", p, re.I):
             libs.append(os.path.join(os.path.dirname(p), "lib", machine))
-    base = [os.path.join(convert.VS_BIN[0], "lld-link.exe"), "/nologo", "/subsystem:console", "/machine:" + machine,
+    base = [os.path.join(convert.toolchain.BIN, "lld-link.exe"), "/nologo", "/subsystem:console", "/machine:" + machine,
             "/out:" + exe, "/demangle:no", "/errorlimit:0", "/fixed", "/dynamicbase:no", f"/base:{place:#x}", "/highentropyva:no", *(["/safeseh:no"] if b == "32" else []),
             "/largeaddressaware" + ("" if b == "64high" else ":no"), "/map:" + exe + ".map", *["/libpath:" + x for x in libs],
             "libcmt.lib", "kernel32.lib", "oldnames.lib", *objs]

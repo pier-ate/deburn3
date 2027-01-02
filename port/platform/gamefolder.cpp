@@ -1,6 +1,5 @@
 // PC port: the game folder and where the port keeps its files (port/include/port/gamefolder.h;
-// docs/research/pc-port.md "Game folder"). Platform-neutral on SDL3: another platform supplies its own folder in
-// PortGameFolder.
+// docs/research/pc-port.md "Game folder"). On SDL3; Windows and Linux differ in Join, UserFolder and PortCacheDir.
 #include <port/gamefolder.h>
 
 #include <SDL3/SDL.h>
@@ -15,7 +14,28 @@ namespace {
 
 std::string Join(const std::string &a, const char *b)
 {
+#ifdef PORT_LINUX
+    return a + "/" + b;
+#else
     return a + "\\" + b;
+#endif
+}
+
+// where the port keeps its files when the game folder is not to hold them; "" = nowhere
+std::string UserFolder()
+{
+#ifdef PORT_LINUX
+    char *base = SDL_GetPrefPath(NULL, "deburn3");      // $XDG_DATA_HOME, else ~/.local/share; made when it is not there
+    std::string d = base ? base : "";
+    SDL_free(base);
+    while (d.size() > 1 && d.back() == '/')
+        d.pop_back();
+    return d;
+#else
+    const char *base = SDL_GetUserFolder(SDL_FOLDER_SAVEDGAMES);    // with a trailing separator
+    std::string d = base ? std::string(base) + "deburn3" : std::string();
+    return base && SDL_CreateDirectory(d.c_str()) ? d : std::string();      // also true when it is there already
+#endif
 }
 
 bool Exists(const std::string &p, bool wantDir)
@@ -91,9 +111,9 @@ const char *PortDataFolder()
         } else if (!Exists(Join(g, "portable.txt"), false) && !HasData(g)) {
             if (HasData(".")) {
                 s_dir = ".";
-            } else if (const char *base = SDL_GetUserFolder(SDL_FOLDER_SAVEDGAMES)) {   // with a trailing separator
-                std::string d = std::string(base) + "deburn3";
-                if (SDL_CreateDirectory(d.c_str()))   // also true when it is there already
+            } else {
+                std::string d = UserFolder();
+                if (!d.empty())
                     s_dir = d;
             }
         }
@@ -288,7 +308,11 @@ const char *PortCacheDir()
     static const char *s_dir;
     if (!s_dir) {
         std::string g = PortGameFolder(), d = PortDataFolder(), def = Join(d, "cache");
-#if !defined(__EMSCRIPTEN__)
+#if defined(PORT_LINUX)
+        const char *cache = Env("XDG_CACHE_HOME"), *home = Env("HOME");
+        if (d != g && d != "." && (cache || home))
+            def = (cache ? std::string(cache) : std::string(home) + "/.cache") + "/deburn3";
+#elif !defined(__EMSCRIPTEN__)
         // beside Saved Games data, the cache goes where Windows programs keep theirs: it can always be made again
         const char *local = Env("LOCALAPPDATA");
         if (d != g && d != "." && local)
