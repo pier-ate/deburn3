@@ -146,7 +146,7 @@ lives in `port/`, including the few whole-file replacements in `port/src/`.
 
 **Your own zip and installer:** `python tools/portpackage.py --version 1.2.3` makes both in `build/port_dist/`. The installer
 needs [Inno Setup 7](https://jrsoftware.org/isinfo.php); `--no-installer` leaves it out. The files under [Download](#download)
-are made the same way, by GitHub Actions from a tag such as `v1.2.3` (`.github/workflows/windows.yml`).
+are made the same way, by GitHub Actions from a tag such as `v1.2.3` (`.github/workflows/release.yml`).
 
 The lobby server is a separate program, built with `python port/lobbyserver/build.py` (see
 [Playing online](#playing-online)).

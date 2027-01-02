@@ -1,0 +1,61 @@
+# Makes the files of a release: Windows (zip and installer) and Linux (archive). No file of the game is needed.
+#
+#   base.yml -> windows.yml ┐
+#            -> linux.yml   ┴-> draft release (for a tag only)
+#
+# The three are parts of this workflow, in files of their own, and hand their results over as artifacts of this run.
+#
+# It runs only for a tag such as v1.2.3, which also makes a draft release that nobody else sees until it is published by hand,
+# and with "Run workflow" on the Actions page, for a test build. Both keep the files for 14 days as the run's artifacts.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  base:
+    uses: ./.github/workflows/base.yml
+
+  windows:
+    needs: base
+    uses: ./.github/workflows/windows.yml
+    with:
+      version: ${{ needs.base.outputs.version }}
+
+  linux:
+    needs: base
+    uses: ./.github/workflows/linux.yml
+    with:
+      version: ${{ needs.base.outputs.version }}
+
+  draft:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [base, windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: deburn3-windows
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: deburn3-linux
+          path: dist
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.base.outputs.version }}
+        run: gh release create "v$VERSION" dist/* --draft --verify-tag --title "deburn3 $VERSION" --notes "You need your own disc image of Burnout 3 Takedown (Xbox, USA or Europe). README.txt in the archives has the details. The Linux version is experimental."

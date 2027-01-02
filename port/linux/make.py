@@ -1,7 +1,7 @@
 """The PC port as a Linux program (x86-64): port/linux/README.md.
 
 usage: python port/linux/make.py [--jobs 18] [--compile-only | --link-only | --no-link] [filter ..]      -> build/linux64/deburn3-linux/
-       --no-link: up to objects.tar, for a link on another machine (.github/workflows/windows.yml)
+       --no-link: up to objects.tar, for a link on another machine (.github/workflows/linux.yml)
 
 Two halves. On Windows: every unit of src/ and port/ goes through the 64-bit build's converter and compiler (port/x64/build.py) into ELF
 objects, which are packed with the names and tables the linker needs (link64.py's part) into build/linux64/objects.tar. On Linux (here: WSL):

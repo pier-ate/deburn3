@@ -1,0 +1,118 @@
+# Part of release.yml: the Linux version and its archive, as the artifact `deburn3-linux` (port/linux/README.md). It starts from base.yml's
+# artifact. Two jobs, as the game's code is compiled with Microsoft's headers, and the rest and the link need Linux' own compiler.
+name: Linux
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: port-base
+      - name: Unpack the base
+        shell: pwsh
+        run: |
+          tar -xf port-base.tar
+          exit $LASTEXITCODE
+
+      # the compiler, as port/x64/toolchain.py downloads it (with its SHA-256 checked); windows.yml has the same one
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/port64/toolchain
+            build/port64/py
+          key: toolchain64-${{ hashFiles('port/x64/toolchain.py') }}
+
+      - name: Compile
+        shell: pwsh
+        run: |
+          python port/linux/make.py --no-link --jobs $env:NUMBER_OF_PROCESSORS
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-objects
+          path: build/linux64/objects.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # An older Ubuntu would not make it run on older systems: Microsoft's shader compiler needs glibc 2.38 itself
+  link:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: port-base
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-objects
+          path: build/linux64
+
+      # SDL3, built by port/linux/link.py, and the shader compiler
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/deburn3-build/sdl*
+            ~/.cache/deburn3-build/dxc*
+          key: linux-${{ hashFiles('port/linux/link.py') }}
+
+      - name: Link
+        run: |
+          tar -xf port-base.tar
+          sudo apt-get update
+          python3 port/linux/link.py build/linux64 build/port/deps
+
+      - name: Package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python3 port/linux/package.py build/linux64 build/port/deps --version "$VERSION"
+
+      # the packed one; without a disc image it can only say so
+      - name: Start it
+        timeout-minutes: 3
+        env:
+          B3_NOMESSAGEBOX: "1"
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          tar -xzf build/linux64/deburn3-*-linux-x86_64.tar.gz -C "$RUNNER_TEMP/try" --strip-components=1
+          timeout 60 "$RUNNER_TEMP/try/deburn3" 2> start.log || echo "exit $?"
+          cat start.log
+          grep -q "disc image" start.log
+          ! grep -E "CRASH|TRAP" start.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deburn3-linux
+          path: build/linux64/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep the log of a failed link
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-linux
+          path: build/linux64/*.log
+          retention-days: 7

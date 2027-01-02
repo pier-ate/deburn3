@@ -34,7 +34,8 @@ For the full match, start again from final-link.md "pk1" and "pb4":
 
 - **The same game** in all 13 scenes (no graphics): camera, cars, traffic and menus equal the Windows version's at every step; two scenes with the European disc as well. Saves 11 of 11, movies, and an
   online race, Crash Party and Double Impact pass. All of it in WSL with software Vulkan: no real Linux PC, Steam Deck, controller or speaker has been tried.
-- **The release build makes it too** (`.github/workflows/windows.yml`), as an experimental `.tar.gz`: compiled on Windows, linked and packed on Ubuntu 24.04.
+- **The release build makes it too** as an experimental `.tar.gz`: compiled on Windows, linked and packed on Ubuntu 24.04. `.github/workflows/release.yml` now calls `base.yml` (32-bit), `windows.yml`
+  and `linux.yml`, which hand their results over as artifacts.
 - **Online races crashed at the start in the 64-bit Windows version**, 0.3.1 included: `GetPosition` was called with its first two arguments exchanged (`port/x64/README.md` "What 64-bit code does
   differently"). Mended; a race of two players passes.
 - **The 64-bit build needs nothing of Emscripten's**: clang 23, its linker and libclang come from LLVM's own release, so Visual Studio's clang component is not needed either. The 32-bit and the new

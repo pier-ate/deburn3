@@ -70,7 +70,7 @@ wsl -e env B3_INPUT_ROOT=/mnt/c/path/to/main/checkout python3 tools/onlinetest.p
 
 ## The release
 
-`.github/workflows/windows.yml` makes `deburn3-<version>-linux-x86_64.tar.gz`: its Windows job compiles up to `objects.tar` (`make.py --no-link`), its Ubuntu 24.04 job
-runs `link.py` and `package.py`, unpacks the archive and starts the game without a disc. `README.txt` is the text for players in it.
+`.github/workflows/linux.yml`, a part of `release.yml`, makes `deburn3-<version>-linux-x86_64.tar.gz`: its Windows job compiles up to `objects.tar` (`make.py --no-link`), its
+Ubuntu 24.04 job runs `link.py` and `package.py`, unpacks the archive and starts the game without a disc. `README.txt` is the text for players in it.
 
 It needs glibc 2.38 or newer. An older Ubuntu to link on would not change that: Microsoft's `libdxcompiler.so` needs 2.38 itself.

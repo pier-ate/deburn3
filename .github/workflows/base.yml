@@ -1,0 +1,73 @@
+# Part of release.yml: the 32-bit build (tools/portbuild.py), from which windows.yml and linux.yml take the tables of the game's data and the
+# third-party libraries. They get them as the artifact `port-base`: port-base.tar, to unpack in the repository's root.
+name: Base (32-bit)
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: 1.2.3 for the tag v1.2.3, else 0.0.0-dev and the commit
+        value: ${{ jobs.build.outputs.version }}
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) }
+               else { "0.0.0-dev." + $env:GITHUB_SHA.Substring(0, 8) }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      # the third-party libraries, as tools/portdeps.py downloads (with their SHA-256 checked) and builds them
+      - uses: actions/cache@v6
+        with:
+          path: build/port/deps
+          key: portdeps-${{ hashFiles('tools/portdeps.lock', 'tools/portdeps.py', 'port/audio/ffmpeg/**') }}
+
+      - name: Build
+        shell: pwsh
+        run: |
+          python tools/winsdk.py
+          python tools/portbuild.py --link --data --jobs $env:NUMBER_OF_PROCESSORS
+          exit $LASTEXITCODE
+
+      # without the downloaded archives themselves, which lie beside the folders unpacked from them
+      - name: Pack what the other builds need
+        shell: pwsh
+        run: |
+          tar -cf port-base.tar --exclude "build/port/deps/*.zip" --exclude "build/port/deps/*.tar.xz" build/port/data build/port/deps
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: port-base
+          path: port-base.tar
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Keep the logs of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-base
+          path: |
+            build/port/*.log
+            build/reports/*.tsv
+          retention-days: 7
