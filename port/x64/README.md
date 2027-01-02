@@ -50,7 +50,9 @@ python port/x64/trial.py -O0|-O1|-O2                          # a few functions 
 | `trial.py` | no difference |
 | time for the race scene without graphics | 15.7 s; the 32-bit build 27.1 s (another compiler with other options, so not the 64 bits alone) |
 
-Not tested: online play, other graphics cards, hours of play. 195 functions and variables have no definition in this build;
+`tools/onlinetest.py --exe build/port64/deburn3_x64.exe`, a race of two players over ICE, passes.
+
+Not tested: other graphics cards, hours of play. 196 functions and variables have no definition in this build;
 calling such a function ends the program with a message (`TRAP: .. is not in the 64-bit build`). `build/port64/gen/link.log` lists them.
 
 **A player's crash report** has addresses only. `where.py REPORT.txt --map FILE.map` names them with the map of the same build. Releases do not
@@ -65,6 +67,10 @@ works by luck with Microsoft's compiler only.
 - **A float passed to a function that declares an `int`** (`PlayerCarUpdate`'s time step): one place on the 32-bit stack, two registers here.
   Calls through a pointer pass it in both (`ir32.py` untyped).
 - **A 4-byte pointer as the fifth or a later argument** leaves half of its stack slot as it was. Windows reads all of it (`ir32.py` outward).
+- **A virtual function that returns a class, declared as what a 32-bit call makes of it** (`const CVec4 *GetPos(CVec4 *buf)` for `CVec4 GetPosition()`):
+  the address for the result and `this` are in exchanged registers here. Every online race ended in a crash at its start until `fixes.py` gave
+  `vehicle/networkcarphysics.cpp` the real declaration. For calls through the table of functions `link64.py` exchanges them (`ret_`).
+- **Winsock's sets of sockets** hold 8-byte sockets; the game's own 4-byte ones are copied (`port/online/xonline.cpp`, `XnetSelect`).
 - **Double arithmetic on the x87.** The game sets the x87 to float precision (`src/assets/main.cpp`, `_PC_24`). Microsoft's 32-bit compiler
   does some double arithmetic there, so those steps are rounded to float: `fabs(sideways) + 1.0f` in a wreck's tyre friction
   (`vehicle/playercarphysics.cpp`). One such sum was the whole difference in three scenes.

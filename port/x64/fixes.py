@@ -28,6 +28,10 @@ UNITS = {
         (r"GetOverlappedResult\(m_current->m_file, (&m_current->m_overlapped), (&\w+), wait\)", r"Port64FileIo(2 + (wait != 0), m_current->m_file, 0, 0, \2, \1)", 0)],
     # Double arithmetic that the 32-bit build does on the x87, where the game sets float precision (main.cpp, _PC_24): this step is rounded
     "vehicle/playercarphysics.cpp": [(r"\(fabs\(sideways\) \+ 1\.0f\)", "(double)(float)(fabs(sideways) + 1.0f)")],
+    # a virtual function that returns a class, declared as what a 32-bit call makes of it: the address for the result comes second here
+    "vehicle/networkcarphysics.cpp": [
+        (r"virtual const CVec4 \*GetPos\(CVec4 \*buf\);", "virtual CVec4 GetPos();"),
+        (r"Vec4Sub\(\*([^;\n]*)->GetPos\(&buf\), ", r"Vec4Sub((buf = \1->GetPos()), ")],
     "eaonline/netthread.cpp": [(r"long __cdecl _InterlockedExchange\([^)]*\);", "")],
     "eaonline/protoaries.cpp": [(r'pText = "";', 'pText = (char *)"";')],
     "frontend/online/playerlist.cpp": [(r"template <int \(\*Test\)\(BuddyRosterT \*\)>", "template <auto Test>")],

@@ -688,10 +688,10 @@ int __stdcall XnetGetPeerName(int s, void *addr, int *len)
     *len = (int)l;
     return r;
 }
-// the sets are Winsock's (a count, then the sockets), the time-out two 32-bit words
+// the sets are 32-bit Winsock's (a count, then the sockets, 4 bytes each; 64-bit Winsock has 8), the time-out two 32-bit words
 int __stdcall XnetSelect(int n, void *rd, void *wr, void *ex, const void *timeout)
 {
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(_WIN64)
     return select(n, (fd_set *)rd, (fd_set *)wr, (fd_set *)ex, (const timeval *)timeout);
 #else
     int *in[3] = {(int *)rd, (int *)wr, (int *)ex};
