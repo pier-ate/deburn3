@@ -64,15 +64,15 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit, and a processor with AVX (2011 or later). deburn3 is a 64-bit program after 0.2.0; 0.1.0 and 0.2.0 are
-  32-bit.
+- Windows 10 or 11, 64-bit, and a processor with AVX (2011 or later). deburn3 is a 64-bit program from 0.3.1 on; 0.1.0 and 0.2.0
+  are 32-bit.
 - A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension), or with Direct3D 11 (feature
   level 11_0). Vulkan is used where it starts; PC Settings > Display > Renderer or
   `deburn3.exe --renderer d3d11` asks for Direct3D 11.
 - To build: see [Build it yourself](#build-it-yourself).
 - To play: a disc image (`.iso`) of a retail Xbox release, title ID `4541005B`. Two are supported, by the SHA-1 of
   their `default.xbe`: USA, `2b25b18c759f72386917b711291cf2fb79da5d5c`, and Europe (PAL: English, Dutch, Spanish,
-  Swedish), `8b898f43583179aca4058187be9afa4580ccb508`. The decompilation itself is of the USA release.
+  Swedish), `8b898f43583179aca4058187be9afa4580ccb508`, from version 0.3.1 on. The decompilation itself is of the USA release.
 
 ## Running
 
@@ -94,7 +94,7 @@ Start deburn3 from the Start menu if you used the installer, or double-click `de
 | `deburn3-<version>-setup.exe` | **The installer**, for everyone on the PC or only for you. It asks where your disc image is and leaves it there. Saves and settings go to `Saved Games\deburn3` and stay when you uninstall or update |
 | `deburn3-<version>-win.zip` | **The portable version.** Unpack it anywhere, put your `.iso` next to `deburn3.exe` and start it. Saves and settings stay in that folder |
 
-You need your own disc image of the game (USA or Europe, original Xbox); neither file contains it. The installer is not signed, so Windows
+You need your own disc image of the game (USA, or Europe from 0.3.1 on; original Xbox); neither file contains it. The installer is not signed, so Windows
 may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 The PC options are in the game's main menu under PC SETTINGS (up to version 0.2.0: Driver Details > Settings > PC Settings). If something goes wrong, `deburn3.log` beside your
