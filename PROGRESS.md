@@ -59,7 +59,8 @@ A second renderer for graphics cards without Vulkan 1.3: PC SETTINGS > DISPLAY >
 pass with it; menus are equal to Vulkan's, races differ in at most 0.17 % of the pixels. Not tried on Intel cards yet (pc-port.md "Direct3D 11").
 
 Also fixed, for both renderers: with FRAME RATE above 60 Hz the white flash at Crash mode's camera cuts flickered (pc-port.md "High refresh
-rate: the flash over the whole screen").
+rate: the flash over the whole screen"). And the pictures in SELECT CAR's list no longer merge while it slides (pc-port.md "High refresh rate:
+the car list of SELECT CAR").
 
 ## 2026-12-30: data placed by the linker itself
 

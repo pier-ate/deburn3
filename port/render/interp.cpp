@@ -45,6 +45,7 @@
 #include "app/appstate.h"
 #include "world/entitymgr.h"
 #include "fx/screenflash.h"
+#include "frontend/carousel.h"
 
 #include <port/interp.h>
 #include <port/settings.h>
@@ -118,6 +119,7 @@ size_t KindBytes(unsigned char kind)
 }
 struct XItem {
     char *addr;
+    char *key;               // what pairs it with S_n-1's item: its address, or for a carousel's sprite its row (KeyCarousel)
     unsigned guard;
     unsigned char kind;
     unsigned char tag;       // 1 = a flow car's placement, 2 = a detached part (the logs)
@@ -133,7 +135,7 @@ struct XList {
     XItem item[6144];
 };
 XList s_xa, s_xb, *s_xPrev = &s_xa, *s_xCur = &s_xb;
-int s_xIndex[6144];              // s_xPrev's items sorted by address (Apply's lookup)
+int s_xIndex[6144];              // s_xPrev's items sorted by key (Apply's lookup)
 unsigned long s_xApplied;        // items written by the last Apply (B3_INTERPDEBUG)
 
 void XAdd(XList &l, char *addr, XKind kind, unsigned guard, float aux = 0.0f, unsigned char tag = 0)
@@ -145,6 +147,7 @@ void XAdd(XList &l, char *addr, XKind kind, unsigned guard, float aux = 0.0f, un
     XItem &it = l.item[l.n++];
     it.tag = tag;
     it.addr = addr;
+    it.key = addr;
     it.guard = guard;
     it.kind = kind;
     it.aux = aux;
@@ -279,6 +282,38 @@ void XAddUiView(XList &l, UiView *v, int poolCount)
     }
 }
 
+// The carousel of SELECT CAR and the rewards (g_carousel 0x5560F0) frees and makes the sprites of its four rows in every
+// step of a slide, and the heap's free list hands the blocks out last in, first out: a block holds another row's picture
+// in each step. Paired by address, two rows were drawn on top of each other halfway between their places. So
+// they are paired by what they show: the class, the entry and whether it is the picture or the "?" of a locked car.
+void KeyCarousel(XList &l)
+{
+    const CB3CarouselComponent &c = *(const CB3CarouselComponent *)0x5560F0;
+    if (!c.m_active)
+        return;
+    // the entries as LayoutVisibleEntries 0xBCBA0 gave them to the rows; a step back begins one entry higher from its
+    // first layout on, which comes after the clock has moved
+    int entry = c.m_prevPos - 1;
+    if (c.m_state == CB3CarouselComponent::STATE_STEP_BACK && c.m_stateTime > 0.0f)
+        entry--;
+    for (int k = 0, row = 0; k < 4; k++, entry++) {
+        if (entry < 0 || entry >= c.m_count)
+            continue;
+        const char *picture = (const char *)c.m_pictures[row], *lock = (const char *)c.m_locks[row];
+        row++;
+        size_t key = 0x1000 | (c.m_kind & 7) << 9 | (c.m_prevPage & 7) << 6 | (entry & 31) << 1;   // below every address
+        for (int i = 0; i < l.n; i++) {
+            XItem &it = l.item[i];
+            if (it.kind != X_UISPRITE)
+                continue;
+            if (it.addr == picture)
+                it.key = (char *)key;
+            else if (it.addr == lock)
+                it.key = (char *)(key | 1);
+        }
+    }
+}
+
 // Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
 // 0x54F900: players[i].view at +0x14 + i * 0x70, numViews +0x170) and the front end's sprites (the Update tail:
 // g_frontEndShared.m_texDict 0x557A20, g_frontEndShared.m_viewCamera pool records, while g_frontEndShared.m_screen 0x557A70 or g_padPromptActive).
@@ -294,6 +329,7 @@ void CaptureUi(XList &l, bool race)
             XAddUiView(l, (UiView *)(hm + i * 0x70 + 0x14), *(int *)(hm + i * 0x70 + 0x44));
     }
     XAddUiView(l, (UiView *)0x557A20, *(int *)0x557A50);
+    KeyCarousel(l);
     // $B3_INTERPUIDUMP=<frame>: every 2D node captured at that frame (a test aid)
     static unsigned long s_dump = getenv("B3_INTERPUIDUMP") ? strtoul(getenv("B3_INTERPUIDUMP"), NULL, 10) : 0;
     if (s_dump && PortFrameNumber() == s_dump)
@@ -500,15 +536,15 @@ unsigned HashRanges(bool frontEnd)
     return h;
 }
 
-int XFind(const XList &l, const int *index, char *addr)
+int XFind(const XList &l, const int *index, char *key)
 {
     int lo = 0, hi = l.n - 1;
     while (lo <= hi) {
         int mid = (lo + hi) / 2;
-        char *a = l.item[index[mid]].addr;
-        if (a == addr)
+        char *a = l.item[index[mid]].key;
+        if (a == key)
             return index[mid];
-        if (a < addr)
+        if (a < key)
             lo = mid + 1;
         else
             hi = mid - 1;
@@ -521,7 +557,7 @@ void XSortPrev()
     for (int i = 0; i < s_xPrev->n; i++)
         s_xIndex[i] = i;
     const XList *p = s_xPrev;
-    std::sort(s_xIndex, s_xIndex + p->n, [p](int a, int b) { return p->item[a].addr < p->item[b].addr; });
+    std::sort(s_xIndex, s_xIndex + p->n, [p](int a, int b) { return p->item[a].key < p->item[b].key; });
 }
 
 int s_lastFrameCount;           // g_frameCount at the last capture (the steps of a frame = its change)
@@ -1071,7 +1107,7 @@ void ApplyExtras(float t)
             }
             continue;
         }
-        int j = XFind(prev, s_xIndex, c.addr);
+        int j = XFind(prev, s_xIndex, c.key);
         if (j < 0)
             continue;
         const XItem &p = prev.item[j];
@@ -1179,7 +1215,7 @@ void WheelLog()
         const XItem &c = s_xCur->item[i];
         if (c.kind != X_WHEEL || c.addr < B || c.addr >= B + 0x180)
             continue;
-        int j = XFind(*s_xPrev, s_xIndex, c.addr);
+        int j = XFind(*s_xPrev, s_xIndex, c.key);
         if (j < 0)
             continue;
         const XItem &p = s_xPrev->item[j];
@@ -1333,7 +1369,7 @@ void LogPresent(float alpha, bool extra)
     // the 2D node that moved most in this period, as drawn (its own pos and colour alpha; S_n-1 and S_n)
     if (const XItem *u = s_uiLog) {
         const float *live = (const float *)u->addr;
-        int j = XFind(*s_xPrev, s_xIndex, u->addr);
+        int j = XFind(*s_xPrev, s_xIndex, u->key);
         const float *pv = j >= 0 ? s_xPrev->item[j].v : u->v;
         fprintf(stderr, "deburn3: interp frame %lu present %lu ui %s %p pos %.3f %.3f size %.3f %.3f alpha %.3f (S_n-1 "
                 "%.3f %.3f, S_n %.3f %.3f; %lu nodes interpolated)\n", f, (unsigned long)PortPresentNumber(),

@@ -1957,6 +1957,15 @@ and Direct3D 11 alike. `RenderExtraFrame` (interp.cpp) now gives each extra fram
 with `B3_PRESENTLOG=<a>-<b>` (port/xd3d/device.cpp), which writes every presented picture of those simulation frames, 160x90, to
 presents.raw and its brightness to presents.csv; screenshots of chosen frames had missed it.
 
+#### High refresh rate: the car list of SELECT CAR (2027-01-02)
+
+While the list slides, `CB3CarouselComponent::Update` 0xBD850 frees and makes the sprites of its four rows in every step (`FreeRowSprites`
+0xBD9C0, `LayoutVisibleEntries` 0xBCBA0), and the sprite heap's free list is last in, first out: a block holds another row's picture in
+each step. interp.cpp paired 2D nodes by address, so it took the two middle rows, 90 pixels apart and so under the 160 of a cut, for
+sprites on their way to each other's place: the silhouettes of locked cars lay on top of each other halfway for most of a slide. `KeyCarousel`
+now pairs these sprites by class, entry and picture or "?" (`XItem::key`; for all other items the key is the address). The lists of the
+rewards are the same widget. A new widget that makes its sprites again in every step of an animation needs such a key too.
+
 #### High refresh rate: the rest (agent 32, 2026-11-26)
 
 Runs: build/agent_port32/ (run.ps1 = agent 28's runner with `-exe deburn32.exe`, `-vclock 0` for real-clock runs;
