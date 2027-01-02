@@ -1,9 +1,10 @@
 # Builds the 64-bit PC version and its zip and installer (tools/portpackage.py). No file of the game is needed. The 32-bit build
-# (tools/portbuild.py) comes first: the 64-bit one (port/x64/build.py) takes its tables and libraries.
+# (tools/portbuild.py) comes first: the 64-bit one (port/x64/build.py) takes its tables and libraries. Then the Linux version and its
+# archive: compiled on Windows too (port/linux/make.py), linked on Linux (port/linux/link.py, package.py).
 #
 # It runs only for a tag such as v1.2.3, which also makes a draft release that nobody else sees until it is published by hand,
 # and with "Run workflow" on the Actions page, for a test build. Both keep the files for 14 days as the run's artifact.
-name: Windows build
+name: Release build
 
 on:
   push:
@@ -25,7 +26,7 @@ env:
 jobs:
   build:
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -82,6 +83,24 @@ jobs:
           if (-not (Select-String -Quiet -SimpleMatch "disc image" build\port64\start.log)) { throw "not the message about the disc image" }
           if (Select-String -Quiet -Pattern "CRASH|TRAP|above 4 GB" build\port64\start.log) { throw "it did not start properly" }
 
+      # the Linux version's half that needs Microsoft's headers; the job `linux` links it
+      - name: Compile for Linux
+        shell: pwsh
+        run: |
+          python port/linux/make.py --no-link --jobs $env:NUMBER_OF_PROCESSORS
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          tar -cf build/linux64/deps.tar -C build/port deps/ffmpeg deps/libjuice deps/volk/LICENSE.md deps/vulkan-headers/LICENSE.md
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-objects
+          path: |
+            build/linux64/objects.tar
+            build/linux64/deps.tar
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Install Inno Setup
         shell: pwsh
         timeout-minutes: 10
@@ -121,9 +140,61 @@ jobs:
             build/reports/*.tsv
           retention-days: 7
 
+  # An older Ubuntu would not make it run on older systems: Microsoft's shader compiler needs glibc 2.38 itself
+  linux:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-objects
+          path: build/linux64
+
+      # SDL3, built by port/linux/link.py, and the shader compiler
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/deburn3-build/sdl*
+            ~/.cache/deburn3-build/dxc*
+          key: linux-${{ hashFiles('port/linux/link.py') }}
+
+      - name: Link
+        run: |
+          sudo apt-get update
+          mkdir -p build/port
+          tar -xf build/linux64/deps.tar -C build/port
+          python3 port/linux/link.py build/linux64 build/port/deps
+
+      - name: Package
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python3 port/linux/package.py build/linux64 build/port/deps --version "$VERSION"
+
+      # the packed one; without a disc image it can only say so
+      - name: Start it
+        timeout-minutes: 3
+        env:
+          B3_NOMESSAGEBOX: "1"
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          tar -xzf build/linux64/deburn3-*-linux-x86_64.tar.gz -C "$RUNNER_TEMP/try" --strip-components=1
+          timeout 60 "$RUNNER_TEMP/try/deburn3" 2> start.log || echo "exit $?"
+          cat start.log
+          grep -q "disc image" start.log
+          ! grep -E "CRASH|TRAP" start.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deburn3-linux
+          path: build/linux64/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -133,9 +204,13 @@ jobs:
         with:
           name: deburn3-windows
           path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: deburn3-linux
+          path: dist
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
-        run: gh release create "v$VERSION" dist/* --draft --verify-tag --title "deburn3 $VERSION" --notes "You need your own disc image of Burnout 3 Takedown (Xbox, USA or Europe). README.txt in the zip has the details."
+        run: gh release create "v$VERSION" dist/* --draft --verify-tag --title "deburn3 $VERSION" --notes "You need your own disc image of Burnout 3 Takedown (Xbox, USA or Europe). README.txt in the archives has the details. The Linux version is experimental."

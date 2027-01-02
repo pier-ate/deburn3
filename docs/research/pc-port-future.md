@@ -21,8 +21,8 @@ Ideas for the PC port that are planned but not under way. When work starts on on
 
 ### Linux / Steam Deck
 
-A native x86-64 version exists ([port/linux/README.md](../../port/linux/README.md)). Left to do: try it on a real Linux PC and a Steam Deck, link it
-against an older glibc (it needs 2.38 when made on Ubuntu 24.04), and package it (AppImage, Flatpak or a plain archive) in the release build.
+A native x86-64 version exists and is in the releases as a plain archive ([port/linux/README.md](../../port/linux/README.md)). Left to do: try it on a real
+Linux PC and a Steam Deck, and perhaps an AppImage or Flatpak.
 
 ### macOS (hard)
 

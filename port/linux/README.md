@@ -66,5 +66,11 @@ wsl -e env B3_INPUT_ROOT=/mnt/c/path/to/main/checkout python3 tools/onlinetest.p
 | sound | the mix is as loud as Windows' over a whole race; through SDL into a file |
 | `onlinetest.py`, also with `--crash-party` and `--double-impact` | two players over ICE: all pass |
 
-**Not tested: a real Linux PC or Steam Deck**, so no graphics card's driver, no controller, no speaker, no full screen, no speed. A program built on Ubuntu 24.04 needs
-glibc 2.38 or newer.
+**Not tested: a real Linux PC or Steam Deck**, so no graphics card's driver, no controller, no speaker, no full screen, no speed.
+
+## The release
+
+`.github/workflows/windows.yml` makes `deburn3-<version>-linux-x86_64.tar.gz`: its Windows job compiles up to `objects.tar` (`make.py --no-link`), its Ubuntu 24.04 job
+runs `link.py` and `package.py`, unpacks the archive and starts the game without a disc. `README.txt` is the text for players in it.
+
+It needs glibc 2.38 or newer. An older Ubuntu to link on would not change that: Microsoft's `libdxcompiler.so` needs 2.38 itself.

@@ -87,14 +87,16 @@ Start deburn3 from the Start menu if you used the installer, or double-click `de
 ## Download
 
 **[Get the latest release](https://github.com/pier-ate/deburn3/releases/latest)** for Windows 10 (version 1903 or later) or 11,
-64-bit, with a graphics card that supports Vulkan 1.3 or, from 0.2.0 on, Direct3D 11. Under "Assets", take one of these:
+64-bit, with a graphics card that supports Vulkan 1.3 or, from 0.2.0 on, Direct3D 11. [CHANGELOG.md](CHANGELOG.md) says what each version
+changed. Under "Assets", take one of these:
 
 | File | What it is |
 |---|---|
 | `deburn3-<version>-setup.exe` | **The installer**, for everyone on the PC or only for you. It asks where your disc image is and leaves it there. Saves and settings go to `Saved Games\deburn3` and stay when you uninstall or update |
 | `deburn3-<version>-win.zip` | **The portable version.** Unpack it anywhere, put your `.iso` next to `deburn3.exe` and start it. Saves and settings stay in that folder |
+| `deburn3-<version>-linux-x86_64.tar.gz` | **Linux, experimental**, from 0.4.0 on: 64-bit, Vulkan 1.3, glibc 2.38 or later. Unpack it anywhere, put your `.iso` next to `deburn3` and start it. It has not been tried on a real Linux PC or a Steam Deck yet, only in WSL: please report how it goes |
 
-You need your own disc image of the game (USA, or Europe from 0.3.1 on; original Xbox); neither file contains it. The installer is not signed, so Windows
+You need your own disc image of the game (USA, or Europe from 0.3.1 on; original Xbox); none of the files contains it. The installer is not signed, so Windows
 may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 The PC options are in the game's main menu under PC SETTINGS (up to version 0.2.0: Driver Details > Settings > PC Settings). If something goes wrong, `deburn3.log` beside your
@@ -137,8 +139,7 @@ each against its SHA-256:
 The 64-bit step also downloads its compiler (clang 23 from LLVM's own release: an 860 MB archive, of which 330 MB are kept), again with its
 SHA-256 checked.
 
-**Linux:** a native version can be built on Windows with WSL (`python port/linux/make.py`, [port/linux/README.md](port/linux/README.md)). It plays
-in WSL; it has not been tried on a real Linux PC or a Steam Deck yet, and there is no download of it.
+**The Linux version** is built on Windows too, with WSL: `python port/linux/make.py` after the 32-bit version ([port/linux/README.md](port/linux/README.md)).
 
 The source in `src/` is compiled exactly as it is for the Xbox: there are no port `#ifdef`s in it. Everything PC-specific
 lives in `port/`, including the few whole-file replacements in `port/src/`.
